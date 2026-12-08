@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+// Authenticated, local scan-request queue. This endpoint NEVER fetches a submitted URL.
+ini_set('display_errors', '0');
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+function respond(int $code, array $data): never {
+    http_response_code($code);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if (!in_array($method, ['GET','POST'], true)) {
+    header('Allow: GET, POST');
+    respond(405, ['error'=>'Methode niet toegestaan']);
+}
+if (empty($_SERVER['REMOTE_USER']) || !is_string($_SERVER['REMOTE_USER'])) {
+    respond(401, ['error'=>'Serverauthenticatie vereist']);
+}
+if (strtolower((string)($_SERVER['HTTPS'] ?? '')) !== 'on' && (string)($_SERVER['SERVER_PORT'] ?? '') !== '443') {
+    respond(403, ['error'=>'HTTPS vereist']);
+}
+if ($method === 'POST') {
+    $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+    $origin = strtolower((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if (!preg_match('/^[a-z0-9.-]+(?::443)?$/D', $host) ||
+        $origin !== 'https://' . $host ||
+        ($_SERVER['HTTP_X_FINALVIT_REQUEST'] ?? '') !== 'scan-queue-v1' ||
+        !preg_match('/^application\/json(?:\s*;|$)/i', (string)($_SERVER['CONTENT_TYPE'] ?? ''))) {
+        respond(403, ['error'=>'Alleen een verzoek vanaf het eigen portaal is toegestaan']);
+    }
+}
+$dir = realpath(dirname(__DIR__) . '/private-finalvit-dashboard');
+$docroot = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? __DIR__));
+if ($dir === false || $docroot === false || $dir === $docroot ||
+    str_starts_with($dir, $docroot . DIRECTORY_SEPARATOR) || !is_writable($dir)) {
+    respond(503, ['error'=>'Centrale scanwachtrij niet geconfigureerd: privémap moet schrijfbaar zijn']);
+}
+$file = $dir . '/price-scan-requests.json';
+$lockFile = $dir . '/price-scan-requests.lock';
+if (is_link($file) || is_link($lockFile)) respond(503, ['error'=>'Ongeldige wachtrijopslag']);
+$lock = @fopen($lockFile, 'c+');
+if ($lock === false || !flock($lock, $method === 'POST' ? LOCK_EX : LOCK_SH)) {
+    respond(503, ['error'=>'Scanwachtrij tijdelijk niet beschikbaar']);
+}
+@chmod($lockFile, 0600);
+$state = ['schema_version'=>1, 'requests'=>[]];
+if (is_file($file)) {
+    if (filesize($file) > 4000000) respond(503, ['error'=>'Scanwachtrij te groot']);
+    try {
+        $state = json_decode((string)file_get_contents($file), true, 32, JSON_THROW_ON_ERROR);
+        if (!is_array($state) || ($state['schema_version'] ?? null) !== 1 || !is_array($state['requests'] ?? null)) {
+            throw new RuntimeException('Invalid queue');
+        }
+    } catch (Throwable $e) { respond(503, ['error'=>'Scanwachtrij vereist herstel']); }
+}
+if ($method === 'GET') respond(200, $state);
+try {
+    $input = json_decode((string)file_get_contents('php://input', false, null, 0, 8193), true, 8, JSON_THROW_ON_ERROR);
+    if (!is_array($input)) throw new RuntimeException('Invalid request');
+} catch (Throwable $e) { respond(400, ['error'=>'Ongeldig scanverzoek']); }
+foreach (['url','market','scope','cadence','product'] as $field) {
+    if (isset($input[$field]) && !is_string($input[$field])) respond(400, ['error'=>'Ongeldig veld']);
+}
+$url = trim($input['url'] ?? '');
+$parts = parse_url($url);
+if (strlen($url) > 1500 || filter_var($url, FILTER_VALIDATE_URL) === false ||
+    !is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' ||
+    isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment']) ||
+    (isset($parts['port']) && $parts['port'] !== 443) ||
+    !preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/iD', $parts['host'] ?? '')) {
+    respond(400, ['error'=>'Gebruik een openbare HTTPS-product-, merk- of winkelpagina zonder inloggegevens']);
+}
+$market = strtoupper(trim($input['market'] ?? ''));
+$scope = $input['scope'] ?? 'collection';
+$cadence = $input['cadence'] ?? 'daily';
+$product = trim($input['product'] ?? '');
+if (($market !== '' && !preg_match('/^[A-Z]{2}$/D', $market)) ||
+    !in_array($scope, ['product','collection','store'], true) ||
+    !in_array($cadence, ['once','daily','weekly'], true) || strlen($product) > 500) {
+    respond(400, ['error'=>'Ongeldige markt, scanomvang of frequentie']);
+}
+$normalized = 'https://' . strtolower($parts['host']) . ($parts['path'] ?? '/') .
+    (isset($parts['query']) ? '?' . $parts['query'] : '');
+foreach ($state['requests'] as $existing) {
+    if (($existing['url'] ?? '') === $normalized && ($existing['market'] ?? '') === $market &&
+        ($existing['scope'] ?? '') === $scope && !in_array($existing['status'] ?? '', ['completed','cancelled'], true)) {
+        respond(200, ['request'=>$existing, 'duplicate'=>true, 'requests'=>$state['requests']]);
+    }
+}
+if (count($state['requests']) >= 1000) respond(409, ['error'=>'Scanwachtrij vol; eerst verwerken']);
+$request = [
+    'id'=>bin2hex(random_bytes(12)), 'url'=>$normalized, 'market'=>$market,
+    'scope'=>$scope, 'cadence'=>$cadence, 'product'=>$product,
+    'status'=>'awaiting_worker', 'submitted_at'=>gmdate('c')
+];
+$state['requests'][] = $request;
+$tmp = tempnam($dir, '.price-scan-');
+if ($tmp === false || dirname($tmp) !== $dir) respond(503, ['error'=>'Privéopslag niet beschikbaar']);
+@chmod($tmp, 0600);
+$encoded = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+if ($encoded === false || file_put_contents($tmp, $encoded . "\n") === false || !rename($tmp, $file)) {
+    @unlink($tmp);
+    respond(503, ['error'=>'Scanverzoek kon niet worden opgeslagen']);
+}
+respond(201, ['request'=>$request, 'duplicate'=>false, 'requests'=>$state['requests']]);
