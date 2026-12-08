@@ -11,6 +11,16 @@ function respond(int $code, array $data): never {
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
+function save_scan_queue(string $dir, string $file, array $state): void {
+$tmp = tempnam($dir, '.price-scan-');
+if ($tmp === false || dirname($tmp) !== $dir) respond(503, ['error'=>'Privéopslag niet beschikbaar']);
+@chmod($tmp, 0600);
+$encoded = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+if ($encoded === false || file_put_contents($tmp, $encoded . "\n") === false || !rename($tmp, $file)) {
+    @unlink($tmp);
+    respond(503, ['error'=>'Scanverzoek kon niet worden opgeslagen']);
+}
+}
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 if (!in_array($method, ['GET','POST'], true)) {
     header('Allow: GET, POST');
@@ -61,6 +71,40 @@ try {
     $input = json_decode((string)file_get_contents('php://input', false, null, 0, 8193), true, 8, JSON_THROW_ON_ERROR);
     if (!is_array($input)) throw new RuntimeException('Invalid request');
 } catch (Throwable $e) { respond(400, ['error'=>'Ongeldig scanverzoek']); }
+// An approval references only server-held scan results. It does not import data.
+if (($input['action'] ?? '') === 'approve_import') {
+    $id = $input['request_id'] ?? '';
+    $indices = $input['indices'] ?? null;
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{24}$/D', $id) ||
+        !is_array($indices) || count($indices) < 1 || count($indices) > 200) {
+        respond(400, ['error'=>'Ongeldige selectie']);
+    }
+    foreach ($state['requests'] as &$job) {
+        if (($job['id'] ?? '') !== $id) continue;
+        if (!in_array($job['status'] ?? '', ['completed','partial'], true)) respond(409, ['error'=>'Scan nog niet afgerond']);
+        $results = $job['result']['results'] ?? [];
+        $market = $job['result']['market'] ?? $job['market'] ?? '';
+        if (!is_array($results) || !is_string($market) || !preg_match('/^[A-Z]{2}$/D', $market)) respond(409, ['error'=>'Prijsmarkt niet vastgesteld']);
+        foreach ($indices as $i) {
+            if (!is_int($i) || !isset($results[$i]) || !is_array($results[$i])) respond(400, ['error'=>'Resultaat niet gevonden']);
+            $v = $results[$i];
+            if (($v['status'] ?? '') !== 'exact' || !is_string($v['product_id'] ?? null) ||
+                !preg_match('/^wc-\d+$/D', $v['product_id']) ||
+                !is_numeric($v['price'] ?? null) || (float)$v['price'] < 0 ||
+                !is_string($v['currency'] ?? null) || !preg_match('/^[A-Z]{3}$/D', $v['currency']) ||
+                !is_string($v['source_url'] ?? null) || !str_starts_with($v['source_url'], 'https://') ||
+                ($v['price_kind'] ?? '') === 'collection_from') respond(409, ['error'=>'Alleen gecontroleerde variantprijzen kunnen worden voorgesteld voor import']);
+        }
+        $old = is_array($job['import_approval']['indices'] ?? null) ? $job['import_approval']['indices'] : [];
+        $job['import_approval'] = ['indices'=>array_values(array_unique(array_merge($old,$indices))), 'status'=>'awaiting_import', 'approved_at'=>gmdate('c')];
+        unset($job);
+        save_scan_queue($dir, $file, $state);
+        respond(200, ['requests'=>$state['requests'], 'message'=>'Goedgekeurd voor centrale verwerking; nog niet toegevoegd aan Europese prijzen.']);
+    }
+    unset($job);
+    respond(404, ['error'=>'Scanverzoek niet gevonden']);
+}
+if (isset($input['action']) && $input['action'] !== 'request_scan') respond(400, ['error'=>'Onbekende actie']);
 foreach (['url','market','scope','cadence','product'] as $field) {
     if (isset($input[$field]) && !is_string($input[$field])) respond(400, ['error'=>'Ongeldig veld']);
 }
@@ -97,12 +141,5 @@ $request = [
     'status'=>'awaiting_worker', 'submitted_at'=>gmdate('c')
 ];
 $state['requests'][] = $request;
-$tmp = tempnam($dir, '.price-scan-');
-if ($tmp === false || dirname($tmp) !== $dir) respond(503, ['error'=>'Privéopslag niet beschikbaar']);
-@chmod($tmp, 0600);
-$encoded = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-if ($encoded === false || file_put_contents($tmp, $encoded . "\n") === false || !rename($tmp, $file)) {
-    @unlink($tmp);
-    respond(503, ['error'=>'Scanverzoek kon niet worden opgeslagen']);
-}
+save_scan_queue($dir, $file, $state);
 respond(201, ['request'=>$request, 'duplicate'=>false, 'requests'=>$state['requests']]);
