@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../../price-scanner.php';
+require __DIR__.'/../../price-discovery.php';
+require __DIR__.'/../../price-scan-data.php';
+function check($ok,$msg){if(!$ok){fwrite(STDERR,$msg."\n");exit(1);}}
+$pm=['catalog'=>[['id'=>'wc-1','gtin'=>'196852321667','title'=>'Public demo product','brand'=>'Green Pasture','type'=>'simple']],'catalog_variations'=>[],'observations'=>[]];
+check(fv_scan_gtin('196852321667')==='00196852321667','GTIN normalization');
+check(fv_scan_gtin('196852321668')==='','GTIN checksum');
+check(fv_scan_host('https://nl.medpak.shop/products/example')==='medpak.shop','Localized host');
+check(fv_scan_link('https://shop.example/collections/example','/products/test')==='https://shop.example/products/test','Relative link');
+check(fv_scan_link('https://shop.example/products/test','https://other.example/products/test')===null,'Cross-host redirect');
+$plan=fv_discovery_plan($pm);
+check(count($plan)>80,'European brand and product plan');
+check(count(array_unique(array_column($plan,'market')))>40,'Country coverage plan');
+check($plan[0]['brand']==='Green Pasture','Brand ordering');
+$state=['requests'=>[['id'=>'test','status'=>'completed','result'=>['mode'=>'server_scan','results'=>[['source_url'=>'https://shop.example/products/test','market'=>'NL','currency'=>'EUR','product_id'=>'wc-1','title'=>'Public demo product','barcode'=>'196852321667','price'=>53.59,'stock'=>'outofstock','status'=>'exact','checked_at'=>'2026-12-09T08:00:00Z']]],'import_approval'=>['status'=>'imported_local','indices'=>[0]]]]];
+$data=fv_scan_merge(['competitors'=>['price_monitor'=>$pm]],$state);
+check(($data['competitors']['price_monitor']['observations'][0]['match_status']??null)==='exact','Approved import');
+echo "Offline smoke tests OK\n";
