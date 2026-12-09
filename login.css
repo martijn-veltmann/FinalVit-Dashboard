@@ -220,3 +220,7 @@ hr { height: 1px; border: 0; background: var(--line); margin: 25px 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.login-card select{width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid var(--field-border);border-radius:8px;background:#f7f9fc;color:var(--ink);font:inherit}
+.login-card code{overflow-wrap:anywhere}
+.login-card details summary{cursor:pointer}

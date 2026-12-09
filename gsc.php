@@ -44,7 +44,7 @@ try{
         $days=$input['days']??28;
     }
     if(!is_int($days)||!in_array($days,[28,90],true))throw new InvalidArgumentException('Kies 28 of 90 dagen');
-    $configured=fv_gsc_config($dir)!==null;$cached=fv_gsc_cache($dir,$days);
+    $configured=fv_google_gsc_property($dir)!==null||fv_gsc_config($dir)!==null;$cached=fv_gsc_cache($dir,$days);
     if($method==='GET')respond(200,['configured'=>$configured,'property'=>fv_gsc_property($dir),'report'=>$cached]);
     if(!$configured)respond(409,['error'=>'Search Console nog niet gekoppeld']);
     $action=$input['action']??'';

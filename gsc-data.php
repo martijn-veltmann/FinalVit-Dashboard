@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 // Search Console read-only connector. Credentials remain outside webroot.
+require_once __DIR__.'/portal-google.php';
 function fv_gsc_page(string $url):bool{
     $p=parse_url($url);
     return is_array($p)&&($p['scheme']??'')==='https'&&in_array(strtolower($p['host']??''),['finalvit.com','www.finalvit.com'],true)&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['fragment'])&&(!isset($p['port'])||$p['port']===443)&&strlen($url)<=2048;
@@ -30,6 +31,7 @@ function fv_gsc_config(string $dir):?array{
     return $x;
 }
 function fv_gsc_property(string $dir):string{
+    if($mapped=fv_google_gsc_property($dir))return $mapped;
     $file=$dir.'/google-search-console-property.txt';
     $v=!is_link($file)&&is_file($file)&&is_readable($file)?trim((string)file_get_contents($file,false,null,0,200)):'sc-domain:finalvit.com';
     if(!in_array($v,['sc-domain:finalvit.com','https://finalvit.com/','https://www.finalvit.com/'],true))throw new RuntimeException('Ongeldige Search Console-property');
@@ -66,8 +68,9 @@ function fv_gsc_normalize(array $raw,bool $detail):array{
     }return $out;
 }
 function fv_gsc_fetch(string $dir,int $days,?string $page=null,?string $country=null,?string $query=null,bool $trend=false):array{
-    $config=fv_gsc_config($dir);if(!$config)throw new RuntimeException('Google Search Console nog niet gekoppeld');
-    $property=fv_gsc_property($dir);$period=fv_gsc_period($days);$token=fv_gsc_token($config);unset($config);
+    $property=fv_gsc_property($dir);$period=fv_gsc_period($days);
+    if(fv_google_gsc_property($dir)!==null)$token=fv_google_access($dir);
+    else{$config=fv_gsc_config($dir);if(!$config)throw new RuntimeException('Google Search Console nog niet gekoppeld');$token=fv_gsc_token($config);unset($config);}
     $endpoint='https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode($property).'/searchAnalytics/query';
     $rows=[];$seen=[];$rawCount=0;$limitReached=false;
     // At most two bounded API pages in one request. Search Console may omit additional rows.

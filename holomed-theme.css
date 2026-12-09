@@ -204,3 +204,7 @@ body[data-portal-theme=dark] main .scope-tabs button[aria-current=page]{backgrou
  #grid.grid[data-page="Dashboard"]:not(.editing)>.widget:is([data-id=success],[data-id=market])[data-span="1"]{grid-column:1/-1}
  .mobile-nav button{font-size:9px}
 }
+
+.google-connection-panel{border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0;background:var(--surface-soft);min-width:0;overflow-wrap:anywhere}
+.google-connection-button{display:inline-block;margin:10px 0;padding:9px 13px;border-radius:8px;background:var(--green);color:white;text-decoration:none;font-weight:650}
+body[data-portal-theme=dark] main .google-connection-button{color:#102d34}
