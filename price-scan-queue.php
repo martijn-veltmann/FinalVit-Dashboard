@@ -8,14 +8,14 @@ header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 function respond(int $code, array $data): never {
     http_response_code($code);
-    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 function save_scan_queue(string $dir, string $file, array $state): void {
 $tmp = tempnam($dir, '.price-scan-');
 if ($tmp === false || dirname($tmp) !== $dir) respond(503, ['error'=>'Privéopslag niet beschikbaar']);
 @chmod($tmp, 0600);
-$encoded = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$encoded = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 if ($encoded === false || file_put_contents($tmp, $encoded . "\n") === false || !rename($tmp, $file)) {
     @unlink($tmp);
     respond(503, ['error'=>'Scanverzoek kon niet worden opgeslagen']);
