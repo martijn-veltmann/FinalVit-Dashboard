@@ -68,7 +68,7 @@ if (is_file($file)) {
 }
 if ($method === 'GET') respond(200, $state);
 try {
-    $input = json_decode((string)file_get_contents('php://input', false, null, 0, 8193), true, 8, JSON_THROW_ON_ERROR);
+    $input = json_decode((string)file_get_contents('php://input', false, null, 0, 131073), true, 8, JSON_THROW_ON_ERROR);
     if (!is_array($input)) throw new RuntimeException('Invalid request');
 } catch (Throwable $e) { respond(400, ['error'=>'Ongeldig scanverzoek']); }
 // An approval references only server-held scan results. It does not import data.
@@ -128,9 +128,27 @@ if (($market !== '' && !preg_match('/^[A-Z]{2}$/D', $market)) ||
 }
 $normalized = 'https://' . strtolower($parts['host']) . ($parts['path'] ?? '/') .
     (isset($parts['query']) ? '?' . $parts['query'] : '');
+// Optional seed list for a provider-wide request. Stored only, never fetched here.
+$seedInput = $input['known_urls'] ?? [];
+if (!is_array($seedInput) || count($seedInput) > 200) respond(400, ['error'=>'Te veel bronlinks']);
+$seeds = [];
+$baseHost = preg_replace('/^www\./i', '', strtolower($parts['host']));
+foreach ($seedInput as $seed) {
+    if (!is_array($seed) || !is_string($seed['url'] ?? null) || !is_string($seed['market'] ?? '')) respond(400, ['error'=>'Ongeldige bronlink']);
+    $u = trim($seed['url']);
+    $p = parse_url($u);
+    $m = strtoupper(trim($seed['market'] ?? ''));
+    if (strlen($u) > 1500 || filter_var($u, FILTER_VALIDATE_URL) === false || !is_array($p) ||
+        strtolower($p['scheme'] ?? '') !== 'https' || isset($p['user']) || isset($p['pass']) || isset($p['fragment']) ||
+        (isset($p['port']) && $p['port'] !== 443) ||
+        preg_replace('/^www\./i', '', strtolower($p['host'] ?? '')) !== $baseHost ||
+        ($m !== '' && !preg_match('/^[A-Z]{2}$/D', $m))) respond(400, ['error'=>'Bronlink hoort niet bij deze aanbieder of is ongeldig']);
+    $seeds[$u . '|' . $m] = ['url'=>$u,'market'=>$m];
+}
+$seeds = array_values($seeds);
 foreach ($state['requests'] as $existing) {
     if (($existing['url'] ?? '') === $normalized && ($existing['market'] ?? '') === $market &&
-        ($existing['scope'] ?? '') === $scope && !in_array($existing['status'] ?? '', ['completed','cancelled'], true)) {
+        ($existing['scope'] ?? '') === $scope && !in_array($existing['status'] ?? '', ['completed','cancelled','failed','partial'], true)) {
         respond(200, ['request'=>$existing, 'duplicate'=>true, 'requests'=>$state['requests']]);
     }
 }
@@ -138,7 +156,7 @@ if (count($state['requests']) >= 1000) respond(409, ['error'=>'Scanwachtrij vol;
 $request = [
     'id'=>bin2hex(random_bytes(12)), 'url'=>$normalized, 'market'=>$market,
     'scope'=>$scope, 'cadence'=>$cadence, 'product'=>$product,
-    'status'=>'awaiting_worker', 'submitted_at'=>gmdate('c')
+    'status'=>'awaiting_worker', 'submitted_at'=>gmdate('c'), 'known_urls'=>$seeds
 ];
 $state['requests'][] = $request;
 save_scan_queue($dir, $file, $state);
