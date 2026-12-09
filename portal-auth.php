@@ -80,7 +80,7 @@ function fv_form_token():string{
 function fv_form_check():void{
     $t=$_COOKIE['__Host-fv_form']??null;$posted=$_POST['csrf']??null;
     $host=strtolower((string)($_SERVER['HTTP_HOST']??''));$origin=strtolower((string)($_SERVER['HTTP_ORIGIN']??''));
-    if(!fv_https()||!preg_match('/^[a-z0-9.-]+(?::443)?$/D',$host)||$origin!=='https://'.$host||!is_string($t)||!is_string($posted)||!preg_match('/^[a-f0-9]{64}$/D',$t)||!hash_equals($t,$posted))throw new RuntimeException('Ongeldig formulier. Open de pagina opnieuw.');
+    if(!fv_https()||!preg_match('/^[a-z0-9.-]+(?::443)?$/D',$host)||($origin!==''&&$origin!=='https://'.$host)||!is_string($t)||!is_string($posted)||!preg_match('/^[a-f0-9]{64}$/D',$t)||!hash_equals($t,$posted))throw new RuntimeException('Ongeldig formulier. Open de pagina opnieuw.');
 }
 function fv_rate(PDO $db,string $email):bool{
     $now=time();$start=$now-$now%900;$ip=(string)($_SERVER['REMOTE_ADDR']??'unknown');
@@ -115,6 +115,6 @@ function fv_logout():void{if($t=fv_token())fv_db()->prepare('DELETE FROM fv_sess
 function fv_html(string $v):string{return htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function fv_form_value(string $key):string{return is_string($_POST[$key]??null)?$_POST[$key]:'';}
 function fv_headers():void{
-    header('Cache-Control: private, no-store, max-age=0');header('X-Content-Type-Options: nosniff');header('X-Robots-Tag: noindex, nofollow, noarchive');header('Referrer-Policy: no-referrer');header('X-Frame-Options: DENY');header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    header('Cache-Control: private, no-store, max-age=0');header('X-Content-Type-Options: nosniff');header('X-Robots-Tag: noindex, nofollow, noarchive');header('Referrer-Policy: same-origin');header('X-Frame-Options: DENY');header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 }
 function fv_redirect(string $to):never{header('Location: '.$to,true,303);exit;}
