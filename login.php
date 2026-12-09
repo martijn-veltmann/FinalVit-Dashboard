@@ -17,8 +17,8 @@ try{
         $error='Inloggen niet gelukt. Controleer je gegevens of probeer het na 15 minuten opnieuw.';
     }elseif($user)fv_redirect((int)$user['must_change']?'account.php':'./');
 }catch(Throwable $e){$error='Inlogservice tijdelijk niet beschikbaar. Neem contact op met de beheerder.';}
-fv_form_token();fv_page_start('Inloggen bij FinalVit','Gebruik je persoonlijke account om veilig toegang te krijgen tot het portaal.',$error,$notice);
-echo '<form method="post" class="form-grid">'.fv_csrf_input().'<label>E-mailadres<input type="email" name="email" autocomplete="username" placeholder="jouw.email@finalvit.com" required maxlength="254" value="'.fv_html($email).'"></label>'.fv_password_input('password','Wachtwoord','current-password').'<div class="form-row"><label class="check"><input type="checkbox" name="remember" value="1">Ingelogd blijven</label><a href="login.php?help=1">Wachtwoord vergeten?</a></div><button class="primary">Inloggen &rarr;</button></form>';
+fv_form_token();fv_page_start('Inloggen bij Holomed','Log in met je persoonlijke account om verder te gaan naar je werkomgeving.',$error,$notice);
+echo '<form method="post" class="form-grid">'.fv_csrf_input().'<label>E-mailadres<input type="email" name="email" autocomplete="username" placeholder="naam@bedrijf.nl" required maxlength="254" value="'.fv_html($email).'"></label>'.fv_password_input('password','Wachtwoord','current-password').'<div class="form-row"><label class="check"><input type="checkbox" name="remember" value="1">Ingelogd blijven</label><a href="login.php?help=1">Wachtwoord vergeten?</a></div><button class="primary">Inloggen &rarr;</button></form>';
 if(isset($_GET['help']))echo '<p class="field-note">Vraag de beheerder om een tijdelijk nieuw wachtwoord. Na het inloggen stel je zelf een nieuw wachtwoord in.</p>';
 echo '<p class="login-footer">Nog geen toegang? Neem contact op met de beheerder.</p>';
 fv_page_end();

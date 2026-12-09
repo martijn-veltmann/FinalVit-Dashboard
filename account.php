@@ -31,7 +31,7 @@ if(($_SERVER['REQUEST_METHOD']??'')==='POST'){
     }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(PDOException $e){$error='Account kon niet worden opgeslagen. Controleer of het e-mailadres al bestaat.';}catch(Throwable $e){$error='Actie niet uitgevoerd.';}
 }
 if(isset($_GET['continue'])&&!$must&&$error==='')fv_redirect('./');
-fv_form_token();fv_page_start($must?'Kies een nieuw wachtwoord':'Mijn account',$must?'Wijzig het tijdelijke wachtwoord om het Control Center te openen.':'Ingelogd als '.$u['name'].' · '.$u['email'],$error,$notice);
+fv_form_token();fv_page_start($must?'Kies een nieuw wachtwoord':'Mijn account',$must?'Wijzig het tijdelijke wachtwoord om Holomed te openen.':'Ingelogd als '.$u['name'].' · '.$u['email'],$error,$notice);
 echo '<form method="post" class="form-grid">'.fv_csrf_input().'<input type="hidden" name="action" value="password">'.fv_password_input('current','Huidig wachtwoord','current-password').fv_password_input('new','Nieuw wachtwoord').fv_password_input('confirm','Herhaal nieuw wachtwoord').'<button class="primary">Wachtwoord wijzigen</button></form>';
 if($admin&&!$must){
     echo '<hr><h3>Database &amp; gegevensarchief</h3><p class="field-note">Bewaar een extra versie van de centrale snapshot, scanwachtrij, wensenlijst en beschikbare Google-rapporten in de managementdatabase. Dit wijzigt of verwijdert de bestaande bronnen niet.</p>';

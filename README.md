@@ -37,3 +37,8 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 
 - Replaced the old FinalVit PNG app icons with the supplied Holomed AI Dashboard artwork (180, 192, 512 px), and a 32 px browser favicon using the supplied triangle emblem. PNGs optimized for size.
 - Browser, login/account pages and web app manifest reference versioned icon URLs; app name is Holomed. Existing PWA identity, start URL and scope unchanged. No backend, database, or dashboard layout changes. Existing shortcuts may need to be removed and re-added from Safari or the browser to refresh cached icons.
+
+## v0.6.12 — Holomed sign-in and account appearance
+
+- Shared login, initial setup and account/password screens use the Holomed wordmark (no emblem), navy/teal palette and locally hosted Inter. Responsive split layout; form controls and existing account flows retained. Browser and app icons from v0.6.11 are unchanged.
+- Login and installation text now refer to Holomed. No changes to authentication, session, password, database, or connector logic. Existing users and passwords remain valid. Added offline rendering and form markup checks. Live browser appearance still requires a check after manual deployment.
