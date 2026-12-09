@@ -65,7 +65,7 @@ try{
         gc($url==='https://analyticsdata.googleapis.com/v1beta/properties/123:runReport'&&$body['dateRanges'][0]['startDate']==='28daysAgo'&&!$form,'Read-only GA report');
         return ['rows'=>[['metricValues'=>[['value'=>'42'],['value'=>'60'],['value'=>'0']]]]];
     });
-    gc(fv_google_status(fv_google_read($dir))['tests']['finalvit']['ga4']['metrics']['keyEvents']===0.0,'True measured zero preserved');
+    gc((float)fv_google_status(fv_google_read($dir))['tests']['finalvit']['ga4']['metrics']['keyEvents']===0.0&&fv_google_status(fv_google_read($dir))['tests']['finalvit']['ga4']['metrics']['keyEvents']!==null,'True measured zero preserved');
     $gtm=static function(string $url,?string $token,?array $body,bool $form){
         return str_ends_with($url,'/accounts')?['account'=>[['path'=>'accounts/123','name'=>'Fixture']]]:['container'=>[['path'=>'accounts/123/containers/456','name'=>'Shop','publicId'=>'GTM-TEST']]];
     };
