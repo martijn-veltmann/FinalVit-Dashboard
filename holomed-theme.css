@@ -1,0 +1,120 @@
+/* Holomed UI v0.6.10. No emblem or external dependencies. */
+@font-face{font-family:Inter;src:url("assets/fonts/InterVariable.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+:root{
+ --font-ui:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+ --ink:#142238;--muted:#52647a;--line:#dce5ef;--bg:#edf3f9;--white:#fff;
+ --surface-soft:#f5f8fc;--surface-muted:#e7edf5;--table-head:#eaf1f8;--field-border:#bdcddd;--accent-border:#a9c5d6;
+ --green:#08757c;--green2:#e1f3f2;--blue:#286ca9;--amber:#99601b;--sidebar:#182433;
+ --chart-green:#4c942d;--chart-blue:#246bd0;--chart-orange:#bb7420;--chart-purple:#8a50b9;--chart-target:#aeb9c7;--ring-track:#dfe8df;
+ --card-shadow:0 2px 6px #19395707,0 8px 26px #19395706;
+}
+body{font-family:var(--font-ui);font-size:14px;line-height:1.55;font-optical-sizing:auto}
+button,select,input,textarea,.file{font-family:inherit}
+body .shell{grid-template-columns:224px minmax(0,1fr)}
+.shell>aside,.mobile-nav{background:linear-gradient(160deg,#192333 0%,#192b3b 65%,#102e3d 100%);border-color:#26394a;color:#fff}
+.shell>aside{padding:27px 12px 18px;gap:25px}
+.holomed-brand{padding:2px 5px 13px}
+.holomed-brand a{margin:auto;text-decoration:none}
+.holomed-brand strong{font-size:24px;font-weight:720;letter-spacing:1.7px;line-height:1.2}
+.holomed-brand small{font-size:9px;font-weight:560;letter-spacing:1.15px;color:#d9e3ed;margin-top:8px;line-height:1.5}
+.desktop-nav{gap:5px;align-content:start}
+.nav button{font-size:13px;font-weight:600;min-height:43px;gap:10px;padding:10px 12px;line-height:1.35;color:#e7eff8;border-radius:9px}
+.nav button:hover{background:#ffffff12;color:white}
+.nav button[aria-current=page]{background:linear-gradient(100deg,#087d87,#17445c);box-shadow:none;color:white}
+.nav button:focus-visible{outline:2px solid #a6e9e6;outline-offset:2px}
+.nav svg{width:19px;height:19px;flex-shrink:0}
+.nav .nav-chevron{width:14px;height:14px;opacity:.8;margin-left:auto}
+.nav .nav-sub{min-height:35px;font-size:12px;padding:7px 10px 7px 25px;font-weight:500;gap:9px;color:#cbd9e7}
+.nav .nav-sub svg{width:16px;height:16px}
+.nav .nav-sub[aria-current=page]{background:#14778355;color:#fff}
+.nav .nav-settings{border-top:1px solid #ffffff20;border-radius:0;margin-top:13px;padding-top:15px}
+.nav .nav-settings[aria-current=page]{border-radius:8px}
+.asidefoot{color:#bacbdc;font-size:11px;opacity:1;padding:12px 10px;line-height:1.7}
+main{background:radial-gradient(ellipse at 42% 0%,#f6f9fe 0%,transparent 55%),var(--bg);padding:26px 28px 36px}
+.top{align-items:flex-start;gap:16px;margin-bottom:18px}
+.page-heading{min-width:200px}
+h1{font-size:clamp(26px,2.2vw,34px);font-weight:760;letter-spacing:-1.35px;line-height:1.13}
+h2{font-size:17px;font-weight:720;letter-spacing:-.3px;line-height:1.35}
+h3{font-weight:650}
+.sub{font-size:13px;margin-top:5px}
+.tools{justify-content:flex-end;gap:7px;margin-left:auto}
+.holomed-preferences{justify-content:flex-end}
+button,select,.file,.portal-account{border-color:var(--line);border-radius:9px;background:var(--white);color:var(--ink)}
+button,.file{font-weight:550}
+button:hover,.file:hover,.portal-account:hover{background:var(--green2)}
+button.primary{background:var(--green);border-color:var(--green);color:white}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,.file:focus-within{outline:2px solid var(--green);outline-offset:3px}
+.language-control{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--white);border-radius:9px;padding-left:9px;color:var(--ink)}
+.language-control svg{width:18px;height:18px}
+.language-control select{border:0;background:transparent;padding:7px 6px 7px 0;font-weight:650}
+.theme-switch{border-color:var(--line);border-radius:9px}
+.theme-switch button{font-size:16px;padding:6px 9px}
+.theme-switch button[aria-pressed=true]{background:var(--green2);color:var(--green);box-shadow:inset 0 0 0 1px var(--accent-border)}
+#portalAccount{font-weight:650;color:var(--ink)}
+.status:not(.demo){background:linear-gradient(100deg,#e5f1fb,#eaf3fb);border:1px solid #d3e4f4;color:#28465e;padding:12px 15px;border-radius:10px}
+.grid{gap:16px}
+.widget,.panel,.competitor-panel,.goal-panel,.holomed-workspace{background:var(--white);border-color:var(--line);border-radius:13px;box-shadow:var(--card-shadow)}
+.widget{padding:19px}
+.widgetheader{margin-bottom:13px}
+.widgetheader h2{display:flex;align-items:center;gap:9px;min-width:0}
+.widgetheader .ui-icon{width:21px;height:21px;flex:0 0 21px;color:var(--green)}
+.widget[data-id=success]{background:linear-gradient(135deg,#f7fcf6 0%,#f0f8ed 60%,#e0f2db 100%);border-color:#dbead6}
+.widget[data-id=market]{background:linear-gradient(135deg,#f5f9ff 0%,#eaf3fd 65%,#dcecff 100%);border-color:#d8e6f8}
+.widget[data-id=success] .ui-icon{color:#347c30}
+.widget[data-id=market] .ui-icon{color:#226ab7}
+.ring svg circle:first-child{stroke:var(--ring-track)}
+.ring svg circle:last-child{stroke:var(--chart-green)}
+.widget[data-id=market] .ring svg circle:first-child{stroke:var(--surface-muted)}
+.widget[data-id=market] .ring svg circle:last-child{stroke:var(--chart-blue)}
+.ringvalue strong{font-weight:760;font-variant-numeric:tabular-nums}
+.widget[data-id=briefing]{background:radial-gradient(ellipse at 102% -15%,#1496a2 0%,transparent 45%),linear-gradient(140deg,#18637c,#103b56 68%,#104e62);border-color:#1b6984;color:#fff}
+.widget[data-id=briefing] .widgetheader .ui-icon,.widget[data-id=briefing] h2{color:#fff}
+.widget[data-id=briefing] .caption{color:#dbedf6}
+.widget[data-id=briefing] button{background:#f7fbff;color:#183750;border-color:#cfe4ee}
+.widget[data-id=briefing] button:hover{background:#dff4f5}
+.widget[data-id=briefing] .controls button{color:#183750}
+.chart text{font-family:var(--font-ui);font-weight:450}
+.chart-tooltip{background:#182433;color:white}
+.chart-switch button[aria-pressed=true],.group-tabs button[aria-current=page],.tabs button.active,.order-channel-tabs button[aria-current=page]{background:var(--green2);color:var(--green);border-color:var(--accent-border)}
+.tasktitle{font-weight:650}
+.sectionlabel{letter-spacing:.65px;font-size:10px}
+.taskicon{color:var(--chart-green)}
+.how-button{font-size:12px;font-weight:600}
+.widget[data-id=tasks] [data-action-center]{color:var(--green);background:var(--green2);border-color:var(--accent-border);font-weight:650}
+footer{color:var(--muted);font-size:11px}
+@media(min-width:1450px){
+ .top .tools{max-width:65%}
+ .tools .holomed-preferences{width:100%;margin-bottom:4px}
+ #grid[data-page="Dashboard"]:not(.editing){align-items:stretch}
+ .widget[data-id=success][data-span="1"],.widget[data-id=market][data-span="1"]{display:grid;grid-template-columns:minmax(85px,.85fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;column-gap:13px;align-items:center}
+ .widget:is([data-id=success],[data-id=market])[data-span="1"] .widgetheader{grid-column:1/-1}
+ .widget:is([data-id=success],[data-id=market])[data-span="1"]>.ring{grid-column:1;grid-row:2/4;width:100%;max-width:125px;height:auto;aspect-ratio:1;margin:0 auto}
+ .widget:is([data-id=success],[data-id=market])[data-span="1"]>.ring .ringvalue strong{font-size:31px}
+ .widget:is([data-id=success],[data-id=market])[data-span="1"]>.center.caption{grid-column:2;grid-row:2;text-align:left;border-left:1px solid var(--line);padding-left:12px;margin:0;align-self:end}
+ .widget:is([data-id=success],[data-id=market])[data-span="1"]>.how-button{grid-column:2;grid-row:3;justify-self:start;margin:12px 0 0 12px}
+}
+@media(min-width:761px) and (max-width:1250px){body .shell{grid-template-columns:205px minmax(0,1fr)}main{padding:20px}.nav .nav-sub{padding-left:17px}.tools{margin-left:0}}
+@media(max-width:760px){.shell>aside{padding:13px 15px;gap:0}.holomed-brand{padding:0}.holomed-brand a{margin:0}.holomed-brand strong{font-size:19px}.holomed-brand small{display:none}.mobile-nav{background:#182433}.mobile-nav button{font-size:11px;padding:7px 2px;gap:4px;min-height:52px}.mobile-nav button[aria-current=page]{box-shadow:inset 0 3px #79d6d3}.mobile-nav svg{width:21px;height:21px}main{padding:16px 13px calc(92px + env(safe-area-inset-bottom))}.top{gap:12px}.tools{justify-content:flex-start;margin-left:0}.holomed-preferences{justify-content:flex-start;width:100%}.widget{padding:16px}.page-heading{min-width:0}h1{font-size:26px}}
+/* Dark workspace; sidebar stays navy in either appearance. */
+body[data-portal-theme="dark"]{background:#101b28}
+body[data-portal-theme="dark"] main{
+ color-scheme:dark;--ink:#edf3fa;--muted:#b3c2d3;--line:#35475a;--bg:#101b28;--white:#1c2b3b;
+ --surface-soft:#223246;--surface-muted:#334458;--table-head:#2a3c50;--field-border:#536980;--accent-border:#497b84;
+ --green:#7bd9d5;--green2:#224953;--blue:#91bcf3;--amber:#e3b46e;
+ --chart-green:#83c45e;--chart-blue:#72a9f7;--chart-orange:#efb35f;--chart-purple:#bf91e7;--chart-target:#9facc0;--ring-track:#3b4e47;
+ --card-shadow:0 3px 14px #0002;
+ background:var(--bg);color:var(--ink)
+}
+body[data-portal-theme="dark"] main .status:not(.demo){background:#20384d;color:#c2dff4;border-color:#365670}
+body[data-portal-theme="dark"] main .widget[data-id=success]{background:linear-gradient(130deg,#20372f,#263b31);border-color:#385445}
+body[data-portal-theme="dark"] main .widget[data-id=market]{background:linear-gradient(130deg,#20354c,#253f59);border-color:#395571}
+body[data-portal-theme="dark"] main .widget[data-id=briefing]{background:radial-gradient(ellipse at 102% -15%,#137882 0%,transparent 48%),linear-gradient(140deg,#194e66,#143249);border-color:#37657a;color:#fff}
+body[data-portal-theme="dark"] main .widget[data-id=success] .ui-icon{color:#95d77c}
+body[data-portal-theme="dark"] main .widget[data-id=market] .ui-icon{color:#91bcf3}
+body[data-portal-theme="dark"] main :is(.widget[data-id=briefing] button,.widget[data-id=briefing] button.primary){background:#e8f4fa;color:#15394c;border-color:#bad9e6}
+body[data-portal-theme="dark"] main :is(.direction .positive,.direction .state.good,.comp-table .over){color:#9ed18c}
+body[data-portal-theme="dark"] main :is(.direction .negative){color:#ffb1a2}
+body[data-portal-theme="dark"] main :is(.direction .state.warn,.comp-table .under){color:#f3c27b}
+body[data-portal-theme="dark"] main :is(.price-matrix th:first-child,.price-matrix td:first-child,.gsc-trend svg){background:var(--white)}
+body[data-portal-theme="dark"] main :is(.chart-tooltip){background:#e8f2fa;color:#182433}
+body[data-portal-theme="dark"] main .primary{color:#102d34}

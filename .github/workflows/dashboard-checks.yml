@@ -1,7 +1,7 @@
 name: Dashboard checks
 on:
   push:
-    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings]
+    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings, v0.6.10-theme]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,9 @@ jobs:
         run: |
           node -e 'const fs=require("fs"); const s=fs.readFileSync("index.html","utf8"); const i=s.indexOf("<script>"), j=s.indexOf("</script>",i); if(i<0||j<0)throw Error("script missing"); new Function(s.slice(i+8,j)); console.log("JS syntax OK")'
 
+      - name: Local typography and theme assets
+        run: |
+          node -e 'const fs=require("fs"),assert=require("assert");const s=fs.readFileSync("index.html","utf8"),c=fs.readFileSync("holomed-theme.css","utf8");assert(s.includes("holomed-theme.css?v=0610"));assert(c.includes("assets/fonts/InterVariable.woff2"));assert(c.includes("data-portal-theme"));assert(fs.readFileSync("assets/fonts/InterVariable.woff2").subarray(0,4).toString()==="wOF2");assert(fs.readFileSync("assets/fonts/OFL-Inter.txt","utf8").includes("SIL OPEN FONT LICENSE"));console.log("Local theme assets OK")'
       - name: App icon dimensions and manifest
         run: |
           php -r '$m=json_decode(file_get_contents("manifest.json"),true,8,JSON_THROW_ON_ERROR); foreach(["apple-touch-icon.png"=>180,"icon-192.png"=>192,"icon-512.png"=>512] as $f=>$n){$s=getimagesize($f);if(!$s||$s[0]!==$n||$s[1]!==$n||$s[2]!==IMAGETYPE_PNG)throw new Exception("Invalid icon ".$f);} if($m["display"]!=="standalone")throw new Exception("Manifest"); echo "App icons OK\n";'

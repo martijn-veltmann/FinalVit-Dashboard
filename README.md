@@ -26,3 +26,9 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 - To add a second administrator: sign in as an existing administrator; Settings → Users → enter name and email; select Administrator, enter a strong temporary password and explicitly confirm full administrator access. Share the password securely. The new administrator must change it at first login. Existing administrator accounts cannot be disabled or reset through the employee-management actions. Duplicate emails are rejected.
 - Employee enable/disable/reset behavior and session revocation preserved. Database archiving remains additive. No database schema migration.
 - New navigation and form labels support NL/EN/DE; backend feedback and older pages remain Dutch. Deployment remains manual through Cloud86 Pull Now / Deploy Now.
+
+## v0.6.10 — Holomed visual refresh
+
+- Approved navy/teal dashboard style without an emblem. Locally hosted Inter Variable (upstream rsms/inter, source blob 5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212, SIL OFL 1.1; license in assets/fonts/OFL-Inter.txt). No third-party font requests.
+- Refreshed sidebar, icons, controls, score cards, AI briefing and chart colors, including dark workspace and mobile styling. Business submenu is also visible on the desktop dashboard. Existing dashboard layout settings, values, navigation destinations and functions are retained.
+- Existing login/account branding and app icons remain until the final Holomed logo is supplied. No database or API changes.
