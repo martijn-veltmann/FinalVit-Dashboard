@@ -68,7 +68,7 @@ if (is_file($file)) {
 }
 require_once __DIR__.'/price-scanner.php';
 require_once __DIR__.'/price-discovery.php';
-if ($method === 'GET') { $state['search_configured']=fv_discovery_key($dir)!==''; respond(200, $state); }
+if ($method === 'GET') { $state['search_configured']=fv_discovery_key($dir)!==''; $state['search_usage']=fv_discovery_usage($state); if(($state['discovery']['status']??'')==='running'&&($state['discovery']['provider']??'')!=='exa'){$state['discovery']['status']='paused';$state['discovery']['error']='Oude zoekronde gepauzeerd; start opnieuw met Exa.';} respond(200, $state); }
 try {
     $input = json_decode((string)file_get_contents('php://input', false, null, 0, 131073), true, 8, JSON_THROW_ON_ERROR);
     if (!is_array($input)) throw new RuntimeException('Invalid request');
@@ -80,7 +80,8 @@ $state['search_configured']=fv_discovery_key($dir)!=='';
 if (($input['action'] ?? '') === 'configure_search') {
     $key=$input['key']??'';
     if(!is_string($key)||!preg_match('/^[A-Za-z0-9_-]{16,200}$/D',$key))respond(400,['error'=>'Ongeldige API-sleutel']);
-    $dest=$dir.'/brave-search-key.txt';
+    if(($state['discovery']['status']??'')==='running'&&($state['discovery']['provider']??'')==='exa')respond(409,['error'=>'Stop eerst de actieve zoekronde']);
+    $dest=$dir.'/exa-search-key.txt';
     if(is_link($dest))respond(503,['error'=>'Ongeldige privéopslag']);
     $tmp=tempnam($dir,'.search-key-');
     if($tmp===false||dirname($tmp)!==$dir)respond(503,['error'=>'Privéopslag niet beschikbaar']);
@@ -88,11 +89,12 @@ if (($input['action'] ?? '') === 'configure_search') {
     if(file_put_contents($tmp,$key."\n")===false||!rename($tmp,$dest)){@unlink($tmp);respond(503,['error'=>'Sleutel opslaan mislukt']);}
     unset($key,$input['key']);
     $state['search_configured']=true;
-    respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery']??null,'message'=>'Sleutel opgeslagen. De verbinding wordt bij de eerste zoekopdracht getest.']);
+    respond(200,['requests'=>$state['requests'],'search_configured'=>true,'search_usage'=>fv_discovery_usage($state),'discovery'=>$state['discovery']??null,'message'=>'Exa-sleutel opgeslagen. De verbinding wordt bij de eerste zoekopdracht getest.']);
 }
 if (($input['action'] ?? '') === 'discovery_start') {
-    if(!$state['search_configured'])respond(409,['error'=>'Configureer eerst de Brave Search API-sleutel']);
-    if(($state['discovery']['status']??'')==='running')respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery'],'message'=>'Zoekronde is al actief.']);
+    if(!$state['search_configured'])respond(409,['error'=>'Configureer eerst de Exa API-sleutel']);
+    if(($state['discovery']['status']??'')==='running'&&($state['discovery']['provider']??'')==='exa')respond(200,['requests'=>$state['requests'],'search_configured'=>true,'search_usage'=>fv_discovery_usage($state),'discovery'=>$state['discovery'],'message'=>'Zoekronde is al actief.']);
+    $usage=fv_discovery_usage($state);if(!$usage['remaining'])respond(409,['error'=>'Maandlimiet van 2.000 Exa-zoekopdrachten bereikt']);
     $limit=$input['limit']??20;if(!is_int($limit)||!in_array($limit,[20,50,100],true))respond(400,['error'=>'Kies 20, 50 of 100 zoekopdrachten']);
     try{
         $data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];$plan=fv_discovery_plan($pm);
@@ -100,8 +102,8 @@ if (($input['action'] ?? '') === 'discovery_start') {
         $hash=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));$prev=$state['discovery']??[];
         $cursor=($prev['plan_hash']??'')===$hash?(int)($prev['cursor']??0):0;
         if($cursor>=count($plan))$cursor=0;
-        $state['discovery']=['status'=>'running','cursor'=>$cursor,'plan_hash'=>$hash,'total_plan'=>count($plan),'checked'=>0,'found'=>0,'limit'=>min($limit,count($plan)-$cursor),'started_at'=>gmdate('c')];
-        save_scan_queue($dir,$file,$state);respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery'],'message'=>'Europese zoekronde gestart (maximaal '.$state['discovery']['limit'].' zoekopdrachten).']);
+        $state['discovery']=['status'=>'running','provider'=>'exa','cursor'=>$cursor,'plan_hash'=>$hash,'total_plan'=>count($plan),'checked'=>0,'found'=>0,'limit'=>min($limit,$usage['remaining'],count($plan)-$cursor),'started_at'=>gmdate('c')];
+        save_scan_queue($dir,$file,$state);respond(200,['requests'=>$state['requests'],'search_configured'=>true,'search_usage'=>fv_discovery_usage($state),'discovery'=>$state['discovery'],'message'=>'Europese zoekronde gestart (maximaal '.$state['discovery']['limit'].' zoekopdrachten).']);
     }catch(Throwable $e){respond(503,['error'=>'Zoekronde: '.substr($e->getMessage(),0,200)]);}
 }
 if (($input['action'] ?? '') === 'discovery_stop') {
@@ -122,16 +124,26 @@ if (($input['action'] ?? '') === 'scanner_test') {
 }
 if (($input['action'] ?? '') === 'run_step') {
     // POST is already authenticated and origin-checked. Serialize steps with the queue lock.
+    if(($state['discovery']['status']??'')==='running'&&($state['discovery']['provider']??'')!=='exa'){
+        $state['discovery']['status']='paused';$state['discovery']['error']='Oude zoekronde gepauzeerd; start opnieuw met Exa.';
+        save_scan_queue($dir,$file,$state);
+    }
     if(($state['discovery']['status']??'')==='running'){
         try{
             @set_time_limit(55);
             $data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];
             $hash=hash('sha256',json_encode(fv_discovery_plan($pm),JSON_THROW_ON_ERROR));
             if($hash!==($state['discovery']['plan_hash']??''))throw new RuntimeException('Catalogus gewijzigd; start een nieuwe zoekronde');
+            if(!$state['search_configured'])throw new RuntimeException('Exa-sleutel ontbreekt');
+            $usage=fv_discovery_usage($state);
+            if(!$usage['remaining'])throw new RuntimeException('Maandlimiet van 2.000 Exa-zoekopdrachten bereikt');
+            // Persist reservation before the external call; errors/timeouts still count.
+            $state['exa_usage']=['month'=>$usage['month'],'attempted'=>$usage['attempted']+1];
+            save_scan_queue($dir,$file,$state);
             fv_discovery_step($state,$pm,$dir);
         }catch(Throwable $e){$state['discovery']['status']='failed';$state['discovery']['error']=substr($e->getMessage(),0,250);}
         save_scan_queue($dir,$file,$state);
-        respond(200,['requests'=>$state['requests'],'search_configured'=>$state['search_configured'],'discovery'=>$state['discovery'],'worked'=>true,'finished'=>false]);
+        respond(200,['requests'=>$state['requests'],'search_configured'=>$state['search_configured'],'search_usage'=>fv_discovery_usage($state),'discovery'=>$state['discovery'],'worked'=>true,'finished'=>false]);
     }
     $idx=null;
     foreach($state['requests'] as $i=>$job)if(($job['status']??'')==='running'){$idx=$i;break;}
