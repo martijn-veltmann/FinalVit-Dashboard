@@ -24,3 +24,15 @@ $state=['requests'=>[['id'=>'test','status'=>'completed','result'=>['mode'=>'ser
 $data=fv_scan_merge(['competitors'=>['price_monitor'=>$pm]],$state);
 check(($data['competitors']['price_monitor']['observations'][0]['match_status']??null)==='exact','Approved import');
 echo "Offline smoke tests OK\n";
+
+require __DIR__.'/../../gsc-data.php';
+$period=fv_gsc_period(28,new DateTimeImmutable('2026-12-09',new DateTimeZone('America/Los_Angeles')));
+check($period['start']==='2026-11-09'&&$period['end']==='2026-12-06','GSC finalized reporting period');
+check(fv_gsc_page('https://finalvit.com/nl/product/test/')&&!fv_gsc_page('https://finalvit.com.evil.example/test')&&!fv_gsc_page('https://user@finalvit.com/test'),'GSC property URL boundary');
+$body=fv_gsc_request_body($period,'https://finalvit.com/nl/product/test/','NL',null,0,true);
+check($body['dimensions']===['date']&&$body['dataState']==='final'&&$body['dimensionFilterGroups'][0]['filters'][1]['expression']==='nld','GSC exact page and country trend');
+$raw=[['keys'=>['https://finalvit.com/nl/product/test/','nld'],'clicks'=>2,'impressions'=>10,'ctr'=>0.2,'position'=>3.5],['keys'=>['https://finalvit.com/nl/product/test/','usa'],'clicks'=>3,'impressions'=>15,'ctr'=>0.2,'position'=>2],['keys'=>['https://evil.example/','nld'],'clicks'=>1,'impressions'=>1,'ctr'=>1,'position'=>1]];
+$norm=fv_gsc_normalize($raw,false);
+check(count($norm)===1&&$norm[0]['country']==='NL'&&$norm[0]['position']===3.5,'GSC country normalization, own pages only');
+check(fv_gsc_normalize([['keys'=>['test query','deu'],'clicks'=>0,'impressions'=>2,'ctr'=>0,'position'=>7.0]],true)[0]['query']==='test query','GSC keyword zero clicks preserved');
+echo "GSC offline tests OK\n";
