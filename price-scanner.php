@@ -21,7 +21,7 @@ function fv_scan_link(string $base,string $link): ?string {
     if ($link===''||str_starts_with($link,'#')) return null;
     if (str_starts_with($link,'//')) $link='https:'.$link;
     elseif (str_starts_with($link,'/')) $link='https://'.parse_url($base,PHP_URL_HOST).$link;
-    elseif (!preg_match('~^https://~i',$link)) return null;
+    elseif (!preg_match('~^https://~i',$link)){if(preg_match('~^[a-z][a-z0-9+.-]*:~i',$link))return null;$path=(string)parse_url($base,PHP_URL_PATH);$link='https://'.parse_url($base,PHP_URL_HOST).(str_starts_with($link,'?')?$path:substr($path,0,(int)strrpos($path,'/')+1)).$link;}
     $link=explode('#',$link)[0];
     try { $u=fv_scan_url($link); return fv_scan_host($u)===fv_scan_host($base)?$u:null; } catch(Throwable $e){return null;}
 }
@@ -36,21 +36,21 @@ function fv_scan_fetch(string $url,int $maxRedirect=2): array {
             $flags=defined('FILTER_FLAG_GLOBAL_RANGE')?FILTER_FLAG_GLOBAL_RANGE:(FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE);
             if(!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4|$flags)||preg_match('/^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./',$ip)) throw new RuntimeException('Niet-openbaar netwerkadres geweigerd');
         }
-        $body='';$location=null;$ch=curl_init($url);
+        $body='';$location=null;$tooLarge=false;$ch=curl_init($url);
         curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_RESOLVE=>[$host.':443:'.$ips[0]],
             CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,CURLOPT_PROXY=>'',CURLOPT_NOPROXY=>'*',CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>9,
             CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_USERAGENT=>'FinalVit-PriceMonitor/1.0',
-            CURLOPT_HTTPHEADER=>['Accept: text/html, application/json','Accept-Encoding: identity'],
+            CURLOPT_ENCODING=>'',CURLOPT_HTTPHEADER=>['Accept: text/html, application/json'],
             CURLOPT_HEADERFUNCTION=>static function($ch,$line)use(&$location){if(stripos($line,'Location:')===0)$location=trim(substr($line,9));return strlen($line);},
-            CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$body){if(strlen($body)+strlen($chunk)>3000000)return 0;$body.=$chunk;return strlen($chunk);}]);
-        $ok=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
-        if($ok===false)throw new RuntimeException('Pagina niet bereikbaar of te groot');
+            CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$body,&$tooLarge){if(strlen($body)+strlen($chunk)>8000000){$tooLarge=true;return 0;}$body.=$chunk;return strlen($chunk);}]);
+        $ok=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$errno=curl_errno($ch);$err=curl_error($ch);curl_close($ch);
+        if($ok===false)throw new RuntimeException($tooLarge?'Pagina groter dan 8 MB':'cURL '.$errno.': '.substr($err,0,180));
         if(in_array($status,[301,302,303,307,308],true)&&$location!==null){
             $next=fv_scan_link($url,$location);
             if(!$next||fv_scan_host($next)!==fv_scan_host($initial))throw new RuntimeException('Doorverwijzing naar andere aanbieder geweigerd');
             $url=$next;continue;
         }
-        if($status!==200)throw new RuntimeException('HTTP '.$status);
+        if($status!==200)throw new RuntimeException('HTTP '.$status.($status===403?' · aanbieder weigert serververzoek':($status===429?' · limiet aanbieder bereikt':'')));
         return ['url'=>$url,'body'=>$body];
     }
     throw new RuntimeException('Te veel doorverwijzingen');
@@ -138,6 +138,7 @@ function fv_scan_extract(string $url,array $pm,string $requestedMarket=''):array
         }
     }
     if(!$raw){
+        if(preg_match('~/products?/[^/]+/?$~i',$path))throw new RuntimeException('Productpagina gevonden, maar geen betrouwbare hoofdproductprijs uitgelezen');
         $links=fv_scan_product_links($html,$final);
         if(!$links)throw new RuntimeException('Geen uitleesbare productprijs of productlinks; handmatige controle nodig');
         return ['links'=>$links,'results'=>[]];
@@ -174,6 +175,8 @@ function fv_scan_init(array &$job,array $pm):void{
         foreach($job['known_urls']??[] as $v)$add($v['url'],$v['market']??'');
         if(!$seed)$add($job['url'],$market);
     }else $add($job['url'],$market);
+    // Older scan requests may label a collection as a product or store; always honor the explicit collection URL.
+    if(preg_match('~/collections?/[^/]+/?$~i',(string)parse_url($job['url'],PHP_URL_PATH)))$add($job['url'],$market);
     // For an old untranslated Medpak product link, also follow known localized sources for the same own product.
     if($host==='medpak.shop'&&($job['scope']??'')==='product'){
         $expected=fv_scan_expected($pm,$job['url']);
@@ -204,7 +207,7 @@ function fv_scan_step(array &$job,array $pm):void{
     }
     $job['progress']=['checked'=>$i,'total'=>count($work)];
     if($i>=count($work)){
-        $n=count($job['result']['results']);$errors=count($job['result']['errors']);
+        $n=count(array_filter($job['result']['results'],static fn($v)=>in_array($v['status']??'',['exact','candidate'],true)));$errors=count($job['result']['errors']);
         $job['status']=$n?($errors?'partial':'completed'):'failed';$job['result']['status']=$job['status'];$job['result']['checked_at']=gmdate('c');$job['finished_at']=gmdate('c');
         unset($job['scan_work'],$job['scan_cursor']);
     }
