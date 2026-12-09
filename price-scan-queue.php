@@ -66,7 +66,9 @@ if (is_file($file)) {
         }
     } catch (Throwable $e) { respond(503, ['error'=>'Scanwachtrij vereist herstel']); }
 }
-if ($method === 'GET') respond(200, $state);
+require_once __DIR__.'/price-scanner.php';
+require_once __DIR__.'/price-discovery.php';
+if ($method === 'GET') { $state['search_configured']=fv_discovery_key($dir)!==''; respond(200, $state); }
 try {
     $input = json_decode((string)file_get_contents('php://input', false, null, 0, 131073), true, 8, JSON_THROW_ON_ERROR);
     if (!is_array($input)) throw new RuntimeException('Invalid request');
@@ -74,9 +76,40 @@ try {
 require_once __DIR__.'/price-data.php';
 require_once __DIR__.'/price-scanner.php';
 require_once __DIR__.'/price-scan-data.php';
+$state['search_configured']=fv_discovery_key($dir)!=='';
+if (($input['action'] ?? '') === 'configure_search') {
+    $key=$input['key']??'';
+    if(!is_string($key)||!preg_match('/^[A-Za-z0-9_-]{16,200}$/D',$key))respond(400,['error'=>'Ongeldige API-sleutel']);
+    $dest=$dir.'/brave-search-key.txt';
+    if(is_link($dest))respond(503,['error'=>'Ongeldige privéopslag']);
+    $tmp=tempnam($dir,'.search-key-');
+    if($tmp===false||dirname($tmp)!==$dir)respond(503,['error'=>'Privéopslag niet beschikbaar']);
+    @chmod($tmp,0600);
+    if(file_put_contents($tmp,$key."\n")===false||!rename($tmp,$dest)){@unlink($tmp);respond(503,['error'=>'Sleutel opslaan mislukt']);}
+    unset($key,$input['key']);
+    $state['search_configured']=true;
+    respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery']??null,'message'=>'Sleutel opgeslagen. De verbinding wordt bij de eerste zoekopdracht getest.']);
+}
+if (($input['action'] ?? '') === 'discovery_start') {
+    if(!$state['search_configured'])respond(409,['error'=>'Configureer eerst de Brave Search API-sleutel']);
+    if(($state['discovery']['status']??'')==='running')respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery'],'message'=>'Zoekronde is al actief.']);
+    try{
+        $data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];$plan=fv_discovery_plan($pm);
+        if(!$plan)respond(409,['error'=>'Geen producten of merken in de catalogus']);
+        $hash=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));$prev=$state['discovery']??[];
+        $cursor=($prev['plan_hash']??'')===$hash?(int)($prev['cursor']??0):0;
+        if($cursor>=count($plan))$cursor=0;
+        $state['discovery']=['status'=>'running','cursor'=>$cursor,'plan_hash'=>$hash,'total_plan'=>count($plan),'checked'=>0,'found'=>0,'limit'=>min(20,count($plan)-$cursor),'started_at'=>gmdate('c')];
+        save_scan_queue($dir,$file,$state);respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery'],'message'=>'Europese zoekronde gestart (maximaal 20 zoekopdrachten).']);
+    }catch(Throwable $e){respond(503,['error'=>'Zoekronde: '.substr($e->getMessage(),0,200)]);}
+}
+if (($input['action'] ?? '') === 'discovery_stop') {
+    if(($state['discovery']['status']??'')==='running'){$state['discovery']['status']='paused';save_scan_queue($dir,$file,$state);}
+    respond(200,['requests'=>$state['requests'],'search_configured'=>$state['search_configured'],'discovery'=>$state['discovery']??null,'message'=>'Zoekronde gestopt. Gevonden bronnen blijven behouden.']);
+}
 if (($input['action'] ?? '') === 'scanner_test') {
     // Diagnostic uses fixed previously registered public sources, never an arbitrary test target.
-    $tests=[];$data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];
+    $tests=[];try{$data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];}catch(Throwable $e){respond(503,['error'=>'Brongegevens: '.substr($e->getMessage(),0,200)]);}
     $url='https://nl.medpak.shop/products/green-pasture-gefermenteerde-kabeljauwleverolie-176-ml';
     try{
         $x=fv_scan_extract($url,$pm,'NL');
@@ -87,6 +120,17 @@ if (($input['action'] ?? '') === 'scanner_test') {
 }
 if (($input['action'] ?? '') === 'run_step') {
     // POST is already authenticated and origin-checked. Serialize steps with the queue lock.
+    if(($state['discovery']['status']??'')==='running'){
+        try{
+            @set_time_limit(55);
+            $data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];
+            $hash=hash('sha256',json_encode(fv_discovery_plan($pm),JSON_THROW_ON_ERROR));
+            if($hash!==($state['discovery']['plan_hash']??''))throw new RuntimeException('Catalogus gewijzigd; start een nieuwe zoekronde');
+            fv_discovery_step($state,$pm,$dir);
+        }catch(Throwable $e){$state['discovery']['status']='failed';$state['discovery']['error']=substr($e->getMessage(),0,250);}
+        save_scan_queue($dir,$file,$state);
+        respond(200,['requests'=>$state['requests'],'search_configured'=>$state['search_configured'],'discovery'=>$state['discovery'],'worked'=>true,'finished'=>false]);
+    }
     $idx=null;
     foreach($state['requests'] as $i=>$job)if(($job['status']??'')==='running'){$idx=$i;break;}
     if($idx===null)foreach($state['requests'] as $i=>$job)if(($job['status']??'')==='awaiting_worker'){$idx=$i;break;}
