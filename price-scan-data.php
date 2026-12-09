@@ -28,6 +28,7 @@ function fv_scan_merge(array $data,array $state):array{
             $domain=preg_replace('/^www\./','',strtolower((string)parse_url($url,PHP_URL_HOST)));
             $market=preg_match('/^[A-Z]{2}$/D',(string)($v['market']??''))?$v['market']:'';
             $currency=preg_match('/^[A-Z]{3}$/D',(string)($v['currency']??''))?$v['currency']:'';
+            if(($v['status']??'')==='unmatched')continue;
             if(($v['status']??'')==='rejected'){
                 $requested=$v['requested_url']??'';
                 if($market!==''&&is_string($requested)&&$requested!==''){
