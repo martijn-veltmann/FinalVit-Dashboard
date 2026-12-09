@@ -1,0 +1,1 @@
+document.querySelectorAll("[data-password-toggle]").forEach(b=>b.addEventListener("click",()=>{const f=document.getElementById(b.dataset.passwordToggle);if(!f)return;const show=f.type==="password";f.type=show?"text":"password";b.textContent=show?"Verberg":"Toon";b.setAttribute("aria-pressed",String(show))}));
