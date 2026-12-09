@@ -38,7 +38,7 @@ function fv_scan_fetch(string $url,int $maxRedirect=2): array {
         }
         $body='';$location=null;$tooLarge=false;$ch=curl_init($url);
         curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_RESOLVE=>[$host.':443:'.$ips[0]],
-            CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,CURLOPT_PROXY=>'',CURLOPT_NOPROXY=>'*',CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>9,
+            CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,CURLOPT_PROXY=>'',CURLOPT_NOPROXY=>'*',CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>7,
             CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_USERAGENT=>'FinalVit-PriceMonitor/1.0',
             CURLOPT_ENCODING=>'',CURLOPT_HTTPHEADER=>['Accept: text/html, application/json'],
             CURLOPT_HEADERFUNCTION=>static function($ch,$line)use(&$location){if(stripos($line,'Location:')===0)$location=trim(substr($line,9));return strlen($line);},
@@ -58,7 +58,7 @@ function fv_scan_fetch(string $url,int $maxRedirect=2): array {
 function fv_scan_gtin(mixed $v): string {
     if(!is_string($v)&&!is_int($v))return '';
     $n=preg_replace('/[\s-]/','',(string)$v);
-    if(!preg_match('/^\d{8}$|^\d{12,14}$/D',$n)||!preg_match('/[1-9]/',$n))return '';
+    if(!preg_match('/^(?:\d{8}|\d{12,14})$/D',$n)||!preg_match('/[1-9]/',$n))return '';
     $sum=0;$len=strlen($n);
     for($i=$len-2,$j=0;$i>=0;$i--,$j++)$sum+=(int)$n[$i]*($j%2===0?3:1);
     return (10-$sum%10)%10===(int)$n[$len-1]?str_pad($n,14,'0',STR_PAD_LEFT):'';
@@ -140,6 +140,18 @@ function fv_scan_extract(string $url,array $pm,string $requestedMarket=''):array
     if(!$raw){
         if(preg_match('~/products?/[^/]+/?$~i',$path))throw new RuntimeException('Productpagina gevonden, maar geen betrouwbare hoofdproductprijs uitgelezen');
         $links=fv_scan_product_links($html,$final);
+        // Official public Shopify collection feed, only after a reachable collection page lacks product links.
+        if(!$links&&preg_match('~/collections/[^/]+/?$~i',$path)){
+            try{
+                $feedUrl='https://'.parse_url($final,PHP_URL_HOST).rtrim($path,'/').'/products.json?limit=100';
+                $feed=fv_scan_fetch($feedUrl,0);$j=json_decode($feed['body'],true,32,JSON_THROW_ON_ERROR);
+                foreach(array_slice($j['products']??[],0,100) as $p){
+                    $handle=$p['handle']??'';
+                    if(!is_string($handle)||!preg_match('/^[a-z0-9][a-z0-9-]{0,250}$/D',$handle))continue;
+                    $links[]=['url'=>'https://'.parse_url($final,PHP_URL_HOST).'/products/'.$handle,'market'=>''];
+                }
+            }catch(Throwable $e){throw new RuntimeException('Collectie bereikbaar, maar geen productlinks: '.substr($e->getMessage(),0,160));}
+        }
         if(!$links)throw new RuntimeException('Geen uitleesbare productprijs of productlinks; handmatige controle nodig');
         return ['links'=>$links,'results'=>[]];
     }
@@ -147,7 +159,9 @@ function fv_scan_extract(string $url,array $pm,string $requestedMarket=''):array
     foreach($raw as $v){
         $g=fv_scan_gtin($v['barcode']);$matches=$catalog[$g]??[];$id=count($matches)===1?(string)$matches[0]['id']:'';
         $redirected=rtrim((string)parse_url($url,PHP_URL_PATH),'/')!==rtrim($path,'/');
-        $conflict=($expected!==''&&$id!==$expected)||($redirected&&($expected===''||$id!==$expected));
+        // A whole product page may contain several own variants. Do not reject sibling variants solely
+        // because the original link is registered against one variant. Redirects still require identity.
+        $conflict=($expected!==''&&$id!==$expected&&count($raw)===1)||($redirected&&($expected===''||$id!==$expected));
         $bundle=preg_match('/\b(?:bundle|multipack|duopack|2-pack|3-pack|set of|lot de)\b/i',$v['title']);
         $packConflict=false;
         if(count($matches)===1){
@@ -162,6 +176,14 @@ function fv_scan_extract(string $url,array $pm,string $requestedMarket=''):array
         $v['status']=$conflict?'rejected':($ok?'exact':'candidate');$v['price_kind']='single_variant';
         $v['note']=$conflict?'Bron verwijst naar ander of niet bevestigd product.':($ok?'Unieke geldige barcode, directe variantprijs en vastgestelde prijsmarkt.':'Barcode, variant, verpakking, valuta of prijsmarkt nog controleren.');
         $v['checked_at']=gmdate('c');$v['requested_url']=$url;
+        if($v['status']==='candidate'&&$id===''&&$expected===''){
+            $title=strtolower($v['title']);$relevant=false;
+            foreach(array_merge($pm['catalog']??[],$pm['catalog_variations']??[]) as $p){
+                $brand=strtolower(trim((string)($p['brand']??'')));
+                if(strlen($brand)>=3&&str_contains($title,$brand)){$relevant=true;break;}
+            }
+            if(!$relevant){$v['status']='unmatched';$v['note']='Product nog niet herkenbaar als eigen assortiment; niet opgenomen in prijsvergelijking.';}
+        }
         $out[]=$v;
     }
     return ['links'=>[],'results'=>$out];
