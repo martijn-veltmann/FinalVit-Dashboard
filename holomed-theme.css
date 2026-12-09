@@ -118,3 +118,17 @@ body[data-portal-theme="dark"] main :is(.direction .state.warn,.comp-table .unde
 body[data-portal-theme="dark"] main :is(.price-matrix th:first-child,.price-matrix td:first-child,.gsc-trend svg){background:var(--white)}
 body[data-portal-theme="dark"] main :is(.chart-tooltip){background:#e8f2fa;color:#182433}
 body[data-portal-theme="dark"] main .primary{color:#102d34}
+
+/* v0.6.13: shared channel navigation above report sections */
+.scope-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px;padding:3px 0 12px;border-bottom:1px solid var(--line)}
+.scope-tabs button{font-weight:600;white-space:nowrap;min-height:39px;padding:8px 13px}
+.scope-tabs button[aria-current=page]{background:#182433;color:#fff;border-color:#182433}
+body[data-portal-theme=dark] main .scope-tabs button[aria-current=page]{background:#24616b;color:#fff;border-color:#52939a}
+.scope-panel>p{max-width:90ch}
+.scope-panel .settings-table{min-width:540px}
+.scope-panel .settings-table td{font-variant-numeric:tabular-nums}
+.channel-connection-link{display:block;text-align:left;width:100%;margin:7px 0}
+.channel-facts{display:grid;grid-template-columns:minmax(140px,auto) 1fr;gap:10px 20px;align-items:start}
+.channel-facts dt{color:var(--muted)}
+.channel-facts dd{margin:0;font-weight:600}
+@media(max-width:760px){.scope-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px}.scope-tabs button{flex-shrink:0}.channel-facts{grid-template-columns:1fr;gap:3px}.channel-facts dd{margin-bottom:10px}}
