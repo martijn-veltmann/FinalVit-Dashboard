@@ -1,0 +1,52 @@
+<?php
+declare(strict_types=1);
+// CI-only; cannot be used as a web entry point.
+if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
+require __DIR__.'/../../portal-auth.php';
+require __DIR__.'/../../portal-archive.php';
+function verify(bool $condition,string $message):void{if(!$condition)throw new RuntimeException($message);}
+$root=realpath(__DIR__.'/../..');$dir=dirname($root).'/private-finalvit-dashboard';
+if(file_exists($dir))throw new RuntimeException('Refuse to test with an existing private directory');
+mkdir($dir,0700);$_SERVER['DOCUMENT_ROOT']=$root;$_SERVER['HTTPS']='on';$_SERVER['REMOTE_ADDR']='127.0.0.1';
+try{
+    verify(fv_auth_status()===401,'Anonymous access blocked before installation');
+    $_SERVER['REMOTE_USER']='fixture-admin';
+    verify(fv_auth_status()===200,'Existing Plesk access during migration');
+    $cfg=['database'=>'finalvit_test','user'=>'finalvit_test','password'=>'fixture-db-password'];
+    fv_install($cfg,'Fixture Admin','admin@example.test','fixture-password-123');
+    verify(fv_installed(),'Configuration installed');
+    verify(fv_auth_status()===401,'Basic auth cannot bypass new login');
+    $db=fv_db();
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_users')->fetchColumn()===1,'First admin installed once');
+    $hash=$db->query('SELECT password_hash FROM fv_users')->fetchColumn();
+    verify($hash!=='fixture-password-123'&&password_verify('fixture-password-123',$hash),'Password hashed');
+    try{fv_install($cfg,'Intruder','other@example.test','another-password-123');throw new LogicException('Second install accepted');}catch(RuntimeException $e){}
+    verify(!fv_login('admin@example.test','incorrect-password',false),'Wrong password rejected');
+    verify(fv_login('admin@example.test','fixture-password-123',false),'Correct login');
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_sessions')->fetchColumn()===1,'Session created');
+    // Simulate a known issued cookie without exposing the actual stored token.
+    $token=bin2hex(random_bytes(32));$id=$db->query('SELECT id FROM fv_users')->fetchColumn();
+    $db->prepare('INSERT INTO fv_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')->execute([hash('sha256',$token),$id,time()+300,time()]);
+    $_COOKIE['__Host-fv_session']=$token;
+    verify(fv_auth_status()===200&&fv_user()['role']==='admin','Valid session accepted');
+    $db->exec('UPDATE fv_users SET must_change=1');
+    verify(fv_auth_status()===401,'Temporary password must change before API access');
+    $db->exec('UPDATE fv_users SET must_change=0');
+    $db->exec('UPDATE fv_users SET active=0');
+    verify(fv_auth_status()===401,'Disabled user immediately blocked');
+    $db->exec('UPDATE fv_users SET active=1');
+    $db->exec('UPDATE fv_sessions SET expires_at=1');
+    verify(fv_auth_status()===401,'Expired session blocked');
+    $db->prepare('UPDATE fv_sessions SET expires_at=? WHERE token_hash=?')->execute([time()+300,hash('sha256',$token)]);
+    fv_logout();verify(fv_auth_status()===401,'Logout revokes token server-side');
+    $csrf=bin2hex(random_bytes(32));$_COOKIE['__Host-fv_form']=$csrf;$_POST['csrf']=$csrf;$_SERVER['HTTP_HOST']='mijn.finalvit.com';$_SERVER['HTTP_ORIGIN']='https://mijn.finalvit.com';fv_form_check();
+    $_SERVER['HTTP_ORIGIN']='https://evil.example';$blocked=false;try{fv_form_check();}catch(RuntimeException $e){$blocked=true;}verify($blocked,'Cross-origin POST blocked');
+    $r=fv_archive_store($db,['management_snapshot'=>['fixture'=>1]]);
+    $s=fv_archive_store($db,['management_snapshot'=>['fixture'=>1]]);
+    verify($r['new']===1&&$s['existing']===1,'Archive stores new versions, deduplicates unchanged data');
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_data_archive')->fetchColumn()===1,'One archive row');
+    for($i=0;$i<9;$i++)fv_rate($db,'ratelimit@example.test');
+    verify(!fv_rate($db,'ratelimit@example.test'),'Login attempts limited');
+    $_SERVER['HTTPS']='off';$_SERVER['SERVER_PORT']='80';verify(fv_auth_status()===403,'HTTPS required');
+    echo "MariaDB login, session, permissions and archive tests OK\n";
+}finally{foreach(glob($dir.'/*')?:[] as $f)if(is_file($f))unlink($f);rmdir($dir);}
