@@ -18,9 +18,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
 }
 // REMOTE_USER must be provided by the web server after Plesk authentication.
 // Do not accept client-supplied Authorization headers as proof of authentication.
-if (empty($_SERVER['REMOTE_USER']) || !is_string($_SERVER['REMOTE_USER'])) {
-    fail_snapshot(401, 'Server-authenticated user required');
-}
+require_once __DIR__.'/portal-auth.php';
+fv_auth_require();
 if (strtolower((string)($_SERVER['HTTPS'] ?? '')) !== 'on' && (string)($_SERVER['SERVER_PORT'] ?? '') !== '443') {
     fail_snapshot(403, 'HTTPS required');
 }
