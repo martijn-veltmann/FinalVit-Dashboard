@@ -132,3 +132,75 @@ body[data-portal-theme=dark] main .scope-tabs button[aria-current=page]{backgrou
 .channel-facts dt{color:var(--muted)}
 .channel-facts dd{margin:0;font-weight:600}
 @media(max-width:760px){.scope-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px}.scope-tabs button{flex-shrink:0}.channel-facts{grid-template-columns:1fr;gap:3px}.channel-facts dd{margin-bottom:10px}}
+
+
+/* Mobile workspace: explicit two-column score cards, full-width work panels and safe-area navigation. */
+.workspace-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#mobileToolsToggle{display:none}
+@media(max-width:760px){
+ html{scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+ body .shell{display:block;width:100%;min-width:0;max-width:100%}
+ .shell>aside{width:100%;padding:max(15px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 15px max(16px,env(safe-area-inset-left))}
+ .holomed-brand a{display:block}
+ .holomed-brand strong{font-size:21px;letter-spacing:1.6px}
+ body main{min-width:0;width:100%;max-width:100%;padding:17px max(12px,env(safe-area-inset-right)) calc(91px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .top{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
+ .page-heading,.tools,.holomed-preferences,.workspace-tools{min-width:0;max-width:100%}
+ .tools{width:100%;justify-content:space-between;align-items:center;gap:6px;max-width:100%;margin-left:0}
+ .holomed-preferences{position:relative;width:auto;flex:0 1 auto;gap:5px;flex-wrap:wrap;justify-content:flex-start}
+ .language-control{padding-left:6px}
+ .language-control svg{width:15px;height:15px}
+ .language-control select{min-height:40px;padding:6px 5px 6px 0;font-size:13px}
+ .theme-switch button{min-width:32px;min-height:40px;padding:5px 7px}
+ .access-menu{position:static}
+ .access-menu summary{min-height:42px;padding:9px 8px;align-items:center}
+ .access-options{right:0;left:auto;top:calc(100% + 6px);max-width:calc(100vw - 32px);width:max-content}
+ #portalAccount{min-height:42px;display:inline-flex;align-items:center;padding:8px;font-size:12px}
+ #mobileToolsToggle{display:inline-flex;align-items:center;min-height:42px;font-size:12px;padding:7px 10px}
+ #settingsMobile{display:none!important}
+ .workspace-tools{flex:1 0 100%;display:none;align-items:stretch;gap:7px;padding:6px 0 0}
+ .workspace-tools[data-open=true]{display:flex}
+ .workspace-tools>button,.workspace-tools>.file{flex:1 1 105px;text-align:center;min-height:42px;font-size:12px;padding:8px}
+ .status{font-size:12px;padding:10px 12px!important;margin-bottom:12px;overflow-wrap:anywhere}
+ .mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding:5px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));width:100%;max-width:100%;background:#182433}
+ .mobile-nav button{min-width:0;min-height:53px;padding:6px 2px;font-size:10px;line-height:1.2;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+ .mobile-nav button svg{width:20px;height:20px}
+ .scope-tabs,.group-tabs{display:flex;max-width:100%;width:100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px 1px 9px;margin:0 0 10px;scroll-padding:4px}
+ .scope-tabs button,.group-tabs button{min-height:43px;white-space:nowrap;flex:0 0 auto;font-size:13px}
+ #grid.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;width:100%;max-width:100%;min-width:0;align-items:start}
+ #grid.grid>.widget,#grid.grid>.panel,#grid.grid>.goal-panel,#grid.grid>.competitor-panel,#grid.grid>.registry-panel,#grid.grid>.gsc-panel,#grid.grid>.roadmap-panel{grid-column:1/-1;min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+ #grid.grid[data-page="Dashboard"]:not(.editing)>.widget:is([data-id=success],[data-id=market])[data-span="1"]{grid-column:span 1;padding:13px 10px;align-self:stretch}
+ #grid.grid[data-page="Dashboard"]>.widget:is([data-id=success],[data-id=market]) h2{font-size:13px;gap:5px;letter-spacing:-.3px;white-space:normal}
+ #grid.grid[data-page="Dashboard"]>.widget:is([data-id=success],[data-id=market]) .widgetheader .ui-icon{width:17px;height:17px;flex-basis:17px}
+ #grid.grid[data-page="Dashboard"]>.widget:is([data-id=success],[data-id=market]) .ring{width:min(100%,108px);height:auto;aspect-ratio:1;margin:7px auto 9px}
+ #grid.grid[data-page="Dashboard"]>.widget:is([data-id=success],[data-id=market]) .ringvalue strong{font-size:30px}
+ #grid.grid[data-page="Dashboard"]>.widget:is([data-id=success],[data-id=market]) .caption{font-size:11px;line-height:1.45}
+ .widget,.panel,.competitor-panel,.goal-panel{padding:14px;border-radius:12px}
+ .widgetheader h2{font-size:16px;min-width:0}
+ .widgetheader{flex-wrap:wrap;gap:8px;margin-bottom:10px}
+ .chart-wrap{width:100%;max-width:100%;min-width:0}
+ .chart{width:100%;height:auto;min-height:0;max-width:100%}
+ .charttools,.chart-switch,.split{min-width:0;max-width:100%;flex-wrap:wrap}
+ .chart-switch{display:flex;gap:5px}
+ .chart-switch button,.chart-switch select{min-height:39px;font-size:12px;max-width:100%}
+ .legend{font-size:10px;gap:5px 10px}
+ .legend span{min-width:0;overflow-wrap:anywhere}
+ .metrics,.direction-grid,.goal-overview,.channel-metrics,.registry-kpis,.gsc-kpis,.gsc-filters{grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px}
+ .direction-grid{grid-template-columns:minmax(0,1fr)}
+ .metric strong{font-size:21px}
+ .tasks li>div,.split>*{min-width:0;overflow-wrap:anywhere}
+ .scroll,.price-scroll,.gsc-scroll,.settings-table-wrap,.roadmap-table-wrap,.compact-table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ .compact-filters,.settings-field-grid,.compact-add-form,.simple-scan-form,.registry-provider-grid,.registry-form{grid-template-columns:minmax(0,1fr)}
+ main input:not([type=checkbox]):not([type=radio]),main textarea,main select{max-width:100%;min-width:0}
+ main input:not([type=checkbox]):not([type=radio]),main textarea{font-size:16px}
+ main form,main fieldset{min-width:0;max-width:100%}
+ main img{max-width:100%;height:auto}
+ .how-button{min-height:36px}
+ footer{overflow-wrap:anywhere}
+ body[data-large-text=true] main{zoom:1;font-size:16px}
+ body[data-large-text=true] main .caption,body[data-large-text=true] main .taskmeta{font-size:13px}
+}
+@media(max-width:350px){
+ #grid.grid[data-page="Dashboard"]:not(.editing)>.widget:is([data-id=success],[data-id=market])[data-span="1"]{grid-column:1/-1}
+ .mobile-nav button{font-size:9px}
+}
