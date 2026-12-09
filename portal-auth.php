@@ -11,8 +11,10 @@ function fv_private_dir():string{
 function fv_auth_file():string{return fv_private_dir().'/management-db.json';}
 function fv_installed():bool{$f=fv_auth_file();return is_link($f)||file_exists($f);}
 function fv_db_open(array $c):PDO{
-    if(!preg_match('/^[A-Za-z0-9_]{1,64}$/D',(string)($c['database']??''))||!preg_match('/^[A-Za-z0-9_]{1,80}$/D',(string)($c['user']??''))||!is_string($c['password']??null))throw new RuntimeException('Ongeldige databaseconfiguratie');
-    return new PDO('mysql:host=localhost;port=3306;dbname='.$c['database'].';charset=utf8mb4',$c['user'],$c['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_TIMEOUT=>5]);
+    if(!preg_match('/^[A-Za-z0-9_]{1,64}$/D',(string)($c['database']??''))||!preg_match('/^[A-Za-z0-9_]{1,80}$/D',(string)($c['user']??''))||!is_string($c['password']??null)||strlen($c['password'])>512||str_contains($c['password'],"\0"))throw new RuntimeException('Ongeldige databaseconfiguratie');
+    $options=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_TIMEOUT=>5];
+    try{return new PDO('mysql:host=localhost;port=3306;dbname='.$c['database'].';charset=utf8mb4',$c['user'],$c['password'],$options);}catch(PDOException $e){if(!in_array((int)($e->errorInfo[1]??0),[2002,2003],true))throw $e;}
+    return new PDO('mysql:host=127.0.0.1;port=3306;dbname='.$c['database'].';charset=utf8mb4',$c['user'],$c['password'],$options);
 }
 function fv_db():PDO{
     static $db=null;if($db instanceof PDO)return $db;
@@ -92,17 +94,22 @@ function fv_rate(PDO $db,string $email):bool{
 function fv_login(string $email,string $password,bool $remember):bool{
     $email=strtolower(trim($email));if(strlen($email)>254||strlen($password)>72||str_contains($password,"\0"))return false;
     $db=fv_db();if(!fv_rate($db,$email))return false;
-    $q=$db->prepare('SELECT id,password_hash FROM fv_users WHERE email=? AND active=1');$q->execute([$email]);$u=$q->fetch();
-    $dummy='$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
-    $valid=password_verify($password,$u['password_hash']??$dummy);
-    if(!$u||!$valid)return false;
-    if(password_needs_rehash($u['password_hash'],PASSWORD_DEFAULT)){$q=$db->prepare('UPDATE fv_users SET password_hash=? WHERE id=?');$q->execute([password_hash($password,PASSWORD_DEFAULT),$u['id']]);}
-    $db->prepare('DELETE FROM fv_sessions WHERE expires_at<=?')->execute([time()]);
-    $db->prepare('DELETE FROM fv_login_limits WHERE window_start<?')->execute([time()-86400]);
-    if($old=fv_token())$db->prepare('DELETE FROM fv_sessions WHERE token_hash=?')->execute([hash('sha256',$old)]);
-    $token=bin2hex(random_bytes(32));$expiry=time()+($remember?30*86400:12*3600);
-    $db->prepare('INSERT INTO fv_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')->execute([hash('sha256',$token),$u['id'],$expiry,time()]);
-    setcookie('__Host-fv_session',$token,fv_cookie_options($remember?$expiry:0));return true;
+    $db->beginTransaction();
+    try{
+        $q=$db->prepare('SELECT id,password_hash FROM fv_users WHERE email=? AND active=1 FOR UPDATE');$q->execute([$email]);$u=$q->fetch();
+        $dummy='$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
+        $valid=password_verify($password,$u['password_hash']??$dummy);
+        if(!$u||!$valid){$db->rollBack();return false;}
+        if(password_needs_rehash($u['password_hash'],PASSWORD_DEFAULT)){$q=$db->prepare('UPDATE fv_users SET password_hash=? WHERE id=?');$q->execute([password_hash($password,PASSWORD_DEFAULT),$u['id']]);}
+        if($old=fv_token())$db->prepare('DELETE FROM fv_sessions WHERE token_hash=?')->execute([hash('sha256',$old)]);
+        $token=bin2hex(random_bytes(32));$expiry=time()+($remember?30*86400:12*3600);
+        $db->prepare('INSERT INTO fv_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')->execute([hash('sha256',$token),$u['id'],$expiry,time()]);
+        $db->commit();
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    setcookie('__Host-fv_session',$token,fv_cookie_options($remember?$expiry:0));
+    // Opportunistic cleanup after successful authentication.
+    try{$db->prepare('DELETE FROM fv_sessions WHERE expires_at<=?')->execute([time()]);$db->prepare('DELETE FROM fv_login_limits WHERE window_start<?')->execute([time()-86400]);}catch(Throwable $e){}
+    return true;
 }
 function fv_logout():void{if($t=fv_token())fv_db()->prepare('DELETE FROM fv_sessions WHERE token_hash=?')->execute([hash('sha256',$t)]);setcookie('__Host-fv_session','',fv_cookie_options(time()-3600));}
 function fv_html(string $v):string{return htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
