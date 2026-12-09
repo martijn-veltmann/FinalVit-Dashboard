@@ -32,3 +32,8 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 - Approved navy/teal dashboard style without an emblem. Locally hosted Inter Variable (upstream rsms/inter, source blob 5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212, SIL OFL 1.1; license in assets/fonts/OFL-Inter.txt). No third-party font requests.
 - Refreshed sidebar, icons, controls, score cards, AI briefing and chart colors, including dark workspace and mobile styling. Business submenu is also visible on the desktop dashboard. Existing dashboard layout settings, values, navigation destinations and functions are retained.
 - Existing login/account branding and app icons remain until the final Holomed logo is supplied. No database or API changes.
+
+## v0.6.11 — Holomed app icons
+
+- Replaced the old FinalVit PNG app icons with the supplied Holomed AI Dashboard artwork (180, 192, 512 px), and a 32 px browser favicon using the supplied triangle emblem. PNGs optimized for size.
+- Browser, login/account pages and web app manifest reference versioned icon URLs; app name is Holomed. Existing PWA identity, start URL and scope unchanged. No backend, database, or dashboard layout changes. Existing shortcuts may need to be removed and re-added from Safari or the browser to refresh cached icons.

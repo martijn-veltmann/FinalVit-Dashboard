@@ -1,7 +1,7 @@
 name: Dashboard checks
 on:
   push:
-    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings, v0.6.10-theme]
+    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings, v0.6.10-theme, v0.6.11-icons]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,9 +21,15 @@ jobs:
       - name: Local typography and theme assets
         run: |
           node -e 'const fs=require("fs"),assert=require("assert");const s=fs.readFileSync("index.html","utf8"),c=fs.readFileSync("holomed-theme.css","utf8");assert(s.includes("holomed-theme.css?v=0610"));assert(c.includes("assets/fonts/InterVariable.woff2"));assert(c.includes("data-portal-theme"));assert(fs.readFileSync("assets/fonts/InterVariable.woff2").subarray(0,4).toString()==="wOF2");assert(fs.readFileSync("assets/fonts/OFL-Inter.txt","utf8").includes("SIL OPEN FONT LICENSE"));console.log("Local theme assets OK")'
+      - name: Icon asset integrity
+        run: |
+          test "$(git hash-object favicon-32.png)" = "e533c3bbd9b771c40e37d03a2da8f198e4a10cdd"
+          test "$(git hash-object apple-touch-icon.png)" = "26177c792f96700d0827f5a7372343bb42938344"
+          test "$(git hash-object icon-192.png)" = "b97154b2f2865d924e89e347c33d11faffcac717"
+          test "$(git hash-object icon-512.png)" = "2b83dfd38f9757672bff0380f9eb282b862921e9"
       - name: App icon dimensions and manifest
         run: |
-          php -r '$m=json_decode(file_get_contents("manifest.json"),true,8,JSON_THROW_ON_ERROR); foreach(["apple-touch-icon.png"=>180,"icon-192.png"=>192,"icon-512.png"=>512] as $f=>$n){$s=getimagesize($f);if(!$s||$s[0]!==$n||$s[1]!==$n||$s[2]!==IMAGETYPE_PNG)throw new Exception("Invalid icon ".$f);} if($m["display"]!=="standalone")throw new Exception("Manifest"); echo "App icons OK\n";'
+          php -r '$m=json_decode(file_get_contents("manifest.json"),true,8,JSON_THROW_ON_ERROR); foreach(["favicon-32.png"=>32,"apple-touch-icon.png"=>180,"icon-192.png"=>192,"icon-512.png"=>512] as $f=>$n){$s=getimagesize($f);if(!$s||$s[0]!==$n||$s[1]!==$n||$s[2]!==IMAGETYPE_PNG)throw new Exception("Invalid icon ".$f);} if($m["display"]!=="standalone"||$m["short_name"]!=="Holomed")throw new Exception("Manifest"); foreach($m["icons"] as $icon){$f=parse_url($icon["src"],PHP_URL_PATH);$s=getimagesize($f);if(!$s||$icon["sizes"]!==$s[0]."x".$s[1])throw new Exception("Invalid manifest icon ".$f);} echo "App icons OK\n";'
   auth:
     runs-on: ubuntu-latest
     services:
