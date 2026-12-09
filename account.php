@@ -11,14 +11,21 @@ if(($_SERVER['REQUEST_METHOD']??'')==='POST'){
         if($action==='logout'){fv_logout();fv_redirect('login.php');}
         if($action==='password'){
             $current=fv_form_value('current');$new=fv_form_value('new');if($new!==fv_form_value('confirm'))throw new InvalidArgumentException('De nieuwe wachtwoorden komen niet overeen.');
-            $q=$db->prepare('SELECT password_hash FROM fv_users WHERE id=?');$q->execute([$u['id']]);
-            if(!password_verify($current,(string)$q->fetchColumn()))throw new InvalidArgumentException('Huidig wachtwoord onjuist.');
+            if(!fv_rate($db,$u['email']))throw new InvalidArgumentException('Probeer het over 15 minuten opnieuw.');
+            if(strlen($current)>72||str_contains($current,"\0"))throw new InvalidArgumentException('Huidig wachtwoord onjuist.');
             $hash=fv_password($new);
-            $db->beginTransaction();try{$db->prepare('UPDATE fv_users SET password_hash=?,must_change=0 WHERE id=?')->execute([$hash,$u['id']]);$db->prepare('DELETE FROM fv_sessions WHERE user_id=?')->execute([$u['id']]);$db->commit();}catch(Throwable $e){$db->rollBack();throw $e;}
+            $db->beginTransaction();try{
+                $q=$db->prepare('SELECT password_hash FROM fv_users WHERE id=? AND active=1 FOR UPDATE');$q->execute([$u['id']]);
+                if(!password_verify($current,(string)$q->fetchColumn()))throw new InvalidArgumentException('Huidig wachtwoord onjuist.');
+                $db->prepare('UPDATE fv_users SET password_hash=?,must_change=0 WHERE id=?')->execute([$hash,$u['id']]);$db->prepare('DELETE FROM fv_sessions WHERE user_id=?')->execute([$u['id']]);$db->commit();
+            }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
             setcookie('__Host-fv_session','',fv_cookie_options(time()-3600));fv_redirect('login.php');
         }
         if(!$admin||$must)throw new RuntimeException('Geen beheerdersrechten.');
-        if($action==='add'){
+        if($action==='archive'){
+            require_once __DIR__.'/portal-archive.php';@set_time_limit(35);$r=fv_archive_store($db,fv_archive_payloads());
+            $notice=$r['new'].' nieuwe archiefkopieën opgeslagen; '.$r['existing'].' ongewijzigd. Bestaande bestanden zijn behouden.';
+        }elseif($action==='add'){
             $email=fv_email(fv_form_value('email'));$name=trim(fv_form_value('name'));if($name===''||strlen($name)>120)throw new InvalidArgumentException('Vul de naam in.');
             $hash=fv_password(fv_form_value('temporary'));
             $db->prepare("INSERT INTO fv_users(email,name,password_hash,role,must_change) VALUES(?,?,?,'member',1)")->execute([$email,$name,$hash]);$notice='Medewerker toegevoegd. Deel het tijdelijke wachtwoord veilig met de medewerker.';
@@ -37,6 +44,10 @@ if(isset($_GET['continue'])&&!$must&&$error==='')fv_redirect('./');
 fv_form_token();fv_page_start($must?'Kies een nieuw wachtwoord':'Mijn account',$must?'Wijzig het tijdelijke wachtwoord om het Control Center te openen.':'Ingelogd als '.$u['name'].' · '.$u['email'],$error,$notice);
 echo '<form method="post" class="form-grid">'.fv_csrf_input().'<input type="hidden" name="action" value="password">'.fv_password_input('current','Huidig wachtwoord','current-password').fv_password_input('new','Nieuw wachtwoord').fv_password_input('confirm','Herhaal nieuw wachtwoord').'<button class="primary">Wachtwoord wijzigen</button></form>';
 if($admin&&!$must){
+    echo '<hr><h3>Database &amp; gegevensarchief</h3><p class="field-note">Bewaar een extra versie van de centrale snapshot, scanwachtrij, wensenlijst en beschikbare Google-rapporten in de managementdatabase. Dit wijzigt of verwijdert de bestaande bronnen niet.</p>';
+    $summary=$db->query('SELECT source,COUNT(*) AS copies,MAX(recorded_at) AS latest FROM fv_data_archive GROUP BY source ORDER BY source')->fetchAll();
+    foreach($summary as $row)echo '<p class="field-note">'.fv_html($row['source']).' · '.(int)$row['copies'].' versies · '.fv_html($row['latest']).'</p>';
+    echo '<form method="post" class="form-grid">'.fv_csrf_input().'<input type="hidden" name="action" value="archive"><button class="secondary">Gegevens archiveren</button></form>';
     echo '<hr><h3>Medewerkers</h3><div class="team-list">';
     foreach($db->query('SELECT id,email,name,role,active FROM fv_users ORDER BY name,id') as $m){
         echo '<div class="team-user"><strong>'.fv_html($m['name']).'</strong><small>'.fv_html($m['email']).' · '.($m['role']==='admin'?'Beheerder':'Medewerker').' · '.((int)$m['active']?'Actief':'Geblokkeerd').'</small>';
