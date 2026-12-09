@@ -26,9 +26,8 @@ if (!in_array($method, ['GET','POST'], true)) {
     header('Allow: GET, POST');
     respond(405, ['error'=>'Methode niet toegestaan']);
 }
-if (empty($_SERVER['REMOTE_USER']) || !is_string($_SERVER['REMOTE_USER'])) {
-    respond(401, ['error'=>'Serverauthenticatie vereist']);
-}
+require_once __DIR__.'/portal-auth.php';
+fv_auth_require();
 if (strtolower((string)($_SERVER['HTTPS'] ?? '')) !== 'on' && (string)($_SERVER['SERVER_PORT'] ?? '') !== '443') {
     respond(403, ['error'=>'HTTPS vereist']);
 }
@@ -78,6 +77,7 @@ require_once __DIR__.'/price-scanner.php';
 require_once __DIR__.'/price-scan-data.php';
 $state['search_configured']=fv_discovery_key($dir)!=='';
 if (($input['action'] ?? '') === 'configure_search') {
+    if(fv_installed()&&(fv_user()['role']??'')!=='admin')respond(403,['error'=>'Alleen de beheerder kan API-sleutels instellen']);
     $key=$input['key']??'';
     if(!is_string($key)||!preg_match('/^[A-Za-z0-9_-]{16,200}$/D',$key))respond(400,['error'=>'Ongeldige API-sleutel']);
     if(($state['discovery']['status']??'')==='running'&&($state['discovery']['provider']??'')==='exa')respond(409,['error'=>'Stop eerst de actieve zoekronde']);
