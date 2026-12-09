@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Search Console read-only connector. Credentials remain outside webroot.
 function fv_gsc_page(string $url):bool{
     $p=parse_url($url);
-    return is_array($p)&&($p['scheme']??'')==='https'&&in_array(strtolower($p['host']??''),['finalvit.com','www.finalvit.com'],true)&&!isset($p['user'],$p['pass'],$p['fragment'])&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['fragment'])&&(!isset($p['port'])||$p['port']===443)&&strlen($url)<=2048;
+    return is_array($p)&&($p['scheme']??'')==='https'&&in_array(strtolower($p['host']??''),['finalvit.com','www.finalvit.com'],true)&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['fragment'])&&(!isset($p['port'])||$p['port']===443)&&strlen($url)<=2048;
 }
 function fv_gsc_countries():array{
     return ['ALB'=>'AL','AND'=>'AD','ARM'=>'AM','AUT'=>'AT','AZE'=>'AZ','BIH'=>'BA','BEL'=>'BE','BGR'=>'BG','BLR'=>'BY','CHE'=>'CH','CYP'=>'CY','CZE'=>'CZ','DEU'=>'DE','DNK'=>'DK','EST'=>'EE','ESP'=>'ES','FIN'=>'FI','FRA'=>'FR','GBR'=>'GB','GEO'=>'GE','GRC'=>'GR','HRV'=>'HR','HUN'=>'HU','IRL'=>'IE','ISL'=>'IS','ITA'=>'IT','KAZ'=>'KZ','LIE'=>'LI','LTU'=>'LT','LUX'=>'LU','LVA'=>'LV','MCO'=>'MC','MDA'=>'MD','MNE'=>'ME','MKD'=>'MK','MLT'=>'MT','NLD'=>'NL','NOR'=>'NO','POL'=>'PL','PRT'=>'PT','ROU'=>'RO','SRB'=>'RS','RUS'=>'RU','SWE'=>'SE','SVN'=>'SI','SVK'=>'SK','SMR'=>'SM','TUR'=>'TR','UKR'=>'UA','VAT'=>'VA','XKX'=>'XK','XKS'=>'XK'];
@@ -13,8 +13,8 @@ function fv_gsc_period(int $days,?DateTimeImmutable $now=null):array{
     $now=$now??new DateTimeImmutable('now',new DateTimeZone('America/Los_Angeles'));
     $end=$now->modify('-3 days');return ['start'=>$end->modify('-'.($days-1).' days')->format('Y-m-d'),'end'=>$end->format('Y-m-d'),'days'=>$days];
 }
-function fv_gsc_request_body(array $period,?string $page=null,?string $country=null,?string $query=null,int $offset=0):array{
-    $body=['startDate'=>$period['start'],'endDate'=>$period['end'],'dimensions'=>$page===null?['page','country']:['query','country'],'type'=>'web','aggregationType'=>'auto','dataState'=>'final','rowLimit'=>5000,'startRow'=>$offset];
+function fv_gsc_request_body(array $period,?string $page=null,?string $country=null,?string $query=null,int $offset=0,bool $trend=false):array{
+    $body=['startDate'=>$period['start'],'endDate'=>$period['end'],'dimensions'=>$trend?['date']:($page===null?['page','country']:['query','country']),'type'=>'web','aggregationType'=>'auto','dataState'=>'final','rowLimit'=>5000,'startRow'=>$offset];
     $filters=[];
     if($page!==null){if(!fv_gsc_page($page))throw new InvalidArgumentException('Alleen FinalVit-landingspagina’s');$filters[]=['dimension'=>'page','operator'=>'equals','expression'=>$page];}
     if($country!==null){$code=array_search($country,fv_gsc_countries(),true);if($code===false)throw new InvalidArgumentException('Onbekend land');$filters[]=['dimension'=>'country','operator'=>'equals','expression'=>strtolower($code)];}
@@ -65,28 +65,37 @@ function fv_gsc_normalize(array $raw,bool $detail):array{
         $out[]=[$detail?'query':'page'=>$name,'country'=>$country,'clicks'=>(int)$r['clicks'],'impressions'=>(int)$r['impressions'],'ctr'=>(float)$r['ctr'],'position'=>(float)$r['position']];
     }return $out;
 }
-function fv_gsc_fetch(string $dir,int $days,?string $page=null,?string $country=null,?string $query=null):array{
+function fv_gsc_fetch(string $dir,int $days,?string $page=null,?string $country=null,?string $query=null,bool $trend=false):array{
     $config=fv_gsc_config($dir);if(!$config)throw new RuntimeException('Google Search Console nog niet gekoppeld');
     $property=fv_gsc_property($dir);$period=fv_gsc_period($days);$token=fv_gsc_token($config);unset($config);
     $endpoint='https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode($property).'/searchAnalytics/query';
     $rows=[];$seen=[];$rawCount=0;$limitReached=false;
     // At most two bounded API pages in one request. Search Console may omit additional rows.
     for($i=0;$i<2;$i++){
-        $body=fv_gsc_request_body($period,$page,$country,$query,$i*5000);
+        $body=fv_gsc_request_body($period,$page,$country,$query,$i*5000,$trend);
         $data=fv_gsc_http($endpoint,['Content-Type: application/json','Accept: application/json','Authorization: Bearer '.$token],json_encode($body,JSON_THROW_ON_ERROR));
         $raw=$data['rows']??[];if(!is_array($raw))throw new RuntimeException('Ongeldige Google-rapportage');
         $rawCount+=count($raw);
+        if($trend){
+            foreach($raw as $r){
+                $date=$r['keys'][0]??null;if(!is_string($date)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)||$date<$period['start']||$date>$period['end'])continue;
+                $valid=true;foreach(['clicks','impressions','ctr','position'] as $k)if(!is_numeric($r[$k]??null)||!is_finite((float)$r[$k])||(float)$r[$k]<0)$valid=false;
+                if(!$valid||(float)$r['impressions']<=0||(float)$r['position']<1)continue;
+                $rows[]=['date'=>$date,'clicks'=>(int)$r['clicks'],'impressions'=>(int)$r['impressions'],'ctr'=>(float)$r['ctr'],'position'=>(float)$r['position']];
+            }
+            break;
+        }
         foreach(fv_gsc_normalize($raw,$page!==null) as $r){$k=($r['page']??$r['query']).'|'.$r['country'];if(!isset($seen[$k])){$rows[]=$r;$seen[$k]=true;}}
         if(count($raw)<5000)break;if($i===1)$limitReached=true;
     }
     unset($token);
-    return ['schema_version'=>1,'source'=>'Google Search Console','property'=>$property,'period'=>$period,'fetched_at'=>gmdate('c'),'page'=>$page,'country'=>$country,'query_filter'=>$query,'rows'=>$rows,'raw_count'=>$rawCount,'limit_reached'=>$limitReached,'coverage_note'=>'Google kan geanonimiseerde zoektermen en minder zichtbare rijen weglaten; geen meting is geen nulpositie.'];
+    return ['schema_version'=>1,'source'=>'Google Search Console','property'=>$property,'period'=>$period,'fetched_at'=>gmdate('c'),'page'=>$page,'country'=>$country,'query_filter'=>$query,'trend'=>$trend,'rows'=>$rows,'raw_count'=>$rawCount,'limit_reached'=>$limitReached,'coverage_note'=>'Google kan geanonimiseerde zoektermen en minder zichtbare rijen weglaten; geen meting is geen nulpositie.'];
 }
 function fv_gsc_cache(string $dir,int $days):?array{
     $f=$dir.'/gsc-pages-'.$days.'.json';
     if(is_link($f)||!is_file($f)||filesize($f)>6000000)return null;
     $d=json_decode((string)file_get_contents($f),true);
-    return is_array($d)&&($d['schema_version']??null)===1&&is_array($d['rows']??null)&&($d['period']['days']??null)===$days?$d:null;
+    return is_array($d)&&($d['schema_version']??null)===1&&is_array($d['rows']??null)&&($d['period']['days']??null)===$days&&($d['property']??null)===fv_gsc_property($dir)?$d:null;
 }
 function fv_gsc_save(string $dir,int $days,array $d):void{
     $f=$dir.'/gsc-pages-'.$days.'.json';if(is_link($f))throw new RuntimeException('Ongeldige privéopslag');
