@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Bounded public search API; search hits are candidate sources, never verified prices.
 function fv_discovery_key(string $dir):string{
-    $file=$dir.'/brave-search-key.txt';
+    $file=$dir.'/exa-search-key.txt';
     if(is_link($file)||!is_file($file)||!is_readable($file))return '';
     $key=trim((string)file_get_contents($file,false,null,0,512));
     return preg_match('/^[A-Za-z0-9_-]{16,200}$/D',$key)?$key:'';
@@ -26,24 +26,40 @@ function fv_discovery_plan(array $pm):array{
     foreach($products as $p)foreach($countries as $m=>$name)$plan[]=['query'=>'"'.$p['term'].'" '.($local[$m]??'shop').' '.$name.' -site:finalvit.com','market'=>$m,'country'=>in_array($m,$supported,true)?$m:'ALL','brand'=>$p['brand'],'product_id'=>$p['id']];
     return $plan;
 }
+// Exa Lite, fixed result count and no premium content/synthesis. The cap counts
+// attempted calls, including failures, and is shared by all dashboard users.
+function fv_discovery_usage(array $state,?string $month=null):array{
+    $month=$month??gmdate('Y-m');
+    $used=($state['exa_usage']['month']??'')===$month?max(0,(int)($state['exa_usage']['attempted']??0)):0;
+    return ['month'=>$month,'attempted'=>$used,'limit'=>2000,'remaining'=>max(0,2000-$used)];
+}
+function fv_discovery_payload(array $q):array{
+    $query=preg_replace('/\s+-site:finalvit\.com$/','',(string)$q['query']);
+    $out=['query'=>$query.' online retailer product for sale','type'=>'lite','numResults'=>10,'excludeDomains'=>['finalvit.com','greenpasture.org']];
+    if(preg_match('/^[A-Z]{2}$/D',(string)($q['country']??'')))$out['userLocation']=$q['country'];
+    return $out;
+}
 function fv_discovery_search(array $q,string $key):array{
     if(!function_exists('curl_init'))throw new RuntimeException('PHP cURL ontbreekt');
-    $url='https://api.search.brave.com/res/v1/web/search?'.http_build_query(['q'=>$q['query'],'country'=>$q['country'],'count'=>10,'safesearch'=>'moderate'],'','&',PHP_QUERY_RFC3986);
+    $url='https://api.exa.ai/search';
     $ch=curl_init($url);$body='';
-    curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_ENCODING=>'',CURLOPT_HTTPHEADER=>['Accept: application/json','X-Subscription-Token: '.$key],CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$body){if(strlen($body)+strlen($chunk)>2000000)return 0;$body.=$chunk;return strlen($chunk);}]);
+    curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_ENCODING=>'',CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode(fv_discovery_payload($q),JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Accept: application/json','Content-Type: application/json','x-api-key: '.$key],CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$body){if(strlen($body)+strlen($chunk)>2000000)return 0;$body.=$chunk;return strlen($chunk);}]);
     $ok=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
-    if($ok===false||$status!==200)throw new RuntimeException('Zoekdienst HTTP '.$status.($status===429?' · quota of limiet bereikt':($status===401||$status===403?' · controleer API-sleutel of abonnement':'')));
+    if($ok===false||$status!==200)throw new RuntimeException('Exa HTTP '.$status.($status===402||$status===429?' · tegoed of limiet bereikt':($status===401||$status===403?' · controleer API-sleutel of account':'')));
     $data=json_decode($body,true,32,JSON_THROW_ON_ERROR);
-    return is_array($data['web']['results']??null)?$data['web']['results']:[];
+    if(!is_array($data['results']??null))throw new RuntimeException('Onverwacht antwoord van Exa');
+    return $data['results'];
 }
 function fv_discovery_step(array &$state,array $pm,string $dir):void{
     $d=&$state['discovery'];$key=fv_discovery_key($dir);
-    if($key==='')throw new RuntimeException('Brave Search API-sleutel ontbreekt');
+    if($key==='')throw new RuntimeException('Exa API-sleutel ontbreekt');
     $plan=fv_discovery_plan($pm);$i=(int)($d['cursor']??0);
     if(!isset($plan[$i])||($d['checked']??0)>=($d['limit']??20)){$d['status']='completed';return;}
     $q=$plan[$i];$hits=fv_discovery_search($q,$key);unset($key);
     $known=[];foreach($state['requests'] as $j)$known[($j['url']??'').'|'.($j['market']??'')]=true;
     foreach($pm['product_links']??[] as $o)$known[($o['url']??'').'|'.($o['market']??'')]=true;
+    foreach($pm['observations']??[] as $o)$known[($o['source_url']??'').'|'.($o['market']??'')]=true;
+    foreach($pm['catalog_discovery_queue']??[] as $o)$known[($o['url']??'').'|'.($o['market']??'')]=true;
     $new=0;
     foreach($hits as $hit){
         if($new>=3||count($state['requests'])>=1000)break;
@@ -53,7 +69,7 @@ function fv_discovery_step(array &$state,array $pm,string $dir):void{
         if(!preg_match('~(?:product|produkt|produit|prodot|producto|collections?|categorie|category|shop|/p/|/rybi-tuk/)~i',$path))continue;
         $dedup=$url.'|'.$q['market'];if(isset($known[$dedup]))continue;$known[$dedup]=true;
         // Search country is a hypothesis; scan must independently establish price market.
-        $state['requests'][]=['id'=>bin2hex(random_bytes(12)),'url'=>$url,'market'=>$q['market'],'scope'=>preg_match('~collections?|categor~i',$path)?'collection':'product','cadence'=>'once','product'=>$q['brand'],'status'=>'awaiting_worker','submitted_at'=>gmdate('c'),'origin'=>'european_discovery','discovery_query'=>$q['query']];
+        $state['requests'][]=['id'=>bin2hex(random_bytes(12)),'url'=>$url,'market'=>$q['market'],'scope'=>preg_match('~collections?|categor~i',$path)?'collection':'product','cadence'=>'once','product'=>$q['brand'],'status'=>'awaiting_worker','submitted_at'=>gmdate('c'),'origin'=>'european_discovery','search_provider'=>'exa','discovery_query'=>$q['query']];
         $new++;
     }
     $d['cursor']=$i+1;$d['checked']++;$d['found']+=$new;$d['last_query']=$q['query'];$d['last_market']=$q['market'];$d['total_plan']=count($plan);$d['updated_at']=gmdate('c');
