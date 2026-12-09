@@ -109,6 +109,7 @@ if (($input['action'] ?? '') === 'discovery_stop') {
 }
 if (($input['action'] ?? '') === 'scanner_test') {
     // Diagnostic uses fixed previously registered public sources, never an arbitrary test target.
+    @set_time_limit(55);
     $tests=[];try{$data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];}catch(Throwable $e){respond(503,['error'=>'Brongegevens: '.substr($e->getMessage(),0,200)]);}
     $url='https://nl.medpak.shop/products/green-pasture-gefermenteerde-kabeljauwleverolie-176-ml';
     try{
