@@ -97,7 +97,7 @@ function fv_google_tokens(array $d,?array $old=null):array{
     if($scopes!==$expected)throw new RuntimeException('Google heeft niet precies de drie gevraagde leesrechten verleend. Verbind opnieuw en sta alle drie toe.');
     return ['access_token'=>$access,'refresh_token'=>$refresh,'expires_at'=>time()+$expiry,'scopes'=>$scopes,'connected_at'=>$old['connected_at']??gmdate('c'),'reauth_required'=>false];
 }
-function fv_google_accept(string $dir,string $state,string $browser,string $code,bool $denied,callable $sessionCheck,callable $http='fv_google_http'):void{
+function fv_google_accept(string $dir,string $state,string $browser,string $code,bool $denied,callable $sessionCheck,?callable $http=null):void{$http??='fv_google_http';
     fv_google_locked($dir,function(array $s)use($dir,$state,$browser,$code,$denied,$sessionCheck,$http){
         $p=$s['pending'];
         if(!fv_google_pending_ok($p,$state,$browser,$sessionCheck)||!is_array($s['config']))throw new RuntimeException('Verbindingsverzoek verlopen of ongeldig. Start opnieuw vanuit Holomed.');
@@ -108,7 +108,7 @@ function fv_google_accept(string $dir,string $state,string $browser,string $code
         $s['tokens']=fv_google_tokens($d);$s['inventory']=[];$s['mapping']=[];$s['tests']=[];fv_google_write($dir,$s);
     });
 }
-function fv_google_access_locked(string $dir,array &$s,callable $http='fv_google_http'):string{
+function fv_google_access_locked(string $dir,array &$s,?callable $http=null):string{$http??='fv_google_http';
     $t=$s['tokens'];if(!$t||!$s['config']||($t['reauth_required']??false))throw new RuntimeException('Verbind Google opnieuw vanuit Instellingen.');
     if((int)$t['expires_at']>time()+90)return $t['access_token'];
     try{
@@ -119,8 +119,8 @@ function fv_google_access_locked(string $dir,array &$s,callable $http='fv_google
         throw $e;
     }
 }
-function fv_google_access(string $dir,callable $http='fv_google_http'):string{return fv_google_locked($dir,function(array $s)use($dir,$http){return fv_google_access_locked($dir,$s,$http);});}
-function fv_google_disconnect(string $dir,array $actor,callable $http='fv_google_http'):bool{
+function fv_google_access(string $dir,?callable $http=null):string{$http??='fv_google_http';return fv_google_locked($dir,function(array $s)use($dir,$http){return fv_google_access_locked($dir,$s,$http);});}
+function fv_google_disconnect(string $dir,array $actor,?callable $http=null):bool{$http??='fv_google_http';
     fv_google_admin($actor);
     return fv_google_locked($dir,function(array $s)use($dir,$http){
         $ok=true;$token=$s['tokens']['refresh_token']??null;
@@ -148,7 +148,7 @@ function fv_google_pages(string $url,string $key,string $token,callable $http,in
         $seen[$next]=true;
     }return [$all,$next!==''];
 }
-function fv_google_inventory(string $service,string $token,callable $http='fv_google_http'):array{
+function fv_google_inventory(string $service,string $token,?callable $http=null):array{$http??='fv_google_http';
     $rows=[];$partial=false;
     $add=static function(string $id,string $name)use(&$rows,$service){if(fv_google_service_valid($service,$id))$rows[$id]=['id'=>$id,'name'=>substr($name,0,500)];};
     if($service==='gsc'){
@@ -171,7 +171,7 @@ function fv_google_inventory(string $service,string $token,callable $http='fv_go
     if(count($rows)>500){$rows=array_slice($rows,0,500,true);$partial=true;}
     return ['items'=>array_values($rows),'partial'=>$partial,'checked_at'=>gmdate('c')];
 }
-function fv_google_discover(string $dir,array $actor,string $service,callable $http='fv_google_http'):void{
+function fv_google_discover(string $dir,array $actor,string $service,?callable $http=null):void{$http??='fv_google_http';
     fv_google_admin($actor);if(!isset(FV_GOOGLE_SERVICES[$service]))throw new InvalidArgumentException('Onbekende Google-dienst.');
     fv_google_locked($dir,function(array $s)use($dir,$service,$http){
         $token=fv_google_access_locked($dir,$s,$http);$s['inventory'][$service]=fv_google_inventory($service,$token,$http);
@@ -203,14 +203,14 @@ function fv_google_gsc_property(string $dir):?string{
     $s=fv_google_read($dir);$p=$s['mapping']['finalvit']['gsc']??null;
     return $s['tokens']&&is_string($p)&&in_array($p,['sc-domain:finalvit.com','https://finalvit.com/','https://www.finalvit.com/'],true)?$p:null;
 }
-function fv_google_gsc_credentials(string $dir,callable $http='fv_google_http'):?array{
+function fv_google_gsc_credentials(string $dir,?callable $http=null):?array{$http??='fv_google_http';
     return fv_google_locked($dir,function(array $s)use($dir,$http){
         $p=$s['mapping']['finalvit']['gsc']??null;
         if(!$s['tokens']||!is_string($p)||!in_array($p,['sc-domain:finalvit.com','https://finalvit.com/','https://www.finalvit.com/'],true))return null;
         return ['property'=>$p,'token'=>fv_google_access_locked($dir,$s,$http)];
     });
 }
-function fv_google_ga4_test(string $dir,array $actor,string $channel,callable $http='fv_google_http'):void{
+function fv_google_ga4_test(string $dir,array $actor,string $channel,?callable $http=null):void{$http??='fv_google_http';
     fv_google_admin($actor);
     fv_google_locked($dir,function(array $s)use($dir,$channel,$http){
         $p=$s['mapping'][$channel]['ga4']??'';
