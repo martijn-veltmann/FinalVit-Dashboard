@@ -91,6 +91,48 @@ if (($input['action'] ?? '') === 'run_step') {
         respond(200,['requests'=>$state['requests'],'worked'=>true,'finished'=>in_array($state['requests'][$idx]['status'],['completed','partial','failed'],true)]);
     }catch(Throwable $e){respond(503,['error'=>'Scanner: '.substr($e->getMessage(),0,200)]);}
 }
+if (($input['action'] ?? '') === 'refresh_all') {
+    try {
+        $data=fv_read_base_snapshot();
+        $pm=$data['competitors']['price_monitor']??[];
+        $groups=[];
+        $add=static function($url,$market='')use(&$groups){
+            try{$u=fv_scan_url((string)$url);$host=fv_scan_host($u);if($host==='finalvit.com')return;
+                if(count($groups[$host]??[])<200)$groups[$host][$u.'|'.$market]=['url'=>$u,'market'=>$market];
+            }catch(Throwable $e){}
+        };
+        foreach($pm['observations']??[] as $o)$add($o['source_url']??'',$o['market']??'');
+        foreach($pm['product_links']??[] as $o)$add($o['url']??'',$o['market']??'');
+        foreach($pm['brand_catalog_scans']??[] as $sc){
+            $add($sc['collection_url']??'',$sc['market']??'');
+            foreach($sc['products']??[] as $o)$add($o['url']??'',$o['market']??$sc['market']??'');
+        }
+        foreach($pm['catalog_discovery_queue']??[] as $o)if(($o['scope']??'')!=='comparison')$add($o['url']??'',$o['market']??'');
+        foreach($state['requests'] as $j)if(isset($j['url']))$add($j['url'],$j['market']??'');
+        $added=0;$skipped=0;
+        foreach($groups as $host=>$seeds){
+            $active=false;foreach($state['requests'] as $j)if(fv_scan_host($j['url']??'')===$host&&($j['scope']??'')==='store'&&in_array($j['status']??'',['running','awaiting_worker'],true)){$active=true;break;}
+            if($active||count($state['requests'])>=1000){$skipped++;continue;}
+            $state['requests'][]=['id'=>bin2hex(random_bytes(12)),'url'=>'https://'.$host.'/','market'=>'','scope'=>'store','cadence'=>'once','product'=>'','status'=>'awaiting_worker','submitted_at'=>gmdate('c'),'known_urls'=>array_values($seeds)];
+            $added++;
+        }
+        save_scan_queue($dir,$file,$state);
+        respond(200,['requests'=>$state['requests'],'message'=>$added.' aanbieders ingepland; '.$skipped.' al actief of wachtrij vol.']);
+    }catch(Throwable $e){respond(503,['error'=>'Actualisatie: '.substr($e->getMessage(),0,200)]);}
+}
+if (($input['action'] ?? '') === 'retry_scan') {
+    $id=$input['request_id']??'';
+    foreach($state['requests'] as $j)if(($j['id']??'')===$id){
+        if(!in_array($j['status']??'',['failed','partial','completed'],true))respond(409,['error'=>'Scan is nog actief']);
+        foreach($state['requests'] as $active)if(($active['url']??'')===$j['url']&&($active['market']??'')===($j['market']??'')&&($active['scope']??'')===($j['scope']??'')&&in_array($active['status']??'',['running','awaiting_worker'],true))respond(200,['requests'=>$state['requests'],'message'=>'Er loopt al een nieuwe scan.']);
+        if(count($state['requests'])>=1000)respond(409,['error'=>'Wachtrij vol']);
+        $next=array_intersect_key($j,array_flip(['url','market','scope','cadence','product','known_urls']));
+        $next['id']=bin2hex(random_bytes(12));$next['status']='awaiting_worker';$next['submitted_at']=gmdate('c');$next['retry_of']=$id;
+        $state['requests'][]=$next;save_scan_queue($dir,$file,$state);
+        respond(200,['requests'=>$state['requests'],'message'=>'Nieuwe scan gestart zodra de scanner aan de beurt is.']);
+    }
+    respond(404,['error'=>'Scan niet gevonden']);
+}
 // Approval persists only server-held results, then the live snapshot merges them.
 if (($input['action'] ?? '') === 'approve_import') {
     $id = $input['request_id'] ?? '';
