@@ -11,7 +11,7 @@ try{
 }catch(Throwable $e){http_response_code(503);exit('Inlogservice of privéopslag tijdelijk niet beschikbaar.');}
 $method=$_SERVER['REQUEST_METHOD']??'';
 if(!in_array($method,['GET','POST'],true)){http_response_code(405);exit;}
-$error='';$notice='';
+$error='';$notice='';$googleUrl='';
 if($method==='POST'){
     try{
         fv_form_check();$action=fv_form_value('action');
@@ -22,7 +22,7 @@ if($method==='POST'){
             $session=fv_token();if(!$session)throw new RuntimeException('Sessie verlopen.');
             $r=fv_google_begin($dir,$u,hash('sha256',$session));
             setcookie('__Host-fv_google_flow',$r['browser'],['expires'=>time()+600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
-            fv_redirect($r['url']);
+            $googleUrl=$r['url'];$notice='Klik op Doorgaan naar Google om toestemming te geven.';
         }elseif($action==='disconnect'){
             if(fv_form_value('confirm')!=='yes')throw new InvalidArgumentException('Bevestig het ontkoppelen.');
             $ok=fv_google_disconnect($dir,$u);
@@ -35,7 +35,7 @@ if($method==='POST'){
             fv_google_ga4_test($dir,$u,fv_form_value('channel'));$notice='Analytics Data API heeft geantwoord. Zie het testrapport bij het verkoopkanaal.';
         }else throw new InvalidArgumentException('Onbekende actie.');
     }catch(FVGoogleHttpException|InvalidArgumentException $e){$error=$e->getMessage();}
-    catch(RuntimeException $e){$error=($e instanceof PDOException||$e instanceof JsonException)?'Google-actie niet uitgevoerd.':$e->getMessage();}
+    catch(RuntimeException $e){$error=$e instanceof PDOException?'Google-actie niet uitgevoerd.':$e->getMessage();}
     catch(Throwable $e){$error='Google-actie niet uitgevoerd. Controleer configuratie en probeer opnieuw.';}
 }
 try{$s=fv_google_read($dir);$channels=fv_channels_load($dir);$status=fv_google_status($s);}catch(Throwable $e){http_response_code(503);exit('Google-configuratie niet beschikbaar.');}
@@ -46,7 +46,8 @@ echo '<p class="field-note"><a href="./?settings=connections">← Terug naar Kop
 if(!$s['tokens']){
     echo '<details'.(!$s['config']?' open':'').'><summary>OAuth-client '.($s['config']?'wijzigen':'instellen').'</summary>'.$form('config').'<label>Client ID<input name="client_id" required maxlength="255" autocomplete="off" placeholder="…apps.googleusercontent.com" value="'.$e((string)($s['config']['id']??'')).'"></label>'.fv_password_input('client_secret','Client Secret','new-password',512).'<p class="field-note">Gebruik de OAuth-client Holomed Management uit Google Cloud. Het geheim wordt uitsluitend op de server buiten de publieke map opgeslagen; nooit teruggetoond.</p><p class="field-note">Redirect URI: <code>'.$e(FV_GOOGLE_REDIRECT).'</code></p><button class="primary">Client opslaan</button></form></details>';
 }
-if($s['config']&&!$connected)echo $form('connect').'<button class="primary">Verbinden met Google</button><p class="field-note">Kies jullie bestaande Workspace-account met toegang tot de FinalVit-properties. Geef uitsluitend de drie gevraagde leesrechten.</p></form>';
+if($googleUrl!=='')echo '<p><a class="primary" style="display:block;text-align:center;text-decoration:none" rel="noreferrer" href="'.$e($googleUrl).'">Doorgaan naar Google →</a></p>';
+elseif($s['config']&&!$connected)echo $form('connect').'<button class="primary">Verbinden met Google</button><p class="field-note">Kies jullie bestaande Workspace-account met toegang tot de FinalVit-properties. Geef uitsluitend de drie gevraagde leesrechten.</p></form>';
 if($connected){
     echo '<hr><h3>1. Beschikbare Google-properties ophalen</h3>';
     foreach(FV_GOOGLE_SERVICES as $key=>$name){

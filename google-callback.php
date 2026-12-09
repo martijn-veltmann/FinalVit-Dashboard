@@ -14,6 +14,5 @@ try{
 }catch(FVGoogleHttpException|InvalidArgumentException $e){$error=$e->getMessage();}
 catch(Throwable $e){$error='Google-verbinding niet voltooid. Start opnieuw vanuit Holomed; controleer de verleende rechten.';}
 setcookie('__Host-fv_google_flow','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
-fv_page_start('Google verbinden','Centrale koppeling voor Holomed.',$error,$notice);
-header('Referrer-Policy: no-referrer');
+fv_page_start('Google verbinden','Centrale koppeling voor Holomed.',$error,$notice,true);
 echo '<p><a class="secondary" href="google-connect.php">Verder naar Google-koppeling</a></p><p class="field-note">De toegang is pas operationeel nadat de juiste properties zijn toegewezen en getest.</p>';fv_page_end();

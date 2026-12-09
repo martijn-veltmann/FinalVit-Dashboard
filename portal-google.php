@@ -203,6 +203,13 @@ function fv_google_gsc_property(string $dir):?string{
     $s=fv_google_read($dir);$p=$s['mapping']['finalvit']['gsc']??null;
     return $s['tokens']&&is_string($p)&&in_array($p,['sc-domain:finalvit.com','https://finalvit.com/','https://www.finalvit.com/'],true)?$p:null;
 }
+function fv_google_gsc_credentials(string $dir,callable $http='fv_google_http'):?array{
+    return fv_google_locked($dir,function(array $s)use($dir,$http){
+        $p=$s['mapping']['finalvit']['gsc']??null;
+        if(!$s['tokens']||!is_string($p)||!in_array($p,['sc-domain:finalvit.com','https://finalvit.com/','https://www.finalvit.com/'],true))return null;
+        return ['property'=>$p,'token'=>fv_google_access_locked($dir,$s,$http)];
+    });
+}
 function fv_google_ga4_test(string $dir,array $actor,string $channel,callable $http='fv_google_http'):void{
     fv_google_admin($actor);
     fv_google_locked($dir,function(array $s)use($dir,$channel,$http){

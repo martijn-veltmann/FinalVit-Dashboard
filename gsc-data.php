@@ -68,9 +68,9 @@ function fv_gsc_normalize(array $raw,bool $detail):array{
     }return $out;
 }
 function fv_gsc_fetch(string $dir,int $days,?string $page=null,?string $country=null,?string $query=null,bool $trend=false):array{
-    $property=fv_gsc_property($dir);$period=fv_gsc_period($days);
-    if(fv_google_gsc_property($dir)!==null)$token=fv_google_access($dir);
-    else{$config=fv_gsc_config($dir);if(!$config)throw new RuntimeException('Google Search Console nog niet gekoppeld');$token=fv_gsc_token($config);unset($config);}
+    $period=fv_gsc_period($days);$oauth=fv_google_gsc_credentials($dir);
+    if($oauth!==null){$property=$oauth['property'];$token=$oauth['token'];unset($oauth);}
+    else{$config=fv_gsc_config($dir);if(!$config)throw new RuntimeException('Google Search Console nog niet gekoppeld');$property=fv_gsc_property($dir);$token=fv_gsc_token($config);unset($config);}
     $endpoint='https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode($property).'/searchAnalytics/query';
     $rows=[];$seen=[];$rawCount=0;$limitReached=false;
     // At most two bounded API pages in one request. Search Console may omit additional rows.

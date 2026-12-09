@@ -5,6 +5,7 @@ if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 require __DIR__.'/../../portal-auth.php';
 require __DIR__.'/../../portal-archive.php';
 require __DIR__.'/../../portal-users.php';
+require __DIR__.'/../../portal-google.php';
 function verify(bool $condition,string $message):void{if(!$condition)throw new RuntimeException($message);}
 $root=realpath(__DIR__.'/../..');$dir=dirname($root).'/private-finalvit-dashboard';
 if(file_exists($dir))throw new RuntimeException('Refuse to test with an existing private directory');
@@ -30,7 +31,10 @@ try{
     $db->prepare('INSERT INTO fv_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')->execute([hash('sha256',$token),$id,time()+300,time()]);
     $_COOKIE['__Host-fv_session']=$token;
     verify(fv_auth_status()===200&&fv_user()['role']==='admin','Valid session accepted');
+    verify(fv_google_session_active($db,hash('sha256',$token),(int)$id),'Google callback bound to active administrator session');
+    verify(!fv_google_session_active($db,str_repeat('f',64),(int)$id),'Unknown callback session denied');
     $db->exec('UPDATE fv_users SET must_change=1');
+    verify(!fv_google_session_active($db,hash('sha256',$token),(int)$id),'Temporary-password session cannot authorize Google');
     verify(fv_auth_status()===401,'Temporary password must change before API access');
     $db->exec('UPDATE fv_users SET must_change=0');
     $db->exec('UPDATE fv_users SET active=0');
