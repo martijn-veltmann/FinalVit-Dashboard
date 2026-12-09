@@ -1,4 +1,4 @@
-# FinalVit Dashboard
+# Holomed Intelligent Business Management (FinalVit Dashboard)
 
 Private application repository. Initial setup only. No business data or credentials. Deployment remains manual until access protection has been verified.
 
@@ -11,3 +11,11 @@ Private application repository. Initial setup only. No business data or credenti
 5. Re-add the home-screen icon from Safari after removing the old shortcut. The web manifest and PNG icons are included; confidential data is never cached by a service worker.
 
 Private installation configuration: `private-finalvit-dashboard/management-db.json`. Never commit credentials. New tables: fv_users, fv_sessions, fv_login_limits, fv_data_archive. Existing snapshot, scan queue, Roadmap and Google cache remain the live authoritative sources; archive copies are additive, not a destructive migration. Login stays valid for up to 12 hours or 30 days when explicitly remembered. Administrator manages employee resets; no email-based self-service reset is included. Keep a database backup and administrator recovery procedure with the hosting provider. If the first administrator loses access, use authorized server/database recovery, not an anonymous reset endpoint.
+
+## v0.6.8 — Holomed navigation
+
+- Retains all v0.6.7 authentication, existing data sources, snapshots, price scans, roadmap and widget settings. No database or connector migration.
+- Business: Bestellingen, Cijfers & Statistieken (all previous Business views), Finance, Assortiment, Klanten, Voorraad & Logistiek. The order workspace has All orders, Holomed wholesale, FinalVit and Levertraan tabs. New workspaces are clearly marked as not connected; no invented order count.
+- Marketing & Markt, Actiecentrum and Instellingen retain existing pages. Future AI conversations belong in Actiecentrum; their structure is not implemented in this release.
+- Temporary Holomed text wordmark until the official logo is supplied. Existing login and app icons retained. New navigation/workspace labels support NL/EN/DE; existing detailed reports and authentication pages are still Dutch. Local browser theme and accessibility preferences are initial controls, not a complete dark-mode/accessibility audit.
+- Pending FinalVit integrations (GA4, Search Console, Google Ads, Merchant Center, Meta) remain on the existing roadmap. No credentials or live deployment changes.
