@@ -115,6 +115,7 @@ function fv_scan_extract(string $url,array $pm,string $requestedMarket=''):array
     if($requestedMarket!==''&&$requestedMarket!==$market)$market='';
     $path=(string)parse_url($final,PHP_URL_PATH);$raw=[];
     if(preg_match('~/products/[^/]+/?$~',$path)){
+        try{
         $feed=fv_scan_fetch('https://'.parse_url($final,PHP_URL_HOST).rtrim($path,'/').'.js');
         $j=json_decode($feed['body'],true);
         if(!is_array($j)||!is_array($j['variants']??null)||!is_string($j['handle']??null)||basename(rtrim($path,'/'))!==$j['handle'])throw new RuntimeException('Productfeed wijkt af van bronpagina');
@@ -123,8 +124,15 @@ function fv_scan_extract(string $url,array $pm,string $requestedMarket=''):array
             $link='https://'.parse_url($final,PHP_URL_HOST).rtrim($path,'/').(count($j['variants'])>1?'?variant='.rawurlencode((string)($v['id']??'')):'');
             $raw[]=['title'=>substr((string)($j['title']??'').(($v['title']??'Default Title')!=='Default Title'?' — '.$v['title']:''),0,300),'barcode'=>(string)($v['barcode']??''),'price'=>$v['price']/100,'stock'=>($v['available']??false)?'instock':'outofstock','source_url'=>$link];
         }
-    }elseif(count($nodes)===1){
-        $n=$nodes[0];$offers=$n['offers']??[];$offers=array_is_list($offers)?$offers:[$offers];
+        }catch(Throwable $e){if(!$nodes)throw $e;}
+    }
+    if(!$raw&&count($nodes)===1){
+        $n=$nodes[0];
+        $mainName=trim(html_entity_decode(strip_tags((string)($n['name']??'')),ENT_QUOTES|ENT_HTML5,'UTF-8'));
+        $h1='';if(preg_match('~<h1\b[^>]*>(.*?)</h1\s*>~is',$html,$h))$h1=trim(html_entity_decode(strip_tags($h[1]),ENT_QUOTES|ENT_HTML5,'UTF-8'));
+        $nodeUrl=isset($n['url'])&&is_string($n['url'])?fv_scan_link($final,$n['url']):null;
+        $primary=($nodeUrl&&rtrim((string)parse_url($nodeUrl,PHP_URL_PATH),'/')===rtrim($path,'/'))||($h1!==''&&$mainName!==''&&strcasecmp(preg_replace('/\s+/',' ',$h1),preg_replace('/\s+/',' ',$mainName))===0);
+        if(!$primary)$n=[];$offers=$n['offers']??[];$offers=array_is_list($offers)?$offers:[$offers];
         if(count($offers)===1&&is_numeric($offers[0]['price']??null)&&($offers[0]['@type']??'Offer')==='Offer'){
             $o=$offers[0];$raw[]=['title'=>substr((string)($n['name']??''),0,300),'barcode'=>(string)($n['gtin13']??$n['gtin12']??$n['gtin14']??$n['gtin']??''),'price'=>(float)$o['price'],'stock'=>str_ends_with((string)($o['availability']??''),'InStock')?'instock':(str_ends_with((string)($o['availability']??''),'OutOfStock')?'outofstock':'unknown'),'source_url'=>$final];
         }
@@ -140,7 +148,15 @@ function fv_scan_extract(string $url,array $pm,string $requestedMarket=''):array
         $redirected=rtrim((string)parse_url($url,PHP_URL_PATH),'/')!==rtrim($path,'/');
         $conflict=($expected!==''&&$id!==$expected)||($redirected&&($expected===''||$id!==$expected));
         $bundle=preg_match('/\b(?:bundle|multipack|duopack|2-pack|3-pack|set of|lot de)\b/i',$v['title']);
-        $ok=$id!==''&&$market!==''&&$currency!==''&&!$conflict&&!$bundle&&$v['title']!=='';
+        $packConflict=false;
+        if(count($matches)===1){
+            $pack=(string)($matches[0]['pack']??'');
+            if(preg_match('/(\d+(?:[.,]\d+)?)\s*(ml|capsules?|kapseln|g)\b/i',$pack,$a)&&preg_match('/(\d+(?:[.,]\d+)?)\s*(ml|capsules?|kapseln|g)\b/i',$v['title'],$b)){
+                $unit=static fn($u)=>preg_match('/^cap|^kap/i',$u)?'caps':strtolower($u);
+                $packConflict=$unit($a[2])===$unit($b[2])&&(float)str_replace(',','.',$a[1])!==(float)str_replace(',','.',$b[1]);
+            }
+        }
+        $ok=$id!==''&&$market!==''&&$currency!==''&&!$conflict&&!$bundle&&!$packConflict&&$v['title']!=='';
         $v['market']=$market;$v['currency']=$currency;$v['product_id']=$id?:($expected?:null);
         $v['status']=$conflict?'rejected':($ok?'exact':'candidate');$v['price_kind']='single_variant';
         $v['note']=$conflict?'Bron verwijst naar ander of niet bevestigd product.':($ok?'Unieke geldige barcode, directe variantprijs en vastgestelde prijsmarkt.':'Barcode, variant, verpakking, valuta of prijsmarkt nog controleren.');
@@ -158,6 +174,14 @@ function fv_scan_init(array &$job,array $pm):void{
         foreach($job['known_urls']??[] as $v)$add($v['url'],$v['market']??'');
         if(!$seed)$add($job['url'],$market);
     }else $add($job['url'],$market);
+    // For an old untranslated Medpak product link, also follow known localized sources for the same own product.
+    if($host==='medpak.shop'&&($job['scope']??'')==='product'){
+        $expected=fv_scan_expected($pm,$job['url']);
+        if($expected!=='')foreach($pm['brand_catalog_scans']??[] as $sc){
+            if(fv_scan_host($sc['collection_url']??'')!==$host||!($sc['market']??'')||($market!==''&&$sc['market']!==$market))continue;
+            foreach($sc['products']??[] as $p)if(($p['product_id_candidate']??'')===$expected)$add($p['url'],$sc['market']);
+        }
+    }
     $job['scan_work']=array_values($seed);$job['scan_cursor']=0;$job['status']='running';$job['started_at']=gmdate('c');
     $job['result']=['url'=>$job['url'],'market'=>$market,'scope'=>$job['scope'],'mode'=>'server_scan','checked_at'=>gmdate('c'),'status'=>'running','results'=>[],'errors'=>[]];
     $job['progress']=['checked'=>0,'total'=>count($seed)];
