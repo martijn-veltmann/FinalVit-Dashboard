@@ -93,14 +93,15 @@ if (($input['action'] ?? '') === 'configure_search') {
 if (($input['action'] ?? '') === 'discovery_start') {
     if(!$state['search_configured'])respond(409,['error'=>'Configureer eerst de Brave Search API-sleutel']);
     if(($state['discovery']['status']??'')==='running')respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery'],'message'=>'Zoekronde is al actief.']);
+    $limit=$input['limit']??20;if(!is_int($limit)||!in_array($limit,[20,50,100],true))respond(400,['error'=>'Kies 20, 50 of 100 zoekopdrachten']);
     try{
         $data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];$plan=fv_discovery_plan($pm);
         if(!$plan)respond(409,['error'=>'Geen producten of merken in de catalogus']);
         $hash=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));$prev=$state['discovery']??[];
         $cursor=($prev['plan_hash']??'')===$hash?(int)($prev['cursor']??0):0;
         if($cursor>=count($plan))$cursor=0;
-        $state['discovery']=['status'=>'running','cursor'=>$cursor,'plan_hash'=>$hash,'total_plan'=>count($plan),'checked'=>0,'found'=>0,'limit'=>min(20,count($plan)-$cursor),'started_at'=>gmdate('c')];
-        save_scan_queue($dir,$file,$state);respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery'],'message'=>'Europese zoekronde gestart (maximaal 20 zoekopdrachten).']);
+        $state['discovery']=['status'=>'running','cursor'=>$cursor,'plan_hash'=>$hash,'total_plan'=>count($plan),'checked'=>0,'found'=>0,'limit'=>min($limit,count($plan)-$cursor),'started_at'=>gmdate('c')];
+        save_scan_queue($dir,$file,$state);respond(200,['requests'=>$state['requests'],'search_configured'=>true,'discovery'=>$state['discovery'],'message'=>'Europese zoekronde gestart (maximaal '.$state['discovery']['limit'].' zoekopdrachten).']);
     }catch(Throwable $e){respond(503,['error'=>'Zoekronde: '.substr($e->getMessage(),0,200)]);}
 }
 if (($input['action'] ?? '') === 'discovery_stop') {
