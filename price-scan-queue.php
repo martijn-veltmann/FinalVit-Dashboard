@@ -74,6 +74,17 @@ try {
 require_once __DIR__.'/price-data.php';
 require_once __DIR__.'/price-scanner.php';
 require_once __DIR__.'/price-scan-data.php';
+if (($input['action'] ?? '') === 'scanner_test') {
+    // Diagnostic uses fixed previously registered public sources, never an arbitrary test target.
+    $tests=[];$data=fv_read_base_snapshot();$pm=$data['competitors']['price_monitor']??[];
+    $url='https://nl.medpak.shop/products/green-pasture-gefermenteerde-kabeljauwleverolie-176-ml';
+    try{
+        $x=fv_scan_extract($url,$pm,'NL');
+        $rows=array_values(array_filter($x['results'],static fn($v)=>($v['market']??'')==='NL'&&($v['currency']??'')==='EUR'&&($v['status']??'')==='exact'));
+        $tests[]=['name'=>'Medpak NL productprijs','ok'=>count($rows)>0,'results'=>$rows,'message'=>count($rows)?'Product, barcode en prijs uitgelezen.':'Geen bevestigde Nederlandse variantprijs gevonden.'];
+    }catch(Throwable $e){$tests[]=['name'=>'Medpak NL productprijs','ok'=>false,'message'=>substr($e->getMessage(),0,300)];}
+    respond(200,['requests'=>$state['requests'],'tests'=>$tests]);
+}
 if (($input['action'] ?? '') === 'run_step') {
     // POST is already authenticated and origin-checked. Serialize steps with the queue lock.
     $idx=null;
