@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Authenticated, local scan-request queue. This endpoint NEVER fetches a submitted URL.
+// Authenticated local queue. A scan step reads one bounded public product source.
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
@@ -71,7 +71,27 @@ try {
     $input = json_decode((string)file_get_contents('php://input', false, null, 0, 131073), true, 8, JSON_THROW_ON_ERROR);
     if (!is_array($input)) throw new RuntimeException('Invalid request');
 } catch (Throwable $e) { respond(400, ['error'=>'Ongeldig scanverzoek']); }
-// An approval references only server-held scan results. It does not import data.
+require_once __DIR__.'/price-data.php';
+require_once __DIR__.'/price-scanner.php';
+require_once __DIR__.'/price-scan-data.php';
+if (($input['action'] ?? '') === 'run_step') {
+    // POST is already authenticated and origin-checked. Serialize steps with the queue lock.
+    $idx=null;
+    foreach($state['requests'] as $i=>$job)if(($job['status']??'')==='running'){$idx=$i;break;}
+    if($idx===null)foreach($state['requests'] as $i=>$job)if(($job['status']??'')==='awaiting_worker'){$idx=$i;break;}
+    if($idx===null)respond(200,['requests'=>$state['requests'],'worked'=>false]);
+    if((float)($state['last_step_at']??0)>microtime(true)-1)respond(200,['requests'=>$state['requests'],'worked'=>false]);
+    try{
+        @set_time_limit(55);
+        $data=fv_read_base_snapshot();
+        $pm=$data['competitors']['price_monitor']??[];
+        fv_scan_step($state['requests'][$idx],$pm);
+        $state['last_step_at']=microtime(true);
+        save_scan_queue($dir,$file,$state);
+        respond(200,['requests'=>$state['requests'],'worked'=>true,'finished'=>in_array($state['requests'][$idx]['status'],['completed','partial','failed'],true)]);
+    }catch(Throwable $e){respond(503,['error'=>'Scanner: '.substr($e->getMessage(),0,200)]);}
+}
+// Approval persists only server-held results, then the live snapshot merges them.
 if (($input['action'] ?? '') === 'approve_import') {
     $id = $input['request_id'] ?? '';
     $indices = $input['indices'] ?? null;
@@ -84,11 +104,11 @@ if (($input['action'] ?? '') === 'approve_import') {
         if (!in_array($job['status'] ?? '', ['completed','partial'], true)) respond(409, ['error'=>'Scan nog niet afgerond']);
         $results = $job['result']['results'] ?? [];
         $market = $job['result']['market'] ?? $job['market'] ?? '';
-        if (!is_array($results) || !is_string($market) || !preg_match('/^[A-Z]{2}$/D', $market)) respond(409, ['error'=>'Prijsmarkt niet vastgesteld']);
+        if (!is_array($results) || ($job['result']['mode']??'')!=='server_scan') respond(409, ['error'=>'Geen gevalideerd serverresultaat']);
         foreach ($indices as $i) {
             if (!is_int($i) || !isset($results[$i]) || !is_array($results[$i])) respond(400, ['error'=>'Resultaat niet gevonden']);
             $v = $results[$i];
-            if (($v['status'] ?? '') !== 'exact' || !is_string($v['product_id'] ?? null) ||
+            if (!preg_match('/^[A-Z]{2}$/D',(string)($v['market']??'')) || ($v['status'] ?? '') !== 'exact' || !is_string($v['product_id'] ?? null) ||
                 !preg_match('/^wc-\d+$/D', $v['product_id']) ||
                 !is_numeric($v['price'] ?? null) || (float)$v['price'] < 0 ||
                 !is_string($v['currency'] ?? null) || !preg_match('/^[A-Z]{3}$/D', $v['currency']) ||
@@ -96,10 +116,10 @@ if (($input['action'] ?? '') === 'approve_import') {
                 ($v['price_kind'] ?? '') === 'collection_from') respond(409, ['error'=>'Alleen gecontroleerde variantprijzen kunnen worden voorgesteld voor import']);
         }
         $old = is_array($job['import_approval']['indices'] ?? null) ? $job['import_approval']['indices'] : [];
-        $job['import_approval'] = ['indices'=>array_values(array_unique(array_merge($old,$indices))), 'status'=>'awaiting_import', 'approved_at'=>gmdate('c')];
+        $job['import_approval'] = ['indices'=>array_values(array_unique(array_merge($old,$indices))), 'status'=>'imported_local', 'approved_at'=>gmdate('c')];
         unset($job);
         save_scan_queue($dir, $file, $state);
-        respond(200, ['requests'=>$state['requests'], 'message'=>'Goedgekeurd voor centrale verwerking; nog niet toegevoegd aan Europese prijzen.']);
+        respond(200, ['requests'=>$state['requests'], 'message'=>'Opgeslagen in de gedeelde prijsgegevens. Vernieuw Europese prijzen.']);
     }
     unset($job);
     respond(404, ['error'=>'Scanverzoek niet gevonden']);
@@ -132,7 +152,7 @@ $normalized = 'https://' . strtolower($parts['host']) . ($parts['path'] ?? '/') 
 $seedInput = $input['known_urls'] ?? [];
 if (!is_array($seedInput) || count($seedInput) > 200) respond(400, ['error'=>'Te veel bronlinks']);
 $seeds = [];
-$baseHost = preg_replace('/^www\./i', '', strtolower($parts['host']));
+$baseHost = fv_scan_host($normalized);
 foreach ($seedInput as $seed) {
     if (!is_array($seed) || !is_string($seed['url'] ?? null) || !is_string($seed['market'] ?? '')) respond(400, ['error'=>'Ongeldige bronlink']);
     $u = trim($seed['url']);
@@ -141,7 +161,7 @@ foreach ($seedInput as $seed) {
     if (strlen($u) > 1500 || filter_var($u, FILTER_VALIDATE_URL) === false || !is_array($p) ||
         strtolower($p['scheme'] ?? '') !== 'https' || isset($p['user']) || isset($p['pass']) || isset($p['fragment']) ||
         (isset($p['port']) && $p['port'] !== 443) ||
-        preg_replace('/^www\./i', '', strtolower($p['host'] ?? '')) !== $baseHost ||
+        fv_scan_host($u) !== $baseHost ||
         ($m !== '' && !preg_match('/^[A-Z]{2}$/D', $m))) respond(400, ['error'=>'Bronlink hoort niet bij deze aanbieder of is ongeldig']);
     $seeds[$u . '|' . $m] = ['url'=>$u,'market'=>$m];
 }
