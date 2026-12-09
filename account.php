@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 ini_set('display_errors','0');
-require_once __DIR__.'/portal-auth.php';require_once __DIR__.'/portal-view.php';
+require_once __DIR__.'/portal-auth.php';require_once __DIR__.'/portal-view.php';require_once __DIR__.'/portal-users.php';
 if(!fv_https()){http_response_code(403);fv_headers();echo 'HTTPS vereist';exit;}
 try{$u=fv_user();if(!$u)fv_redirect('login.php');$db=fv_db();}catch(Throwable $e){http_response_code(503);fv_headers();echo 'Inlogservice tijdelijk niet beschikbaar.';exit;}
 $error='';$notice='';$must=(int)$u['must_change']===1;$admin=$u['role']==='admin';
@@ -25,18 +25,8 @@ if(($_SERVER['REQUEST_METHOD']??'')==='POST'){
         if($action==='archive'){
             require_once __DIR__.'/portal-archive.php';@set_time_limit(35);$r=fv_archive_store($db,fv_archive_payloads());
             $notice=$r['new'].' nieuwe archiefkopieën opgeslagen; '.$r['existing'].' ongewijzigd. Bestaande bestanden zijn behouden.';
-        }elseif($action==='add'){
-            $email=fv_email(fv_form_value('email'));$name=trim(fv_form_value('name'));if($name===''||strlen($name)>120)throw new InvalidArgumentException('Vul de naam in.');
-            $hash=fv_password(fv_form_value('temporary'));
-            $db->prepare("INSERT INTO fv_users(email,name,password_hash,role,must_change) VALUES(?,?,?,'member',1)")->execute([$email,$name,$hash]);$notice='Medewerker toegevoegd. Deel het tijdelijke wachtwoord veilig met de medewerker.';
-        }elseif(in_array($action,['reset','disable','enable'],true)){
-            $id=filter_var($_POST['id']??null,FILTER_VALIDATE_INT);if(!$id||$id===(int)$u['id'])throw new InvalidArgumentException('Ongeldig account.');
-            $db->beginTransaction();try{
-                $q=$db->prepare("SELECT id FROM fv_users WHERE id=? AND role='member' FOR UPDATE");$q->execute([$id]);if(!$q->fetch())throw new InvalidArgumentException('Medewerker niet gevonden.');
-                if($action==='reset'){$db->prepare('UPDATE fv_users SET password_hash=?,must_change=1 WHERE id=?')->execute([fv_password(fv_form_value('temporary')),$id]);}
-                else{$db->prepare('UPDATE fv_users SET active=? WHERE id=?')->execute([$action==='enable'?1:0,$id]);}
-                $db->prepare('DELETE FROM fv_sessions WHERE user_id=?')->execute([$id]);$db->commit();$notice='Account bijgewerkt. Oude sessies zijn ingetrokken.';
-            }catch(Throwable $e){$db->rollBack();throw $e;}
+        }elseif(in_array($action,['add','reset','disable','enable'],true)){
+            $notice=fv_manage_portal_user($db,$u,$action,$_POST);
         }else throw new InvalidArgumentException('Onbekende actie.');
     }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(PDOException $e){$error='Account kon niet worden opgeslagen. Controleer of het e-mailadres al bestaat.';}catch(Throwable $e){$error='Actie niet uitgevoerd.';}
 }
@@ -48,7 +38,7 @@ if($admin&&!$must){
     $summary=$db->query('SELECT source,COUNT(*) AS copies,MAX(recorded_at) AS latest FROM fv_data_archive GROUP BY source ORDER BY source')->fetchAll();
     foreach($summary as $row)echo '<p class="field-note">'.fv_html($row['source']).' · '.(int)$row['copies'].' versies · '.fv_html($row['latest']).'</p>';
     echo '<form method="post" class="form-grid">'.fv_csrf_input().'<input type="hidden" name="action" value="archive"><button class="secondary">Gegevens archiveren</button></form>';
-    echo '<hr><h3>Medewerkers</h3><div class="team-list">';
+    echo '<hr><h3>Medewerkers</h3><p class="field-note"><a href="./?settings=users">Open Instellingen → Gebruikers voor het toevoegen van beheerders.</a></p><div class="team-list">';
     foreach($db->query('SELECT id,email,name,role,active FROM fv_users ORDER BY name,id') as $m){
         echo '<div class="team-user"><strong>'.fv_html($m['name']).'</strong><small>'.fv_html($m['email']).' · '.($m['role']==='admin'?'Beheerder':'Medewerker').' · '.((int)$m['active']?'Actief':'Geblokkeerd').'</small>';
         if($m['role']==='member'){

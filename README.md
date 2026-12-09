@@ -19,3 +19,10 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 - Marketing & Markt, Actiecentrum and Instellingen retain existing pages. Future AI conversations belong in Actiecentrum; their structure is not implemented in this release.
 - Temporary Holomed text wordmark until the official logo is supplied. Existing login and app icons retained. New navigation/workspace labels support NL/EN/DE; existing detailed reports and authentication pages are still Dutch. Local browser theme and accessibility preferences are initial controls, not a complete dark-mode/accessibility audit.
 - Pending FinalVit integrations (GA4, Search Console, Google Ads, Merchant Center, Meta) remain on the existing roadmap. No credentials or live deployment changes.
+
+## v0.6.9 — Settings tabs and administrator accounts
+
+- Settings: Connections (existing sources unchanged), Users, Database & archive. Administrator-only tabs use server-authenticated, CSRF-protected requests; no account or credential is stored in this repository. Existing account/password functionality remains available.
+- To add a second administrator: sign in as an existing administrator; Settings → Users → enter name and email; select Administrator, enter a strong temporary password and explicitly confirm full administrator access. Share the password securely. The new administrator must change it at first login. Existing administrator accounts cannot be disabled or reset through the employee-management actions. Duplicate emails are rejected.
+- Employee enable/disable/reset behavior and session revocation preserved. Database archiving remains additive. No database schema migration.
+- New navigation and form labels support NL/EN/DE; backend feedback and older pages remain Dutch. Deployment remains manual through Cloud86 Pull Now / Deploy Now.
