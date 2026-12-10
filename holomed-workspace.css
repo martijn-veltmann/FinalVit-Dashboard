@@ -334,3 +334,49 @@ body[data-portal-theme=dark] .order-status[data-status=failed]{color:#ffc0b8;bac
  .order-detail-dialog{width:100%;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
  .order-pagination{gap:5px}
 }
+
+/* Order insights: shared desktop/tablet/mobile layout, unobtrusive cache status. */
+.order-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.order-today{background:var(--surface-soft);border:1px solid var(--line);border-radius:8px;padding:14px 18px;display:grid;gap:4px;min-width:0}
+.order-today strong{font-size:25px;font-weight:730;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.order-today small{color:var(--muted);font-size:12px;line-height:1.4}
+.order-sync-status,.order-history-status{display:flex;align-items:center;gap:7px;min-height:22px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+.order-history-status{margin:4px 0 8px}
+.order-history-status button{border:0;background:transparent;color:var(--green);font-size:11px;padding:3px 0;text-decoration:underline}
+.order-spinner{display:inline-block;width:14px;height:14px;flex:none;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:orderSpin .8s linear infinite;vertical-align:middle}
+@keyframes orderSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.order-spinner{animation:none}}
+body[data-reduce-motion=true] .order-spinner{animation:none}
+.order-column-menu{position:relative}
+.order-column-menu summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:6px;min-height:42px;padding:11px;font-size:13px;font-weight:650;background:var(--white)}
+.order-column-menu summary::-webkit-details-marker{display:none}
+.order-column-options{position:absolute;right:0;top:calc(100% + 5px);min-width:170px;max-width:90vw;background:var(--white);border:1px solid var(--line);border-radius:7px;padding:12px;z-index:10;box-shadow:0 6px 20px #17283b22;display:grid;gap:10px}
+.order-column-options label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px}
+.order-column-options input{margin:0}
+.order-number>div{display:flex;align-items:center;gap:4px}
+.order-quick-toggle{border:0;background:none;color:var(--green);font-size:23px;line-height:1;min-width:26px;min-height:32px;padding:2px}
+.order-quick-toggle[aria-expanded=true]{transform:rotate(90deg)}
+.order-number small{padding-left:30px}
+.order-col-country{width:53px;text-align:center!important;white-space:nowrap}
+.order-flag{font-size:18px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.order-flag small{font-size:9px!important;display:inline!important;margin:0!important;color:var(--muted)}
+.order-customer{min-width:100px;overflow-wrap:anywhere}
+.order-origin{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.customer-returning{background:#e2eefc;color:#255c9e}
+.customer-new{background:#e6f3df;color:#316c2c}
+body[data-portal-theme=dark] .customer-returning{background:#294665;color:#b8d7ff}
+body[data-portal-theme=dark] .customer-new{background:#284834;color:#b9e2a9}
+.order-quick-container td{padding:0!important;border:0}
+.order-quick-content{padding:15px 20px;background:var(--surface-soft);border-bottom:1px solid var(--line);min-width:0}
+.order-quick-content h3{margin:0 0 6px;font-size:14px}
+.order-thumbnail{width:44px;height:44px;object-fit:contain;flex:0 0 44px;background:white;border-radius:4px;border:1px solid var(--line)}
+.order-thumbnail-placeholder{display:inline-flex;align-items:center;justify-content:center;color:#76899a;font-size:22px;background:var(--white)}
+.order-quick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.order-admin-link{color:var(--green);font-size:12px;text-decoration:underline;overflow-wrap:anywhere}
+.order-mobile-entry{min-width:0}
+.order-mobile-row .order-mobile-main{border:0;background:none;text-align:left;padding:0;min-width:0;flex:1}
+.order-mobile-detail{background:transparent;border:0;font-size:21px;padding:5px 7px;flex:none}
+.order-mobile-tags{display:flex;flex-wrap:wrap;gap:4px}
+.order-mobile-row .order-flag{font-size:14px;vertical-align:middle}
+.order-mobile-quick .order-quick-content{padding:12px}
+@media(max-width:760px){.order-summary{gap:7px;margin:12px 0}.order-today{padding:10px}.order-today strong{font-size:20px}.order-today small{font-size:10px}.order-column-menu summary{padding:10px 8px;font-size:12px}.order-thumbnail{width:36px;height:36px;flex-basis:36px}.order-quick-content .order-item{gap:6px;font-size:12px}.order-mobile-row{align-items:flex-start}.order-mobile-total{padding-top:2px}.order-mobile-row .order-mobile-main{line-height:1.35}.order-mobile-row .order-origin{font-size:11px}}

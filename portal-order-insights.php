@@ -105,14 +105,15 @@ function fv_order_history_status(array $x):array{
 function fv_order_history_labels(array $rows):array{
     // Match an account or the same billing email, including guests. A previous order
     // must have a qualifying purchase status or payment timestamp; compare order creation times.
-    $earliest=[];
-    foreach($rows as $o)if($o['qualifies']&&$o['date']!==null)foreach($o['ids'] as $id)if(!isset($earliest[$id])||$o['date']<$earliest[$id])$earliest[$id]=$o['date'];
+    $earliest=[];$uncertain=[];
+    foreach($rows as $o)if($o['qualifies'])foreach($o['ids'] as $id){if($o['date']===null){$uncertain[$id]=true;continue;}if(!isset($earliest[$id])||$o['date']<$earliest[$id])$earliest[$id]=$o['date'];}
     $labels=[];
     foreach($rows as $id=>$o){
         $label='unknown';
         if($o['ids']&&$o['date']!==null){
             $label='new';
             foreach($o['ids'] as $identity)if(isset($earliest[$identity])&&$earliest[$identity]<$o['date']){$label='returning';break;}
+            if($label==='new')foreach($o['ids'] as $identity)if(isset($uncertain[$identity])){$label='unknown';break;}
         }
         $labels[(string)$id]=$label;
     }
@@ -160,7 +161,8 @@ function fv_order_enrich_history(string $dir,array $c,array $result):array{
     $x=fv_order_private_read($dir,'history',$c);
     $active=$x['active']??null;
     $fresh=is_array($active)&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL;
-    foreach($result['orders'] as &$o)$o['customer_type']=$fresh?($active['labels'][$o['source_order_id']]??'unknown'):'unknown';
-    unset($o);
+    $missing=0;
+    foreach($result['orders'] as &$o){$o['customer_type']=$fresh?($active['labels'][$o['source_order_id']]??'unknown'):'unknown';if($fresh&&!isset($active['labels'][$o['source_order_id']]))$missing++;}
+    unset($o);$result['history_missing']=$missing;
     return $result;
 }
