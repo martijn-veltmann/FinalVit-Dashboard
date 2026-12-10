@@ -56,6 +56,9 @@ async function setup(context,user,role="admin"){
   database:{state:"success",checked_at:checkAt,last_success_at:checkAt}
  };
  let exa={state:"required",can_test:true};
+ const adsReport={start:"2026-11-12",end:"2026-12-09",currency:"EUR",time_zone:"Europe/Amsterdam",synced_at:checkAt,cost:25,impressions:1234,clicks:80,conversions:2.5,conversion_value:100.5,roas:4.02};
+ let ads={state:"required",can_test:true,can_sync:true,property:"1234567890",report:null};
+ states.ads={state:"required",message:"Selecteer een verkoopkanaal."};
  const scopedGsc={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true,property:"sc-domain:finalvit.com"};
  let orderFailure=false,orderDelay=0;
  context.__orderFixtureControl={fail:v=>{orderFailure=v},delay:v=>{orderDelay=v}};
@@ -101,15 +104,21 @@ async function setup(context,user,role="admin"){
   }
   if(p==="connections.php"){
    const scope=u.searchParams.get("scope");
+   let synced;
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"connections-v1");
     assert.equal(role,"admin");
-    const {id}=route.request().postDataJSON();
+    const {id,operation}=route.request().postDataJSON();
+    if(id==="ads"){
+     assert.equal(scope,"finalvit");
+     if(operation==="sync"){synced=true;ads={...ads,report:adsReport};}
+     ads={...ads,state:"success",checked_at:checkAt,last_success_at:checkAt};
+    }
     if(id==="ga4")states.ga4={...states.ga4,state:"success",checked_at:checkAt};
    }
    if(scope==="all")return json({connections:states});
-   if(scope==="finalvit")return json({connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"}}});
-   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"}}});
+   if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads}});
+   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"}}});
   }
   if(p==="price-scan-queue.php"){
    if(u.searchParams.get("view")==="connection")return json({connection:exa});
@@ -208,6 +217,19 @@ async function connections(page,w,url){
   await card("gsc").getByText("sc-domain:finalvit.com").waitFor();
   await card("gsc").getByRole("button",{name:"Synchroniseren"}).click();
   await card("gsc").getByText("Google-rapport over 28 dagen bijgewerkt.").waitFor();
+  await card("ads").getByText("1234567890").waitFor();
+  assert.equal(await badge("ads").getAttribute("data-state"),"required");
+  assert.equal(await card("ads").getByRole("link",{name:"Configureren"}).getAttribute("href"),"google-connect.php?channel=finalvit#ads-channel-finalvit");
+  await card("ads").getByRole("button",{name:"Verbinding testen"}).click();
+  await badge("ads").and(page.locator('[data-state="success"]')).waitFor();
+  await card("ads").getByRole("button",{name:"Synchroniseren"}).click();
+  await card("ads").getByText("Google Ads-rapport bijgewerkt.").waitFor();
+  assert.deepEqual(await card("ads").locator(".connection-ads-metrics dt").allTextContents(),["Advertentiekosten","Impressies","Klikken","Conversies","Conversiewaarde","ROAS"]);
+  await page.locator("#topSearch").click();
+  await page.locator("#workspaceSearchInput").fill("Google Ads & Shopping");
+  await page.locator("#workspaceSearchResults button").click();
+  await card("ads").locator(".connection-ads-metrics").waitFor();
+  assert.match(await card("ads").locator(".connection-ads-metrics").innerText(),/4,02×/);
  }
 }
 async function orders(page,w){

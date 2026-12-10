@@ -122,3 +122,11 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 - Google gebruikt één centrale OAuth-toestemming. Search Console, Analytics 4 en Tag Manager hebben elk een eigen API-controle voor inventaris en per toegewezen verkoopkanaal. De bestaande FinalVit Search Console-serviceaccountverbinding blijft beschikbaar wanneer die het rapport voedt.
 - De kaarten testen de bestaande FinalVit WooCommerce- en Exa-credentials en tonen de nieuwste uitgevoerde controle, inclusief fouten. Exa-tests tellen mee voor het bestaande maandbudget. De MariaDB-kaart voert een leescontrole uit.
 - Start vanuit de kaarten de lokale WooCommerce-historiesynchronisatie of actualiseer het 28-dagenrapport van FinalVit Search Console. Snapshotbronnen blijven beschikbaar onder Historische bronstatussen. Bestaande opslag, toegangsrechten en persoonlijke voorkeuren vereisen geen migratie.
+
+
+## Google Ads — leesrapportage per verkoopkanaal
+
+- Hergebruik de centrale Google OAuth-client. Voeg de Google Ads-toestemming toe met hetzelfde account. Geweigerde of onvolledige toestemming overschrijft de bestaande Google-verbinding niet.
+- Sla in Google-integratie de ontwikkelaarstoken uit het Google Ads API Center op. Configureer per kanaal het klant-ID van het advertentieaccount en zo nodig het bovenliggende MCC-manager-ID.
+- Test de verbinding voor dat kanaal en synchroniseer het 28-dagenrapport. Holomed toont kosten, impressies, klikken, conversies en conversiewaarde uit Google Ads. ROAS is conversiewaarde gedeeld door kosten, en blijft leeg bij nul kosten. Het rapport gebruikt de tijdzone en valuta van het advertentieaccount.
+- De API wordt gebruikt voor leesquery’s. Als synchronisatie mislukt, blijft het laatst opgeslagen rapport zichtbaar met de oorspronkelijke synchronisatiedatum.

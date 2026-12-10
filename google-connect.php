@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 ini_set('display_errors','0');
-require_once __DIR__.'/portal-auth.php';require_once __DIR__.'/portal-view.php';require_once __DIR__.'/portal-google.php';require_once __DIR__.'/portal-channels.php';
+require_once __DIR__.'/portal-auth.php';require_once __DIR__.'/portal-view.php';require_once __DIR__.'/portal-google-ads.php';
 fv_headers();
 if(!fv_https()){http_response_code(403);exit('HTTPS vereist.');}
 try{
@@ -18,9 +18,16 @@ if($method==='POST'){
         if($action==='config'){
             fv_google_configure($dir,$u,fv_form_value('client_id'),fv_form_value('client_secret'));
             $notice='OAuth-client veilig opgeslagen. Klik op Verbinden met Google.';
-        }elseif($action==='connect'){
+        }elseif($action==='ads-token'){
+            fv_ads_configure_token($dir,$u,fv_form_value('developer_token'));
+            $notice='Google Ads-ontwikkelaarstoken opgeslagen.';
+        }elseif($action==='ads-channel'){
+            if(!is_string($_POST['customer']??null)||!is_string($_POST['manager']??null))throw new InvalidArgumentException('Ongeldige Google Ads-toewijzing.');
+            fv_ads_configure_channel($dir,$u,fv_form_value('channel'),fv_form_value('customer'),fv_form_value('manager'));
+            $notice='Google Ads-toewijzing opgeslagen.';
+        }elseif(in_array($action,['connect','ads-consent'],true)){
             $session=fv_token();if(!$session)throw new RuntimeException('Sessie verlopen.');
-            $r=fv_google_begin($dir,$u,hash('sha256',$session));
+            $r=fv_google_begin($dir,$u,hash('sha256',$session),$action==='ads-consent');
             setcookie('__Host-fv_google_flow',$r['browser'],['expires'=>time()+600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
             $googleUrl=$r['url'];$notice='Klik op Doorgaan naar Google om toestemming te geven.';
         }elseif($action==='disconnect'){
@@ -41,13 +48,15 @@ if($method==='POST'){
 try{$s=fv_google_read($dir);$channels=fv_channels_load($dir);$status=fv_google_status($s);}catch(Throwable $e){http_response_code(503);exit('Google-configuratie niet beschikbaar.');}
 $e='fv_html';$form=static fn(string $action):string=>'<form method="post" class="form-grid">'.fv_csrf_input().'<input type="hidden" name="action" value="'.fv_html($action).'">';
 $connected=$status['state']==='authorized';
+$selectedChannel=$_GET['channel']??'';
+$returnScope=in_array($selectedChannel,array_column($channels,'id'),true)?'&amp;scope='.rawurlencode($selectedChannel):'';
 fv_form_token();fv_page_start('Google-integratie','Instellingen · Koppelingen · Organisatiebreed',$error,$notice);
-echo '<p class="field-note"><a href="./?settings=connections">← Terug naar Koppelingen</a></p><div class="team-user"><strong>Google OAuth 2.0</strong><small>'.($connected?'Toestemming opgeslagen · '.fv_html((string)$status['connected_at']):($status['state']==='reauth_required'?'Opnieuw verbinden vereist':($status['configured']?'Client ingesteld; nog niet verbonden':'Niet ingesteld'))).'</small><small>Search Console, Analytics 4 en Tag Manager · alleen lezen</small><small>De status toont opgeslagen toestemming; API-toegang wordt bij ophalen getest.</small></div>';
+echo '<p class="field-note"><a href="./?settings=connections'.$returnScope.'">← Terug naar Koppelingen</a> · <a href="#google-ads">Google Ads configureren</a></p><div class="team-user"><strong>Google OAuth 2.0</strong><small>'.($connected?'Toestemming opgeslagen · '.fv_html((string)$status['connected_at']):($status['state']==='reauth_required'?'Opnieuw verbinden vereist':($status['configured']?'Client ingesteld; nog niet verbonden':'Niet ingesteld'))).'</small><small>Search Console, Analytics 4 en Tag Manager · alleen lezen</small><small>De status toont opgeslagen toestemming; API-toegang wordt bij ophalen getest.</small></div>';
 if(!$s['tokens']){
     echo '<details'.(!$s['config']?' open':'').'><summary>OAuth-client '.($s['config']?'wijzigen':'instellen').'</summary>'.$form('config').'<label>Client ID<input name="client_id" required maxlength="255" autocomplete="off" placeholder="…apps.googleusercontent.com" value="'.$e((string)($s['config']['id']??'')).'"></label>'.fv_password_input('client_secret','Client Secret','new-password',512).'<p class="field-note">Gebruik de OAuth-client Holomed Management uit Google Cloud. Het geheim wordt uitsluitend op de server buiten de publieke map opgeslagen; nooit teruggetoond.</p><p class="field-note">Redirect URI: <code>'.$e(FV_GOOGLE_REDIRECT).'</code></p><button class="primary">Client opslaan</button></form></details>';
 }
 if($googleUrl!=='')echo '<p><a class="primary" style="display:block;text-align:center;text-decoration:none" rel="noreferrer" href="'.$e($googleUrl).'">Doorgaan naar Google →</a></p>';
-elseif($s['config']&&!$connected)echo $form('connect').'<button class="primary">Verbinden met Google</button><p class="field-note">Kies jullie bestaande Workspace-account met toegang tot de FinalVit-properties. Geef uitsluitend de drie gevraagde leesrechten.</p></form>';
+elseif($s['config']&&!$connected)echo $form('connect').'<button class="primary">Verbinden met Google</button><p class="field-note">Kies jullie bestaande Workspace-account met toegang tot de FinalVit-properties. Geef toegang tot de gevraagde diensten.</p></form>';
 if($connected){
     echo '<hr><h3>1. Beschikbare Google-properties ophalen</h3>';
     foreach(FV_GOOGLE_SERVICES as $key=>$name){
@@ -76,5 +85,18 @@ if($connected){
         echo '</details>';
     }
 }
-if($s['tokens'])echo '<hr><details><summary>Google ontkoppelen</summary>'.$form('disconnect').'<label class="check"><input type="checkbox" name="confirm" value="yes" required> Verwijder de centrale toestemming en alle Google-toewijzingen.</label><button class="secondary">Ontkoppelen</button></form></details>';
-echo '<p class="field-note">Google Ads en Merchant Center volgen afzonderlijk; hiervoor worden nog geen extra rechten gevraagd. Holomed-login en bestaande serviceaccountbestanden blijven ongewijzigd.</p><p><a href="./?settings=connections">Terug naar dashboard</a></p>';fv_page_end();
+echo '<hr><h3 id="google-ads">Google Ads</h3><p class="field-note">Holomed gebruikt dezelfde Google OAuth-client. Voeg Ads-toestemming toe met hetzelfde Google-account. Holomed leest via de API advertentiegegevens uit.</p>';
+if($s['config']&&!fv_google_has_ads($s['tokens'])&&$googleUrl===''){
+    echo $form('ads-consent').'<button class="primary">Toestemming voor Google Ads toevoegen</button></form>';
+}
+echo '<details class="team-user"><summary>Ontwikkelaarstoken</summary><p class="field-note">'.(!empty($s['ads']['developer_token'])?'Token opgeslagen. Vul alleen een nieuwe token in als je die wilt vervangen.':'Kopieer de goedgekeurde ontwikkelaarstoken uit het API Center van het Google Ads-manageraccount.').'</p>'.$form('ads-token')
+    .fv_password_input('developer_token','Google Ads-ontwikkelaarstoken','new-password',128).'<button class="secondary">Token opslaan</button></form></details>';
+foreach($channels as $ch){
+    $id=$ch['id'];$ads=$s['ads']['channels'][$id]??[];
+    echo '<details class="team-user" id="ads-channel-'.$e($id).'"'.(($_GET['channel']??'')===$id?' open':'').'><summary>Google Ads · '.$e($ch['name']).'</summary>'.$form('ads-channel')
+        .'<input type="hidden" name="channel" value="'.$e($id).'"><label>Klant-ID<input name="customer" inputmode="numeric" maxlength="12" placeholder="123-456-7890" value="'.$e($ads['customer']??'').'"></label>'
+        .'<label>Manager-ID (optioneel)<input name="manager" inputmode="numeric" maxlength="12" placeholder="123-456-7890" value="'.$e($ads['manager']??'').'"></label>'
+        .'<p class="field-note">Gebruik het actieve advertentieaccount als klant-ID. Vul het bovenliggende MCC-account in als toegang via een manager loopt. Laat beide velden leeg om de toewijzing te verwijderen.</p><button class="secondary">Google Ads-toewijzing opslaan</button></form></details>';
+}
+if($s['tokens'])echo '<hr><details><summary>Google ontkoppelen</summary>'.$form('disconnect').'<label class="check"><input type="checkbox" name="confirm" value="yes" required> Verwijder de centrale toestemming en de Search Console-, Analytics- en Tag Manager-toewijzingen.</label><button class="secondary">Ontkoppelen</button></form></details>';
+echo '<p class="field-note">Merchant Center heeft een afzonderlijke koppeling en valt buiten de Google Ads-toestemming.</p><p><a href="./?settings=connections">Terug naar dashboard</a></p>';fv_page_end();
