@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/portal-google.php';
+require_once __DIR__.'/portal-google-ads.php';
 require_once __DIR__.'/portal-orders.php';
 require_once __DIR__.'/gsc-data.php';
 
@@ -57,7 +57,7 @@ function fv_connections_google(string $dir, string $scope): array
             $out[$id] = fv_connection_status($checks[$id] ?? null, $inventory['checked_at'] ?? null, $blocked, $authorized ? '' : $prompt)
                 + ['can_test' => $authorized, 'count' => isset($inventory['items']) ? count($inventory['items']) : null, 'partial' => $inventory['partial'] ?? false];
         }
-        return $out;
+        return $out + ['ads' => fv_ads_status($s, $scope)];
     }
 
     $out = [];
@@ -74,7 +74,7 @@ function fv_connections_google(string $dir, string $scope): array
         $out[$id] = fv_connection_status($s['channel_checks'][$scope][$id] ?? null, $lastSuccess, $block, $detail)
             + ['can_test' => $authorized && $property !== '', 'property' => $property, 'can_sync' => $authorized && $property !== '' && $scope === 'finalvit' && $id === 'gsc'];
     }
-    return $out;
+    return $out + ['ads' => fv_ads_status($s, $scope)];
 }
 
 function fv_connections_read(string $dir, string $scope): array
@@ -84,7 +84,7 @@ function fv_connections_read(string $dir, string $scope): array
         $out = fv_connections_google($dir, $scope);
     } catch (Throwable $e) {
         $ids = $scope === 'all' ? ['oauth', ...array_keys(FV_GOOGLE_SERVICES)] : array_keys(FV_GOOGLE_SERVICES);
-        $out = array_fill_keys($ids, $unavailable);
+        $out = array_fill_keys([...$ids, 'ads'], $unavailable);
     }
     if (in_array($scope, ['all', 'finalvit'], true)) {
         try {

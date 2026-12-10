@@ -4,8 +4,9 @@ require_once __DIR__.'/portal-connection-status.php';
 // Server-side read-only Google OAuth. No tokens or secrets in public responses or archives.
 const FV_GOOGLE_REDIRECT='https://mijn.finalvit.com/google-callback.php';
 const FV_GOOGLE_SCOPES=['https://www.googleapis.com/auth/webmasters.readonly','https://www.googleapis.com/auth/analytics.readonly','https://www.googleapis.com/auth/tagmanager.readonly'];
+const FV_GOOGLE_ADS_SCOPE='https://www.googleapis.com/auth/adwords';
 const FV_GOOGLE_SERVICES=['gsc'=>'Search Console','ga4'=>'Analytics 4','gtm'=>'Tag Manager'];
-function fv_google_empty():array{return ['version'=>1,'config'=>null,'tokens'=>null,'pending'=>null,'inventory'=>[],'mapping'=>[],'tests'=>[],'checks'=>[],'channel_checks'=>[]];}
+function fv_google_empty():array{return ['version'=>1,'config'=>null,'tokens'=>null,'pending'=>null,'inventory'=>[],'mapping'=>[],'tests'=>[],'checks'=>[],'channel_checks'=>[],'ads'=>[]];}
 function fv_google_read(string $dir):array{
     $f=$dir.'/holomed-google-oauth.json';
     if(is_link($f))throw new RuntimeException('Ongeldige Google-privéopslag.');
@@ -39,20 +40,23 @@ function fv_google_configure(string $dir,array $actor,string $id,string $secret)
     if(strlen($id)>255||!preg_match('/\A[A-Za-z0-9._-]+\.apps\.googleusercontent\.com\z/D',$id)||!preg_match('/\A[\x21-\x7e]{8,512}\z/D',$secret))throw new InvalidArgumentException('Vul de OAuth Client ID en Client Secret uit Google Cloud in.');
     fv_google_locked($dir,function(array $s)use($dir,$id,$secret){
         if($s['tokens']!==null)throw new InvalidArgumentException('Ontkoppel Google eerst voordat je de client wijzigt.');
-        $s=fv_google_empty();$s['config']=['id'=>$id,'secret'=>$secret];fv_google_write($dir,$s);
+        $ads=$s['ads'];$s=fv_google_empty();$s['ads']=$ads;$s['config']=['id'=>$id,'secret'=>$secret];fv_google_write($dir,$s);
     });
 }
 function fv_google_b64(string $s):string{return rtrim(strtr(base64_encode($s),'+/','-_'),'=');}
-function fv_google_begin(string $dir,array $actor,string $sessionHash):array{
+function fv_google_begin(string $dir,array $actor,string $sessionHash,bool $ads=false):array{
     fv_google_admin($actor);
     if(!preg_match('/\A[a-f0-9]{64}\z/D',$sessionHash))throw new RuntimeException('Ongeldige sessie.');
-    return fv_google_locked($dir,function(array $s)use($dir,$actor,$sessionHash){
+    return fv_google_locked($dir,function(array $s)use($dir,$actor,$sessionHash,$ads){
         if(!$s['config'])throw new InvalidArgumentException('Sla eerst de OAuth-client op.');
-        if($s['tokens']&&!($s['tokens']['reauth_required']??false))throw new InvalidArgumentException('Google is al verbonden. Ontkoppel eerst om van account te wisselen.');
+        $hasAds=fv_google_has_ads($s['tokens']);
+        $upgrade=$ads&&!$hasAds;
+        if($s['tokens']&&!($s['tokens']['reauth_required']??false)&&!$upgrade)throw new InvalidArgumentException('Google is al verbonden. Ontkoppel eerst om van account te wisselen.');
+        $scopes=$ads||$hasAds?[...FV_GOOGLE_SCOPES,FV_GOOGLE_ADS_SCOPE]:FV_GOOGLE_SCOPES;
         $state=bin2hex(random_bytes(32));$browser=bin2hex(random_bytes(32));$verifier=fv_google_b64(random_bytes(48));
-        $s['pending']=['state_hash'=>hash('sha256',$state),'browser_hash'=>hash('sha256',$browser),'verifier'=>$verifier,'session_hash'=>$sessionHash,'user_id'=>(int)$actor['id'],'expires_at'=>time()+600];
+        $s['pending']=['state_hash'=>hash('sha256',$state),'browser_hash'=>hash('sha256',$browser),'verifier'=>$verifier,'session_hash'=>$sessionHash,'user_id'=>(int)$actor['id'],'expires_at'=>time()+600,'scopes'=>$scopes];
         fv_google_write($dir,$s);
-        $url='https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query(['client_id'=>$s['config']['id'],'redirect_uri'=>FV_GOOGLE_REDIRECT,'response_type'=>'code','scope'=>implode(' ',FV_GOOGLE_SCOPES),'access_type'=>'offline','prompt'=>'consent select_account','state'=>$state,'code_challenge'=>fv_google_b64(hash('sha256',$verifier,true)),'code_challenge_method'=>'S256'], '', '&', PHP_QUERY_RFC3986);
+        $url='https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query(['client_id'=>$s['config']['id'],'redirect_uri'=>FV_GOOGLE_REDIRECT,'response_type'=>'code','scope'=>implode(' ',$scopes),'access_type'=>'offline','prompt'=>'consent select_account','state'=>$state,'code_challenge'=>fv_google_b64(hash('sha256',$verifier,true)),'code_challenge_method'=>'S256'], '', '&', PHP_QUERY_RFC3986);
         return ['url'=>$url,'browser'=>$browser];
     });
 }
@@ -69,12 +73,12 @@ function fv_google_session_active(PDO $db,string $hash,int $id):bool{
 class FVGoogleHttpException extends RuntimeException{
     public function __construct(public readonly int $httpStatus,public readonly string $googleCode=''){parent::__construct('Google HTTP '.$httpStatus.($googleCode!==''?' · '.$googleCode:'').(in_array($httpStatus,[401,403],true)?' · controleer API-activering en accountrechten.':($httpStatus===429?' · quota bereikt.':'')));}
 }
-function fv_google_http(string $url,?string $token=null,?array $body=null,bool $form=false):array{
+function fv_google_http(string $url,?string $token=null,?array $body=null,bool $form=false,array $headers=[]):array{
     $p=parse_url($url);
-    if(!is_array($p)||($p['scheme']??'')!=='https'||!in_array($p['host']??'',['oauth2.googleapis.com','www.googleapis.com','analyticsadmin.googleapis.com','analyticsdata.googleapis.com','tagmanager.googleapis.com'],true)||isset($p['user'])||isset($p['pass'])||isset($p['port']))throw new RuntimeException('Onbekend Google-endpoint.');
+    if(!is_array($p)||($p['scheme']??'')!=='https'||!in_array($p['host']??'',['oauth2.googleapis.com','www.googleapis.com','analyticsadmin.googleapis.com','analyticsdata.googleapis.com','tagmanager.googleapis.com','googleads.googleapis.com'],true)||isset($p['user'])||isset($p['pass'])||isset($p['port']))throw new RuntimeException('Onbekend Google-endpoint.');
     if($token!==null&&!preg_match('/\A[\x21-\x7e]{1,8192}\z/D',$token))throw new RuntimeException('Ongeldig Google-token.');
     if(!function_exists('curl_init'))throw new RuntimeException('PHP cURL ontbreekt.');
-    $h=['Accept: application/json'];if($token!==null)$h[]='Authorization: Bearer '.$token;
+    $h=['Accept: application/json',...$headers];if($token!==null)$h[]='Authorization: Bearer '.$token;
     $out='';$c=curl_init($url);
     $opts=[CURLOPT_HTTPHEADER=>$h,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>10,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_ENCODING=>'',CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$out){if(strlen($out)+strlen($chunk)>3000000)return 0;$out.=$chunk;return strlen($chunk);}];
     if($body!==null){$h[]=$form?'Content-Type: application/x-www-form-urlencoded':'Content-Type: application/json';$opts[CURLOPT_HTTPHEADER]=$h;$opts[CURLOPT_POST]=true;$opts[CURLOPT_POSTFIELDS]=$form?http_build_query($body,'','&',PHP_QUERY_RFC3986):json_encode($body,JSON_THROW_ON_ERROR);}
@@ -83,19 +87,29 @@ function fv_google_http(string $url,?string $token=null,?array $body=null,bool $
     $d=$out===''?[]:json_decode($out,true,32);
     if($status!==200){
         $code=is_string($d['error']??null)?$d['error']:($d['error']['status']??'');
+        if(($p['host']??'')==='googleads.googleapis.com'){
+            foreach($d['error']['details']??[] as $detail){
+                $specific=$detail['errors'][0]['errorCode']??[];
+                if(is_array($specific)&&$specific){$code=reset($specific);break;}
+            }
+        }
         if(!is_string($code)||!preg_match('/\A[A-Za-z_]{1,60}\z/D',$code))$code='';
         throw new FVGoogleHttpException($status,$code);
     }
     if(!is_array($d))throw new RuntimeException('Onverwacht Google-antwoord.');
     return $d;
 }
-function fv_google_tokens(array $d,?array $old=null):array{
+function fv_google_has_ads(?array $token):bool{
+    return in_array(FV_GOOGLE_ADS_SCOPE,$token['scopes']??[],true);
+}
+function fv_google_tokens(array $d,?array $old=null,?array $requested=null):array{
     $access=$d['access_token']??null;$refresh=$d['refresh_token']??($old['refresh_token']??null);$expiry=filter_var($d['expires_in']??null,FILTER_VALIDATE_INT);
     foreach([$access,$refresh] as $v)if(!is_string($v)||!preg_match('/\A[\x21-\x7e]{1,8192}\z/D',$v))throw new RuntimeException('Google heeft geen volledige offline toegang verleend. Verbind opnieuw.');
     if(!$expiry||$expiry<1||$expiry>86400||strcasecmp((string)($d['token_type']??'Bearer'),'Bearer')!==0)throw new RuntimeException('Ongeldige Google-tokenrespons.');
     $scope=$d['scope']??null;$scopes=is_string($scope)?array_values(array_unique(preg_split('/\s+/',trim($scope),-1,PREG_SPLIT_NO_EMPTY))):($old['scopes']??[]);
-    $expected=FV_GOOGLE_SCOPES;sort($scopes);sort($expected);
-    if($scopes!==$expected)throw new RuntimeException('Google heeft niet precies de drie gevraagde leesrechten verleend. Verbind opnieuw en sta alle drie toe.');
+    $expected=$requested??(fv_google_has_ads($old)?[...FV_GOOGLE_SCOPES,FV_GOOGLE_ADS_SCOPE]:FV_GOOGLE_SCOPES);
+    sort($scopes);sort($expected);
+    if($scopes!==$expected)throw new RuntimeException('Google heeft de gevraagde machtigingen niet volledig verleend. Verbind opnieuw en sta alle gevraagde diensten toe.');
     return ['access_token'=>$access,'refresh_token'=>$refresh,'expires_at'=>time()+$expiry,'scopes'=>$scopes,'connected_at'=>$old['connected_at']??gmdate('c'),'reauth_required'=>false,'verified_at'=>gmdate('c')];
 }
 function fv_google_accept(string $dir,string $state,string $browser,string $code,bool $denied,callable $sessionCheck,?callable $http=null):void{$http??='fv_google_http';
@@ -106,7 +120,14 @@ function fv_google_accept(string $dir,string $state,string $browser,string $code
         if($denied)throw new InvalidArgumentException('Google-toestemming niet verleend.');
         if(!preg_match('/\A[\x21-\x7e]{1,4096}\z/D',$code))throw new InvalidArgumentException('Google heeft geen geldige autorisatiecode teruggestuurd.');
         $d=$http('https://oauth2.googleapis.com/token',null,['client_id'=>$s['config']['id'],'client_secret'=>$s['config']['secret'],'code'=>$code,'code_verifier'=>$p['verifier'],'redirect_uri'=>FV_GOOGLE_REDIRECT,'grant_type'=>'authorization_code'],true);
-        $s['tokens']=fv_google_tokens($d);$s['inventory']=[];$s['mapping']=[];$s['tests']=[];$s['checks']=[];$s['channel_checks']=[];fv_google_write($dir,$s);
+        $requested=$p['scopes']??FV_GOOGLE_SCOPES;
+        // An authorization-code exchange must supply a refresh token for the new grant.
+        // Keep the previous credentials and mappings if consent is denied or incomplete.
+        $replacement=fv_google_tokens($d,null,$requested);
+        $s['tokens']=$replacement;
+        unset($s['checks']['oauth']);
+        foreach($s['ads']['channels']??[] as $id=>$row)unset($s['ads']['channels'][$id]['check']);
+        fv_google_write($dir,$s);
     });
 }
 function fv_google_access_locked(string $dir,array &$s,?callable $http=null,bool $force=false):string{$http??='fv_google_http';
@@ -126,7 +147,7 @@ function fv_google_disconnect(string $dir,array $actor,?callable $http=null):boo
     return fv_google_locked($dir,function(array $s)use($dir,$http){
         $ok=true;$token=$s['tokens']['refresh_token']??null;
         if($token){try{$http('https://oauth2.googleapis.com/revoke',null,['token'=>$token],true);}catch(Throwable $e){$ok=false;}}
-        $s['tokens']=null;$s['pending']=null;$s['inventory']=[];$s['mapping']=[];$s['tests']=[];$s['checks']=[];$s['channel_checks']=[];fv_google_write($dir,$s);return $ok;
+        $s['tokens']=null;$s['pending']=null;$s['inventory']=[];$s['mapping']=[];$s['tests']=[];$s['checks']=[];$s['channel_checks']=[];foreach($s['ads']['channels']??[] as $id=>$row)unset($s['ads']['channels'][$id]['check']);fv_google_write($dir,$s);return $ok;
     });
 }
 function fv_google_service_valid(string $service,string $id):bool{

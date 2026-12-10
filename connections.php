@@ -42,11 +42,18 @@ try {
         if (strlen($body) > 256) fv_connections_reply(413, ['error' => 'Verzoek te groot.']);
         $input = json_decode($body, true, 4, JSON_THROW_ON_ERROR);
         $id = $input['id'] ?? '';
+        $operation = $input['operation'] ?? 'test';
+        if ($operation === 'sync' && $id === 'ads' && $scope !== 'all') {
+            $success = fv_ads_check($dir, $actor, $scope, true);
+            fv_connections_reply(200, ['synced' => $success, 'connections' => fv_connections_read($dir, $scope)]);
+        }
+        if ($operation !== 'test') throw new InvalidArgumentException('Onbekende actie.');
         $before = fv_connections_read($dir, $scope);
         if (!is_string($id) || empty($before[$id]['can_test'])) throw new InvalidArgumentException('Configureer eerst deze koppeling.');
         @set_time_limit(90);
         try {
-            if ($id === 'woo') fv_woo_test_connection($dir, $actor);
+            if ($id === 'ads') fv_ads_check($dir, $actor, $scope);
+            elseif ($id === 'woo') fv_woo_test_connection($dir, $actor);
             elseif ($id === 'oauth') fv_google_test_oauth($dir, $actor);
             elseif ($scope === 'all') fv_google_discover($dir, $actor, $id);
             elseif (!empty($before[$id]['legacy'])) fv_connection_test_legacy_gsc($dir, $actor);

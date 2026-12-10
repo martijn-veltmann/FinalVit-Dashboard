@@ -656,3 +656,15 @@ body[data-portal-theme=dark] .connection-scopes button[aria-pressed="true"] {
  background:#84dddd;
  border-color:#84dddd;
 }
+
+.connection-ads-report:empty {display:none}
+.connection-ads-report {grid-column:1 / -1;margin-block:4px}
+.connection-ads-metrics {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));
+ gap:8px;
+ margin:8px 0 0;
+}
+.connection-ads-metrics > div {background:var(--bg);border-radius:8px;padding:8px}
+.connection-ads-metrics dt {color:var(--muted);font-size:.8rem}
+.connection-ads-metrics dd {margin:0;font-weight:650;overflow-wrap:anywhere}
