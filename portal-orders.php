@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/portal-connection-status.php';
 // Provider-neutral read-only order model. The optional private cache stores only normalized fields.
 // WooCommerce adapter is deliberately bound to the known FinalVit endpoint, not arbitrary URLs.
 const FV_WOO_BASE='https://finalvit.com/wp-json/wc/v3/orders';
@@ -40,14 +41,15 @@ function fv_woo_lock(string $dir,callable $fn):mixed{
         return $fn();
     }finally{flock($fp,LOCK_UN);fclose($fp);}
 }
+function fv_woo_write_locked(string $dir,array $c):void{
+    $file=fv_woo_path($dir);if(is_link($file))throw new FVOrderException('Privéopslag niet beschikbaar.');
+    $tmp=tempnam($dir,'.fv-woo-');if(!$tmp||dirname($tmp)!==$dir)throw new FVOrderException('Privéopslag niet beschikbaar.');
+    try{
+        if(!chmod($tmp,0600)||file_put_contents($tmp,json_encode($c,JSON_THROW_ON_ERROR))===false||!rename($tmp,$file))throw new FVOrderException('Koppeling opslaan mislukt.');
+    }finally{if(is_file($tmp))@unlink($tmp);}
+}
 function fv_woo_write(string $dir,array $c):void{
-    fv_woo_lock($dir,static function()use($dir,$c){
-        $file=fv_woo_path($dir);if(is_link($file))throw new FVOrderException('Privéopslag niet beschikbaar.');
-        $tmp=tempnam($dir,'.fv-woo-');if(!$tmp||dirname($tmp)!==$dir)throw new FVOrderException('Privéopslag niet beschikbaar.');
-        try{
-            if(!chmod($tmp,0600)||file_put_contents($tmp,json_encode($c,JSON_THROW_ON_ERROR))===false||!rename($tmp,$file))throw new FVOrderException('Koppeling opslaan mislukt.');
-        }finally{if(is_file($tmp))@unlink($tmp);}
-    });
+    fv_woo_lock($dir,static fn()=>fv_woo_write_locked($dir,$c));
 }
 // Fixed host, fixed GET routes, TLS verification, no redirects and no credentials in URLs.
 function fv_woo_http(array $credentials,?int $id,array $query):array{
@@ -68,13 +70,31 @@ function fv_woo_http(array $credentials,?int $id,array $query):array{
     if(!is_array($data))throw new FVOrderException('WooCommerce geeft geen bruikbaar antwoord.');
     return ['data'=>$data,'total'=>$headers['x-wp-total']??null,'pages'=>$headers['x-wp-totalpages']??null];
 }
-function fv_woo_configure(string $dir,array $actor,string $key,string $secret,?callable $http=null):void{
-    fv_woo_admin($actor);$c=fv_woo_keys($key,$secret);$http??='fv_woo_http';
+function fv_woo_probe(array $credentials,callable $http):void{
     // Test only IDs, never download personal details just to test credentials.
-    $r=$http($c,null,['context'=>'view','per_page'=>1,'page'=>1,'status'=>'any','_fields'=>'id']);
+    $r=$http($credentials,null,['context'=>'view','per_page'=>1,'page'=>1,'status'=>'any','_fields'=>'id']);
     if(!is_array($r['data']??null)||!array_is_list($r['data'])||count($r['data'])>1||($r['data']&&(!is_int($r['data'][0]['id']??null)||$r['data'][0]['id']<1)))throw new FVOrderException('WooCommerce geeft geen geldige orderlijst.');
+}
+function fv_woo_configure(string $dir,array $actor,string $key,string $secret,?callable $http=null):void{
+    fv_woo_admin($actor);$c=fv_woo_keys($key,$secret);
+    fv_woo_probe($c,$http??'fv_woo_http');
     fv_woo_write($dir,['version'=>1,...$c,'tested_at'=>gmdate('c')]);
     if(function_exists('fv_order_purge_cache'))fv_order_purge_cache($dir);
+}
+function fv_woo_test_connection(string $dir,array $actor,?callable $http=null):void{
+    fv_woo_admin($actor);
+    fv_woo_lock($dir,static function()use($dir,$http){
+        $c=fv_woo_read($dir);
+        if(!$c)throw new InvalidArgumentException('Koppel eerst WooCommerce.');
+        try{
+            fv_woo_probe($c,$http??'fv_woo_http');
+            $c['tested_at']=gmdate('c');
+            $c['check']=fv_connection_attempt([],'success');
+        }catch(FVOrderException $e){
+            $c['check']=fv_connection_attempt(['last_success_at'=>$c['tested_at']],'error',$e->getMessage());
+        }
+        fv_woo_write_locked($dir,$c);
+    });
 }
 function fv_woo_disconnect(string $dir,array $actor):void{
     fv_woo_admin($actor);

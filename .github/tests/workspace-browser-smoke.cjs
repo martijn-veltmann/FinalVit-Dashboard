@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const root=process.cwd();
 const chrome=process.env.CHROME_BIN||["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium"].find(f=>fs.existsSync(f));
 if(!chrome)throw Error("Chrome executable missing");
-const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".woff2":"font/woff2",".png":"image/png",".svg":"image/svg+xml",".json":"application/json"};
+const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".woff2":"font/woff2",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".js":"application/javascript"};
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  // Browser regression for the actual form's referrer/Origin contract.
@@ -45,13 +45,24 @@ function fixtureHistory(q){
  const end=p==="custom"?q.to:"2026-12-09",start=p==="custom"?q.from:new Date(Date.parse(end)-(days-1)*86400000).toISOString().slice(0,10);
  return {...orderHistory,selection,growth:{...orderGrowth,days,start,end,previous_start:new Date(Date.parse(start)-days*86400000).toISOString().slice(0,10),previous_end:new Date(Date.parse(start)-86400000).toISOString().slice(0,10),current,previous,growth_pct:50}};
 }
-async function setup(context,user){
+async function setup(context,user,role="admin"){
+ const checkAt="2026-12-10T07:00:00Z";
+ const states={
+  woo:{state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true},
+  oauth:{state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true},
+  gsc:{state:"required",can_test:true,message:"Controleer de API-activering."},
+  ga4:{state:"error",can_test:true,checked_at:"2026-12-10T08:00:00Z",last_success_at:checkAt},
+  gtm:{state:"required",can_test:true},
+  database:{state:"success",checked_at:checkAt,last_success_at:checkAt}
+ };
+ let exa={state:"required",can_test:true};
+ const scopedGsc={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true,property:"sc-domain:finalvit.com"};
  let orderFailure=false,orderDelay=0;
  context.__orderFixtureControl={fail:v=>{orderFailure=v},delay:v=>{orderDelay=v}};
  await context.route("https://finalvit.com/wp-content/uploads/fixture.jpg",route=>route.fulfill({status:200,contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><rect width="44" height="44" fill="#ddd"/></svg>'}));
  await context.route("**/*.php*",async route=>{
   const u=new URL(route.request().url()),p=u.pathname.split("/").pop(),json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
-  if(p==="auth-status.php")return json({authenticated:true,installed:true,name:user==="martijn"?"Martijn Test":"Willem Test",role:"admin"});
+  if(p==="auth-status.php")return json({authenticated:true,installed:true,name:user==="martijn"?"Martijn Test":"Willem Test",role});
   if(p==="sales-channels.php")return json({channels,csrf:"fixture"});
   if(p==="preferences.php"){
    if(route.request().method()==="POST"){
@@ -87,6 +98,27 @@ async function setup(context,user){
    const input=route.request().method()==="POST"?route.request().postDataJSON():null;
    const data=input?.action==="details"?{period,fetched_at:report.fetched_at,rows:[{query:"fixture search term",country:input.country,position:12,impressions:200,clicks:8,ctr:.04}]}:input?.action==="trend"?{period,fetched_at:report.fetched_at,rows:[{date:"2026-12-01",position:12,impressions:10,clicks:1,ctr:.1}]}:report;
    return json({configured:true,property:"sc-domain:finalvit.com",report:data,catalog});
+  }
+  if(p==="connections.php"){
+   const scope=u.searchParams.get("scope");
+   if(route.request().method()==="POST"){
+    assert.equal(route.request().headers()["x-holomed-request"],"connections-v1");
+    assert.equal(role,"admin");
+    const {id}=route.request().postDataJSON();
+    if(id==="ga4")states.ga4={...states.ga4,state:"success",checked_at:checkAt};
+   }
+   if(scope==="all")return json({connections:states});
+   if(scope==="finalvit")return json({connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"}}});
+   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"}}});
+  }
+  if(p==="price-scan-queue.php"){
+   if(u.searchParams.get("view")==="connection")return json({connection:exa});
+   if(route.request().method()==="POST" && route.request().postDataJSON().action==="test_search"){
+    assert.equal(route.request().headers()["x-finalvit-request"],"scan-queue-v1");
+    assert.equal(role,"admin");
+    exa={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true};
+    return json({connection:exa});
+   }
   }
   if(p==="google-status.php")return json({state:"authorized",mapping:{},services:{}});
   return json({error:"Fixture endpoint not implemented"},404);
@@ -134,6 +166,49 @@ async function gsc(page,w){
  await page.locator("#gscCloseDetail").click();
  assert.equal(await page.locator("#gscDetailDialog").count(),0);
  await page.locator("#gscRefresh").click();await page.waitForFunction(()=>document.querySelector(".gsc-feedback")?.textContent.includes("Google-rapport opgeslagen."));
+}
+async function connections(page,w,url){
+ await ready(page,url+"?settings=connections");
+ const card=id=>page.locator(`[data-integration="${id}"]`);
+ const badge=id=>card(id).locator(".connection-badge");
+ await page.waitForFunction(()=>document.querySelector('[data-integration="exa"] .connection-badge')?.dataset.state==="required");
+ assert.deepEqual(await page.locator(".connection-category h2").allTextContents(),["Business","Marketing & Analyse","Techniek & Infrastructuur"]);
+ for(const [id,state] of Object.entries({woo:"success",gsc:"required",ga4:"error",github:"disconnected"})){
+  await badge(id).waitFor();
+  assert.equal(await badge(id).getAttribute("data-state"),state);
+ }
+ assert.match(await card("ga4").locator(".connection-times").innerText(),/Laatste succesvolle verbinding[\s\S]+2026/);
+ assert.equal(await card("woo").getByRole("link",{name:"Configureren"}).getAttribute("href"),"woo-connect.php");
+ await card("woo").locator("summary").click();
+ assert(await card("woo").getByText("Maak een sleutel",{exact:false}).isVisible());
+ await card("woo").locator("summary").click();
+ assert(await page.locator(".connection-logo img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())).then(()=>true)));
+ const columns=await page.locator(".connection-category").nth(1).locator(".connection-grid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+ assert(w<=390?columns===1:columns>=2,"Connections columns at "+w);
+ await withinViewport(page,w,"Connections "+w);
+ await page.screenshot({path:"browser-qa/connections-"+w+".png",fullPage:true});
+ if(w===1440){
+  await page.locator("#quickTheme").click();
+  await page.waitForFunction(()=>document.body.dataset.portalTheme==="dark");
+  await withinViewport(page,w,"Connections dark "+w);
+  await page.locator("#quickTheme").click();
+  await page.waitForFunction(()=>document.body.dataset.portalTheme==="light");
+  await card("exa").getByRole("button",{name:"Verbinding testen"}).click();
+  await badge("exa").and(page.locator('[data-state="success"]')).waitFor();
+  await card("ga4").getByRole("button",{name:"Verbinding testen"}).click();
+  await badge("ga4").and(page.locator('[data-state="success"]')).waitFor();
+  assert.equal(await badge("gsc").getAttribute("data-state"),"required");
+  await card("woo").getByRole("button",{name:"Synchroniseren"}).click();
+  await card("woo").getByText("Bestelgeschiedenis bijgewerkt.").waitFor();
+  await page.getByRole("navigation",{name:"Bereik van koppelingen"}).getByRole("button",{name:"Levertraan"}).click();
+  await badge("gsc").and(page.locator('[data-state="required"]')).waitFor();
+  assert.equal(await card("woo").count(),0);
+  assert.equal(await card("oauth").count(),0);
+  await page.getByRole("navigation",{name:"Bereik van koppelingen"}).getByRole("button",{name:"FinalVit"}).click();
+  await card("gsc").getByText("sc-domain:finalvit.com").waitFor();
+  await card("gsc").getByRole("button",{name:"Synchroniseren"}).click();
+  await card("gsc").getByText("Google-rapport over 28 dagen bijgewerkt.").waitFor();
+ }
 }
 async function orders(page,w){
  const scope=w<=1050?"#compactScope":"#workspaceScope";
@@ -286,6 +361,7 @@ async function orders(page,w){
   }
   await gsc(page,w);
   await orders(page,w);
+  await connections(page,w,url);
   assert.deepEqual(errors,[],"Page errors at "+w);
   await context.close();
  }
@@ -293,5 +369,13 @@ async function orders(page,w){
  assert.equal(await p.locator("#favoritePage").getAttribute("aria-pressed"),"false");
  assert(await p.locator("#favoriteNav").innerText().then(s=>s.includes("Roadmap")&&!s.includes("Bestellingen")));
  await second.close();
+ const member=await browser.newContext();
+ await setup(member,"willem","member");
+ const memberPage=await member.newPage();
+ await ready(memberPage,url+"?settings=connections");
+ await memberPage.locator('[data-integration="woo"] [data-state="success"]').waitFor();
+ assert.equal(await memberPage.locator(".connections").getByRole("link",{name:"Configureren"}).count(),0);
+ assert.equal(await memberPage.locator(".connections").getByRole("button",{name:"Verbinding testen"}).count(),0);
+ await member.close();
  console.log("Real Chrome: dashboard, GSC, orders and responsive list/detail at 320/390/820/1440; order history, pagination, search, filters, source coverage, favourites and account isolation OK");
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});

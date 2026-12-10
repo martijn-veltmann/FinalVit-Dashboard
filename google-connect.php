@@ -52,11 +52,11 @@ if($connected){
     echo '<hr><h3>1. Beschikbare Google-properties ophalen</h3>';
     foreach(FV_GOOGLE_SERVICES as $key=>$name){
         $i=$s['inventory'][$key]??null;
-        echo '<div class="team-user"><strong>'.$e($name).'</strong><small>'.($i?$e((string)count($i['items'])).' beschikbaar · '.$e($i['checked_at']).(!empty($i['partial'])?' · eerste deel van lijst':''):'Nog niet opgehaald').'</small>'.$form('discover').'<input type="hidden" name="service" value="'.$e($key).'"><button class="secondary">Ophalen / testen</button></form></div>';
+        echo '<div class="team-user" id="google-service-'.$e($key).'"><strong>'.$e($name).'</strong><small>'.($i?$e((string)count($i['items'])).' beschikbaar · '.$e($i['checked_at']).(!empty($i['partial'])?' · eerste deel van lijst':''):'Nog niet opgehaald').'</small>'.$form('discover').'<input type="hidden" name="service" value="'.$e($key).'"><button class="secondary">Ophalen / testen</button></form></div>';
     }
     echo '<hr><h3>2. Toewijzing per verkoopkanaal</h3><p class="field-note">Selecteer de juiste property zelf. Eenzelfde property wordt niet automatisch aan meerdere kanalen toegewezen. Alleen de bestaande FinalVit Search Console-rapportage gebruikt deze toewijzing nu al.</p>';
     foreach($channels as $ch){
-        $id=$ch['id'];echo '<details class="team-user"'.($id==='finalvit'?' open':'').'><summary><strong>'.$e($ch['name']).'</strong> · '.$e($ch['domain']?:'Groothandel').'</summary>';
+        $id=$ch['id'];echo '<details class="team-user" id="google-channel-'.$e($id).'"'.($id==='finalvit'||($_GET['channel']??'')===$id?' open':'').'><summary><strong>'.$e($ch['name']).'</strong> · '.$e($ch['domain']?:'Groothandel').'</summary>';
         foreach(FV_GOOGLE_SERVICES as $key=>$name){
             $assigned=$s['mapping'][$id][$key]??'';$items=$s['inventory'][$key]['items']??[];
             echo $form('map').'<input type="hidden" name="channel" value="'.$e($id).'"><input type="hidden" name="service" value="'.$e($key).'"><label>'.$e($name).'<select name="property"><option value="">Niet toegewezen</option>';
