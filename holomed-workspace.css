@@ -452,3 +452,33 @@ body[data-reduce-motion=true] .order-click-row,body[data-reduce-motion=true] .or
  .order-status-line>div{flex:1 1 100%}
  .orders-panel .order-flag img{width:16px;height:16px}
 }
+
+/* Customer periods: the sixth KPI uses the existing compact strip; date controls
+   share the growth-detail line and never obscure the order list. */
+.orders-panel .order-summary{grid-template-columns:repeat(6,minmax(0,1fr))}
+.order-growth-area{position:relative;padding-top:0;min-width:0}
+.order-period-control{display:flex;align-items:center;gap:6px;position:absolute;top:0;right:0;font-size:11px;color:var(--muted)}
+.order-period-control select{font-size:11px;min-height:26px;padding:3px 6px;max-width:145px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink)}
+.order-growth-area .order-growth-detail summary{min-height:26px;padding:6px 175px 6px 0}
+.order-custom-period{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:4px 0 7px;padding:7px 9px;background:var(--surface-soft);border-radius:5px}
+.order-custom-period[hidden],.order-period-feedback[hidden]{display:none!important}
+.order-custom-period label{display:grid;gap:3px;flex:0 1 152px;font-size:11px;color:var(--muted)}
+.order-custom-period input{width:100%;min-width:0;min-height:34px;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink)}
+.order-custom-period button{min-height:34px;padding:5px 10px;font-size:12px}
+.order-period-feedback{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin:4px 0}
+@media(min-width:761px) and (max-width:1050px){
+ .orders-panel .order-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .orders-panel .order-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .orders-panel .order-today:last-child{grid-column:auto;display:grid;grid-template-columns:1fr;align-items:start}
+ .orders-panel .order-today:last-child small:last-child{grid-column:auto}
+ .order-growth-area .order-growth-detail summary{padding-right:104px;min-height:35px}
+ .order-period-control{top:2px;max-width:103px}
+ .order-period-control label{display:none}
+ .order-period-control select{min-height:31px;max-width:103px;font-size:12px}
+ .order-custom-period{gap:6px}
+ .order-custom-period label{flex:1 1 120px}
+ .order-custom-period input{font-size:16px;min-height:40px}
+ .order-custom-period button{min-height:40px}
+}
