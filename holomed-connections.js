@@ -34,7 +34,7 @@ const connectionServices = {
  ]],
  ads: ["Google Ads", "googleads.svg", "Advertentieprestaties per verkoopkanaal.", [
   "Open Configureren. Kies Toestemming voor Google Ads toevoegen en meld je aan met hetzelfde Google-account als voor de centrale koppeling.",
-  "Sla de ontwikkelaarstoken uit het API Center van het Google Ads-manageraccount op. Gebruik in Google Ads Toegang en beveiliging om het gekoppelde account leesrechten te geven.",
+  "Controleer in Google Cloud bij Google Ads API → Overzicht of het project van de centrale OAuth-client Explorer-toegang of hoger heeft. Geef het gekoppelde account in Google Ads leesrechten via Toegang en beveiliging.",
   "Vul bij het verkoopkanaal het klant-ID van het actieve advertentieaccount in. Gebruik Manager-ID alleen als het gekoppelde account via een bovenliggend MCC toegang heeft.",
   "Kies Verbinding testen en daarna Synchroniseren. Holomed haalt de laatste 28 volledige dagen op in de tijdzone en valuta van het advertentieaccount."
  ]],

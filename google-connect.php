@@ -18,9 +18,6 @@ if($method==='POST'){
         if($action==='config'){
             fv_google_configure($dir,$u,fv_form_value('client_id'),fv_form_value('client_secret'));
             $notice='OAuth-client veilig opgeslagen. Klik op Verbinden met Google.';
-        }elseif($action==='ads-token'){
-            fv_ads_configure_token($dir,$u,fv_form_value('developer_token'));
-            $notice='Google Ads-ontwikkelaarstoken opgeslagen.';
         }elseif($action==='ads-channel'){
             if(!is_string($_POST['customer']??null)||!is_string($_POST['manager']??null))throw new InvalidArgumentException('Ongeldige Google Ads-toewijzing.');
             fv_ads_configure_channel($dir,$u,fv_form_value('channel'),fv_form_value('customer'),fv_form_value('manager'));
@@ -89,8 +86,7 @@ echo '<hr><h3 id="google-ads">Google Ads</h3><p class="field-note">Holomed gebru
 if($s['config']&&!fv_google_has_ads($s['tokens'])&&$googleUrl===''){
     echo $form('ads-consent').'<button class="primary">Toestemming voor Google Ads toevoegen</button></form>';
 }
-echo '<details class="team-user"><summary>Ontwikkelaarstoken</summary><p class="field-note">'.(!empty($s['ads']['developer_token'])?'Token opgeslagen. Vul alleen een nieuwe token in als je die wilt vervangen.':'Kopieer de goedgekeurde ontwikkelaarstoken uit het API Center van het Google Ads-manageraccount.').'</p>'.$form('ads-token')
-    .fv_password_input('developer_token','Google Ads-ontwikkelaarstoken','new-password',128).'<button class="secondary">Token opslaan</button></form></details>';
+echo '<p class="field-note">Voor productiegegevens gebruikt Holomed de Google Ads API-toegang van het Google Cloud-project van de centrale OAuth-client. Controleer in dat project of Explorer-toegang of hoger is goedgekeurd.</p>';
 foreach($channels as $ch){
     $id=$ch['id'];$ads=$s['ads']['channels'][$id]??[];
     echo '<details class="team-user" id="ads-channel-'.$e($id).'"'.(($_GET['channel']??'')===$id?' open':'').'><summary>Google Ads · '.$e($ch['name']).'</summary>'.$form('ads-channel')
