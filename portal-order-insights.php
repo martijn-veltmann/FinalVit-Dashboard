@@ -70,6 +70,7 @@ function fv_order_today(array $c,?callable $http=null,?DateTimeImmutable $now=nu
             $currency=$o['currency']??null;$amount=fv_order_amount($o['total']??null);
             if(!is_string($currency)||!preg_match('/^[A-Z]{3}$/D',$currency)||$amount===null||!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D',$amount))throw new FVOrderException('Dagomzet bevat een onbruikbaar bedrag.');
             $parts=explode('.',$amount,2);$cents=(int)$parts[0]*100+(int)str_pad($parts[1]??'',2,'0');
+            if($cents===0)continue;
             $payment=fv_order_payment_key($c,$o);$fingerprint=[$currency,$cents,fv_order_date($o['date_paid_gmt']??null)];
             if(isset($payments[$payment])){
                 if($payments[$payment]!==$fingerprint)throw new FVOrderException('Dagomzet bevat conflicterende betaalrecords. Controleer de historie.');
