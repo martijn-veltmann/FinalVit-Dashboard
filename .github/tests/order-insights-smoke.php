@@ -71,9 +71,28 @@ try{
  ]);
  verify($a['labels'][1]==='not_purchase'&&$a['labels'][3]==='new'&&$a['labels'][4]==='duplicate','Registration and duplicate payment do not create extra acquisition');
  verify($a['labels'][5]==='returning'&&$a['labels'][6]==='returning'&&$a['labels'][8]==='unknown'&&$a['labels'][10]==='not_purchase','Transitive guest/account identity, uncertain history, refunded exclusion');
- $g=fv_order_growth(['schema'=>2,'through'=>'2026-12-10T11:00:00Z','fetched_at'=>'2026-12-10T11:00:00Z','days'=>$a['days']],new DateTimeImmutable('2026-12-10T12:00:00+01:00'));
+ $active=['schema'=>FV_ORDER_HISTORY_SCHEMA,'through'=>'2026-12-10T11:00:00Z','fetched_at'=>'2026-12-10T11:00:00Z']+$a;
+ $g=fv_order_growth($active,$now);
  verify($g['start']==='2026-11-12'&&$g['end']==='2026-12-09'&&$g['current']['new']===2&&$g['current']['returning']===2&&$g['current']['unknown']===1&&$g['current']['duplicates']===1&&$g['previous']['new']===1&&$g['growth_pct']===100.0,'Equal full-day growth windows and unique purchases');
  verify($g['current']['origin']['paid']===1&&$g['current']['origin']['organic']===1,'First-purchase attribution only');
+ verify($g['current']['customers']===['new'=>2,'returning'=>1,'unknown'=>1,'total'=>4],'Unique customer mix differs from repeat purchase count');
+ verify($a['lifetime']===['records'=>10,'customers'=>4,'returning_customers'=>1,'confirmed_purchases'=>6,'unidentified_purchases'=>0,'conflicting_groups'=>0],'Lifetime distinct buying customers and order record counts');
+ verify($a['purchase_counts'][2]===3&&$a['purchase_counts'][5]===3&&$a['purchase_counts'][6]===3&&!isset($a['purchase_counts'][4]),'Lifetime purchase counts include linked guest/account, exclude duplicate');
+ verify($enriched['orders'][0]['customer_purchase_count']===2,'List enrichment includes lifetime purchase count');
+ $custom=fv_order_growth($active,$now,['period'=>'custom','from'=>'2026-11-15','to'=>'2026-11-17']);
+ verify($custom['days']===3&&$custom['previous_start']==='2026-11-12'&&$custom['previous_end']==='2026-11-14','Custom range inclusive with equal comparison period');
+ verify($custom['current']['customers']['new']===1&&$custom['current']['customers']['returning']===1&&$custom['current']['returning']===2,'Distinct repeat buyers and repeat orders for custom dates');
+ $week=fv_order_growth($active,$now,['period'=>'7']);
+ verify($week['days']===7&&$week['start']==='2026-12-03'&&$week['end']==='2026-12-09'&&$week['growth_pct']===null,'Seven full days without invented growth when prior is zero');
+ $within=fv_order_growth($active,$now,['period'=>'custom','from'=>'2026-10-20','to'=>'2026-11-17']);
+ verify($within['current']['customers']['new']===2&&$within['current']['customers']['returning']===0&&$within['current']['returning']===2,'First-time and repeat in same window counted once as new customer');
+ foreach([['period'=>7],['period'=>'0'],['period'=>'custom','from'=>'2026-02-30','to'=>'2026-03-01'],['period'=>'custom','from'=>'2026-12-10','to'=>'2026-12-10'],['period'=>'custom','from'=>'2026-12-09','to'=>'2026-12-08']] as $bad){
+  try{fv_order_period_selection($bad,$now);throw new LogicException('Invalid period accepted');}catch(InvalidArgumentException){}
+ }
+ $stale=array_replace($active,['through'=>'2026-12-08T11:00:00Z']);
+ verify(fv_order_growth($stale,$now,['period'=>'custom','from'=>'2026-12-01','to'=>'2026-12-09'])===null,'Incomplete cached custom date range not silently truncated');
+ $status=fv_order_history_status(['active'=>$active+['time'=>time(),'count'=>10]],['period'=>'custom','from'=>'2026-11-15','to'=>'2026-11-17']);
+ verify(!isset($status['customers'],$status['purchase_counts'],$status['labels'])&&$status['lifetime']['customers']===4&&$status['growth']['days']===3,'Only aggregates exposed to analytics API');
  verify(fv_order_growth(['schema'=>1])===null,'Old metric schema invalidated');
  $same=array_replace($paid,['payment_method'=>'fixture','transaction_id'=>'same-paid']);
  $dayDedup=fv_order_today($c,static fn()=>['data'=>[$same,array_replace($same,['id'=>2])],'total'=>2,'pages'=>1],$now);

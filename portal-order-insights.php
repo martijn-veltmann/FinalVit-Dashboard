@@ -4,7 +4,7 @@ declare(strict_types=1);
 const FV_ORDER_CACHE_TTL=86400;
 const FV_ORDER_CACHE_MAX=18;
 const FV_ORDER_HISTORY_LIMIT=20000;
-const FV_ORDER_HISTORY_SCHEMA=2;
+const FV_ORDER_HISTORY_SCHEMA=3;
 function fv_order_generation(array $c):string{return hash_hmac('sha256','holomed-order-cache-v1:'.$c['key'],$c['secret']);}
 function fv_order_private_path(string $dir,string $kind):string{
     if(!in_array($kind,['pages','history'],true))throw new InvalidArgumentException('Ongeldige cache.');
@@ -174,7 +174,7 @@ function fv_order_history_analyse(array $rows):array{
         $purchases[]=['id'=>$id,'paid'=>$o['paid'],'root'=>$r,'origin'=>count($origins)===1?array_key_first($origins):'unknown','conflict'=>$conflict||count($roots)>1];
     }
     usort($purchases,static fn($a,$b)=>strcmp($a['paid'],$b['paid'])?:((int)$a['id']<=>(int)$b['id']));
-    $seen=[];
+    $seen=[];$customerDays=[];$orderRoots=[];$confirmed=0;$conflicts=0;$unidentified=0;
     foreach($purchases as $p){
         $id=(string)$p['id'];$r=$p['root'];$label='unknown';
         if($p['conflict']){
@@ -187,42 +187,96 @@ function fv_order_history_analyse(array $rows):array{
         }
         $labels[$id]=$label;$d=$day($p['paid']);$days[$d]??=fv_order_empty_day();$days[$d][$label]++;
         if($label==='new')$days[$d]['origin'][$p['origin']]++;
+        // Keep only anonymous per-customer day counts. Do not retain identity hashes
+        // or expose per-person history to the analytics endpoint.
+        if($p['conflict']){$conflicts++;continue;}
+        $confirmed++;
+        if($r===null){$unidentified++;continue;}
+        if(!isset($customerDays[$r]))$customerDays[$r]=['first'=>$d,'first_known'=>$label==='new','days'=>[],'count'=>0];
+        $customerDays[$r]['days'][$d]=($customerDays[$r]['days'][$d]??0)+1;
+        $customerDays[$r]['count']++;
+        $orderRoots[$id]=$r;
     }
+    $purchaseCounts=[];foreach($orderRoots as $id=>$r)$purchaseCounts[$id]=$customerDays[$r]['count'];
+    $repeatCustomers=0;foreach($customerDays as $v)if($v['count']>1)$repeatCustomers++;
     ksort($days);
-    return ['labels'=>$labels,'checkout'=>$checkout,'days'=>$days];
+    return ['labels'=>$labels,'checkout'=>$checkout,'days'=>$days,'purchase_counts'=>$purchaseCounts,
+        'customers'=>array_values($customerDays),
+        'lifetime'=>['records'=>count($rows),'customers'=>count($customerDays),'returning_customers'=>$repeatCustomers,'confirmed_purchases'=>$confirmed,'unidentified_purchases'=>$unidentified,'conflicting_groups'=>$conflicts]];
+
 }
-function fv_order_growth(array $active,?DateTimeImmutable $now=null):?array{
-    if(($active['schema']??null)!==FV_ORDER_HISTORY_SCHEMA||!is_array($active['days']??null)||!is_string($active['through']??null))return null;
-    // Use two equal periods of 28 complete Amsterdam days; never compare a partial today.
+function fv_order_period_date(mixed $v):DateTimeImmutable{
+    if(!is_string($v)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$v))throw new InvalidArgumentException('Ongeldige datum.');
+    $d=DateTimeImmutable::createFromFormat('!Y-m-d',$v,new DateTimeZone('Europe/Amsterdam'));
+    if(!$d||$d->format('Y-m-d')!==$v||$v<'2000-01-01')throw new InvalidArgumentException('Ongeldige datum.');
+    return $d;
+}
+function fv_order_period_selection(array $input=[],?DateTimeImmutable $now=null):array{
+    $period=$input['period']??'28';
+    if(!is_string($period)||!in_array($period,['7','28','90','365','custom'],true))throw new InvalidArgumentException('Ongeldige periode.');
+    if($period!=='custom')return ['period'=>$period];
+    $from=fv_order_period_date($input['from']??null);$to=fv_order_period_date($input['to']??null);
+    $today=($now??new DateTimeImmutable('now'))->setTimezone(new DateTimeZone('Europe/Amsterdam'))->setTime(0,0);
+    if($from>$to||$to>=$today||$from->diff($to)->days>3659)throw new InvalidArgumentException('Kies maximaal 3660 volledige dagen, eindigend uiterlijk gisteren.');
+    return ['period'=>'custom','from'=>$from->format('Y-m-d'),'to'=>$to->format('Y-m-d')];
+}
+function fv_order_period_customers(array $customers,string $start,string $end):array{
+    $counts=['new'=>0,'returning'=>0,'unknown'=>0,'total'=>0];
+    foreach($customers as $customer){
+        $active=false;foreach($customer['days'] as $date=>$n)if($date>=$start&&$date<$end&&$n>0){$active=true;break;}
+        if(!$active)continue;
+        // A person is counted just once per period. A new customer who buys again
+        // during the period is still new for that period's customer mix.
+        $kind=$customer['first']<$start?'returning':($customer['first_known']?'new':'unknown');
+        $counts[$kind]++;$counts['total']++;
+    }
+    return $counts;
+}
+function fv_order_growth(array $active,?DateTimeImmutable $now=null,array $input=[]):?array{
+    if(($active['schema']??null)!==FV_ORDER_HISTORY_SCHEMA||!is_array($active['days']??null)||!is_array($active['customers']??null)||!is_array($active['lifetime']??null)||!is_string($active['through']??null))return null;
+    $selection=fv_order_period_selection($input,$now);
     $tz=new DateTimeZone('Europe/Amsterdam');$end=($now??new DateTimeImmutable('now',$tz))->setTimezone($tz)->setTime(0,0);
     $through=(new DateTimeImmutable($active['through']))->setTimezone($tz)->setTime(0,0);
     if($through<$end)$end=$through;
-    $mid=$end->modify('-28 days');$begin=$mid->modify('-28 days');
+    if($selection['period']==='custom'){
+        $mid=fv_order_period_date($selection['from']);
+        $customEnd=fv_order_period_date($selection['to'])->modify('+1 day');
+        if($customEnd>$end)return null; // No silently truncated custom periods.
+        $end=$customEnd;$length=(int)$mid->diff($end)->days;
+    }else{
+        $length=(int)$selection['period'];$mid=$end->modify('-'.$length.' days');
+    }
+    $begin=$mid->modify('-'.$length.' days');
     $a=fv_order_empty_day();$b=fv_order_empty_day();
+    $startDate=$mid->format('Y-m-d');$endDate=$end->format('Y-m-d');$beginDate=$begin->format('Y-m-d');
     foreach($active['days'] as $date=>$v){
-        if($date<$begin->format('Y-m-d')||$date>=$end->format('Y-m-d'))continue;
-        if($date>=$mid->format('Y-m-d'))$target=&$a;else $target=&$b;
+        if($date<$beginDate||$date>=$endDate)continue;
+        if($date>=$startDate)$target=&$a;else $target=&$b;
         foreach(['new','returning','unknown','duplicates','unverified'] as $k)$target[$k]+=(int)($v[$k]??0);
         foreach($target['origin'] as $k=>$n)$target['origin'][$k]+=(int)($v['origin'][$k]??0);
         unset($target);
     }
-    return ['days'=>28,'start'=>$mid->format('Y-m-d'),'end'=>$end->modify('-1 day')->format('Y-m-d'),'previous_start'=>$begin->format('Y-m-d'),'previous_end'=>$mid->modify('-1 day')->format('Y-m-d'),'current'=>$a,'previous'=>$b,'growth_pct'=>$b['new']>0?round(100*($a['new']-$b['new'])/$b['new'],1):null,'fetched_at'=>$active['fetched_at']??null];
+    $a['customers']=fv_order_period_customers($active['customers'],$startDate,$endDate);
+    $b['customers']=fv_order_period_customers($active['customers'],$beginDate,$startDate);
+    return ['days'=>$length,'start'=>$startDate,'end'=>$end->modify('-1 day')->format('Y-m-d'),'previous_start'=>$beginDate,'previous_end'=>$mid->modify('-1 day')->format('Y-m-d'),'current'=>$a,'previous'=>$b,'growth_pct'=>$b['new']>0?round(100*($a['new']-$b['new'])/$b['new'],1):null,'fetched_at'=>$active['fetched_at']??null];
 }
-function fv_order_history_status(array $x):array{
+function fv_order_history_status(array $x,array $input=[]):array{
+    $selection=fv_order_period_selection($input);
     $active=$x['active']??null;$build=$x['build']??null;
     $valid=is_array($active)&&($active['schema']??null)===FV_ORDER_HISTORY_SCHEMA;
     $building=is_array($build)&&($build['schema']??null)===FV_ORDER_HISTORY_SCHEMA;
-    return ['complete'=>$valid,'fetched_at'=>$valid?($active['fetched_at']??null):null,'building'=>$building,'processed'=>$building?count($build['rows']??[]):($valid?($active['count']??0):0),'total'=>$building?($build['expected']??null):($valid?($active['count']??null):null),'fresh'=>$valid&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL,'growth'=>$valid?fv_order_growth($active):null];
+    return ['complete'=>$valid,'fetched_at'=>$valid?($active['fetched_at']??null):null,'building'=>$building,'processed'=>$building?count($build['rows']??[]):($valid?($active['count']??0):0),'total'=>$building?($build['expected']??null):($valid?($active['count']??null):null),'fresh'=>$valid&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL,'selection'=>$selection,'lifetime'=>$valid?($active['lifetime']??null):null,'growth'=>$valid?fv_order_growth($active,null,$selection):null];
 }
-function fv_order_history_step(string $dir,array $c,bool $force=false,?callable $http=null):array{
+function fv_order_history_step(string $dir,array $c,bool $force=false,?callable $http=null,array $selection=[]):array{
     $http??='fv_woo_http';
-    return fv_woo_lock($dir,static function()use($dir,$c,$force,$http){
+    $selection=fv_order_period_selection($selection);
+    return fv_woo_lock($dir,static function()use($dir,$c,$force,$http,$selection){
         $current=fv_woo_read($dir);if(!$current||fv_order_generation($current)!==fv_order_generation($c))throw new FVOrderException('Koppeling gewijzigd. Vernieuw de pagina.');
         $x=fv_order_private_read($dir,'history',$c);
         $active=is_array($x['active']??null)&&($x['active']['schema']??null)===FV_ORDER_HISTORY_SCHEMA?$x['active']:null;
         $build=is_array($x['build']??null)&&($x['build']['schema']??null)===FV_ORDER_HISTORY_SCHEMA?$x['build']:null;
         if($build&&($build['started']??0)<time()-3600)$build=null;
-        if(!$build&&$active&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL&&!$force)return fv_order_history_status(['active'=>$active]);
+        if(!$build&&$active&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL&&!$force)return fv_order_history_status(['active'=>$active],$selection);
         if(!$build)$build=['schema'=>FV_ORDER_HISTORY_SCHEMA,'started'=>time(),'before'=>gmdate('Y-m-d\TH:i:s',time()-1),'page'=>1,'expected'=>null,'rows'=>[]];
         $r=$http($c,null,['context'=>'view','page'=>$build['page'],'per_page'=>100,'status'=>'any','order'=>'asc','orderby'=>'id','before'=>$build['before'],'dates_are_gmt'=>'true','_fields'=>'id,customer_id,billing.email,date_created_gmt,date_paid_gmt,status,transaction_id,payment_method,total,currency,meta_data']);
         if(!is_array($r['data']??null)||!array_is_list($r['data'])||count($r['data'])>100||!is_int($r['total']??null)||$r['total']<0||$r['total']>FV_ORDER_HISTORY_LIMIT)throw new FVOrderException('Klantgeschiedenis niet volledig beschikbaar.');
@@ -248,7 +302,7 @@ function fv_order_history_step(string $dir,array $c,bool $force=false,?callable 
             $active=['schema'=>FV_ORDER_HISTORY_SCHEMA,'time'=>time(),'fetched_at'=>gmdate('c'),'through'=>$build['before'].'Z','count'=>count($build['rows'])]+fv_order_history_analyse($build['rows']);$build=null;
         }else $build['page']++;
         $value=['active'=>$active,'build'=>$build];fv_order_private_write($dir,'history',$c,$value);
-        return fv_order_history_status($value);
+        return fv_order_history_status($value,$selection);
     });
 }
 function fv_order_enrich_history(string $dir,array $c,array $result):array{
@@ -256,7 +310,7 @@ function fv_order_enrich_history(string $dir,array $c,array $result):array{
     $active=$x['active']??null;
     $fresh=is_array($active)&&($active['schema']??null)===FV_ORDER_HISTORY_SCHEMA&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL;
     $missing=0;
-    foreach($result['orders'] as &$o){$o['customer_type']=$fresh?($active['labels'][$o['source_order_id']]??'unknown'):'unknown';$o['checkout_type']=$fresh?($active['checkout'][$o['source_order_id']]??($o['checkout_type']??'unknown')):($o['checkout_type']??'unknown');if($fresh&&!isset($active['labels'][$o['source_order_id']]))$missing++;}
+    foreach($result['orders'] as &$o){$o['customer_type']=$fresh?($active['labels'][$o['source_order_id']]??'unknown'):'unknown';$o['customer_purchase_count']=$fresh?($active['purchase_counts'][$o['source_order_id']]??null):null;$o['checkout_type']=$fresh?($active['checkout'][$o['source_order_id']]??($o['checkout_type']??'unknown')):($o['checkout_type']??'unknown');if($fresh&&!isset($active['labels'][$o['source_order_id']]))$missing++;}
     unset($o);$result['history_missing']=$missing;
     return $result;
 }
