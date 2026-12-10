@@ -31,10 +31,20 @@ const report={schema_version:1,fetched_at:"2026-12-10T07:00:00Z",period,rows:[{p
 const snapshot={schema_version:1,year:2026,success_score:{value:42},as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
 const prefs={martijn:{workspace:"finalvit"},willem:{workspace:"finalvit",favorites:["Roadmap"],theme:"light"}};
 let browser;
-const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",checkout_type:i%2===0?"guest":"account",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
+const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",customer_purchase_count:i%2===0?3:1,checkout_type:i%2===0?"guest":"account",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
 const orderFixtureConnection={configured:true,source:"woocommerce",channel_id:"finalvit",tested_at:"2026-12-10T07:00:00Z"};
-const orderGrowth={days:28,start:"2026-11-12",end:"2026-12-09",previous_start:"2026-10-15",previous_end:"2026-11-11",current:{new:12,returning:14,unknown:1,duplicates:3,unverified:2,origin:{organic:6,paid:3,direct:2,other:0,unknown:1}},previous:{new:8,returning:10,unknown:0,duplicates:0,unverified:0,origin:{organic:4,paid:2,direct:1,other:0,unknown:1}},growth_pct:50,fetched_at:"2026-12-10T07:00:00Z"};
-const orderHistory={complete:true,fresh:true,building:false,processed:26,total:26,growth:orderGrowth};
+const orderGrowth={days:28,start:"2026-11-12",end:"2026-12-09",previous_start:"2026-10-15",previous_end:"2026-11-11",current:{new:12,returning:14,customers:{new:12,returning:9,unknown:1,total:22},unknown:1,duplicates:3,unverified:2,origin:{organic:6,paid:3,direct:2,other:0,unknown:1}},previous:{new:8,returning:10,customers:{new:8,returning:7,unknown:0,total:15},unknown:0,duplicates:0,unverified:0,origin:{organic:4,paid:2,direct:1,other:0,unknown:1}},growth_pct:50,fetched_at:"2026-12-10T07:00:00Z"};
+const orderLifetime={records:1743,customers:725,returning_customers:235,confirmed_purchases:1420,unidentified_purchases:2,conflicting_groups:1};
+const orderHistory={complete:true,fresh:true,building:false,processed:1743,total:1743,selection:{period:"28"},lifetime:orderLifetime,growth:orderGrowth};
+function fixtureHistory(q){
+ const p=q.period||"28",selection=p==="custom"?{period:p,from:q.from,to:q.to}:{period:p};
+ if(p==="28")return orderHistory;
+ const days=p==="custom"?Math.round((Date.parse(q.to)-Date.parse(q.from))/86400000)+1:Number(p);
+ const current={new:3,returning:5,customers:{new:3,returning:2,unknown:0,total:5},unknown:0,duplicates:0,unverified:0,origin:{organic:2,paid:1,direct:0,other:0,unknown:0}};
+ const previous={new:2,returning:4,customers:{new:2,returning:2,unknown:0,total:4},unknown:0,duplicates:0,unverified:0,origin:{organic:1,paid:1,direct:0,other:0,unknown:0}};
+ const end=p==="custom"?q.to:"2026-12-09",start=p==="custom"?q.from:new Date(Date.parse(end)-(days-1)*86400000).toISOString().slice(0,10);
+ return {...orderHistory,selection,growth:{...orderGrowth,days,start,end,previous_start:new Date(Date.parse(start)-days*86400000).toISOString().slice(0,10),previous_end:new Date(Date.parse(start)-86400000).toISOString().slice(0,10),current,previous,growth_pct:50}};
+}
 async function setup(context,user){
  let orderFailure=false,orderDelay=0;
  context.__orderFixtureControl={fail:v=>{orderFailure=v},delay:v=>{orderDelay=v}};
@@ -56,7 +66,7 @@ async function setup(context,user){
    assert.equal(route.request().headers()["x-holomed-request"],"orders-v1");
    const q=route.request().postDataJSON();assert(["all","finalvit"].includes(q.channel));
    if(q.action==="today")return json({connection:orderFixtureConnection,today:{date:"2026-12-10",amounts:[{currency:"EUR",amount:"89.95"}],count:1,fetched_at:"2026-12-10T07:00:00Z"}});
-   if(q.action==="history")return json({connection:orderFixtureConnection,history:orderHistory});
+   if(q.action==="history"||q.action==="growth")return json({connection:orderFixtureConnection,history:fixtureHistory(q)});
    if(q.action==="detail"){
     const o=orderFixture.find(x=>x.id===q.id);
     if(!o)return json({error:"Fixture order missing"},404);
@@ -66,7 +76,7 @@ async function setup(context,user){
    if(q.action==="list"&&orderDelay)await new Promise(r=>setTimeout(r,orderDelay));
    if(q.action==="list"&&orderFailure)return json({error:"Fixture WooCommerce unavailable"},502);
    const list=orderFixture.filter(x=>(q.status==="all"||x.status===q.status)&&(!q.search||[x.reference,x.customer_display].join(" ").toLowerCase().includes(q.search.toLowerCase())));
-   return json({connection:orderFixtureConnection,coverage:["finalvit"],history:orderHistory,result:{orders:list.slice((q.page-1)*25,q.page*25),page:q.page,per_page:25,total:list.length,total_pages:Math.ceil(list.length/25),has_next:q.page*25<list.length,fetched_at:"2026-12-10T07:00:00Z"}});
+   return json({connection:orderFixtureConnection,coverage:["finalvit"],history:fixtureHistory(q),result:{orders:list.slice((q.page-1)*25,q.page*25),page:q.page,per_page:25,total:list.length,total_pages:Math.ceil(list.length/25),has_next:q.page*25<list.length,fetched_at:"2026-12-10T07:00:00Z"}});
   }
   if(p==="gsc.php"){
    const input=route.request().method()==="POST"?route.request().postDataJSON():null;
@@ -130,7 +140,9 @@ async function orders(page,w){
  await page.waitForFunction(()=>document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  await page.waitForFunction(()=>document.querySelector("#orderTodayCount")?.textContent==="1");
  await page.waitForFunction(()=>document.querySelector("#orderGrowthNew")?.textContent==="12");
- assert.equal(await page.locator("#orderGrowthMix").innerText(),"12 / 14");
+ assert.equal(await page.locator("#orderGrowthMix").innerText(),"12 / 9");
+ assert.equal(await page.locator("#orderLifetimeCustomers").innerText(),"725");
+ assert((await page.locator("#orderLifetimeRecords").innerText()).includes("1.743"));
  assert.equal(await page.locator("#orderGrowthOrigin").innerText(),"6 / 3");
  assert((await page.locator("#orderGrowthDelta").innerText()).includes("+50%"));
  assert.equal(await page.locator(".order-growth-detail").getAttribute("open"),null);
@@ -139,7 +151,31 @@ async function orders(page,w){
  await page.locator(".order-growth-detail summary").click();
  assert((await page.locator("#orderGrowthDetail").innerText()).includes("42"));
  assert((await page.locator("#orderGrowthDetail").innerText()).includes("oorzakelijk"));
+ assert((await page.locator("#orderGrowthDetail").innerText()).includes("1,7%"));
+ assert((await page.locator("#orderGrowthDetail").innerText()).includes("10 → 14"));
  await page.locator(".order-growth-detail summary").click();
+ // Changing analytics periods is a cache-only request; the handling list remains intact.
+ const otherRequests=[];
+ const watch=request=>{if(request.url().includes("/orders.php")&&request.method()==="POST"){const q=request.postDataJSON();otherRequests.push(q.action)}};
+ page.on("request",watch);
+ await page.locator("#orderPeriodSelect").selectOption("7");
+ await page.waitForFunction(()=>document.querySelector("#orderGrowthNew")?.textContent==="3");
+ assert.equal(await page.locator("#orderGrowthMix").innerText(),"3 / 2");
+ assert.equal(await page.locator("#orderLifetimeCustomers").innerText(),"725");
+ assert.equal(await list.count(),25);
+ assert.deepEqual(otherRequests,["growth"]);
+ await page.locator("#orderPeriodSelect").selectOption("custom");
+ assert(await page.locator("#orderCustomPeriod").isVisible());
+ await page.locator("#orderCustomPeriod input[name=from]").fill("2026-11-15");
+ await page.locator("#orderCustomPeriod input[name=to]").fill("2026-11-17");
+ await page.locator("#orderCustomPeriod button[type=submit]").click();
+ await page.waitForFunction(()=>document.getElementById("orderGrowthDetail").textContent.includes("2026-11-15 – 2026-11-17"));
+ assert.equal(await list.count(),25);
+ await page.locator("#orderPeriodSelect").selectOption("28");
+ await page.waitForFunction(()=>document.querySelector("#orderGrowthNew")?.textContent==="12");
+ assert.equal(await page.locator("#orderCustomPeriod").isVisible(),false);
+ assert.deepEqual(otherRequests,["growth","growth","growth"]);
+ page.off("request",watch);
  if(w===1440){
   assert.equal(await page.locator("#nav .nav-children.nested").count(),0);
   await page.locator("#nav .nav-branch-toggle").click();
@@ -149,7 +185,7 @@ async function orders(page,w){
  }
  assert.equal(await list.count(),25);assert(await list.first().isVisible());
  assert((await page.locator(".order-results").innerText()).includes("Fixture Customer 1"));
- assert((await page.locator(".order-results").innerText()).includes("Terugkerend"));
+ assert((await page.locator(".order-results").innerText()).includes("Terugkerend (3)"));
  assert((await page.locator(".order-results").innerText()).includes("Google · organisch"));
  assert.equal(await page.locator(".order-col-channel").count(),0);
  const quick=page.locator(w<=1050?".order-mobile-main":".order-quick-toggle").first();
