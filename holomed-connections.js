@@ -1,0 +1,268 @@
+"use strict";
+
+const connectionServices = {
+ woo: ["WooCommerce", "woocommerce.svg", "Bestellingen en klantgeschiedenis van FinalVit.", [
+  "Open in FinalVit WooCommerce → Instellingen → Geavanceerd → REST API.",
+  "Maak een sleutel voor Holomed met uitsluitend de rechten Lezen.",
+  "Open Configureren, voer de Consumer Key en Consumer Secret in en kies Verbinden en testen.",
+  "Kies Synchroniseren om de lokale bestelgeschiedenis bij te werken."
+ ]],
+ oauth: ["Google OAuth", "google.svg", "Gedeelde Google-toestemming voor Search Console, Analytics en Tag Manager.", [
+  "Activeer in het Holomed-project in Google Cloud de Search Console API, Analytics Admin API, Analytics Data API en Tag Manager API.",
+  "Gebruik een OAuth-client van het type Webapplicatie. Voeg de exacte redirect-URI toe die onder Configureren staat.",
+  "Sla de Client ID en Client Secret op. Kies Verbinden met Google en geef alle drie leesrechten met het Workspace-account dat toegang heeft.",
+  "Test daarna de verbinding van iedere dienst afzonderlijk."
+ ]],
+ gsc: ["Google Search Console", "googlesearchconsole.svg", "Zoekprestaties per geverifieerde website.", [
+  "Open de geverifieerde property in Search Console. Geef het gekoppelde Google-account toegang via Instellingen → Gebruikers en rechten.",
+  "Test de Holomed-brede Search Console-kaart om de beschikbare properties op te halen.",
+  "Open Configureren. Kies onder het juiste verkoopkanaal de property van dat domein, sla de toewijzing op en test de kanaalkaart."
+ ]],
+ ga4: ["Google Analytics 4", "googleanalytics.svg", "Properties en toegang tot Analytics-rapportages.", [
+  "Geef het gekoppelde Google-account in GA4 via Beheer → Toegangsbeheer voor property minimaal de rol Kijker.",
+  "Test de Holomed-brede Analytics-kaart om properties op te halen.",
+  "Kies onder Configureren de property van het juiste verkoopkanaal. Sla de toewijzing op en test de kanaalkaart met het 28-dagenrapport."
+ ]],
+ gtm: ["Google Tag Manager", "googletagmanager.svg", "Toegang tot de containers van je verkoopkanalen.", [
+  "Geef het gekoppelde account in Tag Manager via Beheer → Gebruikersbeheer leesrechten op de gewenste container.",
+  "Test de Holomed-brede Tag Manager-kaart om containers op te halen.",
+  "Kies onder Configureren de container van het juiste verkoopkanaal. Sla de toewijzing op en test de kanaalkaart."
+ ]],
+ semrush: ["Semrush", "semrush.svg", "Historische SEO-metingen uit de FinalVit-snapshot.", [
+  "Open in Semrush het project voor het juiste verkoopdomein en selecteer de gewenste markt.",
+  "Gebruik dezelfde bron, markt en meetperiode bij het aanleveren van snapshots voor Holomed. API-aanmelding is hier nog niet beschikbaar."
+ ]],
+ ads: ["Google Ads", "googleads.svg", "Voorziene koppeling voor advertentieprestaties.", [
+  "Zoek het klant-ID in Google Ads en controleer bij Toegang en beveiliging welk Google-account leesrechten heeft.",
+  "Bewaar het klant-ID bij het verkoopkanaal voor de toekomstige koppeling. De centrale OAuth-client vraagt momenteel geen Ads-rechten."
+ ]],
+ merchant: ["Google Merchant Center", "merchant.png", "Voorziene koppeling voor productfeeds en Shopping.", [
+  "Zoek het account-ID in Merchant Center en controleer bij Bedrijfsgegevens of de website bij het verkoopkanaal hoort.",
+  "Controleer wie toegang heeft via Instellingen → Personen en toegang. De centrale OAuth-client vraagt momenteel geen Merchant Center-rechten."
+ ]],
+ meta: ["Meta", "meta.svg", "Voorziene koppeling voor Meta-marketing.", [
+  "Controleer in Meta Bedrijfsinstellingen via Accounts → Advertentieaccounts welk account bij het verkoopkanaal hoort.",
+  "Noteer het advertentieaccount-ID bij het verkoopkanaal. API-aanmelding is hier nog niet beschikbaar."
+ ]],
+ exa: ["Exa", "exa.png", "Zoekt kandidaatbronnen voor FinalVit-prijsmonitoring.", [
+  "Maak in het Exa-dashboard onder API Keys een sleutel aan.",
+  "Open Configureren. Stop zo nodig eerst een lopende zoekronde en sla de Exa-sleutel op.",
+  "Kies Verbinding testen. De controle gebruikt één zoekopdracht uit het maandbudget. Start zoekrondes vanuit Prijsbronnen & URL’s."
+ ]],
+ github: ["GitHub", "github.svg", "Gedeelde toegang voor repositorybeheer.", [
+  "Open de repository in GitHub en controleer onder Settings → Collaborators wie toegang heeft.",
+  "Ken alleen de benodigde rechten toe. Holomed heeft op dit scherm geen eigen GitHub-API-aanmelding."
+ ]],
+ database: ["MariaDB", "mariadb.svg", "Centrale database voor accounts, voorkeuren en het archief.", [
+  "Controleer bij de hostingbeheerder of MariaDB actief is en de Holomed-databasegebruiker toegang heeft.",
+  "Gebruik bij een eerste installatie de beveiligde Holomed-pagina setup.php om de database en het beheerdersaccount te configureren.",
+  "Open Database & archief om de bestaande archieffuncties te beheren. Bij het openen van Koppelingen voert Holomed een leescontrole uit."
+ ]]
+};
+
+function renderConnectionCards(scope) {
+ const root = document.createElement("section");
+ root.className = "connections";
+ const all = scope === "all";
+ const finalvit = scope === "finalvit";
+ const admin = portalRole === "admin";
+ const cards = new Map();
+ const data = {};
+ const liveIds = new Set(["woo", "oauth", "gsc", "ga4", "gtm", "database", "exa"]);
+ const statusLabels = {
+  loading: loc("Status ophalen…", "Loading status…", "Status wird geladen…"),
+  success: loc("API-controle geslaagd", "API check passed", "API-Prüfung erfolgreich"),
+  required: loc("Actie vereist", "Action required", "Handlung erforderlich"),
+  error: loc("Verbindingsfout", "Connection error", "Verbindungsfehler"),
+  disconnected: loc("Niet gekoppeld", "Not connected", "Nicht verbunden")
+ };
+ const configLabel = loc("Configureren", "Configure", "Konfigurieren");
+ const headings = [
+  [loc("Business", "Business", "Geschäft"), all || finalvit ? ["woo"] : []],
+  [loc("Marketing & Analyse", "Marketing & Analytics", "Marketing & Analyse"), all ? ["gsc","ga4","gtm","semrush","ads","merchant","meta"] : finalvit ? ["gsc","ga4","gtm","ads","merchant","meta"] : ["gsc","ga4","gtm"]],
+  [loc("Techniek & Infrastructuur", "Technology & Infrastructure", "Technik & Infrastruktur"), all ? ["oauth","github","database","exa"] : finalvit ? ["exa"] : []]
+ ];
+ function scopeName(id) {
+  if (["woo","exa","ads","merchant","meta"].includes(id)) return shopName("finalvit");
+  return all ? loc("Holomed-breed", "Holomed-wide", "Holomed-weit") : shopName(scope);
+ }
+ const scopeSwitcher = document.createElement("nav");
+ scopeSwitcher.className = "connection-scopes";
+ scopeSwitcher.setAttribute("aria-label", loc("Bereik van koppelingen", "Connection scope", "Verbindungsbereich"));
+ for (const id of ["all", ...salesChannels.map(c => c.id)]) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = id === "all" ? loc("Holomed-breed", "Holomed-wide", "Holomed-weit") : workspaceLabel(id);
+  button.setAttribute("aria-pressed", String(id === scope));
+  button.onclick = () => {
+   if (id === scope) return;
+   chooseScope("connections", id);
+   document.querySelector('.connection-scopes [aria-pressed="true"]')?.focus();
+  };
+  scopeSwitcher.append(button);
+ }
+ root.append(scopeSwitcher);
+
+ for (const [heading, ids] of headings) {
+  if (!ids.length) continue;
+  const section = document.createElement("section");
+  section.className = "connection-category";
+  const list = document.createElement("div");
+  list.className = "connection-grid";
+  section.innerHTML = "<h2>"+esc(heading)+"</h2>";
+  section.append(list);
+  for (const id of ids) {
+   const [name, logo, description, steps] = connectionServices[id];
+   const card = document.createElement("article");
+   card.className = "connection-card";
+   card.dataset.integration = id;
+   card.innerHTML = '<header class="connection-card-header"><span class="connection-logo"><img src="assets/connections/'+logo+'" alt="" width="24" height="24"></span>'+
+    '<div><h3>'+esc(name)+'</h3><span class="connection-scope">'+esc(scopeName(id))+'</span></div></header>'+
+    '<p class="connection-description">'+esc(description)+'</p><div class="connection-state" role="status"></div><div class="connection-actions"></div>'+
+    '<p class="connection-feedback" role="status" hidden></p>'+
+    '<details class="connection-guide"><summary>'+esc(loc("Handleiding", "Setup guide", "Anleitung"))+'</summary><ol>'+steps.map(step=>"<li>"+esc(step)+"</li>").join("")+'</ol></details>';
+   cards.set(id, card);
+   list.append(card);
+  }
+  root.append(section);
+ }
+ const legacySources = snapshot?.sources;
+ if ((all || finalvit) && Array.isArray(legacySources) && legacySources.length) {
+  const historic = document.createElement("details");
+  historic.className = "panel connection-history";
+  historic.innerHTML = '<summary>'+esc(loc("Historische bronstatussen · FinalVit", "Historical source statuses · FinalVit", "Historische Quellenstatus · FinalVit"))+'</summary>'+renderBody("sources");
+  historic.querySelector("[data-gsc-open]")?.addEventListener("click", () => openFinalVit("Europese Google-posities"));
+  root.append(historic);
+ }
+ $("grid").replaceChildren(root);
+
+ function action(container, label, work, href) {
+  const el = document.createElement(href ? "a" : "button");
+  el.className = "connection-action";
+  el.textContent = label;
+  if (href) el.href = href;
+  else {
+   el.type = "button";
+   el.onclick = work;
+  }
+  container.append(el);
+  return el;
+ }
+
+ function draw(id) {
+  const card = cards.get(id);
+  if (!card) return;
+  const item = data[id] || {state: liveIds.has(id) ? "loading" : "disconnected"};
+  const state = Object.hasOwn(statusLabels, item.state) ? item.state : "error";
+  const status = card.querySelector(".connection-state");
+  const displayMessage = item.message || (item.can_test && state === "required" && !item.checked_at ?
+   loc("Nog niet gecontroleerd. Kies Verbinding testen.","Awaiting its first check. Choose Test connection.","Noch ungeprüft. Wähle Verbindung testen.") : "");
+  const extra = [
+   item.legacy ? loc("Bestaand serviceaccount", "Existing service account", "Vorhandenes Dienstkonto") : "",
+   item.property || "",
+   Number.isInteger(item.count) ? item.count+" "+loc("beschikbaar", "available", "verfügbar")+(item.partial ? " · "+loc("deellijst", "partial list", "Teilliste") : "") : "",
+   displayMessage
+  ].filter(Boolean);
+  status.innerHTML = '<span class="connection-badge" data-state="'+state+'">'+esc(id==="database"&&state==="success"?loc("Databasecontrole geslaagd","Database check passed","Datenbankprüfung erfolgreich"):statusLabels[state])+'</span>'+
+   '<dl class="connection-times"><dt>'+esc(loc("Laatste succesvolle verbinding","Last successful connection","Letzte erfolgreiche Verbindung"))+'</dt><dd>'+esc(orderDate(item.last_success_at))+'</dd>'+
+   (item.checked_at && item.checked_at !== item.last_success_at ? '<dt>'+esc(loc("Laatste controle", "Last check", "Letzte Prüfung"))+'</dt><dd>'+esc(orderDate(item.checked_at))+'</dd>' : '')+'</dl>'+
+   (extra.length ? '<p class="connection-detail">'+esc(extra.join(" · "))+'</p>' : '');
+  const legacyGuide = card.querySelector("[data-legacy-guide]");
+  if (item.legacy && !legacyGuide) {
+   card.querySelector("ol").insertAdjacentHTML("beforeend", '<li data-legacy-guide>Bij gebruik van het bestaande FinalVit-serviceaccount: geef het serviceaccount toegang tot de FinalVit-property en laat de hostingbeheerder <code>google-search-console.json</code> in de privémap controleren.</li>');
+  } else if (!item.legacy) legacyGuide?.remove();
+  const actions = card.querySelector(".connection-actions");
+  actions.replaceChildren();
+  if (admin) {
+   if (id === "woo") action(actions, configLabel, null, "woo-connect.php");
+   if (["oauth","gsc","ga4","gtm"].includes(id)) action(actions, configLabel, null, "google-connect.php"+(id==="oauth" ? "" : all ? "#google-service-"+id : "?channel="+encodeURIComponent(scope)+"#google-channel-"+encodeURIComponent(scope)));
+   if (id === "exa") action(actions, configLabel, null, "./?settings=exa");
+   if (id === "database") action(actions, loc("Database & archief","Database & archive","Datenbank & Archiv"), null, "./?settings=archive");
+   if (item.can_test) action(actions, loc("Verbinding testen","Test connection","Verbindung testen"), event => run(id, event.currentTarget, "test"));
+  }
+  if (item.can_sync) {
+   action(actions, loc("Synchroniseren","Synchronize","Synchronisieren"), event => run(id, event.currentTarget, "sync"));
+   if (id === "woo") action(actions, navText("Bestellingen"), null, "./?report=orders");
+   if (id === "gsc") action(actions, navText("Europese Google-posities"), null, "./?report=gsc");
+  }
+ }
+
+ async function request(url, init = {}) {
+  const response = await portalFetch(url, {cache:"no-store", credentials:"same-origin", ...init});
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw Error(payload.error || loc("Verzoek mislukt.", "Request failed.", "Anfrage fehlgeschlagen."));
+  return payload;
+ }
+ const statusUrl = "connections.php?scope="+encodeURIComponent(scope);
+ const post = (body, header, token) => ({
+  method:"POST", headers:{"Content-Type":"application/json",[header]:token}, body:JSON.stringify(body)
+ });
+ function useStatuses(statuses) {
+  if (!statuses || typeof statuses !== "object" || Object.values(statuses).some(item=>!item || !Object.hasOwn(statusLabels,item.state))) throw Error("Status ontbreekt.");
+  Object.assign(data, statuses);
+  for (const id of Object.keys(statuses)) draw(id);
+ }
+ let pending = false;
+ async function run(id, button, operation) {
+  if (pending) return;
+  pending = true;
+  const feedback = cards.get(id).querySelector(".connection-feedback");
+  const buttons = [...root.querySelectorAll(".connection-actions button")];
+  buttons.forEach(el => {el.disabled = true;});
+  feedback.hidden = false;
+  feedback.textContent = operation === "test" ? loc("Verbinding testen…","Testing connection…","Verbindung wird geprüft…") : loc("Synchroniseren…","Synchronizing…","Synchronisierung läuft…");
+  try {
+   if (operation === "test") {
+    const incoming = id === "exa" ?
+     {exa:(await request("price-scan-queue.php",post({action:"test_search"},"X-FinalVit-Request","scan-queue-v1"))).connection} :
+     (await request(statusUrl,post({id},"X-Holomed-Request","connections-v1"))).connections;
+    if (!root.isConnected) return;
+    if (!incoming?.[id]) throw Error("Status ontbreekt.");
+    const restoreFocus = document.activeElement === button || document.activeElement === document.body;
+    useStatuses(incoming);
+    if (restoreFocus) cards.get(id).querySelector(".connection-actions button, .connection-actions a")?.focus();
+    feedback.textContent = data[id].state === "success" ? loc("Verbinding gecontroleerd.","Connection verified.","Verbindung geprüft.") : data[id].message || statusLabels[data[id].state];
+   } else if (id === "woo") {
+    for (let step = 0; step < 201 && root.isConnected; step++) {
+     const response = await requestOrders({action:"history",channel:"finalvit",force:step===0});
+     const history = response.history;
+     if (!history) throw Error(loc("Klantgeschiedenis niet beschikbaar.","Order history unavailable.","Bestellhistorie nicht verfügbar."));
+     if (!history.building && history.complete && history.fresh) {
+      feedback.textContent = loc("Bestelgeschiedenis bijgewerkt.","Order history updated.","Bestellhistorie aktualisiert.");
+      return;
+     }
+     if (!history.building) break;
+     feedback.textContent = loc("Bestellingen verwerkt","Orders processed","Verarbeitete Bestellungen")+" · "+num(history.processed);
+    }
+    feedback.textContent = loc("Synchronisatie kan worden hervat.","Synchronization can be resumed.","Synchronisierung kann fortgesetzt werden.");
+   } else {
+    const payload = await request("gsc.php",post({action:"refresh",days:28},"X-FinalVit-Request","gsc-v1"));
+    if (!payload.report?.fetched_at) throw Error("Google-rapport ontbreekt.");
+    gscAttempted = false;
+    feedback.textContent = loc("Google-rapport over 28 dagen bijgewerkt.","28-day Google report updated.","Google-Bericht für 28 Tage aktualisiert.");
+   }
+  } catch (error) {
+   feedback.textContent = error.message || loc("Actie mislukt.","Action failed.","Aktion fehlgeschlagen.");
+  } finally {
+   pending = false;
+   buttons.forEach(el => {el.disabled = false;});
+  }
+ }
+ for (const id of cards.keys()) draw(id);
+ function unavailable(ids) {
+  if (!root.isConnected) return;
+  for (const id of ids) {
+   data[id] = {state:"error",message:loc("Status tijdelijk niet beschikbaar.","Status temporarily unavailable.","Status vorübergehend niet verfügbar.")};
+   draw(id);
+  }
+ }
+ request(statusUrl).then(payload => {
+  if (!root.isConnected) return;
+  const ids = [...cards.keys()].filter(id=>id!=="exa"&&liveIds.has(id));
+  if (ids.some(id=>!payload.connections?.[id])) throw Error("Status ontbreekt.");
+  useStatuses(payload.connections);
+ }).catch(() => unavailable([...cards.keys()].filter(id=>id!=="exa"&&liveIds.has(id))));
+ if (cards.has("exa")) request("price-scan-queue.php?view=connection").then(payload => {
+  if (root.isConnected) useStatuses({exa:payload.connection});
+ }).catch(() => unavailable(["exa"]));
+}

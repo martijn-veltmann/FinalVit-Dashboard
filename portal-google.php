@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/portal-connection-status.php';
 // Server-side read-only Google OAuth. No tokens or secrets in public responses or archives.
 const FV_GOOGLE_REDIRECT='https://mijn.finalvit.com/google-callback.php';
 const FV_GOOGLE_SCOPES=['https://www.googleapis.com/auth/webmasters.readonly','https://www.googleapis.com/auth/analytics.readonly','https://www.googleapis.com/auth/tagmanager.readonly'];
 const FV_GOOGLE_SERVICES=['gsc'=>'Search Console','ga4'=>'Analytics 4','gtm'=>'Tag Manager'];
-function fv_google_empty():array{return ['version'=>1,'config'=>null,'tokens'=>null,'pending'=>null,'inventory'=>[],'mapping'=>[],'tests'=>[]];}
+function fv_google_empty():array{return ['version'=>1,'config'=>null,'tokens'=>null,'pending'=>null,'inventory'=>[],'mapping'=>[],'tests'=>[],'checks'=>[],'channel_checks'=>[]];}
 function fv_google_read(string $dir):array{
     $f=$dir.'/holomed-google-oauth.json';
     if(is_link($f))throw new RuntimeException('Ongeldige Google-privéopslag.');
@@ -95,7 +96,7 @@ function fv_google_tokens(array $d,?array $old=null):array{
     $scope=$d['scope']??null;$scopes=is_string($scope)?array_values(array_unique(preg_split('/\s+/',trim($scope),-1,PREG_SPLIT_NO_EMPTY))):($old['scopes']??[]);
     $expected=FV_GOOGLE_SCOPES;sort($scopes);sort($expected);
     if($scopes!==$expected)throw new RuntimeException('Google heeft niet precies de drie gevraagde leesrechten verleend. Verbind opnieuw en sta alle drie toe.');
-    return ['access_token'=>$access,'refresh_token'=>$refresh,'expires_at'=>time()+$expiry,'scopes'=>$scopes,'connected_at'=>$old['connected_at']??gmdate('c'),'reauth_required'=>false];
+    return ['access_token'=>$access,'refresh_token'=>$refresh,'expires_at'=>time()+$expiry,'scopes'=>$scopes,'connected_at'=>$old['connected_at']??gmdate('c'),'reauth_required'=>false,'verified_at'=>gmdate('c')];
 }
 function fv_google_accept(string $dir,string $state,string $browser,string $code,bool $denied,callable $sessionCheck,?callable $http=null):void{$http??='fv_google_http';
     fv_google_locked($dir,function(array $s)use($dir,$state,$browser,$code,$denied,$sessionCheck,$http){
@@ -105,12 +106,12 @@ function fv_google_accept(string $dir,string $state,string $browser,string $code
         if($denied)throw new InvalidArgumentException('Google-toestemming niet verleend.');
         if(!preg_match('/\A[\x21-\x7e]{1,4096}\z/D',$code))throw new InvalidArgumentException('Google heeft geen geldige autorisatiecode teruggestuurd.');
         $d=$http('https://oauth2.googleapis.com/token',null,['client_id'=>$s['config']['id'],'client_secret'=>$s['config']['secret'],'code'=>$code,'code_verifier'=>$p['verifier'],'redirect_uri'=>FV_GOOGLE_REDIRECT,'grant_type'=>'authorization_code'],true);
-        $s['tokens']=fv_google_tokens($d);$s['inventory']=[];$s['mapping']=[];$s['tests']=[];fv_google_write($dir,$s);
+        $s['tokens']=fv_google_tokens($d);$s['inventory']=[];$s['mapping']=[];$s['tests']=[];$s['checks']=[];$s['channel_checks']=[];fv_google_write($dir,$s);
     });
 }
-function fv_google_access_locked(string $dir,array &$s,?callable $http=null):string{$http??='fv_google_http';
+function fv_google_access_locked(string $dir,array &$s,?callable $http=null,bool $force=false):string{$http??='fv_google_http';
     $t=$s['tokens'];if(!$t||!$s['config']||($t['reauth_required']??false))throw new RuntimeException('Verbind Google opnieuw vanuit Instellingen.');
-    if((int)$t['expires_at']>time()+90)return $t['access_token'];
+    if(!$force&&(int)$t['expires_at']>time()+90)return $t['access_token'];
     try{
         $r=$http('https://oauth2.googleapis.com/token',null,['client_id'=>$s['config']['id'],'client_secret'=>$s['config']['secret'],'refresh_token'=>$t['refresh_token'],'grant_type'=>'refresh_token'],true);
         $s['tokens']=fv_google_tokens($r,$t);fv_google_write($dir,$s);return $s['tokens']['access_token'];
@@ -125,7 +126,7 @@ function fv_google_disconnect(string $dir,array $actor,?callable $http=null):boo
     return fv_google_locked($dir,function(array $s)use($dir,$http){
         $ok=true;$token=$s['tokens']['refresh_token']??null;
         if($token){try{$http('https://oauth2.googleapis.com/revoke',null,['token'=>$token],true);}catch(Throwable $e){$ok=false;}}
-        $s['tokens']=null;$s['pending']=null;$s['inventory']=[];$s['mapping']=[];$s['tests']=[];fv_google_write($dir,$s);return $ok;
+        $s['tokens']=null;$s['pending']=null;$s['inventory']=[];$s['mapping']=[];$s['tests']=[];$s['checks']=[];$s['channel_checks']=[];fv_google_write($dir,$s);return $ok;
     });
 }
 function fv_google_service_valid(string $service,string $id):bool{
@@ -171,11 +172,35 @@ function fv_google_inventory(string $service,string $token,?callable $http=null)
     if(count($rows)>500){$rows=array_slice($rows,0,500,true);$partial=true;}
     return ['items'=>array_values($rows),'partial'=>$partial,'checked_at'=>gmdate('c')];
 }
+function fv_google_checked(string $dir,array &$s,array &$checks,string $key,?string $prior,callable $probe):void{
+    try{
+        $probe();
+        $checks[$key]=fv_connection_attempt([],'success');
+    }catch(RuntimeException $e){
+        $needsPermission=($s['tokens']['reauth_required']??false)||($e instanceof FVGoogleHttpException&&in_array($e->httpStatus,[401,403],true));
+        $checks[$key]=fv_connection_attempt($checks[$key]??['last_success_at'=>$prior],$needsPermission?'required':'error',
+            $needsPermission?'Controleer de API-activering en accountrechten of verbind Google opnieuw.':'Google-controle mislukt. Probeer opnieuw.');
+        fv_google_write($dir,$s);
+        throw $e;
+    }
+    fv_google_write($dir,$s);
+}
+function fv_google_test_oauth(string $dir,array $actor,?callable $http=null):void{
+    fv_google_admin($actor);
+    fv_google_locked($dir,function(array $s)use($dir,$http){
+        if(!$s['tokens']||($s['tokens']['reauth_required']??false))throw new InvalidArgumentException('Verbind eerst Google.');
+        fv_google_checked($dir,$s,$s['checks'],'oauth',$s['tokens']['verified_at']??$s['tokens']['connected_at'],function()use($dir,&$s,$http){
+            fv_google_access_locked($dir,$s,$http,true);
+        });
+    });
+}
 function fv_google_discover(string $dir,array $actor,string $service,?callable $http=null):void{$http??='fv_google_http';
     fv_google_admin($actor);if(!isset(FV_GOOGLE_SERVICES[$service]))throw new InvalidArgumentException('Onbekende Google-dienst.');
     fv_google_locked($dir,function(array $s)use($dir,$service,$http){
-        $token=fv_google_access_locked($dir,$s,$http);$s['inventory'][$service]=fv_google_inventory($service,$token,$http);
-        fv_google_write($dir,$s);
+        if(!$s['tokens']||($s['tokens']['reauth_required']??false))throw new InvalidArgumentException('Verbind eerst Google.');
+        fv_google_checked($dir,$s,$s['checks'],$service,$s['inventory'][$service]['checked_at']??null,function()use($dir,&$s,$service,$http){
+            $token=fv_google_access_locked($dir,$s,$http);$s['inventory'][$service]=fv_google_inventory($service,$token,$http);
+        });
     });
 }
 function fv_google_domain_match(string $property,string $domain):bool{
@@ -189,13 +214,13 @@ function fv_google_map(string $dir,array $actor,string $channel,string $service,
         if(!$s['tokens']||($s['tokens']['reauth_required']??false))throw new InvalidArgumentException('Verbind Google eerst.');
         $ch=null;foreach(fv_channels_load($dir) as $c)if($c['id']===$channel)$ch=$c;
         if(!$ch)throw new InvalidArgumentException('Onbekend verkoopkanaal.');
-        if($id===''){unset($s['mapping'][$channel][$service],$s['tests'][$channel][$service]);fv_google_write($dir,$s);return;}
+        if($id===''){unset($s['mapping'][$channel][$service],$s['tests'][$channel][$service],$s['channel_checks'][$channel][$service]);fv_google_write($dir,$s);return;}
         if(!fv_google_service_valid($service,$id))throw new InvalidArgumentException('Ongeldige Google-property.');
         $found=false;foreach($s['inventory'][$service]['items']??[] as $row)if($row['id']===$id)$found=true;
         if(!$found)throw new InvalidArgumentException('Haal de beschikbare Google-properties eerst op.');
         if($service==='gsc'&&(!fv_google_domain_match($id,$ch['domain'])||($channel==='finalvit'&&!in_array($id,['sc-domain:finalvit.com','https://finalvit.com/','https://www.finalvit.com/'],true))))throw new InvalidArgumentException('Deze Search Console-property hoort niet bij het domein van dit verkoopkanaal.');
         foreach($s['mapping'] as $other=>$m)if($other!==$channel&&($m[$service]??null)===$id)throw new InvalidArgumentException('Deze property is al aan een ander verkoopkanaal toegewezen.');
-        if(($s['mapping'][$channel][$service]??null)!==$id)unset($s['tests'][$channel][$service]);
+        if(($s['mapping'][$channel][$service]??null)!==$id)unset($s['tests'][$channel][$service],$s['channel_checks'][$channel][$service]);
         $s['mapping'][$channel][$service]=$id;fv_google_write($dir,$s);
     });
 }
@@ -210,17 +235,34 @@ function fv_google_gsc_credentials(string $dir,?callable $http=null):?array{$htt
         return ['property'=>$p,'token'=>fv_google_access_locked($dir,$s,$http)];
     });
 }
-function fv_google_ga4_test(string $dir,array $actor,string $channel,?callable $http=null):void{$http??='fv_google_http';
-    fv_google_admin($actor);
-    fv_google_locked($dir,function(array $s)use($dir,$channel,$http){
-        $p=$s['mapping'][$channel]['ga4']??'';
-        if(!is_string($p)||!fv_google_service_valid('ga4',$p))throw new InvalidArgumentException('Wijs eerst een Analytics-property toe.');
-        $token=fv_google_access_locked($dir,$s,$http);
-        $d=$http('https://analyticsdata.googleapis.com/v1beta/'.$p.':runReport',$token,['dateRanges'=>[['startDate'=>'28daysAgo','endDate'=>'yesterday']],'metrics'=>[['name'=>'activeUsers'],['name'=>'sessions'],['name'=>'keyEvents']]],false);
-        $values=$d['rows'][0]['metricValues']??[];$out=[];
-        foreach(['activeUsers','sessions','keyEvents'] as $i=>$name){$v=$values[$i]['value']??null;$out[$name]=is_numeric($v)&&is_finite((float)$v)&&(float)$v>=0?(float)$v:null;}
-        $s['tests'][$channel]['ga4']=['property'=>$p,'checked_at'=>gmdate('c'),'period'=>'28daysAgo–yesterday','metrics'=>$out,'thresholded'=>(bool)($d['metadata']['subjectToThresholding']??false)];
-        fv_google_write($dir,$s);
+function fv_google_ga4_report(string $token,string $property,callable $http):array{
+    $d=$http('https://analyticsdata.googleapis.com/v1beta/'.$property.':runReport',$token,['dateRanges'=>[['startDate'=>'28daysAgo','endDate'=>'yesterday']],'metrics'=>[['name'=>'activeUsers'],['name'=>'sessions'],['name'=>'keyEvents']]],false);
+    $values=$d['rows'][0]['metricValues']??[];$out=[];
+    foreach(['activeUsers','sessions','keyEvents'] as $i=>$name){$v=$values[$i]['value']??null;$out[$name]=is_numeric($v)&&is_finite((float)$v)&&(float)$v>=0?(float)$v:null;}
+    return ['property'=>$property,'checked_at'=>gmdate('c'),'period'=>'28daysAgo–yesterday','metrics'=>$out,'thresholded'=>(bool)($d['metadata']['subjectToThresholding']??false)];
+}
+function fv_google_ga4_test(string $dir,array $actor,string $channel,?callable $http=null):void{
+    fv_google_test_property($dir,$actor,$channel,'ga4',$http);
+}
+function fv_google_test_property(string $dir,array $actor,string $channel,string $service,?callable $http=null):void{
+    fv_google_admin($actor);$http??='fv_google_http';
+    fv_google_locked($dir,function(array $s)use($dir,$channel,$service,$http){
+        $p=$s['mapping'][$channel][$service]??'';
+        if(!is_string($p)||!fv_google_service_valid($service,$p))throw new InvalidArgumentException('Wijs eerst een Google-property toe.');
+        if(!$s['tokens']||($s['tokens']['reauth_required']??false))throw new InvalidArgumentException('Verbind eerst Google.');
+        $s['channel_checks'][$channel]??=[];
+        fv_google_checked($dir,$s,$s['channel_checks'][$channel],$service,$s['tests'][$channel][$service]['checked_at']??null,function()use($dir,&$s,$p,$channel,$service,$http){
+            $token=fv_google_access_locked($dir,$s,$http);
+            if($service==='ga4'){
+                $s['tests'][$channel][$service]=fv_google_ga4_report($token,$p,$http);
+            }elseif($service==='gsc'){
+                $date=gmdate('Y-m-d',time()-7*86400);
+                $http('https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode($p).'/searchAnalytics/query',$token,['startDate'=>$date,'endDate'=>$date,'rowLimit'=>1],false);
+            }else{
+                $d=$http('https://tagmanager.googleapis.com/tagmanager/v2/'.$p,$token,null,false);
+                if(($d['path']??null)!==$p)throw new RuntimeException('Onverwacht Tag Manager-antwoord.');
+            }
+        });
     });
 }
 function fv_google_status(array $s):array{

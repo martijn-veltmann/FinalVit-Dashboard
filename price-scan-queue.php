@@ -7,6 +7,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 function respond(int $code, array $data): never {
+    unset($data['exa_check']);
     http_response_code($code);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -67,6 +68,10 @@ if (is_file($file)) {
 }
 require_once __DIR__.'/price-scanner.php';
 require_once __DIR__.'/price-discovery.php';
+if ($method === 'GET' && ($_GET['view']??'')==='connection') {
+    $key=fv_discovery_key($dir);
+    respond(200,['connection'=>fv_discovery_connection($state,$key)+['can_test'=>$key!=='']]);
+}
 if ($method === 'GET') { $state['search_configured']=fv_discovery_key($dir)!==''; $state['search_usage']=fv_discovery_usage($state); if(($state['discovery']['status']??'')==='running'&&($state['discovery']['provider']??'')!=='exa'){$state['discovery']['status']='paused';$state['discovery']['error']='Oude zoekronde gepauzeerd; start opnieuw met Exa.';} respond(200, $state); }
 try {
     $input = json_decode((string)file_get_contents('php://input', false, null, 0, 131073), true, 8, JSON_THROW_ON_ERROR);
@@ -90,6 +95,18 @@ if (($input['action'] ?? '') === 'configure_search') {
     unset($key,$input['key']);
     $state['search_configured']=true;
     respond(200,['requests'=>$state['requests'],'search_configured'=>true,'search_usage'=>fv_discovery_usage($state),'discovery'=>$state['discovery']??null,'message'=>'Exa-sleutel opgeslagen. De verbinding wordt bij de eerste zoekopdracht getest.']);
+}
+if (($input['action'] ?? '') === 'test_search') {
+    if((fv_user()['role']??'')!=='admin')respond(403,['error'=>'Alleen beheerders kunnen Exa testen.']);
+    $key=fv_discovery_key($dir);
+    if($key==='')respond(409,['error'=>'Configureer eerst de Exa API-sleutel.']);
+    $usage=fv_discovery_usage($state);
+    if(!$usage['remaining'])respond(429,['error'=>'Maandlimiet van 2.000 Exa-zoekopdrachten bereikt.']);
+    $state['exa_usage']=['month'=>$usage['month'],'attempted'=>$usage['attempted']+1];
+    save_scan_queue($dir,$file,$state);
+    try{fv_discovery_checked_search($state,['query'=>'product catalog','country'=>'ALL'],$key);}catch(RuntimeException $e){}
+    save_scan_queue($dir,$file,$state);
+    respond(200,['connection'=>fv_discovery_connection($state,$key)+['can_test'=>true]]);
 }
 if (($input['action'] ?? '') === 'discovery_start') {
     if(!$state['search_configured'])respond(409,['error'=>'Configureer eerst de Exa API-sleutel']);

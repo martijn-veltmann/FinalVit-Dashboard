@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/portal-connection-status.php';
 // Bounded public search API; search hits are candidate sources, never verified prices.
 function fv_discovery_key(string $dir):string{
     $file=$dir.'/exa-search-key.txt';
@@ -46,16 +47,35 @@ function fv_discovery_search(array $q,string $key):array{
     curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_ENCODING=>'',CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode(fv_discovery_payload($q),JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Accept: application/json','Content-Type: application/json','x-api-key: '.$key],CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$body){if(strlen($body)+strlen($chunk)>2000000)return 0;$body.=$chunk;return strlen($chunk);}]);
     $ok=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
     if($ok===false||$status!==200)throw new RuntimeException('Exa HTTP '.$status.($status===402||$status===429?' · tegoed of limiet bereikt':($status===401||$status===403?' · controleer API-sleutel of account':'')));
-    $data=json_decode($body,true,32,JSON_THROW_ON_ERROR);
+    try{$data=json_decode($body,true,32,JSON_THROW_ON_ERROR);}catch(JsonException $e){throw new RuntimeException('Onverwacht antwoord van Exa',0,$e);}
     if(!is_array($data['results']??null))throw new RuntimeException('Onverwacht antwoord van Exa');
     return $data['results'];
+}
+function fv_discovery_connection(array $state,string $key):array{
+    $check=$state['exa_check']??[];
+    return fv_connection_status(($check['key_id']??null)===hash('sha256',$key)?$check:null,null,$key===''?'disconnected':null);
+}
+function fv_discovery_checked_search(array &$state,array $query,string $key,?callable $search=null):array{
+    $search??='fv_discovery_search';
+    $previous=fv_discovery_connection($state,$key);
+    try{
+        $results=$search($query,$key);
+        $check=fv_connection_attempt([],'success');
+    }catch(RuntimeException $e){
+        $needsKey=str_starts_with($e->getMessage(),'Exa HTTP 401')||str_starts_with($e->getMessage(),'Exa HTTP 403');
+        $check=fv_connection_attempt($previous,$needsKey?'required':'error',$e->getMessage());
+        $error=$e;
+    }
+    $state['exa_check']=$check+['key_id'=>hash('sha256',$key)];
+    if(isset($error))throw $error;
+    return $results;
 }
 function fv_discovery_step(array &$state,array $pm,string $dir):void{
     $d=&$state['discovery'];$key=fv_discovery_key($dir);
     if($key==='')throw new RuntimeException('Exa API-sleutel ontbreekt');
     $plan=fv_discovery_plan($pm);$i=(int)($d['cursor']??0);
     if(!isset($plan[$i])||($d['checked']??0)>=($d['limit']??20)){$d['status']='completed';return;}
-    $q=$plan[$i];$hits=fv_discovery_search($q,$key);unset($key);
+    $q=$plan[$i];$hits=fv_discovery_checked_search($state,$q,$key);unset($key);
     $known=[];foreach($state['requests'] as $j)$known[($j['url']??'').'|'.($j['market']??'')]=true;
     foreach($pm['product_links']??[] as $o)$known[($o['url']??'').'|'.($o['market']??'')]=true;
     foreach($pm['observations']??[] as $o)$known[($o['source_url']??'').'|'.($o['market']??'')]=true;

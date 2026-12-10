@@ -1,0 +1,1 @@
+Provider marks from [Simple Icons](https://simpleicons.org/). The Exa mark comes from [Exa's website favicon](https://exa.ai/favicon.ico). The Merchant Center mark comes from [Google Merchant Center’s favicon](https://merchants.google.com/favicon.ico). The marks identify their respective services.
