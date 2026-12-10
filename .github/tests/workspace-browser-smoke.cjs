@@ -69,6 +69,8 @@ async function setup(context,user,role="admin"){
 
  const scopedGsc={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true,property:"sc-domain:finalvit.com"};
  let orderFailure=false,orderDelay=0;
+ const checks={active:false,ids:[],failMerchant:false};
+ context.__connectionFixtureControl=checks;
  context.__orderFixtureControl={fail:v=>{orderFailure=v},delay:v=>{orderDelay=v}};
  await context.route("https://finalvit.com/wp-content/uploads/fixture.jpg",route=>route.fulfill({status:200,contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><rect width="44" height="44" fill="#ddd"/></svg>'}));
  await context.route("**/*.php*",async route=>{
@@ -122,6 +124,11 @@ async function setup(context,user,role="admin"){
     assert.equal(route.request().headers()["x-holomed-request"],"connections-v1");
     assert.equal(role,"admin");
     const {id,operation}=route.request().postDataJSON();
+    if(checks.active){
+     assert(!operation,"Bulk action must only test, never synchronize");
+     checks.ids.push(id);
+    }
+    if(id==="merchant" && checks.failMerchant)return json({error:"Fixture Merchant API timeout"},502);
     if(id==="ads"){
      assert.equal(scope,"finalvit");
      if(operation==="sync"){synced=true;ads={...ads,report:adsReport};}
@@ -134,7 +141,10 @@ async function setup(context,user,role="admin"){
     }
     if(id==="ga4")states.ga4={...states.ga4,state:"success",checked_at:checkAt};
    }
-   if(scope==="all")return json({connections:states});
+   if(scope==="all"){
+    if(checks.active&&route.request().method()==="GET")checks.ids.push("database");
+    return json({connections:states});
+   }
    if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads,merchant}});
    return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"},merchant:{state:"required"}}});
   }
@@ -143,6 +153,7 @@ async function setup(context,user,role="admin"){
    if(route.request().method()==="POST" && route.request().postDataJSON().action==="test_search"){
     assert.equal(route.request().headers()["x-finalvit-request"],"scan-queue-v1");
     assert.equal(role,"admin");
+    if(checks.active)checks.ids.push("exa");
     exa={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true};
     return json({connection:exa});
    }
@@ -204,14 +215,28 @@ async function connections(page,w,url){
   await badge(id).waitFor();
   assert.equal(await badge(id).getAttribute("data-state"),state);
  }
+ const toggle=id=>card(id).locator(".connection-toggle");
+ const bulk=page.getByRole("button",{name:"Alle verbindingen testen"});
+ const scopes=page.getByRole("navigation",{name:"Bereik van koppelingen"});
+ await bulk.waitFor();
+ assert(await card("ga4").getByRole("button",{name:"Verbinding testen"}).isVisible());
+ assert(!await card("ga4").locator(".connection-times").isVisible());
+ await toggle("ga4").press("Enter");
+ assert.equal(await toggle("ga4").getAttribute("aria-expanded"),"true");
  assert.match(await card("ga4").locator(".connection-times").innerText(),/Laatste succesvolle verbinding[\s\S]+2026/);
+ await toggle("woo").click();
+ assert.equal(await toggle("ga4").getAttribute("aria-expanded"),"false");
+ assert(!await card("ga4").locator(".connection-times").isVisible());
  assert.equal(await card("woo").getByRole("link",{name:"Configureren"}).getAttribute("href"),"woo-connect.php");
  await card("woo").locator("summary").click();
  assert(await card("woo").getByText("Maak een sleutel",{exact:false}).isVisible());
- await card("woo").locator("summary").click();
+ await toggle("woo").click();
+ assert(!await card("woo").locator(".connection-expanded").isVisible());
  assert(await page.locator(".connection-logo img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())).then(()=>true)));
- const columns=await page.locator(".connection-category").nth(1).locator(".connection-grid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
- assert(w<=390?columns===1:columns>=2,"Connections columns at "+w);
+ const rows=await page.locator(".connection-category").nth(1).locator(".connection-row").evaluateAll(items=>items.map(item=>item.getBoundingClientRect().top));
+ assert(rows.every((top,index)=>index===0||top>rows[index-1]),"Full-width connection rows at "+w);
+ const badgeColumns=await page.locator(".connection-category").nth(1).locator(".connection-state").evaluateAll(items=>items.map(item=>item.getBoundingClientRect().left));
+ assert(badgeColumns.every(left=>Math.abs(left-badgeColumns[0])<2),"Connection statuses stay aligned at "+w);
  await withinViewport(page,w,"Connections "+w);
  await page.screenshot({path:"browser-qa/connections-"+w+".png",fullPage:true});
  if(w===1440){
@@ -225,16 +250,25 @@ async function connections(page,w,url){
   await card("ga4").getByRole("button",{name:"Verbinding testen"}).click();
   await badge("ga4").and(page.locator('[data-state="success"]')).waitFor();
   assert.equal(await badge("gsc").getAttribute("data-state"),"required");
+  await toggle("woo").click();
   await card("woo").getByRole("button",{name:"Synchroniseren"}).click();
   await card("woo").getByText("Bestelgeschiedenis bijgewerkt.").waitFor();
-  await page.getByRole("navigation",{name:"Bereik van koppelingen"}).getByRole("button",{name:"Levertraan"}).click();
+  const checks=page.context().__connectionFixtureControl;
+  checks.active=true;
+  await bulk.click();
+  await page.getByText("5 geslaagd · 2 met actie of fout · 5 overgeslagen").waitFor();
+  assert.deepEqual(checks.ids.splice(0),["woo","gsc","ga4","gtm","oauth","database","exa"]);
+  checks.active=false;
+  await scopes.getByRole("button",{name:"Levertraan"}).click();
   await badge("gsc").and(page.locator('[data-state="required"]')).waitFor();
   assert.equal(await card("woo").count(),0);
   assert.equal(await card("oauth").count(),0);
-  await page.getByRole("navigation",{name:"Bereik van koppelingen"}).getByRole("button",{name:"FinalVit"}).click();
+  await scopes.getByRole("button",{name:"FinalVit"}).click();
+  await toggle("gsc").click();
   await card("gsc").getByText("sc-domain:finalvit.com").waitFor();
   await card("gsc").getByRole("button",{name:"Synchroniseren"}).click();
   await card("gsc").getByText("Google-rapport over 28 dagen bijgewerkt.").waitFor();
+  await toggle("ads").click();
   await card("ads").getByText("1234567890").waitFor();
   assert.equal(await badge("ads").getAttribute("data-state"),"required");
   assert.equal(await card("ads").getByRole("link",{name:"Configureren"}).getAttribute("href"),"google-connect.php?channel=finalvit#ads-channel-finalvit");
@@ -243,6 +277,17 @@ async function connections(page,w,url){
   await card("ads").getByRole("button",{name:"Synchroniseren"}).click();
   await card("ads").getByText("Google Ads-rapport bijgewerkt.").waitFor();
   assert.deepEqual(await card("ads").locator(".connection-ads-metrics dt").allTextContents(),["Advertentiekosten","Impressies","Klikken","Conversies","Conversiewaarde","ROAS"]);
+  checks.active=true;
+  checks.failMerchant=true;
+  await bulk.click();
+  await page.getByText("4 geslaagd · 1 met actie of fout · 3 overgeslagen").waitFor();
+  assert.deepEqual(checks.ids.splice(0),["woo","gsc","ads","merchant","exa"]);
+  assert.equal(await badge("merchant").getAttribute("data-state"),"error");
+  assert.equal(await badge("exa").getAttribute("data-state"),"success");
+  assert.equal(await toggle("ads").getAttribute("aria-expanded"),"true");
+  checks.active=false;
+  checks.failMerchant=false;
+
   await page.locator("#topSearch").click();
   await page.locator("#workspaceSearchInput").fill("Google Ads & Shopping");
   await page.locator("#workspaceSearchResults button").click();
@@ -426,6 +471,7 @@ async function orders(page,w){
  const memberPage=await member.newPage();
  await ready(memberPage,url+"?settings=connections");
  await memberPage.locator('[data-integration="woo"] [data-state="success"]').waitFor();
+ assert.equal(await memberPage.getByRole("button",{name:"Alle verbindingen testen"}).count(),0);
  assert.equal(await memberPage.locator(".connections").getByRole("link",{name:"Configureren"}).count(),0);
  assert.equal(await memberPage.locator(".connections").getByRole("button",{name:"Verbinding testen"}).count(),0);
  await member.close();
