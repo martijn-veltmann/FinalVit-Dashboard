@@ -5,6 +5,7 @@ if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 require __DIR__.'/../../portal-auth.php';
 require __DIR__.'/../../portal-archive.php';
 require __DIR__.'/../../portal-users.php';
+require __DIR__.'/../../portal-preferences.php';
 require __DIR__.'/../../portal-google.php';
 function verify(bool $condition,string $message):void{if(!$condition)throw new RuntimeException($message);}
 $root=realpath(__DIR__.'/../..');$dir=dirname($root).'/private-finalvit-dashboard';
@@ -19,6 +20,19 @@ try{
     verify(fv_installed(),'Configuration installed');
     verify(fv_auth_status()===401,'Basic auth cannot bypass new login');
     $db=fv_db();
+    fv_pref_schema($db);
+    $prefId=(int)$db->query('SELECT id FROM fv_users')->fetchColumn();
+    verify(fv_pref_read($db,$prefId)===[],'New user preferences empty');
+    fv_pref_patch($db,$prefId,['theme'=>'dark','favorites'=>['Dashboard','Bestellingen'],'workspace'=>'finalvit']);
+    fv_pref_patch($db,$prefId,['lang'=>'en']);
+    verify(fv_pref_read($db,$prefId)['theme']==='dark'&&fv_pref_read($db,$prefId)['lang']==='en','Partial preferences patches preserve other fields');
+    $db->prepare("INSERT INTO fv_users(email,name,password_hash,role) VALUES(?,?,?,'member')")->execute(['pref-fixture@example.test','Preferences fixture',password_hash('fixture-password-123',PASSWORD_DEFAULT)]);
+    $otherId=(int)$db->lastInsertId();
+    verify(fv_pref_read($db,$otherId)===[],'Preferences isolated per user');
+    fv_pref_patch($db,$otherId,['favorites'=>['Roadmap']]);
+    verify(fv_pref_read($db,$prefId)['favorites']===['Dashboard','Bestellingen'],'Second user cannot overwrite first preferences');
+    $db->prepare('DELETE FROM fv_users WHERE id=?')->execute([$otherId]);
+    verify(fv_pref_read($db,$otherId)===[],'Deleted user preference cascade');
     verify((int)$db->query('SELECT COUNT(*) FROM fv_users')->fetchColumn()===1,'First admin installed once');
     $hash=$db->query('SELECT password_hash FROM fv_users')->fetchColumn();
     verify($hash!=='fixture-password-123'&&password_verify('fixture-password-123',$hash),'Password hashed');
