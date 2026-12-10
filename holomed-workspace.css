@@ -490,3 +490,24 @@ body[data-reduce-motion=true] .order-click-row,body[data-reduce-motion=true] .or
  .orders-panel .order-summary .order-today strong{line-height:1.15;font-size:16px}
  .orders-panel .order-summary .order-mix-track{margin-top:3px;height:3px}
 }
+
+/* Earlier order history in the existing order-detail drawer. */
+.order-prior{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;min-width:0}
+.order-prior-title{font-size:15px;margin:0 0 6px}
+.order-prior-status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;line-height:1.45;margin-bottom:8px;overflow-wrap:anywhere}
+.order-prior-item{margin:0;border-bottom:1px solid var(--line)}
+.order-prior-item summary{display:flex;align-items:center;gap:9px;min-height:44px;list-style:none;padding:9px 5px;cursor:pointer;transition:background .09s ease-out}
+.order-prior-item summary::-webkit-details-marker{display:none}
+.order-prior-item summary::before{content:"";display:block;width:7px;height:7px;flex:0 0 7px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg);margin:0 3px}
+.order-prior-item[open] summary::before{transform:rotate(135deg)}
+.order-prior-item[open] summary{background:var(--surface-soft)}
+@media(hover:hover) and (pointer:fine){.order-prior-item summary:hover{background:var(--surface-soft)}}
+.order-prior-main{flex:1;min-width:0;overflow-wrap:anywhere}
+.order-prior-main strong{font-size:13px;color:var(--green)}
+.order-prior-main small{display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-top:3px}
+.order-prior-tags{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.order-prior-total{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.order-prior-products{padding:5px 10px 12px;background:var(--surface-soft);min-width:0}
+.order-prior-more{margin-top:10px;min-height:38px;font-size:12px}
+.order-prior-more[hidden]{display:none!important}
+@media(max-width:760px){.order-prior-item summary{gap:6px;padding:8px 3px}.order-prior-tags{max-width:95px}.order-prior-main small{font-size:10px}.order-prior-total{font-size:12px}.order-prior-products{padding:4px 8px 10px}}
