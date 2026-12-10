@@ -38,9 +38,12 @@ const connectionServices = {
   "Vul bij het verkoopkanaal het klant-ID van het actieve advertentieaccount in. Gebruik Manager-ID alleen als het gekoppelde account via een bovenliggend MCC toegang heeft.",
   "Kies Verbinding testen en daarna Synchroniseren. Holomed haalt de laatste 28 volledige dagen op in de tijdzone en valuta van het advertentieaccount."
  ]],
- merchant: ["Google Merchant Center", "merchant.png", "Voorziene koppeling voor productfeeds en Shopping.", [
-  "Zoek het account-ID in Merchant Center en controleer bij Bedrijfsgegevens of de website bij het verkoopkanaal hoort.",
-  "Controleer wie toegang heeft via Instellingen → Personen en toegang. De centrale OAuth-client vraagt momenteel geen Merchant Center-rechten."
+ merchant: ["Google Merchant Center", "merchant.png", "Productstatussen, afgekeurde artikelen en gegevensbronnen voor Shopping.", [
+  "Activeer de Merchant API in het Google Cloud-project van de centrale OAuth-client.",
+  "Open Configureren. Voeg de Merchant Center-toestemming toe met hetzelfde Google-account als voor de centrale koppeling.",
+  "Open Merchant Center en kopieer het ID van het zelfstandige account of subaccount van dit verkoopkanaal. Sla het ID op onder Configureren.",
+  "Vraagt de API om registratie? Klik bij dit kanaal op Cloud-project registreren terwijl het gekoppelde Google-account beheerder is in Merchant Center.",
+  "Kies Verbinding testen en daarna Synchroniseren. Download het analysebestand om de Ads- en Merchant Center-gegevens van dit kanaal samen te analyseren."
  ]],
  meta: ["Meta", "meta.svg", "Voorziene koppeling voor Meta-marketing.", [
   "Controleer in Meta Bedrijfsinstellingen via Accounts → Advertentieaccounts welk account bij het verkoopkanaal hoort.",
@@ -81,6 +84,25 @@ function googleAdsReportHTML(report, state) {
   '<dl class="connection-ads-metrics">'+metrics.map(([name,value])=>'<div><dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl>';
 }
 
+function merchantReportHTML(report, state) {
+ if (!report) return "";
+ const label = {
+  SHOPPING_ADS:"Shopping-advertenties", FREE_LISTINGS:"Gratis vermeldingen", UNKNOWN:"Onbekend"
+ };
+ const markets = report.markets.map(row=>'<li><strong>'+esc(row.country+" · "+(label[row.context]||row.context))+'</strong><br>'+
+  esc(num(row.active)+" actief · "+num(row.pending)+" in behandeling · "+num(row.disapproved)+" afgekeurd · "+num(row.expiring)+" verloopt")+'</li>').join("");
+ const issues = report.issues.map(row=>'<li><strong>'+esc(row.description||row.code)+'</strong><br>'+
+  esc(row.country+" · "+(label[row.context]||row.context)+" · "+num(row.affected_products)+" producten")+'</li>').join("");
+ const sources = report.data_sources.map(row=>'<li>'+esc((row.name||row.id)+(row.input?" · "+row.input:""))+'</li>').join("");
+ const section = (title, items, partial=false)=>'<details><summary>'+esc(title)+'</summary>'+
+  (items?'<ul>'+items+'</ul>':'<p class="connection-detail">Google retourneerde geen resultaten.</p>')+
+  (partial?'<p class="connection-detail">Deze lijst is beperkt tot de opgehaalde resultaten.</p>':'')+'</details>';
+ return '<p class="connection-detail">'+esc((state==="success"?"Gesynchroniseerd":"Laatst opgeslagen rapport")+" · "+orderDate(report.synced_at))+'</p>'+
+  section("Productstatus per land en gebruik",markets,report.markets_partial)+
+  section("Belangrijkste productproblemen",issues,report.issues_partial)+
+  section("Gegevensbronnen",sources,report.sources_partial);
+}
+
 function renderConnectionCards(scope, adsOnly = false) {
  const root = document.createElement("section");
  root.className = "connections";
@@ -89,7 +111,7 @@ function renderConnectionCards(scope, adsOnly = false) {
  const admin = portalRole === "admin";
  const cards = new Map();
  const data = {};
- const liveIds = new Set(["woo", "oauth", "gsc", "ga4", "gtm", "database", "exa", "ads"]);
+ const liveIds = new Set(["woo", "oauth", "gsc", "ga4", "gtm", "database", "exa", "ads", "merchant"]);
  const statusLabels = {
   loading: loc("Status ophalen…", "Loading status…", "Status wird geladen…"),
   success: loc("API-controle geslaagd", "API check passed", "API-Prüfung erfolgreich"),
@@ -98,13 +120,13 @@ function renderConnectionCards(scope, adsOnly = false) {
   disconnected: loc("Niet gekoppeld", "Not connected", "Nicht verbunden")
  };
  const configLabel = loc("Configureren", "Configure", "Konfigurieren");
- const headings = adsOnly ? [["Google Ads & Shopping", all || finalvit ? ["ads","merchant"] : ["ads"]]] : [
+ const headings = adsOnly ? [["Google Ads & Shopping", ["ads","merchant"]]] : [
   [loc("Business", "Business", "Geschäft"), all || finalvit ? ["woo"] : []],
-  [loc("Marketing & Analyse", "Marketing & Analytics", "Marketing & Analyse"), all ? ["gsc","ga4","gtm","semrush","ads","merchant","meta"] : finalvit ? ["gsc","ga4","gtm","ads","merchant","meta"] : ["gsc","ga4","gtm","ads"]],
+  [loc("Marketing & Analyse", "Marketing & Analytics", "Marketing & Analyse"), all ? ["gsc","ga4","gtm","semrush","ads","merchant","meta"] : finalvit ? ["gsc","ga4","gtm","ads","merchant","meta"] : ["gsc","ga4","gtm","ads","merchant"]],
   [loc("Techniek & Infrastructuur", "Technology & Infrastructure", "Technik & Infrastruktur"), all ? ["oauth","github","database","exa"] : finalvit ? ["exa"] : []]
  ];
  function scopeName(id) {
-  if (["woo","exa","merchant","meta"].includes(id)) return shopName("finalvit");
+  if (["woo","exa","meta"].includes(id)) return shopName("finalvit");
   return all ? loc("Holomed-breed", "Holomed-wide", "Holomed-weit") : shopName(scope);
  }
  const scopeSwitcher = document.createElement("nav");
@@ -123,6 +145,12 @@ function renderConnectionCards(scope, adsOnly = false) {
   scopeSwitcher.append(button);
  }
  root.append(scopeSwitcher);
+ const analysisDownload = document.createElement("a");
+ analysisDownload.className = "connection-download";
+ analysisDownload.hidden = true;
+ analysisDownload.textContent = loc("Analysebestand downloaden (JSON)","Download analysis data (JSON)","Analysedaten herunterladen (JSON)");
+ analysisDownload.href = "connections.php?scope="+encodeURIComponent(scope)+"&format=marketing-export";
+ if (!all) root.append(analysisDownload);
 
  for (const [heading, ids] of headings) {
   if (!ids.length) continue;
@@ -140,7 +168,7 @@ function renderConnectionCards(scope, adsOnly = false) {
    card.innerHTML = '<header class="connection-card-header"><span class="connection-logo"><img src="assets/connections/'+logo+'" alt="" width="24" height="24"></span>'+
     '<div><h3>'+esc(name)+'</h3><span class="connection-scope">'+esc(scopeName(id))+'</span></div></header>'+
     '<p class="connection-description">'+esc(description)+'</p><div class="connection-state" role="status"></div><div class="connection-actions"></div>'+
-    '<p class="connection-feedback" role="status" hidden></p>'+(id==="ads"?'<div class="connection-ads-report"></div>':"")+
+    '<p class="connection-feedback" role="status" hidden></p>'+(["ads","merchant"].includes(id)?'<div class="connection-marketing-report"></div>':"")+
     '<details class="connection-guide"><summary>'+esc(loc("Handleiding", "Setup guide", "Anleitung"))+'</summary><ol>'+steps.map(step=>"<li>"+esc(step)+"</li>").join("")+'</ol></details>';
    cards.set(id, card);
    list.append(card);
@@ -188,7 +216,8 @@ function renderConnectionCards(scope, adsOnly = false) {
    '<dl class="connection-times"><dt>'+esc(loc("Laatste succesvolle verbinding","Last successful connection","Letzte erfolgreiche Verbindung"))+'</dt><dd>'+esc(orderDate(item.last_success_at))+'</dd>'+
    (item.checked_at && item.checked_at !== item.last_success_at ? '<dt>'+esc(loc("Laatste controle", "Last check", "Letzte Prüfung"))+'</dt><dd>'+esc(orderDate(item.checked_at))+'</dd>' : '')+'</dl>'+
    (extra.length ? '<p class="connection-detail">'+esc(extra.join(" · "))+'</p>' : '');
-  if (id === "ads") card.querySelector(".connection-ads-report").innerHTML=googleAdsReportHTML(item.report,state);
+  if (id === "ads") card.querySelector(".connection-marketing-report").innerHTML=googleAdsReportHTML(item.report,state);
+  if (id === "merchant") card.querySelector(".connection-marketing-report").innerHTML=merchantReportHTML(item.report,state);
   const legacyGuide = card.querySelector("[data-legacy-guide]");
   if (item.legacy && !legacyGuide) {
    card.querySelector("ol").insertAdjacentHTML("beforeend", '<li data-legacy-guide>Bij gebruik van het bestaande FinalVit-serviceaccount: geef het serviceaccount toegang tot de FinalVit-property en laat de hostingbeheerder <code>google-search-console.json</code> in de privémap controleren.</li>');
@@ -199,11 +228,12 @@ function renderConnectionCards(scope, adsOnly = false) {
    if (id === "woo") action(actions, configLabel, null, "woo-connect.php");
    if (["oauth","gsc","ga4","gtm"].includes(id)) action(actions, configLabel, null, "google-connect.php"+(id==="oauth" ? "" : all ? "#google-service-"+id : "?channel="+encodeURIComponent(scope)+"#google-channel-"+encodeURIComponent(scope)));
    if (id === "ads") action(actions, configLabel, null, all ? "google-connect.php#google-ads" : "google-connect.php?channel="+encodeURIComponent(scope)+"#ads-channel-"+encodeURIComponent(scope));
+   if (id === "merchant") action(actions, configLabel, null, all ? "google-connect.php#google-merchant" : "google-connect.php?channel="+encodeURIComponent(scope)+"#merchant-channel-"+encodeURIComponent(scope));
    if (id === "exa") action(actions, configLabel, null, "./?settings=exa");
    if (id === "database") action(actions, loc("Database & archief","Database & archive","Datenbank & Archiv"), null, "./?settings=archive");
    if (item.can_test) action(actions, loc("Verbinding testen","Test connection","Verbindung testen"), event => run(id, event.currentTarget, "test"));
   }
-  if (item.can_sync && (id!=="ads" || admin)) {
+  if (item.can_sync && (!["ads","merchant"].includes(id) || admin)) {
    action(actions, loc("Synchroniseren","Synchronize","Synchronisieren"), event => run(id, event.currentTarget, "sync"));
    if (id === "woo") action(actions, navText("Bestellingen"), null, "./?report=orders");
    if (id === "gsc") action(actions, navText("Europese Google-posities"), null, "./?report=gsc");
@@ -223,6 +253,7 @@ function renderConnectionCards(scope, adsOnly = false) {
  function useStatuses(statuses) {
   if (!statuses || typeof statuses !== "object" || Object.values(statuses).some(item=>!item || !Object.hasOwn(statusLabels,item.state))) throw Error("Status ontbreekt.");
   Object.assign(data, statuses);
+  analysisDownload.hidden = all || !(data.ads?.report || data.merchant?.report);
   for (const id of Object.keys(statuses)) draw(id);
  }
  let pending = false;
@@ -235,16 +266,17 @@ function renderConnectionCards(scope, adsOnly = false) {
   feedback.hidden = false;
   feedback.textContent = operation === "test" ? loc("Verbinding testen…","Testing connection…","Verbindung wird geprüft…") : loc("Synchroniseren…","Synchronizing…","Synchronisierung läuft…");
   try {
-   if (id === "ads" && operation === "sync") {
+   if (["ads","merchant"].includes(id) && operation === "sync") {
     const payload = await request(statusUrl, post({id,operation},"X-Holomed-Request","connections-v1"));
     if (!root.isConnected) return;
-    if (!payload.connections?.ads) throw Error("Status ontbreekt.");
+    if (!payload.connections?.[id]) throw Error("Status ontbreekt.");
     const restoreFocus = document.activeElement === button || document.activeElement === document.body;
     useStatuses(payload.connections);
     if (restoreFocus) cards.get(id).querySelector(".connection-actions button:last-child")?.focus();
-    feedback.textContent = payload.synced ?
+    const successMessage = id === "ads" ?
      loc("Google Ads-rapport bijgewerkt.","Google Ads report updated.","Google Ads-Bericht aktualisiert.") :
-     data.ads.message || statusLabels[data.ads.state];
+     loc("Merchant Center-rapport bijgewerkt.","Merchant Center report updated.","Merchant Center-Bericht aktualisiert.");
+    feedback.textContent = payload.synced ? successMessage : data[id].message || statusLabels[data[id].state];
    } else if (operation === "test") {
     const incoming = id === "exa" ?
      {exa:(await request("price-scan-queue.php",post({action:"test_search"},"X-FinalVit-Request","scan-queue-v1"))).connection} :

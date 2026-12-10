@@ -43,8 +43,9 @@ try {
         $input = json_decode($body, true, 4, JSON_THROW_ON_ERROR);
         $id = $input['id'] ?? '';
         $operation = $input['operation'] ?? 'test';
-        if ($operation === 'sync' && $id === 'ads' && $scope !== 'all') {
-            $success = fv_ads_check($dir, $actor, $scope, true);
+        if ($operation === 'sync' && in_array($id, ['ads','merchant'], true) && $scope !== 'all') {
+            @set_time_limit(90);
+            $success = $id === 'ads' ? fv_ads_check($dir, $actor, $scope, true) : fv_merchant_check($dir, $actor, $scope, true);
             fv_connections_reply(200, ['synced' => $success, 'connections' => fv_connections_read($dir, $scope)]);
         }
         if ($operation !== 'test') throw new InvalidArgumentException('Onbekende actie.');
@@ -53,6 +54,7 @@ try {
         @set_time_limit(90);
         try {
             if ($id === 'ads') fv_ads_check($dir, $actor, $scope);
+            elseif ($id === 'merchant') fv_merchant_check($dir, $actor, $scope);
             elseif ($id === 'woo') fv_woo_test_connection($dir, $actor);
             elseif ($id === 'oauth') fv_google_test_oauth($dir, $actor);
             elseif ($scope === 'all') fv_google_discover($dir, $actor, $id);
@@ -66,6 +68,20 @@ try {
     }
 
     $connections = fv_connections_read($dir, $scope);
+    if ($method === 'GET' && ($_GET['format'] ?? '') === 'marketing-export') {
+        if ($scope === 'all') throw new InvalidArgumentException('Kies een verkoopkanaal.');
+        header('Content-Disposition: attachment; filename="holomed-marketing-'.$scope.'.json"');
+        $sources = [];
+        foreach (['ads','merchant'] as $source) {
+            $entry = $connections[$source] ?? [];
+            $sources[$source] = [
+                'state'=>$entry['state']??'error',
+                'last_success_at'=>$entry['last_success_at']??null,
+                'report'=>$entry['report']??null,
+            ];
+        }
+        fv_connections_reply(200, ['schema_version'=>1,'channel_id'=>$scope,'exported_at'=>gmdate('c'),'sources'=>$sources]);
+    }
     if ($scope === 'all') {
         try {
             if ((int)fv_db()->query('SELECT 1')->fetchColumn() !== 1) throw new RuntimeException();
