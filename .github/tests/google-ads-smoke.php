@@ -39,7 +39,6 @@ try {
     ads_reject(fn()=>fv_ads_configure_channel($dir,$admin,'finalvit','1234567890','123-456-7890'));
     fv_ads_configure_channel($dir,$admin,'finalvit','123-456-7890','987-654-3210');
     fv_ads_configure_channel($dir,$admin,'levertraan','111-222-3333','');
-    fv_ads_configure_token($dir,$admin,'developer_fixture_token');
     ads_assert(!fv_connections_read($dir,'finalvit')['ads']['can_test'],'An existing OAuth session does not imply Ads consent');
     ads_assert(fv_connections_read($dir,'all')['gsc']['state']==='success','Legacy GSC retains verified status');
     ads_assert(fv_google_access($dir)==='existing_access','Existing OAuth credentials remain usable');
@@ -62,7 +61,9 @@ try {
     fv_google_accept($dir,$state,$cookie,'fixture',false,$verify,static fn()=>$extended);
     $s = fv_google_read($dir);
     ads_assert($s['mapping']===$mapping && $s['inventory']===$inventory && fv_google_has_ads($s['tokens']),'Ads consent preserves prior links and inventories');
-    ads_assert(fv_connections_read($dir,'finalvit')['ads']['state']==='required','Configured Ads account starts without a green status');
+    $pending = fv_connections_read($dir,'finalvit')['ads'];
+    ads_assert($pending['state']==='required' && $pending['can_test'] && $pending['can_sync'],'Explorer project can test and sync without a developer token');
+    $s['ads']['developer_token']='legacy_developer_fixture_token';
     $s['tokens']['expires_at']=time()-1;
     fv_google_write($dir,$s);
     fv_google_access($dir,static function($url,$token,$body){
@@ -74,7 +75,7 @@ try {
     $calls = [];
     $http = static function ($url,$token,$body,$form,$headers) use (&$calls): array {
         ads_assert($url==='https://googleads.googleapis.com/'.FV_ADS_API_VERSION.'/customers/1234567890/googleAds:search','Use only the customer-scoped search endpoint');
-        ads_assert($token==='ads_access'&&!$form&&$headers===['developer-token: developer_fixture_token','login-customer-id: 9876543210'],'Correct credentials and MCC headers');
+        ads_assert($token==='ads_access'&&!$form&&$headers===['login-customer-id: 9876543210'],'Correct credentials and MCC headers');
         $calls[] = $body['query'];
         $customer = ['id'=>'1234567890','currencyCode'=>'EUR','timeZone'=>'America/Los_Angeles','status'=>'ENABLED'];
         if (!str_contains($body['query'],'metrics.')) return ['results'=>[['customer'=>$customer]]];
@@ -93,7 +94,7 @@ try {
 
     $s=fv_google_read($dir);
     $customer = ['id'=>'1234567890','currencyCode'=>'USD','timeZone'=>'America/Los_Angeles'];
-    $empty = fv_ads_report($s['ads'],$s['ads']['channels']['finalvit'],'ads_access',$customer,static fn()=>[],new DateTimeImmutable('2026-12-10T01:00:00Z'));
+    $empty = fv_ads_report($s['ads']['channels']['finalvit'],'ads_access',$customer,static fn()=>[],new DateTimeImmutable('2026-12-10T01:00:00Z'));
     ads_assert($empty['start']==='2026-11-11' && $empty['end']==='2026-12-08' && $empty['cost']==0 && $empty['roas']===null,'Use 28 complete account-local days and undefined ROAS on zero spend');
 
     $failure = static fn()=>throw new FVGoogleHttpException(403,'USER_PERMISSION_DENIED');
@@ -102,10 +103,12 @@ try {
     ads_assert($failed['state']==='required' && $failed['last_success_at']===$state['last_success_at'] && $failed['report']===$report,'Permission failure keeps the last report and success time');
     ads_assert(!fv_ads_check($dir,$admin,'finalvit',false,static fn()=>throw new RuntimeException('Timeout')),'Timeout recorded');
     ads_assert(fv_connections_read($dir,'finalvit')['ads']['state']==='error','Transport errors are red');
-    fv_ads_configure_token($dir,$admin,'new_developer_fixture_token');
-    ads_assert(fv_connections_read($dir,'finalvit')['ads']['state']==='required','Token rotation invalidates old checks');
+    $noProjectAccess=static fn()=>throw new FVGoogleHttpException(403,'CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION');
+    ads_assert(!fv_ads_check($dir,$admin,'finalvit',true,$noProjectAccess),'Cloud project denial is reported');
+    $denied=fv_connections_read($dir,'finalvit')['ads'];
+    ads_assert($denied['state']==='required' && str_contains($denied['message'],'Explorer-toegang') && $denied['report']===$report,'Cloud project denial points to Explorer access and preserves the report');
     $public = json_encode(fv_connections_read($dir,'finalvit'));
-    foreach (['new_developer_fixture_token','client_fixture_secret','ads_refresh','ads_access'] as $secret) ads_assert(!str_contains($public,$secret),'Public status omits credentials');
+    foreach (['legacy_developer_fixture_token','client_fixture_secret','ads_refresh','ads_access'] as $secret) ads_assert(!str_contains($public,$secret),'Public status omits credentials');
     fv_ads_configure_channel($dir,$admin,'finalvit','0001112222','');
     ads_assert(fv_connections_read($dir,'finalvit')['ads']['report']===null,'Changing customer clears account-specific report');
     echo "Google Ads consent upgrade, read-only API contract, report, scope and failed-sync retention OK\n";

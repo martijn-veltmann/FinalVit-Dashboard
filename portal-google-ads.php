@@ -15,23 +15,6 @@ function fv_ads_customer_id(string $value): string
     return str_replace('-', '', $value);
 }
 
-function fv_ads_configure_token(string $dir, array $actor, string $token): void
-{
-    fv_google_admin($actor);
-    $token = trim($token);
-    if (!preg_match('/\A[A-Za-z0-9_-]{10,128}\z/', $token)) {
-        throw new InvalidArgumentException('Vul de ontwikkelaarstoken uit het Google Ads API Center in.');
-    }
-    fv_google_locked($dir, static function (array $s) use ($dir, $token): void {
-        if (($s['ads']['developer_token'] ?? '') === $token) return;
-        $s['ads']['developer_token'] = $token;
-        foreach ($s['ads']['channels'] ?? [] as $id => $row) {
-            unset($s['ads']['channels'][$id]['check']);
-        }
-        fv_google_write($dir, $s);
-    });
-}
-
 function fv_ads_configure_channel(string $dir, array $actor, string $channel, string $customer, string $manager): void
 {
     fv_google_admin($actor);
@@ -62,8 +45,6 @@ function fv_ads_status(array $s, string $channel): array
         $reason = 'Verbind eerst het centrale Google-account.';
     } elseif (!fv_google_has_ads($token)) {
         $reason = 'Geef de centrale Google-koppeling extra toestemming voor Google Ads.';
-    } elseif (empty($settings['developer_token'])) {
-        $reason = 'Sla de ontwikkelaarstoken uit het Google Ads API Center op.';
     } elseif ($channel === 'all') {
         $reason = 'Selecteer een verkoopkanaal om een Ads-account te testen of te synchroniseren.';
     } elseif (empty($record['customer'])) {
@@ -78,12 +59,10 @@ function fv_ads_status(array $s, string $channel): array
         + ['can_test' => $ready, 'can_sync' => $ready, 'property' => $record['customer'] ?? '', 'report' => $record['report'] ?? null];
 }
 
-function fv_ads_search(array $settings, array $channel, string $token, string $query, callable $http): array
+function fv_ads_search(array $channel, string $token, string $query, callable $http): array
 {
     $customer = fv_ads_customer_id($channel['customer']);
-    $developer = $settings['developer_token'];
-    if (!preg_match('/\A[A-Za-z0-9_-]{10,128}\z/', $developer)) throw new RuntimeException('Ongeldige ontwikkelaarstoken.');
-    $headers = ['developer-token: '.$developer];
+    $headers = [];
     if (!empty($channel['manager'])) $headers[] = 'login-customer-id: '.fv_ads_customer_id($channel['manager']);
     $url = 'https://googleads.googleapis.com/'.FV_ADS_API_VERSION.'/customers/'.$customer.'/googleAds:search';
     $response = $http($url, $token, ['query' => $query], false, $headers);
@@ -104,7 +83,7 @@ function fv_ads_number(array $metrics, string $key, bool $integer = false): floa
     return $integer ? (int)$value : (float)$value;
 }
 
-function fv_ads_report(array $settings, array $channel, string $token, array $customer, callable $http, ?DateTimeImmutable $now = null): array
+function fv_ads_report(array $channel, string $token, array $customer, callable $http, ?DateTimeImmutable $now = null): array
 {
     $currency = $customer['currencyCode'] ?? '';
     $zone = $customer['timeZone'] ?? '';
@@ -115,7 +94,7 @@ function fv_ads_report(array $settings, array $channel, string $token, array $cu
     $today = ($now ?? new DateTimeImmutable('now'))->setTimezone($tz);
     $start = $today->modify('-'.FV_ADS_REPORT_DAYS.' days')->format('Y-m-d');
     $end = $today->modify('-1 day')->format('Y-m-d');
-    $row = fv_ads_search($settings, $channel, $token,
+    $row = fv_ads_search($channel, $token,
         "SELECT customer.id, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value FROM customer WHERE segments.date BETWEEN '$start' AND '$end'", $http);
     $metrics = $row['metrics'] ?? [];
     if (!is_array($metrics) || ($row && (string)($row['customer']['id'] ?? '') !== $channel['customer'])) {
@@ -137,25 +116,29 @@ function fv_ads_check(string $dir, array $actor, string $channel, bool $sync = f
     $http ??= 'fv_google_http';
     return fv_google_locked($dir, static function (array $s) use ($dir, $channel, $sync, $http): bool {
         if (!fv_ads_status($s, $channel)['can_test']) throw new InvalidArgumentException('Configureer eerst Google Ads voor dit verkoopkanaal.');
-        $settings = $s['ads'];
-        $record = $settings['channels'][$channel];
+        $record = $s['ads']['channels'][$channel];
         $active = $record['check'] ?? ['last_success_at' => $record['report']['synced_at'] ?? null];
         $success = false;
         try {
             $token = fv_google_access_locked($dir, $s, $http);
-            $row = fv_ads_search($settings, $record, $token, 'SELECT customer.id, customer.currency_code, customer.time_zone, customer.manager, customer.status FROM customer LIMIT 1', $http);
+            $row = fv_ads_search($record, $token, 'SELECT customer.id, customer.currency_code, customer.time_zone, customer.manager, customer.status FROM customer LIMIT 1', $http);
             $customer = $row['customer'] ?? [];
             if ((string)($customer['id'] ?? '') !== $record['customer'] || ($customer['manager'] ?? false) || ($customer['status'] ?? '') !== 'ENABLED') {
                 $active = fv_connection_attempt($active, 'required', 'Kies een actief advertentieaccount als klant-ID. Vul een MCC-account alleen in als manager-ID.');
             } else {
-                if ($sync) $record['report'] = fv_ads_report($settings, $record, $token, $customer, $http);
+                if ($sync) $record['report'] = fv_ads_report($record, $token, $customer, $http);
                 $active = fv_connection_attempt($active, 'success');
                 $success = true;
             }
         } catch (Exception $e) {
             $permission = ($s['tokens']['reauth_required'] ?? false) || ($e instanceof FVGoogleHttpException && in_array($e->httpStatus, [401, 403], true));
             $message = $e instanceof FVGoogleHttpException ? $e->getMessage() : 'Google Ads-controle mislukt. Probeer opnieuw.';
-            if ($permission) $message .= ' Controleer Ads-toestemming, accounttoegang, klant-ID, manager-ID en ontwikkelaarstoken.';
+            if ($e instanceof FVGoogleHttpException && $e->googleCode === 'CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION') {
+                $permission = true;
+                $message = 'Controleer Explorer-toegang in het Google Cloud-project van de centrale OAuth-client.';
+            } elseif ($permission) {
+                $message .= ' Controleer Ads-toestemming, accounttoegang, klant-ID en manager-ID.';
+            }
             $active = fv_connection_attempt($active, $permission ? 'required' : 'error', $message);
         }
         $record['check'] = $active;

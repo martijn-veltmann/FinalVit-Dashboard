@@ -127,6 +127,6 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 ## Google Ads — leesrapportage per verkoopkanaal
 
 - Hergebruik de centrale Google OAuth-client. Voeg de Google Ads-toestemming toe met hetzelfde account. Geweigerde of onvolledige toestemming overschrijft de bestaande Google-verbinding niet.
-- Sla in Google-integratie de ontwikkelaarstoken uit het Google Ads API Center op. Configureer per kanaal het klant-ID van het advertentieaccount en zo nodig het bovenliggende MCC-manager-ID.
+- Controleer Explorer-toegang of hoger op de Google Ads API-overzichtspagina van het Google Cloud-project van de centrale OAuth-client. Configureer per kanaal het klant-ID van het advertentieaccount en zo nodig het bovenliggende MCC-manager-ID.
 - Test de verbinding voor dat kanaal en synchroniseer het 28-dagenrapport. Holomed toont kosten, impressies, klikken, conversies en conversiewaarde uit Google Ads. ROAS is conversiewaarde gedeeld door kosten, en blijft leeg bij nul kosten. Het rapport gebruikt de tijdzone en valuta van het advertentieaccount.
 - De API wordt gebruikt voor leesquery’s. Als synchronisatie mislukt, blijft het laatst opgeslagen rapport zichtbaar met de oorspronkelijke synchronisatiedatum.
