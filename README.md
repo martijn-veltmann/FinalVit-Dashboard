@@ -130,3 +130,10 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 - Controleer Explorer-toegang of hoger op de Google Ads API-overzichtspagina van het Google Cloud-project van de centrale OAuth-client. Configureer per kanaal het klant-ID van het advertentieaccount en zo nodig het bovenliggende MCC-manager-ID.
 - Test de verbinding voor dat kanaal en synchroniseer het 28-dagenrapport. Holomed toont kosten, impressies, klikken, conversies en conversiewaarde uit Google Ads. ROAS is conversiewaarde gedeeld door kosten, en blijft leeg bij nul kosten. Het rapport gebruikt de tijdzone en valuta van het advertentieaccount.
 - De API wordt gebruikt voor leesquery’s. Als synchronisatie mislukt, blijft het laatst opgeslagen rapport zichtbaar met de oorspronkelijke synchronisatiedatum.
+
+
+## Merchant Center — Shopping-diagnostiek en analyse
+- Activeer de Merchant API in het Google Cloud-project van de centrale OAuth-client. Voeg Merchant Center-toestemming toe met hetzelfde Google-account en wijs per verkoopkanaal het zelfstandige Merchant Center-account of subaccount toe.
+- Als Google projectregistratie vereist, gebruikt een Merchant Center-beheerder de afzonderlijke registratieknop om de OAuth-client aan dat account te koppelen. Holomed stuurt geen ontwikkelaarse-mailadres mee.
+- De onafhankelijke verbindingstest leest het account, productstatussen en gegevensbronnen. Synchronisatie bewaart productstatus per land en gebruik (zoals Shopping-advertenties en gratis vermeldingen), belangrijkste productproblemen en de namen van gegevensbronnen. Bij een fout blijft het laatste rapport bewaard. Lijsten met begrensde dekking worden als beperkt gemarkeerd.
+- Het analysebestand per kanaal bevat de opgeslagen Ads- en Merchant Center-rapporten, synchronisatiedata en status. Het is alleen beschikbaar na portaal-aanmelding. Producttellingen uit verschillende landen en soorten vermeldingen kunnen overlappen. Gegevensbronnen zijn een inventaris van bronnen.
