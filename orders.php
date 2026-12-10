@@ -23,7 +23,7 @@ try{
     $dir=fv_private_dir();$c=fv_woo_read($dir);$status=fv_woo_status($c);
     if($method==='GET')fv_orders_reply(200,['connection'=>$status]);
     $channel=$input['channel']??null;$action=$input['action']??null;
-    if(!is_string($channel)||!in_array($channel,['all','finalvit'],true)||!in_array($action,['list','cache','detail','today','history','growth'],true))throw new InvalidArgumentException('Ongeldig verkoopkanaal of actie.');
+    if(!is_string($channel)||!in_array($channel,['all','finalvit'],true)||!in_array($action,['list','cache','detail','today','history','growth','prior'],true))throw new InvalidArgumentException('Ongeldig verkoopkanaal of actie.');
     if(in_array($action,['list','cache'],true))fv_order_list_query($input);
     if(in_array($action,['list','cache','history','growth'],true))fv_order_period_selection($input);
     if(!$c)fv_orders_reply(200,['connection'=>$status,'coverage'=>['finalvit'],'result'=>null]);
@@ -37,6 +37,11 @@ try{
     if($action==='cache'){
         $cached=fv_order_cache_get($dir,$c,$input);
         fv_orders_reply(200,['connection'=>$status,'coverage'=>['finalvit'],'result'=>$cached?fv_order_enrich_history($dir,$c,$cached):null,'cached'=>true,'today'=>fv_order_today_cached($dir,$c),'history'=>fv_order_history_status(fv_order_private_read($dir,'history',$c),$input)]);
+    }
+    if($action==='prior'){
+        if(!is_string($input['id']??null)||!is_int($input['page']??1))throw new InvalidArgumentException('Ongeldige orderreferentie.');
+        $history=fv_order_private_read($dir,'history',$c);
+        fv_orders_reply(200,['connection'=>$status,'prior'=>fv_order_prior_list($history['active']??[],$input['id'],$input['page']??1)]);
     }
     if($action==='detail'){
         if(!is_string($input['id']??null))throw new InvalidArgumentException('Ongeldige orderreferentie.');

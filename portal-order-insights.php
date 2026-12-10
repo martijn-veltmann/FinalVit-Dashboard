@@ -4,7 +4,11 @@ declare(strict_types=1);
 const FV_ORDER_CACHE_TTL=86400;
 const FV_ORDER_CACHE_MAX=18;
 const FV_ORDER_HISTORY_LIMIT=20000;
-const FV_ORDER_HISTORY_SCHEMA=3;
+const FV_ORDER_HISTORY_SCHEMA=4;
+const FV_ORDER_HISTORY_SYNC_INTERVAL=300;
+const FV_ORDER_HISTORY_OVERLAP=300;
+const FV_ORDER_HISTORY_RECONCILE_INTERVAL=2592000;
+const FV_ORDER_PRIOR_PAGE_SIZE=15;
 function fv_order_generation(array $c):string{return hash_hmac('sha256','holomed-order-cache-v1:'.$c['key'],$c['secret']);}
 function fv_order_private_path(string $dir,string $kind):string{
     if(!in_array($kind,['pages','history'],true))throw new InvalidArgumentException('Ongeldige cache.');
@@ -130,7 +134,7 @@ function fv_order_history_row(array $c,array $o):array{
     $eligible=in_array($status,['processing','completed'],true);
     $qualifies=$eligible&&$paid!==null&&$amount!==null&&(float)$amount>0&&$currency!==null;
     $uncertain=($eligible&&($paid===null||$amount===null||$currency===null))||($paid!==null&&!in_array($status,['processing','completed','refunded','cancelled','failed'],true));
-    return ['ids'=>fv_order_identity($c,$o),'created'=>fv_order_date($o['date_created_gmt']??null),'paid'=>$paid,'qualifies'=>$qualifies,'uncertain'=>$uncertain,'refunded'=>$status==='refunded','payment'=>fv_order_payment_key($c,$o),'amount'=>$amount,'currency'=>$currency,'origin'=>fv_order_origin_group(fv_order_attribution($o)),'checkout'=>is_int($o['customer_id']??null)?($o['customer_id']>0?'account':'guest'):'unknown'];
+    return ['ids'=>fv_order_identity($c,$o),'modified'=>fv_order_date($o['date_modified_gmt']??null),'reference'=>fv_order_text($o['number']??$o['id']??'',80),'source_status'=>fv_order_text($status,50),'created'=>fv_order_date($o['date_created_gmt']??null),'paid'=>$paid,'qualifies'=>$qualifies,'uncertain'=>$uncertain,'refunded'=>$status==='refunded','payment'=>fv_order_payment_key($c,$o),'amount'=>$amount,'currency'=>$currency,'origin'=>fv_order_origin_group(fv_order_attribution($o)),'checkout'=>is_int($o['customer_id']??null)?($o['customer_id']>0?'account':'guest'):'unknown'];
 }
 function fv_order_empty_day():array{return ['new'=>0,'returning'=>0,'unknown'=>0,'duplicates'=>0,'unverified'=>0,'origin'=>['organic'=>0,'paid'=>0,'direct'=>0,'other'=>0,'unknown'=>0]];}
 function fv_order_history_analyse(array $rows):array{
@@ -233,7 +237,7 @@ function fv_order_period_customers(array $customers,string $start,string $end):a
     return $counts;
 }
 function fv_order_growth(array $active,?DateTimeImmutable $now=null,array $input=[]):?array{
-    if(($active['schema']??null)!==FV_ORDER_HISTORY_SCHEMA||!is_array($active['days']??null)||!is_array($active['customers']??null)||!is_array($active['lifetime']??null)||!is_string($active['through']??null))return null;
+    if(!in_array($active['schema']??null,[3,FV_ORDER_HISTORY_SCHEMA],true)||!is_array($active['days']??null)||!is_array($active['customers']??null)||!is_array($active['lifetime']??null)||!is_string($active['through']??null))return null;
     $selection=fv_order_period_selection($input,$now);
     $tz=new DateTimeZone('Europe/Amsterdam');$end=($now??new DateTimeImmutable('now',$tz))->setTimezone($tz)->setTime(0,0);
     $through=(new DateTimeImmutable($active['through']))->setTimezone($tz)->setTime(0,0);
@@ -260,57 +264,140 @@ function fv_order_growth(array $active,?DateTimeImmutable $now=null,array $input
     $b['customers']=fv_order_period_customers($active['customers'],$beginDate,$startDate);
     return ['days'=>$length,'start'=>$startDate,'end'=>$end->modify('-1 day')->format('Y-m-d'),'previous_start'=>$beginDate,'previous_end'=>$mid->modify('-1 day')->format('Y-m-d'),'current'=>$a,'previous'=>$b,'growth_pct'=>$b['new']>0?round(100*($a['new']-$b['new'])/$b['new'],1):null,'fetched_at'=>$active['fetched_at']??null];
 }
+// Keep schema 3 aggregates usable during the one-time schema 4 migration.
+// The incremental index retains only normalized pseudonymous order observations.
+function fv_order_history_compatible(mixed $active):bool{
+    return is_array($active)&&in_array($active['schema']??null,[3,FV_ORDER_HISTORY_SCHEMA],true)&&is_array($active['labels']??null);
+}
+function fv_order_history_can_delta(mixed $active):bool{
+    return fv_order_history_compatible($active)&&($active['schema']??null)===FV_ORDER_HISTORY_SCHEMA&&is_array($active['rows']??null)&&is_string($active['through']??null)&&fv_order_date(rtrim($active['through'],'Z'))!==null;
+}
+function fv_order_history_fresh(mixed $active):bool{
+    return fv_order_history_can_delta($active)&&($active['time']??0)>=time()-FV_ORDER_HISTORY_SYNC_INTERVAL&&($active['last_full_at']??0)>=time()-FV_ORDER_HISTORY_RECONCILE_INTERVAL;
+}
 function fv_order_history_status(array $x,array $input=[]):array{
     $selection=fv_order_period_selection($input);
     $active=$x['active']??null;$build=$x['build']??null;
-    $valid=is_array($active)&&($active['schema']??null)===FV_ORDER_HISTORY_SCHEMA;
+    $valid=fv_order_history_compatible($active);
     $building=is_array($build)&&($build['schema']??null)===FV_ORDER_HISTORY_SCHEMA;
-    return ['complete'=>$valid,'fetched_at'=>$valid?($active['fetched_at']??null):null,'building'=>$building,'processed'=>$building?count($build['rows']??[]):($valid?($active['count']??0):0),'total'=>$building?($build['expected']??null):($valid?($active['count']??null):null),'fresh'=>$valid&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL,'selection'=>$selection,'lifetime'=>$valid?($active['lifetime']??null):null,'growth'=>$valid?fv_order_growth($active,null,$selection):null];
+    return ['complete'=>$valid,'fetched_at'=>$valid?($active['fetched_at']??null):null,'building'=>$building,'processed'=>$building?count($build['rows']??[]):($valid?($active['count']??0):0),'total'=>$building?($build['expected']??null):($valid?($active['count']??null):null),'fresh'=>fv_order_history_fresh($active),'selection'=>$selection,'lifetime'=>$valid?($active['lifetime']??null):null,'growth'=>$valid?fv_order_growth($active,null,$selection):null,
+        'mode'=>$building?($build['mode']??'full'):($valid?($active['last_mode']??null):null),'last_changes'=>$valid?($active['last_changes']??null):null,'last_full_at'=>$valid?($active['last_full_at']??null):null,'cached_records'=>$valid?($active['count']??null):null];
+}
+function fv_order_history_build(?array $active,bool $full=false,?string $before=null):array{
+    $now=time();$before??=gmdate('Y-m-d\TH:i:s',$now-1);
+    $delta=!$full&&fv_order_history_can_delta($active)&&($active['last_full_at']??0)>=$now-FV_ORDER_HISTORY_RECONCILE_INTERVAL;
+    $after=$delta?gmdate('Y-m-d\TH:i:s',strtotime($active['through'])-FV_ORDER_HISTORY_OVERLAP):null;
+    if($delta&&$after>=$before)$delta=false;
+    return ['schema'=>FV_ORDER_HISTORY_SCHEMA,'started'=>$now,'mode'=>$delta?'delta':'full','before'=>$before,'after'=>$delta?$after:null,'page'=>1,'expected'=>null,'rows'=>[]];
 }
 function fv_order_history_step(string $dir,array $c,bool $force=false,?callable $http=null,array $selection=[]):array{
-    $http??='fv_woo_http';
-    $selection=fv_order_period_selection($selection);
+    $http??='fv_woo_http';$selection=fv_order_period_selection($selection);
     return fv_woo_lock($dir,static function()use($dir,$c,$force,$http,$selection){
         $current=fv_woo_read($dir);if(!$current||fv_order_generation($current)!==fv_order_generation($c))throw new FVOrderException('Koppeling gewijzigd. Vernieuw de pagina.');
         $x=fv_order_private_read($dir,'history',$c);
-        $active=is_array($x['active']??null)&&($x['active']['schema']??null)===FV_ORDER_HISTORY_SCHEMA?$x['active']:null;
+        $active=fv_order_history_compatible($x['active']??null)?$x['active']:null;
         $build=is_array($x['build']??null)&&($x['build']['schema']??null)===FV_ORDER_HISTORY_SCHEMA?$x['build']:null;
-        if($build&&($build['started']??0)<time()-3600)$build=null;
-        if(!$build&&$active&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL&&!$force)return fv_order_history_status(['active'=>$active],$selection);
-        if(!$build)$build=['schema'=>FV_ORDER_HISTORY_SCHEMA,'started'=>time(),'before'=>gmdate('Y-m-d\TH:i:s',time()-1),'page'=>1,'expected'=>null,'rows'=>[]];
-        $r=$http($c,null,['context'=>'view','page'=>$build['page'],'per_page'=>100,'status'=>'any','order'=>'asc','orderby'=>'id','before'=>$build['before'],'dates_are_gmt'=>'true','_fields'=>'id,customer_id,billing.email,date_created_gmt,date_paid_gmt,status,transaction_id,payment_method,total,currency,meta_data']);
+        if($build&&($build['started']??0)<time()-86400)$build=null;
+        if(!$build&&fv_order_history_fresh($active)&&!$force)return fv_order_history_status(['active'=>$active],$selection);
+        if(!$build)$build=fv_order_history_build($active);
+        $delta=$build['mode']==='delta';
+        $query=['context'=>'view','page'=>$build['page'],'per_page'=>100,'status'=>'any','order'=>'asc','orderby'=>'id','dates_are_gmt'=>'true','_fields'=>'id,number,customer_id,billing.email,date_created_gmt,date_modified_gmt,date_paid_gmt,status,transaction_id,payment_method,total,currency,meta_data'];
+        if($delta){$query['modified_after']=$build['after'];$query['modified_before']=$build['before'];}
+        else $query['before']=$build['before'];
+        $r=$http($c,null,$query);
         if(!is_array($r['data']??null)||!array_is_list($r['data'])||count($r['data'])>100||!is_int($r['total']??null)||$r['total']<0||$r['total']>FV_ORDER_HISTORY_LIMIT)throw new FVOrderException('Klantgeschiedenis niet volledig beschikbaar.');
         if($build['expected']!==null&&$build['expected']!==$r['total']){
             fv_order_private_write($dir,'history',$c,['active'=>$active,'build'=>null]);
-            throw new FVOrderException('Bestelgeschiedenis is gewijzigd tijdens het ophalen. Start opnieuw.');
+            throw new FVOrderException('Bestelgeschiedenis is gewijzigd tijdens het ophalen. Probeer opnieuw; de opgeslagen historie blijft behouden.');
         }
         $build['expected']=$r['total'];
         foreach($r['data'] as $o){
             $id=$o['id']??null;
             if(!is_int($id)||$id<1||isset($build['rows'][(string)$id])){
                 fv_order_private_write($dir,'history',$c,['active'=>$active,'build'=>null]);
-                throw new FVOrderException('Klantgeschiedenis bevat dubbele of ongeldige orders. Start opnieuw.');
+                throw new FVOrderException('Klantgeschiedenis bevat dubbele of ongeldige orders. Probeer opnieuw.');
             }
-            $build['rows'][(string)$id]=fv_order_history_row($c,$o);
+            $row=fv_order_history_row($c,$o);
+            if($delta&&($row['modified']===null||$row['modified']<$build['after'].'Z'||$row['modified']>$build['before'].'Z')){
+                fv_order_private_write($dir,'history',$c,['active'=>$active,'build'=>null]);
+                throw new FVOrderException('WooCommerce gaf een wijziging buiten de gevraagde periode. De opgeslagen historie blijft behouden.');
+            }
+            $build['rows'][(string)$id]=$row;
         }
         $done=count($build['rows'])===$build['expected'];
         if(count($build['rows'])>$build['expected']||(!$done&&count($r['data'])<100)){
             fv_order_private_write($dir,'history',$c,['active'=>$active,'build'=>null]);
-            throw new FVOrderException('Klantgeschiedenis niet volledig opgehaald. Start opnieuw.');
+            throw new FVOrderException('Klantgeschiedenis niet volledig opgehaald. Probeer opnieuw.');
         }
         if($done){
-            $active=['schema'=>FV_ORDER_HISTORY_SCHEMA,'time'=>time(),'fetched_at'=>gmdate('c'),'through'=>$build['before'].'Z','count'=>count($build['rows'])]+fv_order_history_analyse($build['rows']);$build=null;
+            $rows=$delta?$active['rows']:[];
+            $changed=0;
+            foreach($build['rows'] as $id=>$row){
+                if(!isset($rows[$id])||$rows[$id]!==$row){$rows[$id]=$row;$changed++;}
+            }
+            if(count($rows)>FV_ORDER_HISTORY_LIMIT)throw new FVOrderException('De lokale historie bereikt de opslaglimiet.');
+            if($delta){
+                // A tiny count probe catches most deletions or missing rows. A full
+                // monthly reconciliation also catches equal-count replacements.
+                $probe=$http($c,null,['context'=>'view','page'=>1,'per_page'=>1,'status'=>'any','before'=>$build['before'],'dates_are_gmt'=>'true','_fields'=>'id']);
+                if(!is_int($probe['total']??null)||$probe['total']<0||$probe['total']>FV_ORDER_HISTORY_LIMIT||!is_array($probe['data']??null)||!array_is_list($probe['data'])||count($probe['data'])!==min(1,$probe['total']))throw new FVOrderException('Aantal bestelrecords kon niet worden gecontroleerd. De opgeslagen historie blijft behouden.');
+                if($probe['total']!==count($rows)){
+                    $build=fv_order_history_build($active,true,$build['before']);
+                    $value=['active'=>$active,'build'=>$build];fv_order_private_write($dir,'history',$c,$value);
+                    return fv_order_history_status($value,$selection);
+                }
+            }
+            $analysis=fv_order_history_analyse($rows);
+            $active=['schema'=>FV_ORDER_HISTORY_SCHEMA,'time'=>time(),'fetched_at'=>gmdate('c'),'through'=>$build['before'].'Z','count'=>count($rows),'last_mode'=>$build['mode'],'last_changes'=>$changed,'last_full_at'=>$delta?$active['last_full_at']:time(),'rows'=>$rows]+$analysis;$build=null;
         }else $build['page']++;
         $value=['active'=>$active,'build'=>$build];fv_order_private_write($dir,'history',$c,$value);
         return fv_order_history_status($value,$selection);
     });
 }
 function fv_order_enrich_history(string $dir,array $c,array $result):array{
-    $x=fv_order_private_read($dir,'history',$c);
-    $active=$x['active']??null;
-    $fresh=is_array($active)&&($active['schema']??null)===FV_ORDER_HISTORY_SCHEMA&&($active['time']??0)>=time()-FV_ORDER_CACHE_TTL;
-    $missing=0;
-    foreach($result['orders'] as &$o){$o['customer_type']=$fresh?($active['labels'][$o['source_order_id']]??'unknown'):'unknown';$o['customer_purchase_count']=$fresh?($active['purchase_counts'][$o['source_order_id']]??null):null;$o['checkout_type']=$fresh?($active['checkout'][$o['source_order_id']]??($o['checkout_type']??'unknown')):($o['checkout_type']??'unknown');if($fresh&&!isset($active['labels'][$o['source_order_id']]))$missing++;}
-    unset($o);$result['history_missing']=$missing;
+    $x=fv_order_private_read($dir,'history',$c);$active=$x['active']??null;
+    $known=fv_order_history_compatible($active);$missing=0;
+    foreach($result['orders'] as &$o){
+        $o['customer_type']=$known?($active['labels'][$o['source_order_id']]??'unknown'):'unknown';
+        $o['customer_purchase_count']=$known?($active['purchase_counts'][$o['source_order_id']]??null):null;
+        $o['checkout_type']=$known?($active['checkout'][$o['source_order_id']]??($o['checkout_type']??'unknown')):($o['checkout_type']??'unknown');
+        if($known&&!isset($active['labels'][$o['source_order_id']]))$missing++;
+    }
+    unset($o);$result['history_missing']=$missing;$result['history_stale']=!fv_order_history_fresh($active);
     return $result;
+}
+function fv_order_prior_list(array $active,string $id,int $page=1):array{
+    if(!preg_match('/^finalvit:woocommerce:([1-9][0-9]{0,15})$/D',$id,$m)||$page<1||$page>2000)throw new InvalidArgumentException('Ongeldige orderreferentie of pagina.');
+    $empty=['available'=>false,'orders'=>[],'total'=>null,'page'=>$page,'has_next'=>false,'fetched_at'=>$active['fetched_at']??null,'fresh'=>fv_order_history_fresh($active)];
+    if(!fv_order_history_can_delta($active))return $empty+['reason'=>'history_pending'];
+    $rows=$active['rows'];$target=$rows[$m[1]]??null;
+    if(!$target)return $empty+['reason'=>'order_pending'];
+    if(!$target['ids']||!$target['created'])return $empty+['reason'=>'identity_unknown'];
+    // Use the same verified account/e-mail links as acquisition analytics.
+    // Non-purchase records may match an existing identity but do not bridge identities.
+    $parent=[];
+    $root=static function(string $key)use(&$parent):string{
+        if(!isset($parent[$key]))$parent[$key]=$key;
+        $r=$key;while($parent[$r]!==$r)$r=$parent[$r];
+        while($parent[$key]!==$key){$next=$parent[$key];$parent[$key]=$r;$key=$next;}return $r;
+    };
+    foreach($rows as $o)if(($o['qualifies']||$o['uncertain'])&&$o['ids']){
+        $first=$root($o['ids'][0]);
+        foreach($o['ids'] as $identity){$r=$root($identity);if($r!==$first)$parent[$r]=$first;}
+    }
+    $targetRoots=array_unique(array_map($root,$target['ids']));
+    // Do not infer identity by a shared name or merge unrelated identities
+    // using an unverified order. Direct exact identifier matches are sufficient.
+    $found=[];
+    foreach($rows as $otherId=>$o){
+        if((string)$otherId===$m[1]||!$o['created']||!$o['ids'])continue;
+        if($o['created']>$target['created']||($o['created']===$target['created']&&(int)$otherId>=(int)$m[1]))continue;
+        $roots=array_unique(array_map($root,$o['ids']));
+        if(!array_intersect($targetRoots,$roots))continue;
+        $sourceStatus=$o['source_status']??'';$status=array_search($sourceStatus,FV_ORDER_STATUSES,true);
+        $found[]=['id'=>'finalvit:woocommerce:'.$otherId,'source_order_id'=>(string)$otherId,'channel_id'=>'finalvit','source'=>'woocommerce','reference'=>$o['reference']?:((string)$otherId),'created_at'=>$o['created'],'currency'=>$o['currency'],'total'=>$o['amount'],'status'=>$status===false?'other':$status,'source_status'=>$sourceStatus,'checkout_type'=>$o['checkout'],'customer_type'=>$active['labels'][$otherId]??'unknown'];
+    }
+    usort($found,static fn($a,$b)=>strcmp($b['created_at'],$a['created_at'])?:((int)$b['source_order_id']<=>(int)$a['source_order_id']));
+    $total=count($found);
+    return array_replace($empty,['available'=>true,'orders'=>array_slice($found,($page-1)*FV_ORDER_PRIOR_PAGE_SIZE,FV_ORDER_PRIOR_PAGE_SIZE),'total'=>$total,'has_next'=>$page*FV_ORDER_PRIOR_PAGE_SIZE<$total]);
 }
