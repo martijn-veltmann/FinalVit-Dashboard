@@ -63,3 +63,8 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 ## v0.6.15 — Search Console report repair
 
 - Fixed a JavaScript variable shadowing the shared metric rendering function in the European Google positions report. Added regression checks executing the real report renderer, mocked GET/POST responses, sorting, details, errors and scope guard. Added a direct report link from Google connector settings. Existing Google credentials, OAuth scopes, token storage, mappings and data are unchanged. Live API results must still be verified through the authenticated deployed portal.
+
+## v0.6.16 — Search Console page language filter
+
+- Separate landing-page language filter (all, English, Dutch, unknown), independent from search country. Rows display language and keep each URL and its actual measurements separate. Search Console does not provide query language. Unmapped pages use a clearly labelled URL-language inference.
+- Read-only WooCommerce/WPML catalog snapshot captured 2026-12-10: 208 unique published products (102 EN / 106 NL), verified IDs, actual permalinks, titles, brands, visibility and translation group. Current catalog supersedes the older single-language snapshot for GSC product listings, excluding hidden catalog products. Old/unmapped measured URLs remain visible under all brands or unlinked URLs. No changes to WordPress, Google credentials, scopes, or raw GSC metrics. Catalog metadata is a dated snapshot, not yet automatically refreshed. The authenticated GSC GET endpoint delivers it; missing metadata falls back to existing snapshot. Automatic multilingual catalog synchronization remains an open item.

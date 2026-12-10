@@ -35,6 +35,7 @@ if ($dir === false || $docroot === false || $dir === $docroot ||
     respond(503, ['error'=>'Search Console privéopslag niet beschikbaar']);
 }
 require_once __DIR__.'/gsc-data.php';
+require_once __DIR__.'/gsc-catalog.php';
 try{
     $days=28;$input=[];
     if($method==='GET'){$days=filter_var($_GET['days']??28,FILTER_VALIDATE_INT);}
@@ -45,7 +46,7 @@ try{
     }
     if(!is_int($days)||!in_array($days,[28,90],true))throw new InvalidArgumentException('Kies 28 of 90 dagen');
     $configured=fv_google_gsc_property($dir)!==null||fv_gsc_config($dir)!==null;$cached=fv_gsc_cache($dir,$days);
-    if($method==='GET')respond(200,['configured'=>$configured,'property'=>fv_gsc_property($dir),'report'=>$cached]);
+    if($method==='GET')respond(200,['configured'=>$configured,'property'=>fv_gsc_property($dir),'report'=>$cached,'catalog'=>fv_gsc_product_catalog()]);
     if(!$configured)respond(409,['error'=>'Search Console nog niet gekoppeld']);
     $action=$input['action']??'';
     if(!in_array($action,['refresh','details','keyword','trend'],true))throw new InvalidArgumentException('Onbekende actie');
