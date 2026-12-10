@@ -9,6 +9,16 @@ if(!chrome)throw Error("Chrome executable missing");
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".woff2":"font/woff2",".png":"image/png",".json":"application/json"};
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+ // Browser regression for the actual form's referrer/Origin contract.
+ if(pathname==="/__woo_form_origin_test"){
+  if(req.method==="POST"){res.writeHead(200,{"Content-Type":"text/plain; charset=utf-8"});res.end(req.headers.origin||"missing");return}
+  const source=fs.readFileSync(path.join(root,"woo-connect.php"),"utf8"),auth=fs.readFileSync(path.join(root,"portal-auth.php"),"utf8");
+  const noReferrer=source.includes("header('Referrer-Policy: no-referrer')")||source.includes("$error,$notice,true);");
+  const policy=noReferrer?"no-referrer":auth.match(/header\('Referrer-Policy: ([a-z-]+)'\)/)?.[1];
+  assert(policy,"Woo form referrer policy");
+  res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Referrer-Policy":policy,"Cache-Control":"no-store"});
+  res.end('<!doctype html><form method="post"><input type="hidden" name="action" value="connect"><button>Submit fixture</button></form>');return
+ }
  const relative=pathname==="/"?"index.html":pathname.replace(/^\/+/,""),file=path.resolve(root,relative);
  if(!file.startsWith(root+path.sep)||!mime[path.extname(file)]||!fs.existsSync(file)){res.writeHead(404);res.end();return}
  res.writeHead(200,{"Content-Type":mime[path.extname(file)],"Cache-Control":"no-store"});fs.createReadStream(file).pipe(res);
@@ -144,6 +154,11 @@ async function orders(page,w){
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));const url="http://127.0.0.1:"+server.address().port+"/";
  browser=await chromium.launch({executablePath:chrome,args:["--no-sandbox","--disable-dev-shm-usage"]});
  fs.mkdirSync("browser-qa",{recursive:true});
+ const formContext=await browser.newContext(),formPage=await formContext.newPage();
+ await formPage.goto(url+"__woo_form_origin_test");
+ await Promise.all([formPage.waitForNavigation(),formPage.getByRole("button",{name:"Submit fixture"}).click()]);
+ assert.equal((await formPage.locator("body").innerText()).trim(),new URL(url).origin,"Same-origin Woo form sends actual Origin, not null");
+ await formContext.close();console.log("WooCommerce native form Origin regression OK");
  for(const w of [1440,820,390,320]){
   const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1});
   await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);

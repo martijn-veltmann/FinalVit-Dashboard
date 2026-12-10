@@ -57,10 +57,11 @@ function fv_woo_http(array $credentials,?int $id,array $query):array{
     curl_setopt_array($c,[CURLOPT_HTTPGET=>true,CURLOPT_HTTPAUTH=>CURLAUTH_BASIC,CURLOPT_USERPWD=>$keys['key'].':'.$keys['secret'],CURLOPT_HTTPHEADER=>['Accept: application/json'],CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_ENCODING=>'',CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$out){if(strlen($out)+strlen($chunk)>3000000)return 0;$out.=$chunk;return strlen($chunk);},CURLOPT_HEADERFUNCTION=>static function($ch,$line)use(&$headers){if(preg_match('/^HTTP\/[0-9.]+\s+\d{3}/i',$line))$headers=[];if(preg_match('/^(x-wp-total|x-wp-totalpages):\s*(\d{1,10})\s*$/i',$line,$m))$headers[strtolower($m[1])]=(int)$m[2];return strlen($line);}]);
     $ok=curl_exec($c);$status=(int)curl_getinfo($c,CURLINFO_RESPONSE_CODE);curl_close($c);
     if($ok===false)throw new FVOrderException('WooCommerce is tijdelijk niet bereikbaar. Probeer opnieuw.');
-    if(in_array($status,[401,403],true))throw new FVOrderException('WooCommerce weigert toegang. Laat een beheerder de leessleutel controleren.');
+    if(in_array($status,[401,403],true))throw new FVOrderException('WooCommerce weigert toegang (HTTP '.$status.'). Controleer de Consumer Key, Consumer Secret en leesrechten. Bij een geldige sleutel kan de server de Authorization-header blokkeren.');
     if($status===404)throw new FVOrderException('De bestelling of WooCommerce REST API is niet beschikbaar.');
     if($status===400)throw new FVOrderException('WooCommerce accepteert deze selectie niet. Ga terug naar de eerste pagina en probeer opnieuw.');
-    if($status!==200)throw new FVOrderException('WooCommerce geeft geen bruikbaar antwoord. Probeer opnieuw.');
+    if($status>=300&&$status<400)throw new FVOrderException('WooCommerce verwijst door (HTTP '.$status.'). De veilige koppeling volgt geen redirects; controleer de REST API-route.');
+    if($status!==200)throw new FVOrderException('WooCommerce geeft geen bruikbaar antwoord (HTTP '.$status.'). Probeer opnieuw.');
     try{$data=json_decode($out,true,32,JSON_THROW_ON_ERROR);}catch(JsonException $e){throw new FVOrderException('WooCommerce geeft geen geldig JSON-antwoord.');}
     if(!is_array($data))throw new FVOrderException('WooCommerce geeft geen bruikbaar antwoord.');
     return ['data'=>$data,'total'=>$headers['x-wp-total']??null,'pages'=>$headers['x-wp-totalpages']??null];

@@ -2,7 +2,20 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit(1);
 require __DIR__.'/../../portal-orders.php';
+require __DIR__.'/../../portal-auth.php';
 function check(bool $v,string $why):void{if(!$v)throw new RuntimeException($why);}
+// Guard against a form policy that produces Origin: null on a legitimate POST.
+$form=file_get_contents(__DIR__.'/../../woo-connect.php');
+check(!str_contains($form,"header('Referrer-Policy: no-referrer')"),'Woo form uses same-origin response policy');
+check(str_contains($form,"fv_page_start('WooCommerce-integratie','Instellingen · Koppelingen · FinalVit',\$error,\$notice);"),'Shared view retains same-origin policy');
+check(str_contains($form,'rel="noopener noreferrer"'),'External links retain referrer protection');
+$_SERVER['HTTPS']='on';$_SERVER['HTTP_HOST']='mijn.finalvit.com';
+$_COOKIE['__Host-fv_form']=str_repeat('a',64);$_POST['csrf']=$_COOKIE['__Host-fv_form'];
+$_SERVER['HTTP_ORIGIN']='https://mijn.finalvit.com';fv_form_check();
+foreach(['null','https://foreign.example'] as $origin){$_SERVER['HTTP_ORIGIN']=$origin;try{fv_form_check();throw new LogicException('Invalid form origin accepted');}catch(RuntimeException $e){}}
+$_SERVER['HTTP_ORIGIN']='https://mijn.finalvit.com';$_POST['csrf']=str_repeat('b',64);
+try{fv_form_check();throw new LogicException('Invalid CSRF token accepted');}catch(RuntimeException $e){}
+$_POST=[];unset($_COOKIE['__Host-fv_form']);
 $dir=sys_get_temp_dir().'/fv-orders-'.bin2hex(random_bytes(6));mkdir($dir,0700);
 $admin=['role'=>'admin','must_change'=>0];$member=['role'=>'member','must_change'=>0];
 $key='ck_'.str_repeat('a',40);$secret='cs_'.str_repeat('b',40);
