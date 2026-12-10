@@ -1,7 +1,7 @@
 name: Dashboard checks
 on:
   push:
-    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings, v0.6.10-theme, v0.6.11-icons, v0.6.12-login, v0.6.13-channels, v0.6.14-google]
+    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings, v0.6.10-theme, v0.6.11-icons, v0.6.12-login, v0.6.13-channels, v0.6.14-google, v0.6.15-gsc]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,9 @@ jobs:
           node -e 'const fs=require("fs"); const s=fs.readFileSync("index.html","utf8"); const i=s.indexOf("<script>"), j=s.indexOf("</script>",i); if(i<0||j<0)throw Error("script missing"); new Function(s.slice(i+8,j)); console.log("JS syntax OK")'
 
       - name: Channel navigation and report scope
-        run: node .github/tests/channel-navigation-smoke.cjs
+        run: |
+          node .github/tests/channel-navigation-smoke.cjs
+          node .github/tests/gsc-render-smoke.cjs
       - name: Local typography and theme assets
         run: |
           node -e 'const fs=require("fs"),assert=require("assert");const s=fs.readFileSync("index.html","utf8"),c=fs.readFileSync("holomed-theme.css","utf8");assert(s.includes("holomed-theme.css?v=0614"));assert(c.includes("assets/fonts/InterVariable.woff2"));assert(c.includes("data-portal-theme"));assert(fs.readFileSync("assets/fonts/InterVariable.woff2").subarray(0,4).toString()==="wOF2");assert(fs.readFileSync("assets/fonts/OFL-Inter.txt","utf8").includes("SIL OPEN FONT LICENSE"));console.log("Local theme assets OK")'

@@ -72,7 +72,7 @@ if($connected){
                 foreach(['activeUsers'=>'Actieve gebruikers','sessions'=>'Sessies','keyEvents'=>'Belangrijke gebeurtenissen'] as $k=>$label){$v=$test['metrics'][$k]??null;echo '<small>'.$e($label).': '.($v===null?'—':$e(number_format($v,$k==='keyEvents'?2:0,',','.'))).'</small>';}
             }
         }
-        if($id==='finalvit'&&!empty($s['mapping'][$id]['gsc']))echo '<p class="field-note">Search Console: ga terug naar Holomed → Marketing &amp; Markt → FinalVit → Europese Google-posities en klik op gegevens ophalen.</p>';
+        if($id==='finalvit'&&!empty($s['mapping'][$id]['gsc']))echo '<p class="field-note">Search Console: <a href="./?report=gsc">Open Europese Google-posities</a> en klik op Actualiseer Google-data.</p>';
         echo '</details>';
     }
 }
