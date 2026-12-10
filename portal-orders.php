@@ -6,7 +6,9 @@ const FV_WOO_BASE='https://finalvit.com/wp-json/wc/v3/orders';
 const FV_ORDER_PAGE_SIZE=25;
 const FV_ORDER_STATUSES=['awaiting_payment'=>'pending','processing'=>'processing','on_hold'=>'on-hold','completed'=>'completed','cancelled'=>'cancelled','refunded'=>'refunded','failed'=>'failed'];
 const FV_ORDER_LIST_FIELDS='id,number,status,currency,date_created_gmt,date_modified_gmt,total,billing.first_name,billing.last_name,billing.country,shipping.country,meta_data';
-const FV_ORDER_DETAIL_FIELDS=FV_ORDER_LIST_FIELDS.',payment_method_title,shipping_lines.method_title,shipping_lines.total,line_items.id,line_items.product_id,line_items.variation_id,line_items.name,line_items.sku,line_items.quantity,line_items.total,line_items.total_tax,line_items.image.src,discount_total,shipping_total,total_tax,refunds.id,refunds.total';
+// WooCommerce's order controller only prepares these collection fields when their parent is requested.
+// Request complete collections and whitelist their normalized fields before replying to the portal.
+const FV_ORDER_DETAIL_FIELDS=FV_ORDER_LIST_FIELDS.',payment_method_title,shipping_lines,line_items,discount_total,shipping_total,total_tax,refunds';
 final class FVOrderException extends RuntimeException {}
 function fv_woo_admin(array $actor):void{
     if(($actor['role']??'')!=='admin'||(int)($actor['must_change']??1)!==0)throw new FVOrderException('Alleen beheerders kunnen deze koppeling beheren.');
@@ -157,5 +159,6 @@ function fv_order_detail(array $credentials,string $id,?callable $http=null):arr
     $sourceId=(int)$m[1];$http??='fv_woo_http';
     $r=$http($credentials,$sourceId,['context'=>'view','_fields'=>FV_ORDER_DETAIL_FIELDS]);
     if(!is_array($r['data']??null)||($r['data']['id']??null)!==$sourceId)throw new FVOrderException('WooCommerce geeft een andere bestelling terug.');
+    if(!isset($r['data']['line_items'])||!is_array($r['data']['line_items'])||!array_is_list($r['data']['line_items']))throw new FVOrderException('WooCommerce heeft de productregels van deze bestelling niet meegeleverd. Probeer opnieuw.');
     return fv_woo_normalize($r['data'],true);
 }

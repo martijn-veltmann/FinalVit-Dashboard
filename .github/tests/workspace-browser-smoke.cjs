@@ -132,21 +132,28 @@ async function orders(page,w){
  assert((await page.locator(".order-results").innerText()).includes("Terugkerend"));
  assert((await page.locator(".order-results").innerText()).includes("Google · organisch"));
  assert.equal(await page.locator(".order-col-channel").count(),0);
- const quick=page.locator(w<=1050?".order-mobile-main":".order-quick-toggle").first();await quick.click();
+ const quick=page.locator(w<=1050?".order-mobile-main":".order-quick-toggle").first();
+ const fullRow=page.locator(w<=1050?".order-mobile-row":".order-table .order-click-row").first();
+ const rowCell=fullRow.locator(w<=1050?".order-mobile-total":".order-customer");
+ if(w===1440){await rowCell.hover();assert.equal(await fullRow.evaluate(e=>getComputedStyle(e).cursor),"pointer");await page.waitForFunction(()=>{const e=document.querySelector(".order-table .order-click-row");return e&&getComputedStyle(e).backgroundColor!=="rgba(0, 0, 0, 0)"})}
+ await rowCell.click();assert.equal(await quick.getAttribute("aria-expanded"),"true");
  const quickContent=page.locator(".order-quick-content:visible");await quickContent.waitFor();await page.waitForFunction(()=>[...document.querySelectorAll(".order-quick-content")].some(e=>e.textContent.includes("Fixture Cod Liver Oil")));
  assert.equal(await quickContent.locator("img.order-thumbnail").count(),1);
- await page.screenshot({path:"browser-qa/order-quick-"+w+".png"});await quick.click();
+ await page.waitForFunction(()=>[...document.querySelectorAll(".order-thumbnail")].some(img=>img.getBoundingClientRect().width>0&&img.complete&&img.naturalWidth>0));
+ await page.screenshot({path:"browser-qa/order-quick-"+w+".png"});await rowCell.click();assert.equal(await quick.getAttribute("aria-expanded"),"false");
+ await quick.focus();await quick.press("Enter");await quickContent.waitFor();assert.equal(await quick.getAttribute("aria-expanded"),"true");await quick.press("Enter");assert.equal(await quick.getAttribute("aria-expanded"),"false");
  if(w===1440){await page.locator(".order-column-menu summary").click();await page.locator("[data-order-column=channel]").check();assert(await page.locator("th.order-col-channel").isVisible());await page.waitForFunction(()=>document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));assert(prefs.martijn.orderColumns.includes("channel"));await page.locator("[data-order-column=channel]").uncheck();await page.locator(".order-column-menu summary").click();}
  if(w===390){const ctrl=page.context().__orderFixtureControl;ctrl.delay(700);ctrl.fail(true);await page.locator("#orderRefresh").click();await page.locator("#orderSyncStatus .order-spinner").waitFor();assert.equal(await list.count(),25);await page.waitForFunction(()=>document.querySelector("#orderSyncStatus")?.textContent.includes("actualiseren mislukt"));assert.equal(await list.count(),25);ctrl.fail(false);ctrl.delay(0);await page.locator("#orderRefresh").click();await page.waitForFunction(()=>document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));}
  await withinViewport(page,w,"Orders "+w);
  await page.screenshot({path:"browser-qa/orders-"+w+".png"});
- await page.locator(w<=1050?".order-mobile-detail":".order-ref").first().click();
+ await quick.click();await quickContent.locator("[data-order-open]").click();
  await page.locator(".order-detail-dialog").waitFor({state:"visible"});
  await page.waitForFunction(()=>document.querySelector(".order-detail-body")?.textContent.includes("Fixture Cod Liver Oil"));
  assert((await page.locator(".order-detail-body").innerText()).includes("Fixture payment"));
  await page.screenshot({path:"browser-qa/order-detail-"+w+".png"});
  await page.locator(".order-detail-close").click();
  assert.equal(await page.locator(".order-detail-dialog").isVisible(),false);
+ assert.equal(await quick.getAttribute("aria-expanded"),"true");await quick.click();
  await page.locator("#orderNext").click();
  await page.waitForFunction(()=>document.querySelector(".order-pagination")?.textContent.includes("Pagina 2")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  assert.equal(await list.count(),1);

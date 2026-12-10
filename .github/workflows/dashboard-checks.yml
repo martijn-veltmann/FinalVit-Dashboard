@@ -1,7 +1,7 @@
 name: Dashboard checks
 on:
   push:
-    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings, v0.6.10-theme, v0.6.11-icons, v0.6.12-login, v0.6.13-channels, v0.6.14-google, v0.6.15-gsc, v0.6.16-languages, v0.7.0-rc1-design, v0.7.0-rc2-orders, v0.7.0-rc3-woo, v0.7.0-rc4-order-insights]
+    branches: [main, v0.6.7-auth, v0.6.8-holomed, v0.6.9-settings, v0.6.10-theme, v0.6.11-icons, v0.6.12-login, v0.6.13-channels, v0.6.14-google, v0.6.15-gsc, v0.6.16-languages, v0.7.0-rc1-design, v0.7.0-rc2-orders, v0.7.0-rc3-woo, v0.7.0-rc4-order-insights, v0.7.0-rc5-order-quickview]
   workflow_dispatch:
 permissions:
   contents: read

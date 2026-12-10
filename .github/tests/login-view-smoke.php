@@ -8,7 +8,7 @@ fv_page_start('Inloggen bij Holomed','Test & <controle>');
 echo '<form method="post">'.fv_csrf_input().fv_password_input('password','Wachtwoord','current-password').'</form>';
 fv_page_end();
 $html=ob_get_clean();
-foreach(['class="brand-wordmark">HOLOMED','Intelligent <br>Business <br>Management','login.css?v=0614','favicon-32.png?v=0611','Holomed Management · v0.7.0-rc.4','name="csrf"','autocomplete="current-password"','data-password-toggle="password"','Test &amp; &lt;controle&gt;'] as $s){
+foreach(['class="brand-wordmark">HOLOMED','Intelligent <br>Business <br>Management','login.css?v=0614','favicon-32.png?v=0611','Holomed Management · v0.7.0-rc.5','name="csrf"','autocomplete="current-password"','data-password-toggle="password"','Test &amp; &lt;controle&gt;'] as $s){
     if(!str_contains($html,$s))throw new RuntimeException('Missing login markup: '.$s);
 }
 foreach(['finalvit-brand.svg','Back to Nutrition','FinalVit Control Center'] as $s){

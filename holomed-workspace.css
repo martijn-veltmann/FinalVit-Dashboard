@@ -380,3 +380,18 @@ body[data-portal-theme=dark] .customer-new{background:#284834;color:#b9e2a9}
 .order-mobile-row .order-flag{font-size:14px;vertical-align:middle}
 .order-mobile-quick .order-quick-content{padding:12px}
 @media(max-width:760px){.order-summary{gap:7px;margin:12px 0}.order-today{padding:10px}.order-today strong{font-size:20px}.order-today small{font-size:10px}.order-column-menu summary{padding:10px 8px;font-size:12px}.order-thumbnail{width:36px;height:36px;flex-basis:36px}.order-quick-content .order-item{gap:6px;font-size:12px}.order-mobile-row{align-items:flex-start}.order-mobile-total{padding-top:2px}.order-mobile-row .order-mobile-main{line-height:1.35}.order-mobile-row .order-origin{font-size:11px}}
+
+/* Clickable accordion rows: one keyboard control per visible order, pointer on the entire row. */
+.order-click-row{cursor:pointer;transition:background-color .09s ease-out}
+.order-click-row[data-expanded=true]{background:var(--surface-soft)}
+@media(hover:hover) and (pointer:fine){.order-click-row:hover{background:var(--surface-soft)}}
+.order-click-row:active{background:var(--green2)}
+.order-click-row .order-ref.order-quick-toggle{display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:32px;padding:0!important;font-size:13px;font-weight:700;line-height:1.35;transform:none;border:0;background:transparent;white-space:nowrap}
+.order-row-chevron{display:block;width:16px;height:16px;flex:none;transition:transform .09s ease-out}
+.order-click-row[data-expanded=true] .order-row-chevron{transform:rotate(90deg)}
+.order-number small{padding-left:23px}
+.order-mobile-row .order-mobile-detail{display:flex;align-items:center;justify-content:center;padding:4px 0 4px 3px;color:var(--muted)}
+.order-mobile-row .order-mobile-main:hover{background:transparent}
+.order-mobile-row .order-mobile-main:focus-visible,.order-click-row .order-ref:focus-visible{outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.order-click-row,.order-row-chevron{transition:none}}
+body[data-reduce-motion=true] .order-click-row,body[data-reduce-motion=true] .order-row-chevron{transition:none}
