@@ -67,3 +67,22 @@ jobs:
           php -m | grep -i pdo_mysql
       - name: MariaDB authentication integration test
         run: php .github/tests/auth-smoke.php
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/holomed-browser" --no-save --ignore-scripts playwright-core@1.51.1
+      - name: Responsive portal browser test
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/holomed-browser/node_modules"
+          node .github/tests/workspace-browser-smoke.cjs
+      - name: Browser QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: holomed-browser-qa
+          path: browser-qa/
+          if-no-files-found: ignore
+          retention-days: 7

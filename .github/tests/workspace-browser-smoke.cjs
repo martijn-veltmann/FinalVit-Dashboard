@@ -1,0 +1,128 @@
+"use strict";
+// Real browser test of the actual portal HTML/CSS and its API contract.
+// All API responses are fixture data; no real user, credentials or business system is accessed.
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const {chromium}=require("playwright-core");
+const root=process.cwd();
+const chrome=process.env.CHROME_BIN||["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium"].find(f=>fs.existsSync(f));
+if(!chrome)throw Error("Chrome executable missing");
+const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".woff2":"font/woff2",".png":"image/png",".json":"application/json"};
+const server=http.createServer((req,res)=>{
+ const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+ const relative=pathname==="/"?"index.html":pathname.replace(/^\/+/,""),file=path.resolve(root,relative);
+ if(!file.startsWith(root+path.sep)||!mime[path.extname(file)]||!fs.existsSync(file)){res.writeHead(404);res.end();return}
+ res.writeHead(200,{"Content-Type":mime[path.extname(file)],"Cache-Control":"no-store"});fs.createReadStream(file).pipe(res);
+});
+const channels=[{id:"holomed",name:"Holomed",domain:"",type:"wholesale"},{id:"finalvit",name:"FinalVit",domain:"finalvit.com",type:"woocommerce"},{id:"levertraan",name:"Levertraan",domain:"levertraan.nl",type:"own_shop"}];
+const en="https://finalvit.com/product/fixture/",nl="https://finalvit.com/nl/product/fixture/";
+const catalog={schema_version:1,source:"WooCommerce + WPML",checked_at:"2026-12-10",products:[{id:1,translation_group:1,language:"en",url:en,title:"Fermented Cod Liver Oil fixture",brands:["Green Pasture"],visibility:"visible",type:"simple"},{id:2,translation_group:1,language:"nl",url:nl,title:"Gefermenteerde Levertraan fixture",brands:["Green Pasture"],visibility:"visible",type:"simple"}]};
+const period={start:"2026-11-09",end:"2026-12-06",days:28};
+const report={schema_version:1,fetched_at:"2026-12-10T07:00:00Z",period,rows:[{page:en,country:"ES",position:12,impressions:200,clicks:8,ctr:.04},{page:nl,country:"ES",position:1,impressions:4,clicks:0,ctr:0}]};
+const snapshot={schema_version:1,year:2026,as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
+const prefs={martijn:{workspace:"finalvit"},willem:{workspace:"finalvit",favorites:["Roadmap"],theme:"light"}};
+let browser;
+async function setup(context,user){
+ await context.route("**/*.php*",async route=>{
+  const u=new URL(route.request().url()),p=u.pathname.split("/").pop(),json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
+  if(p==="auth-status.php")return json({authenticated:true,installed:true,name:user==="martijn"?"Martijn Test":"Willem Test",role:"admin"});
+  if(p==="sales-channels.php")return json({channels,csrf:"fixture"});
+  if(p==="preferences.php"){
+   if(route.request().method()==="POST"){
+    assert.equal(route.request().headers()["x-holomed-request"],"preferences-v1");
+    const patch=route.request().postDataJSON();assert(!("user_id" in patch));Object.assign(prefs[user],patch);
+   }
+   return json({preferences:prefs[user]});
+  }
+  if(p==="snapshot.php")return json(snapshot);
+  if(p==="gsc.php"){
+   const input=route.request().method()==="POST"?route.request().postDataJSON():null;
+   const data=input?.action==="details"?{period,fetched_at:report.fetched_at,rows:[{query:"fixture search term",country:input.country,position:12,impressions:200,clicks:8,ctr:.04}]}:input?.action==="trend"?{period,fetched_at:report.fetched_at,rows:[{date:"2026-12-01",position:12,impressions:10,clicks:1,ctr:.1}]}:report;
+   return json({configured:true,property:"sc-domain:finalvit.com",report:data,catalog});
+  }
+  if(p==="google-status.php")return json({state:"authorized",mapping:{},services:{}});
+  return json({error:"Fixture endpoint not implemented"},404);
+ });
+}
+async function ready(page,url){
+ await page.goto(url);await page.locator("#portalShell").waitFor({state:"visible"});
+ await page.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("FinalVit-server-snapshot"));
+}
+async function withinViewport(page,w,label){
+ const d=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,main:document.querySelector("main").getBoundingClientRect().width,header:document.querySelector(".workspace-top").getBoundingClientRect().height}));
+ console.log(label,JSON.stringify(d));
+ assert(d.scroll<=d.client+2,label+" document overflow: "+JSON.stringify(d));assert(d.main>200,label+" main too narrow");
+ if(w<=760)assert(d.header<=82,label+" header wrapped too far");
+}
+async function gsc(page,w){
+ const scope=w<=1050?"#compactScope":"#workspaceScope";
+ await page.locator(scope).selectOption("finalvit");
+ if(w<=760){
+  await page.locator("#mobile-nav button[aria-label='Marketing & Markt']").click();
+  assert(await page.locator("#workspaceSidebar").isVisible());
+  await page.locator("#nav button").filter({hasText:"Europese Google-posities"}).click();
+ }else{
+  await page.locator("#topSearch").click();
+  await page.locator("#workspaceSearchInput").fill("Europese Google-posities");
+  await page.locator("#workspaceSearchResults button").click();
+ }
+ await page.waitForFunction(()=>document.querySelector(".gsc-main-kpis")?.textContent.includes("204"));
+ assert.equal(await page.locator("#gscFilterPanel").isVisible(),false);
+ await page.locator("#gscFilterToggle").click();
+ await page.locator("#gscLanguage").selectOption("en");
+ assert(await page.locator(".gsc-main-kpis").innerText().then(s=>s.includes("200")));
+ await page.locator("#gscFilterToggle").click();
+ const list=page.locator(w<=1050?".gsc-mobile-item":".gsc-product-link");
+ assert.equal(await list.count(),1);
+ assert(await list.first().isVisible());
+ await withinViewport(page,w,"GSC "+w);
+ await page.screenshot({path:"browser-qa/gsc-"+w+".png"});
+ await list.first().click();
+ await page.locator("#gscDetailDialog").waitFor({state:"visible"});
+ await page.locator("#gscDetailCountry").selectOption("ES");
+ await page.locator("#gscGetDetails").click();
+ await page.waitForFunction(()=>document.getElementById("gscDetailDialog")?.textContent.includes("fixture search term"));
+ await page.screenshot({path:"browser-qa/detail-"+w+".png"});
+ await page.locator("#gscCloseDetail").click();
+ assert.equal(await page.locator("#gscDetailDialog").count(),0);
+ await page.locator("#gscRefresh").click();await page.waitForFunction(()=>document.querySelector(".gsc-feedback")?.textContent.includes("Google-rapport opgeslagen."));
+}
+(async()=>{
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));const url="http://127.0.0.1:"+server.address().port+"/";
+ browser=await chromium.launch({executablePath:chrome,args:["--no-sandbox","--disable-dev-shm-usage"]});
+ fs.mkdirSync("browser-qa",{recursive:true});
+ for(const w of [1440,820,390,320]){
+  const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1});
+  await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
+  await ready(page,url);
+  await withinViewport(page,w,"Dashboard "+w);
+  assert(await page.locator(".dashboard-kpi-strip").isVisible());
+  assert.equal(await page.locator("#groupTabs").isVisible(),false);
+  assert.equal(await page.locator("#statsTabs").isVisible(),false);
+  await page.screenshot({path:"browser-qa/dashboard-"+w+".png"});
+  if(w===1440){
+   await page.locator("#favoritePage").click();await page.waitForFunction(()=>document.getElementById("favoritePage").getAttribute("aria-pressed")==="true");
+   await page.waitForFunction(()=>document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));
+   assert(prefs.martijn.favorites.includes("Dashboard"));
+   await page.locator("#manageFavorites").click();
+   await page.locator("#workspaceDialogBody button[aria-label='Omhoog Dashboard']").click();
+   await page.locator("#closeWorkspaceDialog").click();
+   await page.waitForFunction(()=>document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));
+   assert.notEqual(prefs.martijn.favorites.at(-1),"Dashboard");
+   await page.locator("#quickTheme").click();
+   await page.waitForFunction(()=>document.body.dataset.portalTheme==="dark"&&document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));
+   await page.reload();await page.waitForSelector("#portalShell:not([hidden])");
+   assert.equal(await page.locator("body").getAttribute("data-portal-theme"),"dark");
+   assert.equal(await page.locator("#favoritePage").getAttribute("aria-pressed"),"true");
+   await page.locator("#quickTheme").click();
+   await page.waitForFunction(()=>document.body.dataset.portalTheme==="light"&&document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));
+  }
+  await gsc(page,w);
+  assert.deepEqual(errors,[],"Page errors at "+w);
+  await context.close();
+ }
+ const second=await browser.newContext({viewport:{width:1440,height:1000}});await setup(second,"willem");const p=await second.newPage();await ready(p,url);
+ assert.equal(await p.locator("#favoritePage").getAttribute("aria-pressed"),"false");
+ assert(await p.locator("#favoriteNav").innerText().then(s=>s.includes("Roadmap")&&!s.includes("Bestellingen")));
+ await second.close();
+ console.log("Real Chrome: dashboard, GSC, responsive navigation and details 320/390/820/1440; favourites, order, theme and account isolation OK");
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});
