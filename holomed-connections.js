@@ -105,12 +105,14 @@ function merchantReportHTML(report, state) {
 
 function renderConnectionCards(scope, adsOnly = false) {
  const root = document.createElement("section");
- root.className = "connections";
+ root.className = adsOnly ? "connections" : "connections connections-accordion";
  const all = scope === "all";
  const finalvit = scope === "finalvit";
  const admin = portalRole === "admin";
  const cards = new Map();
  const data = {};
+ const testErrors = new Map();
+ let pending = false;
  const liveIds = new Set(["woo", "oauth", "gsc", "ga4", "gtm", "database", "exa", "ads", "merchant"]);
  const statusLabels = {
   loading: loc("Status ophalen…", "Loading status…", "Status wird geladen…"),
@@ -150,7 +152,26 @@ function renderConnectionCards(scope, adsOnly = false) {
  analysisDownload.hidden = true;
  analysisDownload.textContent = loc("Analysebestand downloaden (JSON)","Download analysis data (JSON)","Analysedaten herunterladen (JSON)");
  analysisDownload.href = "connections.php?scope="+encodeURIComponent(scope)+"&format=marketing-export";
- if (!all) root.append(analysisDownload);
+ const toolbar = document.createElement("div");
+ toolbar.className = "connection-toolbar";
+ const bulkButton = document.createElement("button");
+ bulkButton.type = "button";
+ bulkButton.className = "connection-bulk";
+ bulkButton.disabled = true;
+ bulkButton.textContent = loc("Alle verbindingen testen","Test all connections","Alle Verbindungen testen");
+ bulkButton.onclick = () => testAll();
+ const bulkProgress = document.createElement("p");
+ bulkProgress.className = "connection-bulk-feedback";
+ bulkProgress.setAttribute("role","status");
+ bulkProgress.hidden = true;
+ const quotaNote = document.createElement("p");
+ quotaNote.className = "connection-quota-note";
+ quotaNote.hidden = true;
+ quotaNote.textContent = loc("De Exa-test gebruikt één zoekopdracht uit het maandbudget.","The Exa test uses one search from the monthly allowance.","Der Exa-Test verbraucht eine Suche aus dem Monatskontingent.");
+ if (!adsOnly && admin) toolbar.append(bulkButton, quotaNote, bulkProgress);
+ if (!all) toolbar.append(analysisDownload);
+ root.append(toolbar);
+ let expanded = null;
 
  for (const [heading, ids] of headings) {
   if (!ids.length) continue;
@@ -165,11 +186,42 @@ function renderConnectionCards(scope, adsOnly = false) {
    const card = document.createElement("article");
    card.className = "connection-card";
    card.dataset.integration = id;
-   card.innerHTML = '<header class="connection-card-header"><span class="connection-logo"><img src="assets/connections/'+logo+'" alt="" width="24" height="24"></span>'+
-    '<div><h3>'+esc(name)+'</h3><span class="connection-scope">'+esc(scopeName(id))+'</span></div></header>'+
-    '<p class="connection-description">'+esc(description)+'</p><div class="connection-state" role="status"></div><div class="connection-actions"></div>'+
-    '<p class="connection-feedback" role="status" hidden></p>'+(["ads","merchant"].includes(id)?'<div class="connection-marketing-report"></div>':"")+
+   const logoHTML = '<span class="connection-logo"><img src="assets/connections/'+logo+'" alt="" width="24" height="24"></span>';
+   const nameTag = adsOnly ? "h3" : "strong";
+   const identity = logoHTML+'<span><'+nameTag+' class="connection-name" id="connection-name-'+id+'">'+esc(name)+'</'+nameTag+'><span class="connection-scope">'+esc(scopeName(id))+'</span></span>';
+   card.setAttribute("aria-labelledby","connection-name-"+id);
+   const status = '<div class="connection-state" role="status"></div>';
+   const actions = '<div class="connection-actions"></div>';
+   const descriptionHTML = '<p class="connection-description">'+esc(description)+'</p>';
+   const detail = '<div class="connection-metadata"></div>'+actions+
+    (["ads","merchant"].includes(id)?'<div class="connection-marketing-report"></div>':"")+
     '<details class="connection-guide"><summary>'+esc(loc("Handleiding", "Setup guide", "Anleitung"))+'</summary><ol>'+steps.map(step=>"<li>"+esc(step)+"</li>").join("")+'</ol></details>';
+   const feedback = '<p class="connection-feedback" role="status" hidden></p>';
+   if (adsOnly) {
+    card.innerHTML = '<header class="connection-card-header">'+identity+'</header>'+descriptionHTML+status+feedback+detail;
+   } else {
+    card.innerHTML = '<div class="connection-row"><h3><button type="button" class="connection-toggle" aria-expanded="false" aria-controls="connection-details-'+id+'">'+
+     '<span class="connection-chevron" aria-hidden="true"></span>'+identity+'</button></h3>'+status+
+     '<div class="connection-quick-actions"></div></div>'+feedback+
+     '<div class="connection-expanded" id="connection-details-'+id+'" hidden>'+descriptionHTML+detail+'</div>';
+    const toggle = card.querySelector(".connection-toggle");
+    const panel = card.querySelector(".connection-expanded");
+    toggle.onclick = () => {
+     if (expanded?.toggle === toggle) {
+      panel.hidden = true;
+      toggle.setAttribute("aria-expanded","false");
+      expanded = null;
+      return;
+     }
+     if (expanded) {
+      expanded.panel.hidden = true;
+      expanded.toggle.setAttribute("aria-expanded","false");
+     }
+     panel.hidden = false;
+     toggle.setAttribute("aria-expanded","true");
+     expanded = {toggle,panel};
+    };
+   }
    cards.set(id, card);
    list.append(card);
   }
@@ -198,10 +250,22 @@ function renderConnectionCards(scope, adsOnly = false) {
   return el;
  }
 
+ function isTestable(id) {
+  return admin && (data[id]?.can_test || (id==="database" && Object.hasOwn(data,id)));
+ }
+
+ function syncControls() {
+  const waiting = [...cards.keys()].some(id=>liveIds.has(id) && !Object.hasOwn(data,id));
+  bulkButton.disabled = pending || waiting || ![...cards.keys()].some(isTestable);
+  quotaNote.hidden = adsOnly || !isTestable("exa");
+  root.querySelectorAll("button[data-operation]").forEach(button=>{button.disabled=pending;});
+ }
+
  function draw(id) {
   const card = cards.get(id);
   if (!card) return;
-  const item = data[id] || {state: liveIds.has(id) ? "loading" : "disconnected"};
+  const known = data[id] || {state: liveIds.has(id) ? "loading" : "disconnected"};
+  const item = testErrors.has(id) ? {...known,state:"error",message:testErrors.get(id)} : known;
   const state = Object.hasOwn(statusLabels, item.state) ? item.state : "error";
   const status = card.querySelector(".connection-state");
   const displayMessage = item.message || (item.can_test && state === "required" && !item.checked_at ?
@@ -212,7 +276,8 @@ function renderConnectionCards(scope, adsOnly = false) {
    Number.isInteger(item.count) ? item.count+" "+loc("beschikbaar", "available", "verfügbar")+(item.partial ? " · "+loc("deellijst", "partial list", "Teilliste") : "") : "",
    displayMessage
   ].filter(Boolean);
-  status.innerHTML = '<span class="connection-badge" data-state="'+state+'">'+esc(id==="database"&&state==="success"?loc("Databasecontrole geslaagd","Database check passed","Datenbankprüfung erfolgreich"):statusLabels[state])+'</span>'+
+  status.innerHTML = '<span class="connection-badge" data-state="'+state+'">'+esc(id==="database"&&state==="success"?loc("Databasecontrole geslaagd","Database check passed","Datenbankprüfung erfolgreich"):statusLabels[state])+'</span>';
+  card.querySelector(".connection-metadata").innerHTML =
    '<dl class="connection-times"><dt>'+esc(loc("Laatste succesvolle verbinding","Last successful connection","Letzte erfolgreiche Verbindung"))+'</dt><dd>'+esc(orderDate(item.last_success_at))+'</dd>'+
    (item.checked_at && item.checked_at !== item.last_success_at ? '<dt>'+esc(loc("Laatste controle", "Last check", "Letzte Prüfung"))+'</dt><dd>'+esc(orderDate(item.checked_at))+'</dd>' : '')+'</dl>'+
    (extra.length ? '<p class="connection-detail">'+esc(extra.join(" · "))+'</p>' : '');
@@ -224,6 +289,11 @@ function renderConnectionCards(scope, adsOnly = false) {
   } else if (!item.legacy) legacyGuide?.remove();
   const actions = card.querySelector(".connection-actions");
   actions.replaceChildren();
+  const quickActions = card.querySelector(".connection-quick-actions") || actions;
+  if (quickActions !== actions) quickActions.replaceChildren();
+  if (isTestable(id)) {
+   action(quickActions, loc("Verbinding testen","Test connection","Verbindung testen"), event => run(id, event.currentTarget, "test")).dataset.operation = "test";
+  }
   if (admin) {
    if (id === "woo") action(actions, configLabel, null, "woo-connect.php");
    if (["oauth","gsc","ga4","gtm"].includes(id)) action(actions, configLabel, null, "google-connect.php"+(id==="oauth" ? "" : all ? "#google-service-"+id : "?channel="+encodeURIComponent(scope)+"#google-channel-"+encodeURIComponent(scope)));
@@ -231,10 +301,9 @@ function renderConnectionCards(scope, adsOnly = false) {
    if (id === "merchant") action(actions, configLabel, null, all ? "google-connect.php#google-merchant" : "google-connect.php?channel="+encodeURIComponent(scope)+"#merchant-channel-"+encodeURIComponent(scope));
    if (id === "exa") action(actions, configLabel, null, "./?settings=exa");
    if (id === "database") action(actions, loc("Database & archief","Database & archive","Datenbank & Archiv"), null, "./?settings=archive");
-   if (item.can_test) action(actions, loc("Verbinding testen","Test connection","Verbindung testen"), event => run(id, event.currentTarget, "test"));
   }
   if (item.can_sync && (!["ads","merchant"].includes(id) || admin)) {
-   action(actions, loc("Synchroniseren","Synchronize","Synchronisieren"), event => run(id, event.currentTarget, "sync"));
+   action(actions, loc("Synchroniseren","Synchronize","Synchronisieren"), event => run(id, event.currentTarget, "sync")).dataset.operation = "sync";
    if (id === "woo") action(actions, navText("Bestellingen"), null, "./?report=orders");
    if (id === "gsc") action(actions, navText("Europese Google-posities"), null, "./?report=gsc");
   }
@@ -255,38 +324,85 @@ function renderConnectionCards(scope, adsOnly = false) {
   Object.assign(data, statuses);
   analysisDownload.hidden = all || !(data.ads?.report || data.merchant?.report);
   for (const id of Object.keys(statuses)) draw(id);
+  syncControls();
  }
- let pending = false;
+ async function testConnection(id) {
+  try {
+   let statuses;
+   const signal = AbortSignal.timeout(105000);
+   if (id === "exa") {
+    const payload = await request("price-scan-queue.php",{...post({action:"test_search"},"X-FinalVit-Request","scan-queue-v1"),signal});
+    statuses = {exa:payload.connection};
+   } else {
+    const input = id === "database" ? undefined : post({id},"X-Holomed-Request","connections-v1");
+    statuses = (await request(statusUrl,{...input,signal})).connections;
+   }
+   if (!root.isConnected) return false;
+   if (!statuses?.[id]) throw Error(loc("Status ontbreekt.","Status is missing.","Status fehlt."));
+   testErrors.delete(id);
+   useStatuses(statuses);
+   return statuses[id].state === "success";
+  } catch (error) {
+   if (root.isConnected && portalAuthorized) {
+    testErrors.set(id,error.message || loc("Verbindingstest mislukt.","Connection test failed.","Verbindungstest fehlgeschlagen."));
+    draw(id);
+    syncControls();
+   }
+   return false;
+  }
+ }
+
+ async function testAll() {
+  const ids = [...cards.keys()].filter(isTestable);
+  if (pending || bulkButton.disabled || !ids.length) return;
+  pending = true;
+  syncControls();
+  bulkProgress.hidden = false;
+  let skipped = cards.size - ids.length;
+  let passed = 0;
+  let failed = 0;
+  for (const [index,id] of ids.entries()) {
+   if (!isTestable(id)) {skipped++;continue;}
+   bulkProgress.textContent = loc("Verbinding testen","Testing connection","Verbindung wird geprüft")+" · "+connectionServices[id][0]+" ("+(index+1)+"/"+ids.length+")";
+   const ok = await testConnection(id);
+   if (!root.isConnected || !portalAuthorized) break;
+   if (ok) passed++;
+   else failed++;
+  }
+  pending = false;
+  syncControls();
+  if (!root.isConnected || !portalAuthorized) return;
+  bulkProgress.textContent = loc(
+   passed+" geslaagd · "+failed+" met actie of fout · "+skipped+" overgeslagen",
+   passed+" passed · "+failed+" need attention or failed · "+skipped+" skipped",
+   passed+" erfolgreich · "+failed+" mit Handlungsbedarf oder Fehler · "+skipped+" übersprungen"
+  );
+  if (document.activeElement===document.body) bulkButton.focus();
+ }
+
  async function run(id, button, operation) {
   if (pending) return;
   pending = true;
+  syncControls();
   const feedback = cards.get(id).querySelector(".connection-feedback");
-  const buttons = [...root.querySelectorAll(".connection-actions button")];
-  buttons.forEach(el => {el.disabled = true;});
   feedback.hidden = false;
   feedback.textContent = operation === "test" ? loc("Verbinding testen…","Testing connection…","Verbindung wird geprüft…") : loc("Synchroniseren…","Synchronizing…","Synchronisierung läuft…");
   try {
-   if (["ads","merchant"].includes(id) && operation === "sync") {
+   if (operation === "test") {
+    const ok = await testConnection(id);
+    if (!root.isConnected || !portalAuthorized) return;
+    feedback.textContent = ok ? loc("Verbinding gecontroleerd.","Connection verified.","Verbindung geprüft.") :
+     testErrors.get(id) || data[id]?.message || statusLabels[data[id]?.state] || statusLabels.error;
+   } else if (["ads","merchant"].includes(id) && operation === "sync") {
     const payload = await request(statusUrl, post({id,operation},"X-Holomed-Request","connections-v1"));
     if (!root.isConnected) return;
     if (!payload.connections?.[id]) throw Error("Status ontbreekt.");
-    const restoreFocus = document.activeElement === button || document.activeElement === document.body;
+    testErrors.delete(id);
     useStatuses(payload.connections);
-    if (restoreFocus) cards.get(id).querySelector(".connection-actions button:last-child")?.focus();
     const successMessage = id === "ads" ?
      loc("Google Ads-rapport bijgewerkt.","Google Ads report updated.","Google Ads-Bericht aktualisiert.") :
      loc("Merchant Center-rapport bijgewerkt.","Merchant Center report updated.","Merchant Center-Bericht aktualisiert.");
     feedback.textContent = payload.synced ? successMessage : data[id].message || statusLabels[data[id].state];
-   } else if (operation === "test") {
-    const incoming = id === "exa" ?
-     {exa:(await request("price-scan-queue.php",post({action:"test_search"},"X-FinalVit-Request","scan-queue-v1"))).connection} :
-     (await request(statusUrl,post({id},"X-Holomed-Request","connections-v1"))).connections;
-    if (!root.isConnected) return;
-    if (!incoming?.[id]) throw Error("Status ontbreekt.");
-    const restoreFocus = document.activeElement === button || document.activeElement === document.body;
-    useStatuses(incoming);
-    if (restoreFocus) cards.get(id).querySelector(".connection-actions button, .connection-actions a")?.focus();
-    feedback.textContent = data[id].state === "success" ? loc("Verbinding gecontroleerd.","Connection verified.","Verbindung geprüft.") : data[id].message || statusLabels[data[id].state];
    } else if (id === "woo") {
     for (let step = 0; step < 201 && root.isConnected; step++) {
      const response = await requestOrders({action:"history",channel:"finalvit",force:step===0});
@@ -310,16 +426,22 @@ function renderConnectionCards(scope, adsOnly = false) {
    feedback.textContent = error.message || loc("Actie mislukt.","Action failed.","Aktion fehlgeschlagen.");
   } finally {
    pending = false;
-   buttons.forEach(el => {el.disabled = false;});
+   syncControls();
+   if (root.isConnected && (document.activeElement===document.body || document.activeElement===button)) {
+    const card = cards.get(id);
+    (card.querySelector('[data-operation="'+operation+'"]') || card.querySelector(".connection-toggle, .connection-action"))?.focus();
+   }
   }
  }
  for (const id of cards.keys()) draw(id);
+ syncControls();
  function unavailable(ids) {
   if (!root.isConnected) return;
   for (const id of ids) {
    data[id] = {state:"error",message:loc("Status tijdelijk niet beschikbaar.","Status temporarily unavailable.","Status vorübergehend niet verfügbar.")};
    draw(id);
   }
+  syncControls();
  }
  request(statusUrl).then(payload => {
   if (!root.isConnected) return;
