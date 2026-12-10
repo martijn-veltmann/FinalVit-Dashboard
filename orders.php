@@ -3,6 +3,7 @@ declare(strict_types=1);
 ini_set('display_errors','0');
 require_once __DIR__.'/portal-auth.php';
 require_once __DIR__.'/portal-orders.php';
+require_once __DIR__.'/portal-order-insights.php';
 fv_headers();header('Content-Type: application/json; charset=utf-8');
 function fv_orders_reply(int $status,array $body):never{http_response_code($status);echo json_encode($body,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);exit;}
 $method=$_SERVER['REQUEST_METHOD']??'';
@@ -19,17 +20,29 @@ try{
         $input=json_decode($body,true,8,JSON_THROW_ON_ERROR);
         if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('Ongeldig orderverzoek.');
     }
-    $c=fv_woo_read(fv_private_dir());$status=fv_woo_status($c);
+    $dir=fv_private_dir();$c=fv_woo_read($dir);$status=fv_woo_status($c);
     if($method==='GET')fv_orders_reply(200,['connection'=>$status]);
     $channel=$input['channel']??null;$action=$input['action']??null;
-    if(!is_string($channel)||!in_array($channel,['all','finalvit'],true)||!in_array($action,['list','detail'],true))throw new InvalidArgumentException('Ongeldig verkoopkanaal of actie.');
-    if($action==='list')fv_order_list_query($input);
+    if(!is_string($channel)||!in_array($channel,['all','finalvit'],true)||!in_array($action,['list','cache','detail','today','history'],true))throw new InvalidArgumentException('Ongeldig verkoopkanaal of actie.');
+    if(in_array($action,['list','cache'],true))fv_order_list_query($input);
     if(!$c)fv_orders_reply(200,['connection'=>$status,'coverage'=>['finalvit'],'result'=>null]);
+    if($action==='history')fv_orders_reply(200,['connection'=>$status,'history'=>fv_order_history_step($dir,$c,($input['force']??false)===true)]);
+    if($action==='today'){
+        $today=fv_order_today($c);
+        try{fv_order_today_store($dir,$c,$today);}catch(Throwable){}
+        fv_orders_reply(200,['connection'=>$status,'today'=>$today]);
+    }
+    if($action==='cache'){
+        $cached=fv_order_cache_get($dir,$c,$input);
+        fv_orders_reply(200,['connection'=>$status,'coverage'=>['finalvit'],'result'=>$cached?fv_order_enrich_history($dir,$c,$cached):null,'cached'=>true,'today'=>fv_order_today_cached($dir,$c),'history'=>fv_order_history_status(fv_order_private_read($dir,'history',$c))]);
+    }
     if($action==='detail'){
         if(!is_string($input['id']??null))throw new InvalidArgumentException('Ongeldige orderreferentie.');
         fv_orders_reply(200,['connection'=>$status,'order'=>fv_order_detail($c,$input['id'])]);
     }
-    fv_orders_reply(200,['connection'=>$status,'coverage'=>['finalvit'],'result'=>fv_order_list($c,$input)]);
+    $result=fv_order_list($c,$input);$cacheSaved=true;
+    try{fv_order_cache_put($dir,$c,$input,$result);}catch(Throwable){$cacheSaved=false;}
+    fv_orders_reply(200,['connection'=>$status,'coverage'=>['finalvit'],'result'=>fv_order_enrich_history($dir,$c,$result),'cache_saved'=>$cacheSaved,'history'=>fv_order_history_status(fv_order_private_read($dir,'history',$c))]);
 }catch(InvalidArgumentException|JsonException $e){fv_orders_reply(400,['error'=>'Ongeldige orderselectie.']);}
 catch(FVOrderException $e){fv_orders_reply(502,['error'=>$e->getMessage()]);}
 catch(Throwable $e){fv_orders_reply(503,['error'=>'Orderverbinding tijdelijk niet beschikbaar.']);}

@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
-// Provider-neutral read-only order model. No customer PII is stored locally in this release.
+// Provider-neutral read-only order model. The optional private cache stores only normalized fields.
 // WooCommerce adapter is deliberately bound to the known FinalVit endpoint, not arbitrary URLs.
 const FV_WOO_BASE='https://finalvit.com/wp-json/wc/v3/orders';
 const FV_ORDER_PAGE_SIZE=25;
 const FV_ORDER_STATUSES=['awaiting_payment'=>'pending','processing'=>'processing','on_hold'=>'on-hold','completed'=>'completed','cancelled'=>'cancelled','refunded'=>'refunded','failed'=>'failed'];
-const FV_ORDER_LIST_FIELDS='id,number,status,currency,date_created_gmt,date_modified_gmt,total,billing.first_name,billing.last_name,billing.country,shipping.country';
-const FV_ORDER_DETAIL_FIELDS=FV_ORDER_LIST_FIELDS.',payment_method_title,shipping_lines.method_title,shipping_lines.total,line_items.id,line_items.product_id,line_items.variation_id,line_items.name,line_items.sku,line_items.quantity,line_items.total,line_items.total_tax,discount_total,shipping_total,total_tax,refunds.id,refunds.total';
+const FV_ORDER_LIST_FIELDS='id,number,status,currency,date_created_gmt,date_modified_gmt,total,billing.first_name,billing.last_name,billing.country,shipping.country,meta_data';
+const FV_ORDER_DETAIL_FIELDS=FV_ORDER_LIST_FIELDS.',payment_method_title,shipping_lines.method_title,shipping_lines.total,line_items.id,line_items.product_id,line_items.variation_id,line_items.name,line_items.sku,line_items.quantity,line_items.total,line_items.total_tax,line_items.image.src,discount_total,shipping_total,total_tax,refunds.id,refunds.total';
 final class FVOrderException extends RuntimeException {}
 function fv_woo_admin(array $actor):void{
     if(($actor['role']??'')!=='admin'||(int)($actor['must_change']??1)!==0)throw new FVOrderException('Alleen beheerders kunnen deze koppeling beheren.');
@@ -72,10 +72,12 @@ function fv_woo_configure(string $dir,array $actor,string $key,string $secret,?c
     $r=$http($c,null,['context'=>'view','per_page'=>1,'page'=>1,'status'=>'any','_fields'=>'id']);
     if(!is_array($r['data']??null)||!array_is_list($r['data'])||count($r['data'])>1||($r['data']&&(!is_int($r['data'][0]['id']??null)||$r['data'][0]['id']<1)))throw new FVOrderException('WooCommerce geeft geen geldige orderlijst.');
     fv_woo_write($dir,['version'=>1,...$c,'tested_at'=>gmdate('c')]);
+    if(function_exists('fv_order_purge_cache'))fv_order_purge_cache($dir);
 }
 function fv_woo_disconnect(string $dir,array $actor):void{
     fv_woo_admin($actor);
     fv_woo_lock($dir,static function()use($dir){$f=fv_woo_path($dir);if(is_link($f)||(file_exists($f)&&!unlink($f)))throw new FVOrderException('Ontkoppelen mislukt.');});
+    if(function_exists('fv_order_purge_cache'))fv_order_purge_cache($dir);
 }
 // Canonical fields shared by future order sources. Decimal money strings retain source precision.
 function fv_order_text(mixed $v,int $max=250):string{
@@ -88,6 +90,24 @@ function fv_order_date(mixed $v):?string{
     $d=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s',$v,new DateTimeZone('UTC'));
     return $d&&$d->format('Y-m-d\TH:i:s')===$v?$v.'Z':null;
 }
+function fv_order_attribution(array $r):array{
+    $fields=['source_type'=>'','utm_source'=>'','utm_medium'=>'','utm_campaign'=>''];
+    foreach(is_array($r['meta_data']??null)?$r['meta_data']:[] as $m){
+        if(!is_array($m)||!is_string($m['key']??null)||!is_string($m['value']??null))continue;
+        $key=preg_replace('/^_?wc_order_attribution_/','',$m['key']);
+        if($key===$m['key']||!array_key_exists($key,$fields))continue;
+        $v=fv_order_text($m['value'],100);
+        if($v!==''&&preg_match('/^[\p{L}\p{N} ._()+\-]{1,100}$/u',$v))$fields[$key]=$v;
+    }
+    return ['type'=>$fields['source_type']?:null,'source'=>$fields['utm_source']?:null,'medium'=>$fields['utm_medium']?:null,'campaign'=>$fields['utm_campaign']?:null];
+}
+function fv_order_thumbnail(mixed $v):?string{
+    if(!is_string($v)||strlen($v)>1000||preg_match('/[\x00-\x20\x7f]/',$v))return null;
+    $p=parse_url($v);
+    if(!is_array($p)||($p['scheme']??'')!=='https'||($p['host']??'')!=='finalvit.com'||isset($p['user'])||isset($p['pass'])||isset($p['port'])||isset($p['query'])||isset($p['fragment']))return null;
+    $path=$p['path']??'';
+    return preg_match('~^/wp-content/uploads/[A-Za-z0-9_/%.\-]+\.(?:jpe?g|png|webp|avif|gif)$~iD',$path)&&!str_contains(rawurldecode($path),'..')?$v:null;
+}
 function fv_woo_normalize(array $r,bool $detail=false):array{
     if(!is_int($r['id']??null)||$r['id']<1)throw new FVOrderException('WooCommerce geeft een ongeldige order.');
     $sourceStatus=fv_order_text($r['status']??'',50);
@@ -97,7 +117,7 @@ function fv_woo_normalize(array $r,bool $detail=false):array{
     $shipping=is_array($r['shipping']??null)?$r['shipping']:[];
     $country='';
     foreach([$shipping['country']??null,$billing['country']??null] as $cc){if(is_string($cc)&&preg_match('/^[A-Z]{2}$/D',$cc)){$country=$cc;break;}}
-    $o=['id'=>'finalvit:woocommerce:'.$r['id'],'channel_id'=>'finalvit','source'=>'woocommerce','source_order_id'=>(string)$r['id'],'reference'=>fv_order_text($r['number']??$r['id'],80)?:((string)$r['id']),'status'=>$status===false?'other':$status,'source_status'=>$sourceStatus,'created_at'=>fv_order_date($r['date_created_gmt']??null),'updated_at'=>fv_order_date($r['date_modified_gmt']??null),'currency'=>$currency,'total'=>fv_order_amount($r['total']??null),'customer_display'=>trim(fv_order_text($billing['first_name']??'',100).' '.fv_order_text($billing['last_name']??'',100)),'country'=>$country];
+    $o=['id'=>'finalvit:woocommerce:'.$r['id'],'channel_id'=>'finalvit','source'=>'woocommerce','source_order_id'=>(string)$r['id'],'reference'=>fv_order_text($r['number']??$r['id'],80)?:((string)$r['id']),'status'=>$status===false?'other':$status,'source_status'=>$sourceStatus,'created_at'=>fv_order_date($r['date_created_gmt']??null),'updated_at'=>fv_order_date($r['date_modified_gmt']??null),'currency'=>$currency,'total'=>fv_order_amount($r['total']??null),'customer_display'=>trim(fv_order_text($billing['first_name']??'',100).' '.fv_order_text($billing['last_name']??'',100)),'country'=>$country,'billing_country'=>is_string($billing['country']??null)&&preg_match('/^[A-Z]{2}$/D',$billing['country'])?$billing['country']:null,'attribution'=>fv_order_attribution($r)];
     if(!$detail)return $o;
     $o['payment_method']=fv_order_text($r['payment_method_title']??'');
     $o['shipping_methods']=[];
@@ -106,7 +126,7 @@ function fv_woo_normalize(array $r,bool $detail=false):array{
     $o['items']=[];
     foreach(is_array($r['line_items']??null)?$r['line_items']:[] as $l){
         if(!is_array($l))continue;
-        $o['items'][]=['name'=>fv_order_text($l['name']??'',500),'sku'=>fv_order_text($l['sku']??'',100),'source_product_id'=>is_int($l['product_id']??null)?(string)$l['product_id']:null,'source_variant_id'=>is_int($l['variation_id']??null)&&$l['variation_id']>0?(string)$l['variation_id']:null,'quantity'=>is_int($l['quantity']??null)?$l['quantity']:null,'total'=>fv_order_amount($l['total']??null),'tax'=>fv_order_amount($l['total_tax']??null)];
+        $o['items'][]=['name'=>fv_order_text($l['name']??'',500),'sku'=>fv_order_text($l['sku']??'',100),'source_product_id'=>is_int($l['product_id']??null)?(string)$l['product_id']:null,'source_variant_id'=>is_int($l['variation_id']??null)&&$l['variation_id']>0?(string)$l['variation_id']:null,'quantity'=>is_int($l['quantity']??null)?$l['quantity']:null,'total'=>fv_order_amount($l['total']??null),'tax'=>fv_order_amount($l['total_tax']??null),'thumbnail'=>fv_order_thumbnail($l['image']['src']??null)];
     }
     $o['refunds']=[];
     foreach(is_array($r['refunds']??null)?$r['refunds']:[] as $l)if(is_array($l))$o['refunds'][]=['total'=>fv_order_amount($l['total']??null)];
