@@ -212,3 +212,52 @@ body[data-portal-theme=dark][data-high-contrast=true] main{--line:#8194a6;--mute
  #grid.grid[data-page="Dashboard"]:not(.editing)>.widget:is([data-id=success],[data-id=market])[data-span="1"]{grid-column:span 1}
 }
 @media(max-width:370px){.workspace-top .tools{flex:1 1 100%;justify-content:space-between}.workspace-page{padding:14px 10px 0}.dashboard-kpi-strip .metric strong,.gsc-main-kpis .metric strong{font-size:17px}.page-heading-actions{flex-direction:column}.workspace-page .dashboard-kpi-strip .metric small{overflow-wrap:anywhere}}
+
+/* Compact identity and native modal layers. */
+body .shell>main{grid-column:2;min-width:0}
+body .shell>aside{grid-column:1;grid-row:1}
+.side-toggle svg,.side-search svg,#topSearch svg,#drawerToggle svg{width:20px;height:20px;vertical-align:middle;flex:none}
+.side-toggle{padding:7px}
+#topSearch,#quickTheme{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:40px;border:0;background:transparent;color:var(--ink);font-size:20px;padding:7px}
+#topSearch:hover,#quickTheme:hover{background:var(--surface-soft)}
+#personalMenu{position:relative}
+#personalMenu>summary{display:flex;align-items:center;gap:8px;list-style:none;padding:3px 4px;cursor:pointer;min-height:42px}
+#personalMenu>summary::-webkit-details-marker{display:none}
+#personalMenu>summary>svg{width:16px;height:16px}
+#personalMenuName{font-size:13px;font-weight:650;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--green2);color:var(--green);font-weight:750;font-size:12px}
+.personal-options{position:absolute;right:0;top:calc(100% + 8px);background:var(--white);border:1px solid var(--line);border-radius:8px;padding:14px;width:min(300px,calc(100vw - 28px));box-shadow:0 10px 28px #17283b22;z-index:25}
+.personal-options .holomed-preferences{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-content:stretch;align-items:center;width:100%}
+.personal-options .holomed-preferences>.access-menu,.personal-options #portalAccount{grid-column:1/-1}
+.personal-options .access-menu{position:static}
+.personal-options .access-menu summary{border:1px solid var(--line);border-radius:6px;min-height:40px;gap:8px}
+.personal-options .access-menu summary:after{content:attr(aria-label);font-size:12px}
+.personal-options .access-options{position:static;width:auto;max-width:100%;margin-top:5px;box-shadow:none;padding:10px}
+.personal-options .theme-switch{justify-content:center}
+.personal-options .language-control select{flex:1}
+.personal-options #portalAccount{display:flex;justify-content:center;max-width:none;min-height:40px}
+.personal-options #mobileToolsToggle{display:none}
+.personal-options #workspaceTools{display:grid!important;grid-template-columns:1fr;position:static;width:100%;max-width:none;padding:10px 0 0;margin-top:8px;box-shadow:none;border:0;border-top:1px solid var(--line);gap:7px}
+.personal-options #workspaceTools>*{min-height:40px;text-align:center}
+.gsc-panel dialog.gsc-detail{position:fixed;inset:0 0 0 auto;margin:0;width:min(620px,100%);height:100dvh;max-height:100dvh;max-width:100%;overflow:auto;overscroll-behavior:contain}
+.gsc-panel dialog.gsc-detail::backdrop{background:#08152166}
+@media(min-width:761px) and (max-width:1050px){body[data-nav-drawer=true] .shell>aside{overflow:auto}}
+@media(max-width:760px){
+ body .shell>main{width:100%;min-width:0;max-width:100%}
+ body[data-nav-drawer=true] .shell>aside{overflow-y:auto;overflow-x:hidden;height:calc(100dvh - 65px);padding-bottom:18px}
+ body[data-nav-drawer=true] .shell>aside .desktop-nav{display:grid!important;overflow:visible}
+ .shell>.mobile-nav{z-index:42}
+ body[data-nav-drawer=true] .shell>.mobile-nav{z-index:46}
+ .shell>aside .holomed-brand small{display:none}
+ body[data-nav-drawer=true] .shell>aside .holomed-brand small{display:block}
+ #personalMenuName{display:none}
+ .workspace-top .tools{flex:0 0 auto;gap:2px;max-width:none}
+ .workspace-top .top-identity{flex:1 1 100px}
+ .workspace-top #topSearch,.workspace-top #quickTheme{min-width:36px;padding:6px}
+ .workspace-top #personalMenu>summary{gap:4px;padding:3px 0}
+ .workspace-top .personal-options .holomed-preferences{width:100%}
+ .workspace-top .personal-options .access-options{max-width:100%}
+ .workspace-top .personal-options #portalAccount{max-width:none}
+ .gsc-panel dialog.gsc-detail{width:100%;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){.workspace-top .tools{flex:0 0 auto;justify-content:flex-end}.workspace-top .top-identity{flex:1 1 100px}.mobile-wordmark{font-size:14px}}
