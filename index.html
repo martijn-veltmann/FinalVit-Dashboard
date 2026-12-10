@@ -754,6 +754,7 @@ function toggleFavorite(p){if(!allowedPage(p))return;const a=favoritePages();sav
 function navCompact(){return typeof window!=="undefined"&&window.matchMedia("(max-width:1050px)").matches}
 function setNavDrawer(open){navDrawerOpen=open;document.body.dataset.navDrawer=String(open);$("drawerBackdrop").hidden=!open;$("drawerToggle").setAttribute("aria-expanded",String(open));if(typeof window!=="undefined"){if(open)$("sidebarToggle").focus({preventScroll:true});else if(navCompact())$("drawerToggle").focus({preventScroll:true})}}
 function openNavGroup(g){
+ if(g!=="Business")navStatsExpanded=false;
  if(g==="Dashboard"){selectPage(g);return}
  const target=g==="Business"?"Bestellingen":g==="Instellingen"?"Algemeen":g;
  if(navCompact()){

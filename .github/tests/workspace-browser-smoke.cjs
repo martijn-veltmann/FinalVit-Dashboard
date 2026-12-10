@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const root=process.cwd();
 const chrome=process.env.CHROME_BIN||["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium"].find(f=>fs.existsSync(f));
 if(!chrome)throw Error("Chrome executable missing");
-const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".woff2":"font/woff2",".png":"image/png",".json":"application/json"};
+const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".woff2":"font/woff2",".png":"image/png",".svg":"image/svg+xml",".json":"application/json"};
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  // Browser regression for the actual form's referrer/Origin contract.
@@ -28,11 +28,13 @@ const en="https://finalvit.com/product/fixture/",nl="https://finalvit.com/nl/pro
 const catalog={schema_version:1,source:"WooCommerce + WPML",checked_at:"2026-12-10",products:[{id:1,translation_group:1,language:"en",url:en,title:"Fermented Cod Liver Oil fixture",brands:["Green Pasture"],visibility:"visible",type:"simple"},{id:2,translation_group:1,language:"nl",url:nl,title:"Gefermenteerde Levertraan fixture",brands:["Green Pasture"],visibility:"visible",type:"simple"}]};
 const period={start:"2026-11-09",end:"2026-12-06",days:28};
 const report={schema_version:1,fetched_at:"2026-12-10T07:00:00Z",period,rows:[{page:en,country:"ES",position:12,impressions:200,clicks:8,ctr:.04},{page:nl,country:"ES",position:1,impressions:4,clicks:0,ctr:0}]};
-const snapshot={schema_version:1,year:2026,as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
+const snapshot={schema_version:1,year:2026,success_score:{value:42},as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
 const prefs={martijn:{workspace:"finalvit"},willem:{workspace:"finalvit",favorites:["Roadmap"],theme:"light"}};
 let browser;
-const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
+const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",checkout_type:i%2===0?"guest":"account",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
 const orderFixtureConnection={configured:true,source:"woocommerce",channel_id:"finalvit",tested_at:"2026-12-10T07:00:00Z"};
+const orderGrowth={days:28,start:"2026-11-12",end:"2026-12-09",previous_start:"2026-10-15",previous_end:"2026-11-11",current:{new:12,returning:14,unknown:1,duplicates:3,unverified:2,origin:{organic:6,paid:3,direct:2,other:0,unknown:1}},previous:{new:8,returning:10,unknown:0,duplicates:0,unverified:0,origin:{organic:4,paid:2,direct:1,other:0,unknown:1}},growth_pct:50,fetched_at:"2026-12-10T07:00:00Z"};
+const orderHistory={complete:true,fresh:true,building:false,processed:26,total:26,growth:orderGrowth};
 async function setup(context,user){
  let orderFailure=false,orderDelay=0;
  context.__orderFixtureControl={fail:v=>{orderFailure=v},delay:v=>{orderDelay=v}};
@@ -54,7 +56,7 @@ async function setup(context,user){
    assert.equal(route.request().headers()["x-holomed-request"],"orders-v1");
    const q=route.request().postDataJSON();assert(["all","finalvit"].includes(q.channel));
    if(q.action==="today")return json({connection:orderFixtureConnection,today:{date:"2026-12-10",amounts:[{currency:"EUR",amount:"89.95"}],count:1,fetched_at:"2026-12-10T07:00:00Z"}});
-   if(q.action==="history")return json({connection:orderFixtureConnection,history:{complete:true,fresh:true,building:false,processed:26,total:26}});
+   if(q.action==="history")return json({connection:orderFixtureConnection,history:orderHistory});
    if(q.action==="detail"){
     const o=orderFixture.find(x=>x.id===q.id);
     if(!o)return json({error:"Fixture order missing"},404);
@@ -64,7 +66,7 @@ async function setup(context,user){
    if(q.action==="list"&&orderDelay)await new Promise(r=>setTimeout(r,orderDelay));
    if(q.action==="list"&&orderFailure)return json({error:"Fixture WooCommerce unavailable"},502);
    const list=orderFixture.filter(x=>(q.status==="all"||x.status===q.status)&&(!q.search||[x.reference,x.customer_display].join(" ").toLowerCase().includes(q.search.toLowerCase())));
-   return json({connection:orderFixtureConnection,coverage:["finalvit"],history:{complete:true,fresh:true,building:false,processed:26,total:26},result:{orders:list.slice((q.page-1)*25,q.page*25),page:q.page,per_page:25,total:list.length,total_pages:Math.ceil(list.length/25),has_next:q.page*25<list.length,fetched_at:"2026-12-10T07:00:00Z"}});
+   return json({connection:orderFixtureConnection,coverage:["finalvit"],history:orderHistory,result:{orders:list.slice((q.page-1)*25,q.page*25),page:q.page,per_page:25,total:list.length,total_pages:Math.ceil(list.length/25),has_next:q.page*25<list.length,fetched_at:"2026-12-10T07:00:00Z"}});
   }
   if(p==="gsc.php"){
    const input=route.request().method()==="POST"?route.request().postDataJSON():null;
@@ -127,6 +129,24 @@ async function orders(page,w){
  const list=page.locator(w<=1050?".order-mobile-row":".order-ref");
  await page.waitForFunction(()=>document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  await page.waitForFunction(()=>document.querySelector("#orderTodayCount")?.textContent==="1");
+ await page.waitForFunction(()=>document.querySelector("#orderGrowthNew")?.textContent==="12");
+ assert.equal(await page.locator("#orderGrowthMix").innerText(),"12 / 14");
+ assert.equal(await page.locator("#orderGrowthOrigin").innerText(),"6 / 3");
+ assert((await page.locator("#orderGrowthDelta").innerText()).includes("+50%"));
+ assert.equal(await page.locator(".order-growth-detail").getAttribute("open"),null);
+ const summary=await page.locator(".order-summary").boundingBox();assert(summary.height<=(w>1050?110:180),"Compact summary at "+w+": "+summary.height);
+ await page.waitForFunction(()=>[...document.querySelectorAll(".order-flag img")].some(e=>e.getBoundingClientRect().width>0&&e.complete&&e.naturalWidth>0));
+ await page.locator(".order-growth-detail summary").click();
+ assert((await page.locator("#orderGrowthDetail").innerText()).includes("42"));
+ assert((await page.locator("#orderGrowthDetail").innerText()).includes("oorzakelijk"));
+ await page.locator(".order-growth-detail summary").click();
+ if(w===1440){
+  assert.equal(await page.locator("#nav .nav-children.nested").count(),0);
+  await page.locator("#nav .nav-branch-toggle").click();
+  assert.equal(await page.locator("#nav .nav-children.nested button").count(),4);
+  await page.locator("#nav .nav-branch-toggle").click();
+  assert.equal(await page.locator("#nav .nav-children.nested").count(),0);
+ }
  assert.equal(await list.count(),25);assert(await list.first().isVisible());
  assert((await page.locator(".order-results").innerText()).includes("Fixture Customer 1"));
  assert((await page.locator(".order-results").innerText()).includes("Terugkerend"));
