@@ -17,7 +17,7 @@ function fv_pref_validate(array $patch):array{
         case 'workspace':
             if(!is_string($v)||!preg_match('/^(all|holomed|finalvit|levertraan|shop-[a-f0-9]{16})$/D',$v))throw new InvalidArgumentException('Ongeldig verkoopkanaal');break;
         case 'orderColumns':
-            $allowed=['country','customer_type','attribution','channel','status','total'];
+            $allowed=['country','customer_type','checkout_type','attribution','channel','status','total'];
             if(!is_array($v)||!array_is_list($v)||count($v)>count($allowed))throw new InvalidArgumentException('Ongeldige orderkolommen');
             $seen=[];foreach($v as $col){if(!is_string($col)||!in_array($col,$allowed,true)||isset($seen[$col]))throw new InvalidArgumentException('Ongeldige orderkolom');$seen[$col]=true;}break;
         case 'favorites':

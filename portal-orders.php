@@ -5,7 +5,7 @@ declare(strict_types=1);
 const FV_WOO_BASE='https://finalvit.com/wp-json/wc/v3/orders';
 const FV_ORDER_PAGE_SIZE=25;
 const FV_ORDER_STATUSES=['awaiting_payment'=>'pending','processing'=>'processing','on_hold'=>'on-hold','completed'=>'completed','cancelled'=>'cancelled','refunded'=>'refunded','failed'=>'failed'];
-const FV_ORDER_LIST_FIELDS='id,number,status,currency,date_created_gmt,date_modified_gmt,total,billing.first_name,billing.last_name,billing.country,shipping.country,meta_data';
+const FV_ORDER_LIST_FIELDS='id,number,status,currency,date_created_gmt,date_modified_gmt,total,billing.first_name,billing.last_name,billing.country,shipping.country,meta_data,customer_id';
 // WooCommerce's order controller only prepares these collection fields when their parent is requested.
 // Request complete collections and whitelist their normalized fields before replying to the portal.
 const FV_ORDER_DETAIL_FIELDS=FV_ORDER_LIST_FIELDS.',payment_method_title,shipping_lines,line_items,discount_total,shipping_total,total_tax,refunds';
@@ -119,7 +119,7 @@ function fv_woo_normalize(array $r,bool $detail=false):array{
     $shipping=is_array($r['shipping']??null)?$r['shipping']:[];
     $country='';
     foreach([$shipping['country']??null,$billing['country']??null] as $cc){if(is_string($cc)&&preg_match('/^[A-Z]{2}$/D',$cc)){$country=$cc;break;}}
-    $o=['id'=>'finalvit:woocommerce:'.$r['id'],'channel_id'=>'finalvit','source'=>'woocommerce','source_order_id'=>(string)$r['id'],'reference'=>fv_order_text($r['number']??$r['id'],80)?:((string)$r['id']),'status'=>$status===false?'other':$status,'source_status'=>$sourceStatus,'created_at'=>fv_order_date($r['date_created_gmt']??null),'updated_at'=>fv_order_date($r['date_modified_gmt']??null),'currency'=>$currency,'total'=>fv_order_amount($r['total']??null),'customer_display'=>trim(fv_order_text($billing['first_name']??'',100).' '.fv_order_text($billing['last_name']??'',100)),'country'=>$country,'billing_country'=>is_string($billing['country']??null)&&preg_match('/^[A-Z]{2}$/D',$billing['country'])?$billing['country']:null,'attribution'=>fv_order_attribution($r)];
+    $o=['id'=>'finalvit:woocommerce:'.$r['id'],'channel_id'=>'finalvit','source'=>'woocommerce','source_order_id'=>(string)$r['id'],'reference'=>fv_order_text($r['number']??$r['id'],80)?:((string)$r['id']),'status'=>$status===false?'other':$status,'source_status'=>$sourceStatus,'created_at'=>fv_order_date($r['date_created_gmt']??null),'updated_at'=>fv_order_date($r['date_modified_gmt']??null),'currency'=>$currency,'total'=>fv_order_amount($r['total']??null),'customer_display'=>trim(fv_order_text($billing['first_name']??'',100).' '.fv_order_text($billing['last_name']??'',100)),'country'=>$country,'billing_country'=>is_string($billing['country']??null)&&preg_match('/^[A-Z]{2}$/D',$billing['country'])?$billing['country']:null,'attribution'=>fv_order_attribution($r),'checkout_type'=>is_int($r['customer_id']??null)?($r['customer_id']>0?'account':'guest'):'unknown'];
     if(!$detail)return $o;
     $o['payment_method']=fv_order_text($r['payment_method_title']??'');
     $o['shipping_methods']=[];

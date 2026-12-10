@@ -45,12 +45,39 @@ try{
  $guest=fv_order_identity($c,['customer_id'=>0,'billing'=>['email'=>'test@example.test']]);
  verify(count($ids)===2&&count($guest)===1&&$ids[1]===$guest[0],'Account and guest email match');
  $rows=[['id'=>1,'customer_id'=>0,'billing'=>['email'=>'test@example.test'],'date_created_gmt'=>'2026-11-01T10:00:00','date_paid_gmt'=>'2026-11-01T10:01:00','status'=>'completed'],['id'=>123,'customer_id'=>7,'billing'=>['email'=>'TEST@example.test'],'date_created_gmt'=>'2026-12-01T10:00:00','date_paid_gmt'=>'2026-12-01T10:01:00','status'=>'completed'],['id'=>124,'customer_id'=>0,'billing'=>['email'=>'other@example.test'],'date_created_gmt'=>'2026-12-01T10:00:00','date_paid_gmt'=>'2026-12-01T10:01:00','status'=>'completed'],['id'=>125,'customer_id'=>0,'billing'=>[],'date_created_gmt'=>'2026-12-01T10:00:00','status'=>'completed']];
+ foreach($rows as &$row){$row['total']='89.95';$row['currency']='EUR';}unset($row);
  $h=fv_order_history_step($dir,$c,false,static fn()=>['data'=>$rows,'total'=>4,'pages'=>1]);
  verify($h['complete']&&$h['fresh']&&!$h['building']&&$h['processed']===4,'Complete verified history');
  $enriched=fv_order_enrich_history($dir,$c,$p);
  verify($enriched['orders'][0]['customer_type']==='returning'&&$enriched['history_missing']===0,'Returning guest recognized');
  $state=fv_order_private_read($dir,'history',$c);
  verify($state['active']['labels'][1]==='new'&&$state['active']['labels'][124]==='new'&&$state['active']['labels'][125]==='unknown'&&$state['build']===null,'New and unknown distinguished');
+ // A registered but unpaid record is not an acquisition. Duplicated payment records
+ // count once, and repeat buyers can be recognised across account/email transitions.
+ $fixture=static function(int $id,string $paid,string $email,int $account,string $ref,string $status='completed',string $medium='organic')use($c):array{
+    return fv_order_history_row($c,['id'=>$id,'customer_id'=>$account,'billing'=>['email'=>$email],'date_created_gmt'=>'2026-10-01T10:00:00','date_paid_gmt'=>$paid?:null,'status'=>$status,'payment_method'=>'fixture','transaction_id'=>$ref,'total'=>'20.00','currency'=>'EUR','meta_data'=>[['key'=>'_wc_order_attribution_utm_medium','value'=>$medium]]]);
+ };
+ $a=fv_order_history_analyse([
+    1=>$fixture(1,'','new@example.test',99,'','pending'),
+    2=>$fixture(2,'2026-10-20T10:00:00','old@example.test',0,'p1'),
+    3=>$fixture(3,'2026-11-15T10:00:00','new@example.test',99,'p2','completed','cpc'),
+    4=>$fixture(4,'2026-11-15T10:00:00','new@example.test',99,'p2','completed','cpc'),
+    5=>$fixture(5,'2026-11-16T10:00:00','old@example.test',15,'p3'),
+    6=>$fixture(6,'2026-11-17T10:00:00','changed@example.test',15,'p4'),
+    7=>$fixture(7,'','uncertain@example.test',10,'','completed'),
+    8=>$fixture(8,'2026-11-18T10:00:00','uncertain@example.test',10,'p5'),
+    9=>$fixture(9,'2026-11-19T10:00:00','organic@example.test',0,'p6'),
+    10=>$fixture(10,'2026-11-20T10:00:00','refund@example.test',0,'p7','refunded'),
+ ]);
+ verify($a['labels'][1]==='not_purchase'&&$a['labels'][3]==='new'&&$a['labels'][4]==='duplicate','Registration and duplicate payment do not create extra acquisition');
+ verify($a['labels'][5]==='returning'&&$a['labels'][6]==='returning'&&$a['labels'][8]==='unknown'&&$a['labels'][10]==='not_purchase','Transitive guest/account identity, uncertain history, refunded exclusion');
+ $g=fv_order_growth(['schema'=>2,'through'=>'2026-12-10T11:00:00Z','fetched_at'=>'2026-12-10T11:00:00Z','days'=>$a['days']],new DateTimeImmutable('2026-12-10T12:00:00+01:00'));
+ verify($g['start']==='2026-11-12'&&$g['end']==='2026-12-09'&&$g['current']['new']===2&&$g['current']['returning']===2&&$g['current']['unknown']===1&&$g['current']['duplicates']===1&&$g['previous']['new']===1&&$g['growth_pct']===100.0,'Equal full-day growth windows and unique purchases');
+ verify($g['current']['origin']['paid']===1&&$g['current']['origin']['organic']===1,'First-purchase attribution only');
+ verify(fv_order_growth(['schema'=>1])===null,'Old metric schema invalidated');
+ $same=array_replace($paid,['payment_method'=>'fixture','transaction_id'=>'same-paid']);
+ $dayDedup=fv_order_today($c,static fn()=>['data'=>[$same,array_replace($same,['id'=>2])],'total'=>2,'pages'=>1],$now);
+ verify($dayDedup['count']===1&&$dayDedup['amounts'][0]['amount']==='48.45','Day totals deduplicate payment records');
  $raw=file_get_contents(fv_order_private_path($dir,'history'));
  verify(!str_contains($raw,'example.test')&&!str_contains($raw,$guest[0]),'Completed history drops temporary identities');
  $missing=$p;$missing['orders'][0]['source_order_id']='999';
