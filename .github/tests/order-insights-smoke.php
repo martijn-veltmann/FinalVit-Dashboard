@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli')exit(1);
+require __DIR__.'/../../portal-orders.php';
+require __DIR__.'/../../portal-order-insights.php';
+function verify(bool $v,string $why):void{if(!$v)throw new RuntimeException($why);}
+$dir=sys_get_temp_dir().'/fv-insights-'.bin2hex(random_bytes(6));mkdir($dir,0700);
+$c=['version'=>1,'key'=>'ck_'.str_repeat('a',40),'secret'=>'cs_'.str_repeat('b',40),'tested_at'=>gmdate('c')];
+$admin=['role'=>'admin','must_change'=>0];
+try{
+ fv_woo_write($dir,$c);
+ $r=['id'=>123,'number'=>'FV-123','status'=>'completed','currency'=>'EUR','date_created_gmt'=>'2026-12-01T10:00:00','total'=>'89.95','billing'=>['first_name'=>'Fixture','last_name'=>'Customer','country'=>'NL','email'=>'not-stored@example.test'],'shipping'=>['country'=>'BE'],'meta_data'=>[
+ ['key'=>'_wc_order_attribution_source_type','value'=>'organic'],['key'=>'_wc_order_attribution_utm_source','value'=>'google'],['key'=>'_wc_order_attribution_utm_medium','value'=>'organic'],['key'=>'_wc_order_attribution_utm_campaign','value'=>'Winter campaign'],['key'=>'_wc_order_attribution_referrer','value'=>'https://example.test/?secret=1'],['key'=>'_mollie_payment_id','value'=>'secret payment data']
+ ],'line_items'=>[['name'=>'Fixture oil','quantity'=>2,'total'=>'80.00','image'=>['src'=>'https://finalvit.com/wp-content/uploads/2026/12/oil.jpg']]]];
+ $o=fv_woo_normalize($r,true);
+ verify($o['customer_display']==='Fixture Customer'&&$o['billing_country']==='NL'&&$o['country']==='BE','Preserve name and distinguish billing/shipping country');
+ verify($o['attribution']===['type'=>'organic','source'=>'google','medium'=>'organic','campaign'=>'Winter campaign'],'Attribution allowlist');
+ verify($o['items'][0]['thumbnail']==='https://finalvit.com/wp-content/uploads/2026/12/oil.jpg','Valid thumbnail');
+ foreach(['http://finalvit.com/wp-content/uploads/x.jpg','https://evil.test/wp-content/uploads/x.jpg','https://finalvit.com/wp-content/uploads/../x.jpg','https://finalvit.com/wp-content/uploads/x.svg','https://finalvit.com/wp-content/uploads/x.jpg?secret=1'] as $bad)verify(fv_order_thumbnail($bad)===null,'Unsafe thumbnail rejected');
+ $p=['orders'=>[fv_woo_normalize($r)],'page'=>1,'per_page'=>25,'total'=>1,'total_pages'=>1,'has_next'=>false,'fetched_at'=>gmdate('c')];
+ $input=['page'=>1,'status'=>'all','search'=>''];
+ verify(fv_order_cache_get($dir,$c,$input)===null,'Empty cache');
+ fv_order_cache_put($dir,$c,$input,$p);
+ verify(fv_order_cache_get($dir,$c,$input)===$p,'Cache retains order data and customer name');
+ verify((fileperms(fv_order_private_path($dir,'pages'))&0777)===0600,'Private cache mode');
+ verify(fv_order_cache_get($dir,$c,['page'=>2])===null,'Cache selection isolation');
+ $different=$c;$different['secret']='cs_'.str_repeat('c',40);
+ verify(fv_order_cache_get($dir,$different,$input)===null,'Credential generation isolation');
+ $text=file_get_contents(fv_order_private_path($dir,'pages'));
+ foreach(['not-stored@example.test','secret payment data','secret=1',$c['key'],$c['secret']] as $secret)verify(!str_contains($text,$secret),'Cache excludes unrelated sensitive data');
+ $now=new DateTimeImmutable('2026-12-10T12:00:00+01:00');
+ $bounds=fv_order_day_bounds($now);
+ verify($bounds['start']==='2026-12-09T23:00:00Z'&&$bounds['end']==='2026-12-10T23:00:00Z','Amsterdam winter day boundaries');
+ $spring=fv_order_day_bounds(new DateTimeImmutable('2026-03-29T12:00:00+02:00'));
+ verify($spring['start']==='2026-03-28T23:00:00Z'&&$spring['end']==='2026-03-29T22:00:00Z','DST spring day boundary');
+ $paid=['id'=>1,'status'=>'completed','currency'=>'EUR','total'=>'48.45','date_created_gmt'=>'2026-12-10T08:39:00','date_paid_gmt'=>'2026-12-10T08:40:00'];
+ $today=fv_order_today($c,static function($c,$id,$q)use($paid){
+  verify($q['dates_are_gmt']==='true'&&$q['after']==='2026-12-09T22:59:59','Correct source date query');
+  $rows=[$paid,array_replace($paid,['id'=>2,'status'=>'processing','total'=>'10.10']),array_replace($paid,['id'=>3,'status'=>'pending','date_paid_gmt'=>null]),array_replace($paid,['id'=>4,'status'=>'refunded']),array_replace($paid,['id'=>5,'currency'=>'GBP','total'=>'2.50']),array_replace($paid,['id'=>6,'date_created_gmt'=>'2026-12-10T23:00:00'])];
+  return ['data'=>$rows,'total'=>count($rows),'pages'=>1];
+ },$now);
+ verify($today['amounts']===[['currency'=>'EUR','amount'=>'58.55'],['currency'=>'GBP','amount'=>'2.50']]&&$today['count']===3,'Exact cents, exclude unpaid/refunded/outside day, separate currencies');
+ try{fv_order_today($c,static fn()=>['data'=>[$paid],'total'=>2,'pages'=>1],$now);throw new LogicException('Incomplete sales accepted');}catch(FVOrderException){}
+ $ids=fv_order_identity($c,['customer_id'=>7,'billing'=>['email'=>' TEST@example.test ']]);
+ $guest=fv_order_identity($c,['customer_id'=>0,'billing'=>['email'=>'test@example.test']]);
+ verify(count($ids)===2&&count($guest)===1&&$ids[1]===$guest[0],'Account and guest email match');
+ $rows=[['id'=>1,'customer_id'=>0,'billing'=>['email'=>'test@example.test'],'date_created_gmt'=>'2026-11-01T10:00:00','date_paid_gmt'=>'2026-11-01T10:01:00','status'=>'completed'],['id'=>123,'customer_id'=>7,'billing'=>['email'=>'TEST@example.test'],'date_created_gmt'=>'2026-12-01T10:00:00','date_paid_gmt'=>'2026-12-01T10:01:00','status'=>'completed'],['id'=>124,'customer_id'=>0,'billing'=>['email'=>'other@example.test'],'date_created_gmt'=>'2026-12-01T10:00:00','date_paid_gmt'=>'2026-12-01T10:01:00','status'=>'completed'],['id'=>125,'customer_id'=>0,'billing'=>[],'date_created_gmt'=>'2026-12-01T10:00:00','status'=>'completed']];
+ $h=fv_order_history_step($dir,$c,false,static fn()=>['data'=>$rows,'total'=>4,'pages'=>1]);
+ verify($h['complete']&&$h['fresh']&&!$h['building']&&$h['processed']===4,'Complete verified history');
+ $enriched=fv_order_enrich_history($dir,$c,$p);
+ verify($enriched['orders'][0]['customer_type']==='returning'&&$enriched['history_missing']===0,'Returning guest recognized');
+ $state=fv_order_private_read($dir,'history',$c);
+ verify($state['active']['labels'][1]==='new'&&$state['active']['labels'][124]==='new'&&$state['active']['labels'][125]==='unknown'&&$state['build']===null,'New and unknown distinguished');
+ $raw=file_get_contents(fv_order_private_path($dir,'history'));
+ verify(!str_contains($raw,'example.test')&&!str_contains($raw,$guest[0]),'Completed history drops temporary identities');
+ $missing=$p;$missing['orders'][0]['source_order_id']='999';
+ verify(fv_order_enrich_history($dir,$c,$missing)['orders'][0]['customer_type']==='unknown','New unindexed order not guessed');
+ fv_woo_disconnect($dir,$admin);
+ verify(!file_exists(fv_order_private_path($dir,'pages'))&&!file_exists(fv_order_private_path($dir,'history')),'Disconnect purges cache');
+ echo "Order insights: names, allowlisted attribution, safe thumbnails, private cache, day sales and guest-aware history OK\n";
+}finally{foreach(glob($dir.'/*')?:[] as $f)@unlink($f);@rmdir($dir);}

@@ -31,9 +31,12 @@ const report={schema_version:1,fetched_at:"2026-12-10T07:00:00Z",period,rows:[{p
 const snapshot={schema_version:1,year:2026,as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
 const prefs={martijn:{workspace:"finalvit"},willem:{workspace:"finalvit",favorites:["Roadmap"],theme:"light"}};
 let browser;
-const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL"}));
+const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
 const orderFixtureConnection={configured:true,source:"woocommerce",channel_id:"finalvit",tested_at:"2026-12-10T07:00:00Z"};
 async function setup(context,user){
+ let orderFailure=false,orderDelay=0;
+ context.__orderFixtureControl={fail:v=>{orderFailure=v},delay:v=>{orderDelay=v}};
+ await context.route("https://finalvit.com/wp-content/uploads/fixture.jpg",route=>route.fulfill({status:200,contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><rect width="44" height="44" fill="#ddd"/></svg>'}));
  await context.route("**/*.php*",async route=>{
   const u=new URL(route.request().url()),p=u.pathname.split("/").pop(),json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
   if(p==="auth-status.php")return json({authenticated:true,installed:true,name:user==="martijn"?"Martijn Test":"Willem Test",role:"admin"});
@@ -50,14 +53,18 @@ async function setup(context,user){
    if(route.request().method()==="GET")return json({connection:orderFixtureConnection});
    assert.equal(route.request().headers()["x-holomed-request"],"orders-v1");
    const q=route.request().postDataJSON();assert(["all","finalvit"].includes(q.channel));
+   if(q.action==="today")return json({connection:orderFixtureConnection,today:{date:"2026-12-10",amounts:[{currency:"EUR",amount:"89.95"}],count:1,fetched_at:"2026-12-10T07:00:00Z"}});
+   if(q.action==="history")return json({connection:orderFixtureConnection,history:{complete:true,fresh:true,building:false,processed:26,total:26}});
    if(q.action==="detail"){
     const o=orderFixture.find(x=>x.id===q.id);
     if(!o)return json({error:"Fixture order missing"},404);
-    return json({connection:orderFixtureConnection,order:{...o,payment_method:"Fixture payment",shipping_methods:["Fixture shipping"],shipping_total:"4.95",discount_total:"0.00",total_tax:"9.00",items:[{name:"Fixture Cod Liver Oil",sku:"FIX-1",quantity:2,total:"76.00",tax:"9.00"}],refunds:[]}});
+    return json({connection:orderFixtureConnection,order:{...o,payment_method:"Fixture payment",shipping_methods:["Fixture shipping"],shipping_total:"4.95",discount_total:"0.00",total_tax:"9.00",items:[{name:"Fixture Cod Liver Oil",sku:"FIX-1",quantity:2,total:"76.00",tax:"9.00",thumbnail:"https://finalvit.com/wp-content/uploads/fixture.jpg"}],refunds:[]}});
    }
-   assert.equal(q.action,"list");
+   assert(["list","cache"].includes(q.action));
+   if(q.action==="list"&&orderDelay)await new Promise(r=>setTimeout(r,orderDelay));
+   if(q.action==="list"&&orderFailure)return json({error:"Fixture WooCommerce unavailable"},502);
    const list=orderFixture.filter(x=>(q.status==="all"||x.status===q.status)&&(!q.search||[x.reference,x.customer_display].join(" ").toLowerCase().includes(q.search.toLowerCase())));
-   return json({connection:orderFixtureConnection,coverage:["finalvit"],result:{orders:list.slice((q.page-1)*25,q.page*25),page:q.page,per_page:25,total:list.length,total_pages:Math.ceil(list.length/25),has_next:q.page*25<list.length,fetched_at:"2026-12-10T07:00:00Z"}});
+   return json({connection:orderFixtureConnection,coverage:["finalvit"],history:{complete:true,fresh:true,building:false,processed:26,total:26},result:{orders:list.slice((q.page-1)*25,q.page*25),page:q.page,per_page:25,total:list.length,total_pages:Math.ceil(list.length/25),has_next:q.page*25<list.length,fetched_at:"2026-12-10T07:00:00Z"}});
   }
   if(p==="gsc.php"){
    const input=route.request().method()==="POST"?route.request().postDataJSON():null;
@@ -116,12 +123,24 @@ async function orders(page,w){
  await page.locator("#topSearch").click();
  await page.locator("#workspaceSearchInput").fill("Bestellingen");
  await page.locator("#workspaceSearchResults button").click();
- await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26"));
+ await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  const list=page.locator(w<=1050?".order-mobile-row":".order-ref");
+ await page.waitForFunction(()=>document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
+ await page.waitForFunction(()=>document.querySelector("#orderTodayCount")?.textContent==="1");
  assert.equal(await list.count(),25);assert(await list.first().isVisible());
+ assert((await page.locator(".order-results").innerText()).includes("Fixture Customer 1"));
+ assert((await page.locator(".order-results").innerText()).includes("Terugkerend"));
+ assert((await page.locator(".order-results").innerText()).includes("Google · organisch"));
+ assert.equal(await page.locator(".order-col-channel").count(),0);
+ const quick=page.locator(w<=1050?".order-mobile-main":".order-quick-toggle").first();await quick.click();
+ const quickContent=page.locator(".order-quick-content:visible");await quickContent.waitFor();await page.waitForFunction(()=>[...document.querySelectorAll(".order-quick-content")].some(e=>e.textContent.includes("Fixture Cod Liver Oil")));
+ assert.equal(await quickContent.locator("img.order-thumbnail").count(),1);
+ await page.screenshot({path:"browser-qa/order-quick-"+w+".png"});await quick.click();
+ if(w===1440){await page.locator(".order-column-menu summary").click();await page.locator("[data-order-column=channel]").check();assert(await page.locator("th.order-col-channel").isVisible());await page.waitForFunction(()=>document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));assert(prefs.martijn.orderColumns.includes("channel"));await page.locator("[data-order-column=channel]").uncheck();await page.locator(".order-column-menu summary").click();}
+ if(w===390){const ctrl=page.context().__orderFixtureControl;ctrl.delay(700);ctrl.fail(true);await page.locator("#orderRefresh").click();await page.locator("#orderSyncStatus .order-spinner").waitFor();assert.equal(await list.count(),25);await page.waitForFunction(()=>document.querySelector("#orderSyncStatus")?.textContent.includes("actualiseren mislukt"));assert.equal(await list.count(),25);ctrl.fail(false);ctrl.delay(0);await page.locator("#orderRefresh").click();await page.waitForFunction(()=>document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));}
  await withinViewport(page,w,"Orders "+w);
  await page.screenshot({path:"browser-qa/orders-"+w+".png"});
- await list.first().click();
+ await page.locator(w<=1050?".order-mobile-detail":".order-ref").first().click();
  await page.locator(".order-detail-dialog").waitFor({state:"visible"});
  await page.waitForFunction(()=>document.querySelector(".order-detail-body")?.textContent.includes("Fixture Cod Liver Oil"));
  assert((await page.locator(".order-detail-body").innerText()).includes("Fixture payment"));
@@ -129,26 +148,26 @@ async function orders(page,w){
  await page.locator(".order-detail-close").click();
  assert.equal(await page.locator(".order-detail-dialog").isVisible(),false);
  await page.locator("#orderNext").click();
- await page.waitForFunction(()=>document.querySelector(".order-pagination")?.textContent.includes("Pagina 2"));
+ await page.waitForFunction(()=>document.querySelector(".order-pagination")?.textContent.includes("Pagina 2")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  assert.equal(await list.count(),1);
  assert((await list.first().innerText()).includes("FV-235"));
  await page.locator("#orderStatusFilter").selectOption("processing");
- await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("13"));
+ await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("13")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  assert.equal(await list.count(),13);
  await page.locator("#orderStatusFilter").selectOption("all");
- await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26"));
+ await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  await page.locator(".order-search input").fill("FV-260");
  await page.locator(".order-search button").click();
- await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("1 bestellingen"));
+ await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("1 bestellingen")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  assert.equal(await list.count(),1);
  await page.locator(scope).selectOption("all");
- await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26"));
+ await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
  assert((await page.locator(".orders-panel").innerText()).includes("alleen FinalVit"));
  await page.locator(scope).selectOption("levertraan");
  assert((await page.locator(".orders-panel").innerText()).includes("nog geen orderbron"));
  assert.equal(await page.locator(".order-result-heading").count(),0);
  await page.locator(scope).selectOption("finalvit");
- await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26"));
+ await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
 }
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));const url="http://127.0.0.1:"+server.address().port+"/";
