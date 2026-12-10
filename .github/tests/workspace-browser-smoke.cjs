@@ -67,6 +67,11 @@ async function setup(context,user){
    const q=route.request().postDataJSON();assert(["all","finalvit"].includes(q.channel));
    if(q.action==="today")return json({connection:orderFixtureConnection,today:{date:"2026-12-10",amounts:[{currency:"EUR",amount:"89.95"}],count:1,fetched_at:"2026-12-10T07:00:00Z"}});
    if(q.action==="history"||q.action==="growth")return json({connection:orderFixtureConnection,history:fixtureHistory(q)});
+   if(q.action==="prior"){
+    assert.equal(q.id,"finalvit:woocommerce:260");
+    const previous=orderFixture.slice(1,3).map((o,i)=>({...o,created_at:"2026-10-"+(20-i)+"T10:00:00Z",checkout_type:i===0?"guest":"account"}));
+    return json({connection:orderFixtureConnection,prior:{available:true,orders:previous,total:2,page:1,has_next:false,fetched_at:"2026-12-10T07:00:00Z",fresh:true}});
+   }
    if(q.action==="detail"){
     const o=orderFixture.find(x=>x.id===q.id);
     if(!o)return json({error:"Fixture order missing"},404);
@@ -206,6 +211,18 @@ async function orders(page,w){
  await page.locator(".order-detail-dialog").waitFor({state:"visible"});
  await page.waitForFunction(()=>document.querySelector(".order-detail-body")?.textContent.includes("Fixture Cod Liver Oil"));
  assert((await page.locator(".order-detail-body").innerText()).includes("Fixture payment"));
+ const prior=page.locator(".order-prior-item");
+ await page.waitForFunction(()=>document.querySelector(".order-prior-title")?.textContent.includes("(2)"));
+ assert.equal(await prior.count(),2);
+ assert((await prior.first().innerText()).includes("Gast"));
+ assert.equal(await prior.first().getAttribute("open"),null);
+ assert.equal(await prior.first().locator("img").count(),0);
+ await prior.first().locator("summary").click();
+ await prior.first().locator("img.order-thumbnail").waitFor({state:"visible"});
+ assert((await prior.first().innerText()).includes("Fixture Cod Liver Oil"));
+ assert.equal(await prior.nth(1).getAttribute("open"),null);
+ await prior.first().locator("summary").click();
+ assert.equal(await prior.first().getAttribute("open"),null);
  await page.screenshot({path:"browser-qa/order-detail-"+w+".png"});
  await page.locator(".order-detail-close").click();
  assert.equal(await page.locator(".order-detail-dialog").isVisible(),false);

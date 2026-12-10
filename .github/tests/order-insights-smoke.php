@@ -122,6 +122,26 @@ try{
  verify(fv_order_enrich_history($dir,$c,$p)['orders'][0]['customer_type']==='not_purchase','Stale local labels remain available');
  $migration=$afterState;$migration['active']['schema']=3;unset($migration['active']['rows']);
  verify(fv_order_history_status($migration)['complete']&&!fv_order_history_status($migration)['fresh'],'Schema 3 metrics remain visible during migration');
+ // A subsequent change set adds a new record without reloading the original rows.
+ $newOrder=array_replace($rows[1],['id'=>999,'date_created_gmt'=>gmdate('Y-m-d\TH:i:s',time()-60),'date_paid_gmt'=>gmdate('Y-m-d\TH:i:s',time()-59),'date_modified_gmt'=>gmdate('Y-m-d\TH:i:s',time()-2)]);
+ $newSync=fv_order_history_step($dir,$c,true,static function($c,$id,$q)use($newOrder){
+    if($q['_fields']==='id')return ['data'=>[['id'=>1]],'total'=>5,'pages'=>5];
+    verify(isset($q['modified_after']),'New order uses delta');return ['data'=>[$newOrder],'total'=>1,'pages'=>1];
+ });
+ verify($newSync['cached_records']===5&&$newSync['last_changes']===1,'New order appended to local history');
+ $newState=fv_order_private_read($dir,'history',$c);
+ verify($newState['active']['labels'][999]==='returning'&&$newState['active']['purchase_counts'][999]===2,'New order classified using retained history');
+ try{fv_order_history_step($dir,$c,true,static function(){throw new FVOrderException('offline');});throw new LogicException('Failure ignored');}catch(FVOrderException){}
+ verify(fv_order_private_read($dir,'history',$c)['active']===$newState['active'],'Failed sync retains committed state');
+ // If the source has fewer orders, request a full reconciliation on the next step.
+ $reconcile=fv_order_history_step($dir,$c,true,static function($c,$id,$q){
+    return $q['_fields']==='id'?['data'=>[['id'=>1]],'total'=>4,'pages'=>4]:['data'=>[],'total'=>0,'pages'=>0];
+ });
+ verify($reconcile['building']&&$reconcile['mode']==='full'&&$reconcile['cached_records']===5,'Count mismatch schedules reconciliation without losing local history');
+ $reconciled=fv_order_history_step($dir,$c,false,static function($c,$id,$q)use($rows){
+    verify(isset($q['before'])&&!isset($q['modified_after']),'Reconciliation uses complete bounded order list');return ['data'=>$rows,'total'=>4,'pages'=>1];
+ });
+ verify($reconciled['mode']==='full'&&$reconciled['cached_records']===4,'Full reconciliation removes absent orders');
  $missing=$p;$missing['orders'][0]['source_order_id']='999';
  verify(fv_order_enrich_history($dir,$c,$missing)['orders'][0]['customer_type']==='unknown','New unindexed order not guessed');
  fv_woo_disconnect($dir,$admin);
