@@ -137,3 +137,10 @@ Private installation configuration: `private-finalvit-dashboard/management-db.js
 - Als Google projectregistratie vereist, gebruikt een Merchant Center-beheerder de afzonderlijke registratieknop om de OAuth-client aan dat account te koppelen. Holomed stuurt geen ontwikkelaarse-mailadres mee.
 - De onafhankelijke verbindingstest leest het account, productstatussen en gegevensbronnen. Synchronisatie bewaart productstatus per land en gebruik (zoals Shopping-advertenties en gratis vermeldingen), belangrijkste productproblemen en de namen van gegevensbronnen. Bij een fout blijft het laatste rapport bewaard. Lijsten met begrensde dekking worden als beperkt gemarkeerd.
 - Het analysebestand per kanaal bevat de opgeslagen Ads- en Merchant Center-rapporten, synchronisatiedata en status. Het is alleen beschikbaar na portaal-aanmelding. Producttellingen uit verschillende landen en soorten vermeldingen kunnen overlappen. Gegevensbronnen zijn een inventaris van bronnen.
+
+
+## Meta Ads — leesrapportage per verkoopkanaal
+
+- Gebruik in je Meta-bedrijfsportfolio een app met toegang tot de Marketing API. Wijs aan een systeemgebruiker toegang toe om advertenties voor het bedoelde account te bekijken en genereer een token met `ads_read`. Vul het account-ID en token rechtstreeks in Holomed in via Configureren. Tokens blijven in de privéopslag van Holomed.
+- Test de verbinding en synchroniseer het rapport. Holomed leest uitgaven, impressies, klikken, Meta-toegeschreven aankopen en aankoopwaarde over de laatste 28 volledige dagen in de accounttijdzone. Holomed berekent ROAS waar aankoopwaarde en uitgaven dit toelaten. Het rapport bevat de Meta-aankoopactie waarop de telling is gebaseerd.
+- De laatst geslaagde synchronisatie blijft bewaard bij een fout. Het analysebestand per verkoopkanaal bevat Meta Ads naast Google Ads en Merchant Center. Dit is een leesrapportage voor advertentieaccounts.

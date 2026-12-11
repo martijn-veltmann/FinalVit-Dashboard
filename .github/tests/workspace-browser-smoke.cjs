@@ -50,6 +50,7 @@ const merchantReport={
   issues:[{country:"NL",context:"SHOPPING_ADS",description:"Prijs komt niet overeen",affected_products:2}],
   data_sources:[{id:"42",name:"FinalVit Feed",input:"FILE"}],sources_partial:true
  };
+const metaReport={start:"2026-11-12",end:"2026-12-09",currency:"EUR",time_zone:"Europe/Amsterdam",synced_at:"2026-12-10T07:00:00Z",cost:50,impressions:4321,clicks:62,purchases:4,purchase_value:250,purchase_metric:"omni_purchase",roas:5};
 async function setup(context,user,role="admin"){
  const checkAt="2026-12-10T07:00:00Z";
  const states={
@@ -66,6 +67,8 @@ async function setup(context,user,role="admin"){
  states.ads={state:"required",message:"Selecteer een verkoopkanaal."};
  let merchant={state:"required",can_test:true,can_sync:true,property:"12345",report:null};
  states.merchant={state:"required"};
+ let meta={state:"required",can_test:true,can_sync:true,property:"1234567",report:null};
+ states.meta={state:"required"};
 
  const scopedGsc={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true,property:"sc-domain:finalvit.com"};
  let orderFailure=false,orderDelay=0;
@@ -118,7 +121,7 @@ async function setup(context,user,role="admin"){
    if(u.searchParams.get("format")==="marketing-export"){
     assert.equal(scope,"finalvit");
     return route.fulfill({status:200,contentType:"application/json",headers:{"Content-Disposition":"attachment; filename=holomed-marketing-finalvit.json"},
-     body:JSON.stringify({schema_version:1,channel_id:scope,sources:{ads:{report:ads.report},merchant:{report:merchant.report}}})});
+     body:JSON.stringify({schema_version:1,channel_id:scope,sources:{ads:{report:ads.report},merchant:{report:merchant.report},meta:{report:meta.report}}})});
    }
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"connections-v1");
@@ -139,14 +142,19 @@ async function setup(context,user,role="admin"){
      if(operation==="sync"){synced=true;merchant={...merchant,report:merchantReport};}
      merchant={...merchant,state:"success",checked_at:checkAt,last_success_at:checkAt};
     }
+    if(id==="meta"){
+     assert.equal(scope,"finalvit");
+     if(operation==="sync"){synced=true;meta={...meta,report:metaReport};}
+     meta={...meta,state:"success",checked_at:checkAt,last_success_at:checkAt};
+    }
     if(id==="ga4")states.ga4={...states.ga4,state:"success",checked_at:checkAt};
    }
    if(scope==="all"){
     if(checks.active&&route.request().method()==="GET")checks.ids.push("database");
     return json({connections:states});
    }
-   if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads,merchant}});
-   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"},merchant:{state:"required"}}});
+   if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads,merchant,meta}});
+   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"},merchant:{state:"required"},meta:{state:"disconnected"}}});
   }
   if(p==="price-scan-queue.php"){
    if(u.searchParams.get("view")==="connection")return json({connection:exa});
@@ -280,13 +288,18 @@ async function connections(page,w,url){
   checks.active=true;
   checks.failMerchant=true;
   await bulk.click();
-  await page.getByText("4 geslaagd · 1 met actie of fout · 3 overgeslagen").waitFor();
-  assert.deepEqual(checks.ids.splice(0),["woo","gsc","ads","merchant","exa"]);
+  await page.getByText("5 geslaagd · 1 met actie of fout · 2 overgeslagen").waitFor();
+  assert.deepEqual(checks.ids.splice(0),["woo","gsc","ads","merchant","meta","exa"]);
   assert.equal(await badge("merchant").getAttribute("data-state"),"error");
   assert.equal(await badge("exa").getAttribute("data-state"),"success");
   assert.equal(await toggle("ads").getAttribute("aria-expanded"),"true");
   checks.active=false;
   checks.failMerchant=false;
+  await toggle("meta").click();
+  await badge("meta").and(page.locator('[data-state="success"]')).waitFor();
+  assert.equal(await card("meta").getByRole("link",{name:"Configureren"}).getAttribute("href"),"meta-connect.php?channel=finalvit");
+  await card("meta").getByRole("button",{name:"Synchroniseren"}).click();
+  await card("meta").getByText("Meta Ads-rapport bijgewerkt.").waitFor();
 
   await page.locator("#topSearch").click();
   await page.locator("#workspaceSearchInput").fill("Google Ads & Shopping");
@@ -302,9 +315,16 @@ async function connections(page,w,url){
   await page.getByRole("link",{name:"Analysebestand downloaden (JSON)"}).click();
   const file=await download;
   assert.equal(file.suggestedFilename(),"holomed-marketing-finalvit.json");
-  assert.deepEqual(JSON.parse(fs.readFileSync(await file.path(),"utf8")).sources.merchant.report,merchantReport);
+  const exportSources=JSON.parse(fs.readFileSync(await file.path(),"utf8")).sources;
+  assert.deepEqual(exportSources.merchant.report,merchantReport);
+  assert.deepEqual(exportSources.meta.report,metaReport);
 
   assert.match(await card("ads").locator(".connection-ads-metrics").innerText(),/4,02×/);
+  await page.locator("#topSearch").click();
+  await page.locator("#workspaceSearchInput").fill("Meta & Social Media");
+  await page.locator("#workspaceSearchResults button").click();
+  await card("meta").locator(".connection-ads-metrics").waitFor();
+  assert.deepEqual(await card("meta").locator(".connection-ads-metrics dt").allTextContents(),["Advertentiekosten","Impressies","Klikken","Aankopen","Aankoopwaarde","ROAS"]);
  }
 }
 async function orders(page,w){

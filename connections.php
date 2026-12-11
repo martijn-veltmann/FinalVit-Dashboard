@@ -29,6 +29,7 @@ try {
     $scopes = ['all', ...array_column(fv_channels_load($dir), 'id')];
     if (!in_array($scope, $scopes, true)) throw new InvalidArgumentException('Onbekend verkoopkanaal.');
 
+    $marketingChecks = ['ads'=>'fv_ads_check', 'merchant'=>'fv_merchant_check', 'meta'=>'fv_meta_check'];
     if ($method === 'POST') {
         $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
         if ($actor['role'] !== 'admin' || !preg_match('/^[a-z0-9.-]+(?::443)?$/D', $host)
@@ -43,9 +44,9 @@ try {
         $input = json_decode($body, true, 4, JSON_THROW_ON_ERROR);
         $id = $input['id'] ?? '';
         $operation = $input['operation'] ?? 'test';
-        if ($operation === 'sync' && in_array($id, ['ads','merchant'], true) && $scope !== 'all') {
+        if ($operation === 'sync' && is_string($id) && isset($marketingChecks[$id]) && $scope !== 'all') {
             @set_time_limit(90);
-            $success = $id === 'ads' ? fv_ads_check($dir, $actor, $scope, true) : fv_merchant_check($dir, $actor, $scope, true);
+            $success = $marketingChecks[$id]($dir, $actor, $scope, true);
             fv_connections_reply(200, ['synced' => $success, 'connections' => fv_connections_read($dir, $scope)]);
         }
         if ($operation !== 'test') throw new InvalidArgumentException('Onbekende actie.');
@@ -53,8 +54,7 @@ try {
         if (!is_string($id) || empty($before[$id]['can_test'])) throw new InvalidArgumentException('Configureer eerst deze koppeling.');
         @set_time_limit(90);
         try {
-            if ($id === 'ads') fv_ads_check($dir, $actor, $scope);
-            elseif ($id === 'merchant') fv_merchant_check($dir, $actor, $scope);
+            if (isset($marketingChecks[$id])) $marketingChecks[$id]($dir, $actor, $scope);
             elseif ($id === 'woo') fv_woo_test_connection($dir, $actor);
             elseif ($id === 'oauth') fv_google_test_oauth($dir, $actor);
             elseif ($scope === 'all') fv_google_discover($dir, $actor, $id);
@@ -72,7 +72,7 @@ try {
         if ($scope === 'all') throw new InvalidArgumentException('Kies een verkoopkanaal.');
         header('Content-Disposition: attachment; filename="holomed-marketing-'.$scope.'.json"');
         $sources = [];
-        foreach (['ads','merchant'] as $source) {
+        foreach (array_keys($marketingChecks) as $source) {
             $entry = $connections[$source] ?? [];
             $sources[$source] = [
                 'state'=>$entry['state']??'error',

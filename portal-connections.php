@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/portal-google-ads.php';
 require_once __DIR__.'/portal-merchant.php';
+require_once __DIR__.'/portal-meta-ads.php';
 require_once __DIR__.'/portal-orders.php';
 require_once __DIR__.'/gsc-data.php';
 
@@ -86,6 +87,11 @@ function fv_connections_read(string $dir, string $scope): array
     } catch (Throwable $e) {
         $ids = $scope === 'all' ? ['oauth', ...array_keys(FV_GOOGLE_SERVICES)] : array_keys(FV_GOOGLE_SERVICES);
         $out = array_fill_keys([...$ids, 'ads', 'merchant'], $unavailable);
+    }
+    try {
+        $out['meta'] = fv_meta_status(fv_meta_read($dir), $scope);
+    } catch (Throwable $e) {
+        $out['meta'] = $unavailable;
     }
     if (in_array($scope, ['all', 'finalvit'], true)) {
         try {
