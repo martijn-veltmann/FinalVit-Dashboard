@@ -30,6 +30,10 @@ try {
     if (!in_array($scope, $scopes, true)) throw new InvalidArgumentException('Onbekend verkoopkanaal.');
 
     $marketingChecks = ['ads'=>'fv_ads_check', 'merchant'=>'fv_merchant_check', 'meta'=>'fv_meta_check'];
+    foreach (array_keys(FV_META_SOCIAL) as $service) {
+        $marketingChecks[$service] = static fn(string $dir, array $actor, string $scope, bool $sync=false): bool =>
+            fv_social_check($dir, $actor, $scope, $service, $sync);
+    }
     if ($method === 'POST') {
         $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
         if ($actor['role'] !== 'admin' || !preg_match('/^[a-z0-9.-]+(?::443)?$/D', $host)
