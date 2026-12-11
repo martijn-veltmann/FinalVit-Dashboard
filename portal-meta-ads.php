@@ -43,9 +43,9 @@ function fv_meta_token(string $value): string
     return $value;
 }
 
-function fv_meta_read(string $dir): array
+function fv_meta_read(string $dir, string $store='ads'): array
 {
-    $file=$dir.'/holomed-meta-ads.json';
+    $file=$dir.'/holomed-meta-'.$store.'.json';
     if (is_link($file)) throw new RuntimeException('Ongeldige Meta-privéopslag.');
     if (!file_exists($file)) return [];
     if (!is_file($file) || !is_readable($file) || filesize($file)>500000) throw new RuntimeException('Meta-opslag is niet beschikbaar.');
@@ -56,24 +56,24 @@ function fv_meta_read(string $dir): array
     return $data['channels'];
 }
 
-function fv_meta_locked(string $dir, callable $work): mixed
+function fv_meta_locked(string $dir, callable $work, string $store='ads'): mixed
 {
-    $path=$dir.'/holomed-meta-ads.lock';
+    $path=$dir.'/holomed-meta-'.$store.'.lock';
     if (is_link($path)) throw new RuntimeException('Ongeldige Meta-privéopslag.');
     $file=@fopen($path,'c+');
     if (!$file) throw new RuntimeException('Meta-opslag is niet beschikbaar.');
     try {
-        if (!flock($file,LOCK_EX|LOCK_NB)) throw new RuntimeException('Er loopt al een Meta Ads-actie. Probeer opnieuw.');
+        if (!flock($file,LOCK_EX|LOCK_NB)) throw new RuntimeException('Er loopt al een actie voor deze Meta-koppeling. Probeer opnieuw.');
         @chmod($path,0600);
-        return $work(fv_meta_read($dir));
+        return $work(fv_meta_read($dir,$store));
     } finally {
         fclose($file);
     }
 }
 
-function fv_meta_write(string $dir, array $channels): void
+function fv_meta_write(string $dir, array $channels, string $store='ads'): void
 {
-    $file=$dir.'/holomed-meta-ads.json';
+    $file=$dir.'/holomed-meta-'.$store.'.json';
     $tmp=tempnam($dir,'.meta-');
     if ($tmp===false || dirname($tmp)!==$dir) throw new RuntimeException('Meta-opslag is niet beschikbaar.');
     try {
@@ -132,10 +132,14 @@ function fv_meta_status(array $channels, string $scope): array
 
 function fv_meta_http(string $account, string $resource, array $query, string $token): array
 {
-    if (!function_exists('curl_init')) throw new RuntimeException('PHP cURL ontbreekt.');
     if (!in_array($resource,['','/insights'],true)) throw new InvalidArgumentException('Onbekende Meta Ads-bron.');
-    $url=FV_META_GRAPH.'act_'.fv_meta_account($account).$resource.'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986);
-    $handle=curl_init($url);
+    return fv_meta_graph_request(FV_META_GRAPH.'act_'.fv_meta_account($account).$resource,$query,$token);
+}
+
+function fv_meta_graph_request(string $url, array $query, string $token): array
+{
+    if (!function_exists('curl_init')) throw new RuntimeException('PHP cURL ontbreekt.');
+    $handle=curl_init($url.'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986));
     $body='';
     curl_setopt_array($handle,[
         CURLOPT_HTTPHEADER=>['Accept: application/json','Authorization: Bearer '.fv_meta_token($token)],

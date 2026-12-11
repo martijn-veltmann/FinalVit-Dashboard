@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/portal-google-ads.php';
 require_once __DIR__.'/portal-merchant.php';
-require_once __DIR__.'/portal-meta-ads.php';
+require_once __DIR__.'/portal-meta-social.php';
 require_once __DIR__.'/portal-orders.php';
 require_once __DIR__.'/gsc-data.php';
 
@@ -92,6 +92,13 @@ function fv_connections_read(string $dir, string $scope): array
         $out['meta'] = fv_meta_status(fv_meta_read($dir), $scope);
     } catch (Throwable $e) {
         $out['meta'] = $unavailable;
+    }
+    foreach (FV_META_SOCIAL as $service => $source) {
+        try {
+            $out[$service] = fv_social_status(fv_meta_read($dir, $source['store']), $scope);
+        } catch (Throwable $e) {
+            $out[$service] = $unavailable;
+        }
     }
     if (in_array($scope, ['all', 'finalvit'], true)) {
         try {

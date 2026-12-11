@@ -51,6 +51,7 @@ const merchantReport={
   data_sources:[{id:"42",name:"FinalVit Feed",input:"FILE"}],sources_partial:true
  };
 const metaReport={start:"2026-11-12",end:"2026-12-09",currency:"EUR",time_zone:"Europe/Amsterdam",synced_at:"2026-12-10T07:00:00Z",cost:50,impressions:4321,clicks:62,purchases:4,purchase_value:250,purchase_metric:"omni_purchase",roas:5};
+const socialReport={start:"2026-11-12",end:"2026-12-09",time_zone:"UTC",synced_at:"2026-12-10T07:00:00Z",views:425,reach:240,interactions:null,followers:85,followers_change:null,followers_since:null};
 async function setup(context,user,role="admin"){
  const checkAt="2026-12-10T07:00:00Z";
  const states={
@@ -69,6 +70,10 @@ async function setup(context,user,role="admin"){
  states.merchant={state:"required"};
  let meta={state:"required",can_test:true,can_sync:true,property:"1234567",report:null};
  states.meta={state:"required"};
+ states.facebook={state:"disconnected"};
+ states.instagram={state:"disconnected"};
+ let facebook={state:"required",can_test:true,can_sync:true,report:null};
+ let instagram={state:"required",can_test:true,can_sync:true,report:null};
 
  const scopedGsc={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true,property:"sc-domain:finalvit.com"};
  let orderFailure=false,orderDelay=0;
@@ -121,7 +126,7 @@ async function setup(context,user,role="admin"){
    if(u.searchParams.get("format")==="marketing-export"){
     assert.equal(scope,"finalvit");
     return route.fulfill({status:200,contentType:"application/json",headers:{"Content-Disposition":"attachment; filename=holomed-marketing-finalvit.json"},
-     body:JSON.stringify({schema_version:1,channel_id:scope,sources:{ads:{report:ads.report},merchant:{report:merchant.report},meta:{report:meta.report}}})});
+     body:JSON.stringify({schema_version:1,channel_id:scope,sources:{ads:{report:ads.report},merchant:{report:merchant.report},meta:{report:meta.report},facebook:{report:facebook.report},instagram:{report:instagram.report}}})});
    }
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"connections-v1");
@@ -147,14 +152,22 @@ async function setup(context,user,role="admin"){
      if(operation==="sync"){synced=true;meta={...meta,report:metaReport};}
      meta={...meta,state:"success",checked_at:checkAt,last_success_at:checkAt};
     }
+    if(id==="facebook" || id==="instagram"){
+     assert.equal(scope,"finalvit");
+     const previous=id==="facebook"?facebook:instagram;
+     const state={...previous,state:"success",checked_at:checkAt,last_success_at:checkAt};
+     if(operation==="sync"){synced=true;state.report=socialReport;}
+     if(id==="facebook")facebook=state;
+     else instagram=state;
+    }
     if(id==="ga4")states.ga4={...states.ga4,state:"success",checked_at:checkAt};
    }
    if(scope==="all"){
     if(checks.active&&route.request().method()==="GET")checks.ids.push("database");
     return json({connections:states});
    }
-   if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads,merchant,meta}});
-   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"},merchant:{state:"required"},meta:{state:"disconnected"}}});
+   if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads,merchant,meta,facebook,instagram}});
+   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"},merchant:{state:"required"},meta:{state:"disconnected"},facebook:states.facebook,instagram:states.instagram}});
   }
   if(p==="price-scan-queue.php"){
    if(u.searchParams.get("view")==="connection")return json({connection:exa});
@@ -264,7 +277,7 @@ async function connections(page,w,url){
   const checks=page.context().__connectionFixtureControl;
   checks.active=true;
   await bulk.click();
-  await page.getByText("5 geslaagd · 2 met actie of fout · 5 overgeslagen").waitFor();
+  await page.getByText("5 geslaagd · 2 met actie of fout · 7 overgeslagen").waitFor();
   assert.deepEqual(checks.ids.splice(0),["woo","gsc","ga4","gtm","oauth","database","exa"]);
   checks.active=false;
   await scopes.getByRole("button",{name:"Levertraan"}).click();
@@ -288,8 +301,8 @@ async function connections(page,w,url){
   checks.active=true;
   checks.failMerchant=true;
   await bulk.click();
-  await page.getByText("5 geslaagd · 1 met actie of fout · 2 overgeslagen").waitFor();
-  assert.deepEqual(checks.ids.splice(0),["woo","gsc","ads","merchant","meta","exa"]);
+  await page.getByText("7 geslaagd · 1 met actie of fout · 2 overgeslagen").waitFor();
+  assert.deepEqual(checks.ids.splice(0),["woo","gsc","ads","merchant","meta","facebook","instagram","exa"]);
   assert.equal(await badge("merchant").getAttribute("data-state"),"error");
   assert.equal(await badge("exa").getAttribute("data-state"),"success");
   assert.equal(await toggle("ads").getAttribute("aria-expanded"),"true");
@@ -300,6 +313,13 @@ async function connections(page,w,url){
   assert.equal(await card("meta").getByRole("link",{name:"Configureren"}).getAttribute("href"),"meta-connect.php?channel=finalvit");
   await card("meta").getByRole("button",{name:"Synchroniseren"}).click();
   await card("meta").getByText("Meta Ads-rapport bijgewerkt.").waitFor();
+  await toggle("facebook").click();
+  assert.equal(await card("facebook").getByRole("link",{name:"Configureren"}).getAttribute("href"),"meta-social-connect.php?channel=finalvit&source=facebook");
+  await card("facebook").getByRole("button",{name:"Synchroniseren"}).click();
+  await card("facebook").getByText("Facebook Insights-rapport bijgewerkt.").waitFor();
+  await toggle("instagram").click();
+  await card("instagram").getByRole("button",{name:"Synchroniseren"}).click();
+  await card("instagram").getByText("Instagram Insights-rapport bijgewerkt.").waitFor();
 
   await page.locator("#topSearch").click();
   await page.locator("#workspaceSearchInput").fill("Google Ads & Shopping");
@@ -318,12 +338,16 @@ async function connections(page,w,url){
   const exportSources=JSON.parse(fs.readFileSync(await file.path(),"utf8")).sources;
   assert.deepEqual(exportSources.merchant.report,merchantReport);
   assert.deepEqual(exportSources.meta.report,metaReport);
+  assert.deepEqual(exportSources.facebook.report,socialReport);
+  assert.deepEqual(exportSources.instagram.report,socialReport);
 
   assert.match(await card("ads").locator(".connection-ads-metrics").innerText(),/4,02×/);
   await page.locator("#topSearch").click();
   await page.locator("#workspaceSearchInput").fill("Meta & Social Media");
   await page.locator("#workspaceSearchResults button").click();
   await card("meta").locator(".connection-ads-metrics").waitFor();
+  assert.deepEqual(await card("facebook").locator(".connection-ads-metrics dd").allTextContents(),["425","240","—","85"]);
+  assert(await card("instagram").locator(".connection-ads-metrics").isVisible());
   assert.deepEqual(await card("meta").locator(".connection-ads-metrics dt").allTextContents(),["Advertentiekosten","Impressies","Klikken","Aankopen","Aankoopwaarde","ROAS"]);
  }
 }

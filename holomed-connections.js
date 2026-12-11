@@ -51,6 +51,18 @@ const connectionServices = {
   "Maak voor die app en systeemgebruiker een toegangstoken met ads_read. Vul account-ID en token rechtstreeks in onder Configureren.",
   "Kies Verbinding testen en daarna Synchroniseren. Holomed haalt de laatste 28 volledige dagen op in de tijdzone en valuta van het account."
  ]],
+ facebook: ["Facebook Insights", "facebook.svg", "Bereik, interacties en volgers van je Facebook-pagina.", [
+  "Open Meta for Developers en voeg aan je app het gebruiksscenario voor het beheren van een Facebook-pagina toe. Controleer of read_insights en pages_read_engagement beschikbaar zijn.",
+  "Open de Graph API Explorer, kies je app en geef pages_show_list, pages_read_engagement en read_insights toestemming. Kies vervolgens een paginatoegangstoken voor de juiste Facebook-pagina. Je Facebook-gebruiker moet de pagina mogen analyseren.",
+  "Kopieer het numerieke pagina-ID uit Meta Bedrijfsinstellingen → Accounts → Pagina’s. Vul dit ID en het paginatoegangstoken onder Configureren in.",
+  "Kies Verbinding testen en daarna Synchroniseren. De cijfers kunnen ook interacties met gepromote inhoud bevatten."
+ ]],
+ instagram: ["Instagram Insights", "instagram.svg", "Bereik, interacties en volgers van je professionele Instagram-account.", [
+  "Open Meta for Developers en voeg het Instagram-gebruiksscenario toe. Kies de API-configuratie met Instagram Login.",
+  "Voeg het professionele Instagram-account toe via de Instagram API-configuratie. Accepteer desgevraagd de testuitnodiging in Instagram.",
+  "Genereer voor dat account een token met instagram_business_basic en instagram_business_manage_insights. Gebruik het Instagram-account-ID uit dezelfde API-configuratie.",
+  "Vul ID en token onder Configureren in. Kies Verbinding testen en daarna Synchroniseren."
+ ]],
  exa: ["Exa", "exa.png", "Zoekt kandidaatbronnen voor FinalVit-prijsmonitoring.", [
   "Maak in het Exa-dashboard onder API Keys een sleutel aan.",
   "Open Configureren. Stop zo nodig eerst een lopende zoekronde en sla de Exa-sleutel op.",
@@ -88,6 +100,25 @@ function adReportHTML(report, state, meta = false) {
   '<dl class="connection-ads-metrics">'+metrics.map(([name,value])=>'<div><dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl>';
 }
 
+function socialReportHTML(report, state) {
+ if (!report) return "";
+ const tag = ({nl:"nl-NL",en:"en-IE",de:"de-DE"})[portalLanguage] || "nl-NL";
+ const number = new Intl.NumberFormat(tag);
+ const signed = new Intl.NumberFormat(tag, {signDisplay:"exceptZero"});
+ const metrics = [
+  [loc("Weergaven","Views","Aufrufe"), report.views],
+  [loc("Bereik","Reach","Reichweite"), report.reach],
+  [loc("Interacties","Interactions","Interaktionen"), report.interactions],
+  [loc("Volgers bij synchronisatie","Followers at sync","Follower bei Synchronisierung"), report.followers]
+ ];
+ const growth = report.followers_change == null ? "" : '<p class="connection-detail">'+
+  esc(loc("Volgersverandering sinds","Follower change since","Follower-Veränderung seit")+" "+orderDate(report.followers_since)+" · "+signed.format(report.followers_change))+"</p>";
+ return '<p class="connection-detail">'+esc(report.start+" – "+report.end+" · "+report.time_zone)+'</p>'+
+  '<p class="connection-detail">'+esc((state==="success"?loc("Gesynchroniseerd","Synced","Synchronisiert"):loc("Laatst opgeslagen rapport","Last saved report","Zuletzt gespeicherter Bericht"))+" · "+orderDate(report.synced_at))+'</p>'+
+  '<dl class="connection-ads-metrics">'+metrics.map(([name,value])=>'<div><dt>'+esc(name)+'</dt><dd>'+
+   (value == null ? "—" : esc(number.format(value)))+'</dd></div>').join("")+'</dl>'+growth;
+}
+
 function merchantReportHTML(report, state) {
  if (!report) return "";
  const label = {
@@ -118,7 +149,9 @@ function renderConnectionCards(scope, reportPage = "") {
  const data = {};
  const testErrors = new Map();
  let pending = false;
- const liveIds = new Set(["woo", "oauth", "gsc", "ga4", "gtm", "database", "exa", "ads", "merchant", "meta"]);
+ const socialIds = ["facebook", "instagram"];
+ const marketingReports = ["ads", "merchant", "meta", ...socialIds];
+ const liveIds = new Set(["woo", "oauth", "gsc", "ga4", "gtm", "database", "exa", ...marketingReports]);
  const statusLabels = {
   loading: loc("Status ophalen…", "Loading status…", "Status wird geladen…"),
   success: loc("API-controle geslaagd", "API check passed", "API-Prüfung erfolgreich"),
@@ -127,9 +160,9 @@ function renderConnectionCards(scope, reportPage = "") {
   disconnected: loc("Niet gekoppeld", "Not connected", "Nicht verbunden")
  };
  const configLabel = loc("Configureren", "Configure", "Konfigurieren");
- const headings = reportView ? [[reportPage, reportPage==="Meta & Social Media" ? ["meta"] : ["ads","merchant"]]] : [
+ const headings = reportView ? [[reportPage, reportPage==="Meta & Social Media" ? ["meta", ...socialIds] : ["ads","merchant"]]] : [
   [loc("Business", "Business", "Geschäft"), all || finalvit ? ["woo"] : []],
-  [loc("Marketing & Analyse", "Marketing & Analytics", "Marketing & Analyse"), all ? ["gsc","ga4","gtm","semrush","ads","merchant","meta"] : finalvit ? ["gsc","ga4","gtm","ads","merchant","meta"] : ["gsc","ga4","gtm","ads","merchant","meta"]],
+  [loc("Marketing & Analyse", "Marketing & Analytics", "Marketing & Analyse"), ["gsc","ga4","gtm", ...(all ? ["semrush"] : []), ...marketingReports]],
   [loc("Techniek & Infrastructuur", "Technology & Infrastructure", "Technik & Infrastruktur"), all ? ["oauth","github","database","exa"] : finalvit ? ["exa"] : []]
  ];
  function scopeName(id) {
@@ -199,7 +232,7 @@ function renderConnectionCards(scope, reportPage = "") {
    const actions = '<div class="connection-actions"></div>';
    const descriptionHTML = '<p class="connection-description">'+esc(description)+'</p>';
    const detail = '<div class="connection-metadata"></div>'+actions+
-    (["ads","merchant","meta"].includes(id)?'<div class="connection-marketing-report"></div>':"")+
+    (marketingReports.includes(id)?'<div class="connection-marketing-report"></div>':"")+
     '<details class="connection-guide"><summary>'+esc(loc("Handleiding", "Setup guide", "Anleitung"))+'</summary><ol>'+steps.map(step=>"<li>"+esc(step)+"</li>").join("")+'</ol></details>';
    const feedback = '<p class="connection-feedback" role="status" hidden></p>';
    if (reportView) {
@@ -287,6 +320,7 @@ function renderConnectionCards(scope, reportPage = "") {
    (item.checked_at && item.checked_at !== item.last_success_at ? '<dt>'+esc(loc("Laatste controle", "Last check", "Letzte Prüfung"))+'</dt><dd>'+esc(orderDate(item.checked_at))+'</dd>' : '')+'</dl>'+
    (extra.length ? '<p class="connection-detail">'+esc(extra.join(" · "))+'</p>' : '');
   if (id === "ads" || id === "meta") card.querySelector(".connection-marketing-report").innerHTML=adReportHTML(item.report,state,id==="meta");
+  if (socialIds.includes(id)) card.querySelector(".connection-marketing-report").innerHTML=socialReportHTML(item.report,state);
   if (id === "merchant") card.querySelector(".connection-marketing-report").innerHTML=merchantReportHTML(item.report,state);
   const legacyGuide = card.querySelector("[data-legacy-guide]");
   if (item.legacy && !legacyGuide) {
@@ -305,10 +339,11 @@ function renderConnectionCards(scope, reportPage = "") {
    if (id === "ads") action(actions, configLabel, null, all ? "google-connect.php#google-ads" : "google-connect.php?channel="+encodeURIComponent(scope)+"#ads-channel-"+encodeURIComponent(scope));
    if (id === "merchant") action(actions, configLabel, null, all ? "google-connect.php#google-merchant" : "google-connect.php?channel="+encodeURIComponent(scope)+"#merchant-channel-"+encodeURIComponent(scope));
    if (id === "meta" && !all) action(actions, configLabel, null, "meta-connect.php?channel="+encodeURIComponent(scope));
+   if (socialIds.includes(id) && !all) action(actions, configLabel, null, "meta-social-connect.php?channel="+encodeURIComponent(scope)+"&source="+id);
    if (id === "exa") action(actions, configLabel, null, "./?settings=exa");
    if (id === "database") action(actions, loc("Database & archief","Database & archive","Datenbank & Archiv"), null, "./?settings=archive");
   }
-  if (item.can_sync && (!["ads","merchant","meta"].includes(id) || admin)) {
+  if (item.can_sync && (!marketingReports.includes(id) || admin)) {
    action(actions, loc("Synchroniseren","Synchronize","Synchronisieren"), event => run(id, event.currentTarget, "sync")).dataset.operation = "sync";
    if (id === "woo") action(actions, navText("Bestellingen"), null, "./?report=orders");
    if (id === "gsc") action(actions, navText("Europese Google-posities"), null, "./?report=gsc");
@@ -328,7 +363,7 @@ function renderConnectionCards(scope, reportPage = "") {
  function useStatuses(statuses) {
   if (!statuses || typeof statuses !== "object" || Object.values(statuses).some(item=>!item || !Object.hasOwn(statusLabels,item.state))) throw Error("Status ontbreekt.");
   Object.assign(data, statuses);
-  analysisDownload.hidden = all || !(data.ads?.report || data.merchant?.report || data.meta?.report);
+  analysisDownload.hidden = all || !marketingReports.some(id=>data[id]?.report);
   for (const id of Object.keys(statuses)) draw(id);
   syncControls();
  }
@@ -399,7 +434,7 @@ function renderConnectionCards(scope, reportPage = "") {
     if (!root.isConnected || !portalAuthorized) return;
     feedback.textContent = ok ? loc("Verbinding gecontroleerd.","Connection verified.","Verbindung geprüft.") :
      testErrors.get(id) || data[id]?.message || statusLabels[data[id]?.state] || statusLabels.error;
-   } else if (["ads","merchant","meta"].includes(id) && operation === "sync") {
+   } else if (marketingReports.includes(id) && operation === "sync") {
     const payload = await request(statusUrl, post({id,operation},"X-Holomed-Request","connections-v1"));
     if (!root.isConnected) return;
     if (!payload.connections?.[id]) throw Error("Status ontbreekt.");
