@@ -782,3 +782,7 @@ body[data-portal-theme=dark] .connection-summary-tile[data-summary-status="requi
 .connection-summary-reset{justify-self:start;min-height:36px}
 .connections-accordion .connection-card[hidden],.connection-category[hidden],.connection-summary [hidden]{display:none!important}
 @container (max-width:530px){.connection-summary-grid{gap:6px}.connection-summary-tile{padding:9px 7px}.connection-summary-label{font-size:.75rem;gap:4px}}
+
+/* Central Meta account report cards */
+.connection-central-account{padding:10px 0;border-top:1px solid var(--line);margin-top:8px;min-width:0;overflow-wrap:anywhere}
+.connection-marketing-report > select{max-width:100%;margin-bottom:8px;min-height:36px}
