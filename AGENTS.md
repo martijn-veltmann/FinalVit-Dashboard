@@ -1,0 +1,23 @@
+# AGENTS.md — Holomed project instructions
+
+## Read first on every task
+Read [docs/HOLOMED-ROADMAP.md](docs/HOLOMED-ROADMAP.md) before planning or changing this repository. It is the canonical strategic roadmap and contains current scope, phase gates, work-package IDs, acceptance criteria, deployment evidence and next actions. Read README.md and relevant source/tests for implementation details. Verify current main, active PRs and reported live status; do not assume a proposed or merged change is deployed.
+
+## Non-negotiable business boundaries
+- Holomed is the parent organisation and wholesale/B2B business. The portal manages its own processes and central assortment, inventory, customers, orders, finance and channels.
+- FinalVit.com is the existing international B2C WooCommerce shop. Aizy's 7 December advice is about FinalVit marketing/SEO/tracking, not the whole Holomed organisation.
+- Levertraan.nl is the first independent, AI-developed own webshop; Shopify was abandoned. No Shopify reactivation, assumed WooCommerce migration or unapproved stack choice. Keep storefront separately deployable, integrate with Holomed through explicit contracts.
+- Use existing channel IDs holomed, finalvit, levertraan; scope all data and tasks. No fabricated combined totals, revenue, metrics or live connections. Unknown is not zero.
+- Mideva stays separate; Buddiq handles customer contact. Holomed's older Exact installation requires discovery, not an assumed Exact Online connector.
+
+## Current priority (14 December 2026)
+Daily data collection layer is live for ten FinalVit sources (verified automatic run #2); it is not proof of correct tracking. First improve Phase 1B (GA4/GTM/Stape/Woo/Ads reconciliation, true sales and attribution). In parallel investigate old-domain migrations read-only and prepare B2B/Levertraan workstreams. Do not activate a production AI agent or automate advertising based on unvalidated metrics. Use the roadmap work-package IDs.
+
+## Delivery rules
+- Preserve existing functions, data, authentication, deployment workflow and Dutch/English/German responsive UI. Actiecentrum remains central for AI conversations, decisions and work; no separate AI-chat main menu.
+- Reuse proven connections and code. Check actual availability and rights; a ChatGPT connector is not automatically available to a hosting worker. Read-only first; ask for explicit permission before live changes to tracking, redirects, checkout, health content, campaigns/budgets, financial obligations, inventory and other sensitive operations.
+- Never commit secrets, raw customer data, live exports or personal information. Private storage outside webroot; protect checkout and order handling, use tests, backup/rollback and least privilege. Do not unnecessarily deploy project docs to the public document root.
+- Work on scoped branches/PRs; report what is actually tested vs still pending live verification. Keep roadmap status and next action current when work is completed or the owner approves a direction change. Do not overwrite or silently reinterpret agreed decisions; escalate actual conflicts.
+- Documentation is context and direction, not blanket permission to execute all tasks. Follow the user's current instruction. Prefer concise, concrete Dutch and one step at a time for manual operations.
+
+When resuming: read the roadmap, identify the next approved work package, check what already exists and continue without restarting completed work.
