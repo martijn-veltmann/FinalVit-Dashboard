@@ -24,6 +24,7 @@ jobs:
           php .github/tests/meta-ads-smoke.php
           php .github/tests/meta-social-smoke.php
           php .github/tests/meta-central-smoke.php
+          php .github/tests/daily-data-smoke.php
           php .github/tests/connections-smoke.php
           php .github/tests/gsc-catalog-smoke.php
           php .github/tests/preferences-smoke.php
