@@ -763,3 +763,22 @@ body[data-portal-theme=dark] .connection-scopes button[aria-pressed="true"] {
  .connection-row h3 {grid-column:1 / -1}
  .connection-row .connection-state {padding-left:4px}
 }
+
+/* Live connection overview */
+.connection-summary{display:grid;gap:8px;min-width:0}
+.connection-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.connection-summary-tile{display:grid;gap:8px;align-content:start;text-align:start;padding:12px;min-width:0;min-height:82px;background:var(--white);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.connection-summary-tile[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-2px}
+.connection-summary-tile:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.connection-summary-label{font-size:.84rem;font-weight:650;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px}
+.connection-summary-label::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.connection-summary-tile[data-summary-status="success"] .connection-summary-label{color:#187747}
+.connection-summary-tile[data-summary-status="required"] .connection-summary-label{color:#99621c}
+.connection-summary-tile[data-summary-status="disconnected"] .connection-summary-label{color:var(--muted)}
+body[data-portal-theme=dark] .connection-summary-tile[data-summary-status="success"] .connection-summary-label{color:#75d99e}
+body[data-portal-theme=dark] .connection-summary-tile[data-summary-status="required"] .connection-summary-label{color:#ffc474}
+.connection-summary-count{font-size:1.55rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.connection-summary-note{margin:0;color:var(--muted);font-size:.83rem}
+.connection-summary-reset{justify-self:start;min-height:36px}
+.connections-accordion .connection-card[hidden],.connection-category[hidden],.connection-summary [hidden]{display:none!important}
+@container (max-width:530px){.connection-summary-grid{gap:6px}.connection-summary-tile{padding:9px 7px}.connection-summary-label{font-size:.75rem;gap:4px}}
