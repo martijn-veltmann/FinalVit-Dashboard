@@ -1,5 +1,9 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## Leidend ontwikkelplan
+
+Lees [AGENTS.md](AGENTS.md) en de [Holomed master-roadmap](docs/HOLOMED-ROADMAP.md) voordat je werkzaamheden hervat of code wijzigt. De roadmap onderscheidt Holomed (moederorganisatie/B2B), FinalVit (bestaande WooCommerce-shop; Aizy-advies) en Levertraan.nl (eigen AI-ontwikkelde webshop, geen Shopify). Hierin staan de fasevolgorde, datakwaliteitseisen, werkpakketten, bevoegdheden en actuele volgende stappen. Onderstaande releasehistorie blijft technische documentatie; bij gewijzigde strategische keuzes is de actuele roadmap leidend. Dit documentatieplan bevat geen productiegegevens of credentials; deployment is niet nodig voor een documentatiewijziging.
+
 Private application repository. Initial setup only. No business data or credentials. Deployment remains manual until access protection has been verified.
 
 ## v0.6.7 — secure portal login migration
