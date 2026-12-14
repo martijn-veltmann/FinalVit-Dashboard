@@ -88,7 +88,18 @@ function fv_central_discover(string $dir,array $actor,string $channel,string $ty
             'catalog'=>[$business.'/owned_product_catalogs','id,name'],
             'pixel'=>[$business.'/owned_pixels','id,name'],
         };
-        [$rows,$partial]=fv_central_list($path,['fields'=>$fields],$record['token'],$http);
+        if ($type==='instagram') {
+            try {[$rows,$partial]=fv_central_list($path,['fields'=>$fields],$record['token'],$http);}
+            catch (FVMetaApiException $error) {
+                if ($error->httpStatus!==400 || $error->apiCode!==100) throw $error;
+                $rows=[];$partial=true;
+            }
+            if (!$rows) {
+                [$pages,$limited]=fv_central_list('me/accounts',['fields'=>'id,instagram_business_account{id,username}'],$record['token'],$http);
+                foreach ($pages as $page) if (is_array($page['instagram_business_account']??null)) $rows[]=$page['instagram_business_account'];
+                $partial=$partial||$limited;
+            }
+        } else [$rows,$partial]=fv_central_list($path,['fields'=>$fields],$record['token'],$http);
         $items=[];
         foreach ($rows as $row) {
             if (!is_array($row)) continue;
@@ -136,8 +147,40 @@ function fv_central_unassign(string $dir,array $actor,string $channel,string $ty
     fv_meta_locked($dir,static function(array $channels)use($dir,$channel,$type,$id):void {
         if (!isset($channels[$channel]['assets'][$type][$id])) return;
         unset($channels[$channel]['assets'][$type][$id]);
+        if ($type==='ads' && ($channels[$channel]['active_ads']??null)===$id) unset($channels[$channel]['active_ads']);
         fv_meta_write($dir,$channels,'central');
     },'central');
+}
+
+// Explicit opt-in; the old Meta Ads configuration is never rewritten.
+function fv_central_activate_ads(string $dir,array $actor,string $channel,?string $id): void
+{
+    fv_central_channel($dir,$actor,$channel);
+    $id=$id===null?null:fv_meta_account($id);
+    fv_meta_locked($dir,static function(array $channels)use($dir,$channel,$id):void {
+        $record=$channels[$channel]??[];
+        if (!isset($record['token'])) throw new InvalidArgumentException('Configureer eerst Meta Central.');
+        if ($id===null) unset($record['active_ads']);
+        else {
+            $item=$record['assets']['ads'][$id]??[];
+            if (($item['check']['state']??null)!=='success' || empty($item['report'])) throw new InvalidArgumentException('Synchroniseer dit advertentieaccount eerst succesvol.');
+            $record['active_ads']=$id;
+        }
+        $channels[$channel]=$record;
+        fv_meta_write($dir,$channels,'central');
+    },'central');
+}
+
+function fv_central_active_ads(array $record): ?array
+{
+    $id=$record['active_ads']??null;
+    if (!is_string($id) || !isset($record['assets']['ads'][$id])) return null;
+    $copy=$record;
+    $copy['assets']['ads']=[$id=>$record['assets']['ads'][$id]];
+    $status=fv_central_status($copy,'ads');
+    $status['report']=$status['accounts'][0]['report'];
+    $status['property']=$id;
+    return $status;
 }
 
 function fv_central_page_token(string $id,string $token,callable $http): string
@@ -242,7 +285,7 @@ function fv_central_status(array $record,string $type): array
     $state=!$accounts?'disconnected':(in_array('error',$states,true)?'error':(in_array('required',$states,true)?'required':'success'));
     $checked=array_values(array_filter(array_column($accounts,'checked_at')));
     $success=array_values(array_filter(array_column($accounts,'last_success_at')));
-    return ['state'=>$state,'checked_at'=>$checked?max($checked):null,'last_success_at'=>$success?min($success):null,
+    return ['state'=>$state,'checked_at'=>$checked?max($checked):null,'last_success_at'=>$accounts && count($success)===count($accounts)?min($success):null,
         'message'=>!$accounts?'Wijs een bedrijfsmiddel toe via Meta Central.':'',
         'property'=>'','can_test'=>!empty($accounts),'can_sync'=>!empty($accounts),'central'=>true,
         'report'=>null,'accounts'=>$accounts];
