@@ -38,6 +38,12 @@ if ($method==='POST') {
         } elseif ($action==='assign') {
             fv_central_assign($dir,$actor,$channel,$type,$id,fv_form_value('language'));
             $notice='Bedrijfsmiddel toegewezen. Test de verbinding.';
+        } elseif ($action==='activate_ads' && fv_form_value('confirm')==='yes') {
+            fv_central_activate_ads($dir,$actor,$channel,$id);
+            $notice='Het centrale advertentieaccount is nu actief in Holomed. De oude koppeling blijft bewaard.';
+        } elseif ($action==='legacy_ads' && fv_form_value('confirm')==='yes') {
+            fv_central_activate_ads($dir,$actor,$channel,null);
+            $notice='De oude Meta Ads-koppeling is weer actief.';
         } elseif ($action==='remove' && fv_form_value('confirm')==='yes') {
             fv_central_unassign($dir,$actor,$channel,$type,$id);
             $notice='Toewijzing verwijderd uit Holomed; het bedrijfsmiddel in Meta is ongewijzigd.';
@@ -56,7 +62,7 @@ $channelName=$channels[array_search($channel,array_column($channels,'id'),true)]
 fv_form_token();
 fv_page_start('Meta Central','Instellingen · Koppelingen · '.$channelName,$error,$notice,true);
 echo '<p class="field-note"><a href="./?settings=connections&amp;scope='.rawurlencode($channel).'">← Terug naar Koppelingen</a></p>';
-echo '<p class="field-note">Eén systeemgebruikerstoken per verkoopkanaal. De bestaande Meta Ads-koppeling blijft apart bewaard en actief. Er worden geen wijzigingen in Meta uitgevoerd.</p>';
+echo '<p class="field-note">Eén systeemgebruikerstoken per verkoopkanaal. De bestaande Meta Ads-koppeling blijft bewaard; pas na succesvolle synchronisatie kun je bewust overstappen. Er worden geen wijzigingen in Meta uitgevoerd.</p>';
 echo '<form method="post" class="form-grid">'.fv_csrf_input().'<input type="hidden" name="action" value="save">'
     .'<label>Meta-bedrijfsportfolio-ID<input name="business" required maxlength="21" inputmode="numeric" value="'.fv_html($record['business']??'').'"></label>'
     .'<label>Centraal Meta-toegangstoken<input name="token" type="password" maxlength="8192" autocomplete="off"'.(isset($record['token'])?'':' required').'></label>'
@@ -80,7 +86,7 @@ if (isset($record['token'])) foreach (FV_META_CENTRAL_TYPES as $type=>$name) {
     $inventory=$record['inventory'][$type]??[];
     $accounts=fv_central_public($record,$type);
     echo '<hr><section id="meta-'.fv_html($type).'"><h3>'.fv_html($name).'</h3>';
-    if ($type==='ads') echo '<p class="field-note">Deze centrale test vervangt de bestaande Meta Ads-koppeling niet.</p>';
+    if ($type==='ads') echo '<p class="field-note">Test en synchroniseer het centrale advertentieaccount. Pas na je bevestiging wordt dit de actieve bron; de oude koppeling blijft beschikbaar.</p>';
     if ($type==='pixel') echo '<p class="field-note">De API-controle bevestigt toegang tot de pixel, niet dat conversies correct worden gemeten. Er worden geen testevents verstuurd.</p>';
     echo $startForm('discover',$type).'<button class="secondary">Bedrijfsmiddelen ophalen</button></form>';
     if (isset($inventory['items'])) {
@@ -108,6 +114,13 @@ if (isset($record['token'])) foreach (FV_META_CENTRAL_TYPES as $type=>$name) {
                 echo '<dt>'.fv_html($label).'</dt><dd>'.fv_html($report[$key]===null?'Niet beschikbaar':(string)$report[$key]).'</dd>';
             }
             echo '</dl>';
+        }
+        if ($type==='ads' && ($record['active_ads']??null)===$id) {
+            echo '<p><strong>Actieve bron voor Meta Ads</strong></p>'.$startForm('legacy_ads',$type,$id)
+                .'<label class="check"><input type="checkbox" name="confirm" value="yes" required> Gebruik de oude koppeling weer.</label><button class="secondary">Terug naar oude koppeling</button></form>';
+        } elseif ($type==='ads' && $state==='success' && $report) {
+            echo $startForm('activate_ads',$type,$id)
+                .'<label class="check"><input type="checkbox" name="confirm" value="yes" required> Gebruik dit advertentieaccount als actieve bron voor Meta Ads.</label><button class="secondary">Centrale koppeling activeren</button></form>';
         }
         echo $startForm('test',$type,$id).'<button class="secondary">Verbinding testen</button></form>'
             .$startForm('sync',$type,$id).'<button class="secondary">Synchroniseren</button></form>'
