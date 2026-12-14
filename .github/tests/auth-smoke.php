@@ -60,6 +60,23 @@ try{
     fv_logout();verify(fv_auth_status()===401,'Logout revokes token server-side');
     $csrf=bin2hex(random_bytes(32));$_COOKIE['__Host-fv_form']=$csrf;$_POST['csrf']=$csrf;$_SERVER['HTTP_HOST']='mijn.finalvit.com';$_SERVER['HTTP_ORIGIN']='https://mijn.finalvit.com';fv_form_check();
     $_SERVER['HTTP_ORIGIN']='https://evil.example';$blocked=false;try{fv_form_check();}catch(RuntimeException $e){$blocked=true;}verify($blocked,'Cross-origin POST blocked');
+    // Daily data queue and historical storage against the real MariaDB schema.
+    require_once __DIR__.'/../../portal-daily-data.php';
+    fv_daily_schema($db);
+    $beforeDue=new DateTimeImmutable('2026-12-14T03:59:00Z');
+    $due=new DateTimeImmutable('2026-12-14T04:00:00Z');
+    fv_daily_queue($db,'daily',$beforeDue);
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_daily_runs')->fetchColumn()===0,'No run before 05:00 Dutch time');
+    fv_daily_queue($db,'daily',$due);fv_daily_queue($db,'daily',$due);
+    fv_daily_queue($db,'manual',$due);fv_daily_queue($db,'manual',$due);
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_daily_runs')->fetchColumn()===2,'Daily and pending manual requests deduplicated');
+    $dailyId=(int)$db->query("SELECT id FROM fv_daily_runs WHERE kind='daily'")->fetchColumn();
+    $state=fv_daily_process($db,$dir,['id'=>1,'role'=>'admin','must_change'=>0],$dailyId,
+        static fn($dir,$actor,$channel,$source)=>fv_daily_result($channel==='finalvit'?'success':'skipped','Fixture',
+            $channel==='finalvit'?['report'=>['synced_at'=>gmdate('c'),'value'=>0]]:[],time()));
+    verify($state==='complete','Successful configured sources and skipped channels');
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_daily_reports')->fetchColumn()===count(fv_builtin_channels())*count(FV_DAILY_SOURCES),'All source outcomes recorded per channel');
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_daily_reports WHERE fresh=1')->fetchColumn()===count(FV_DAILY_SOURCES),'Freshness stored independently');
     // Real MariaDB tests for administrator-only user management.
     $actor=$db->query("SELECT id,role,must_change FROM fv_users WHERE email='admin@example.test'")->fetch();
     $new=['name'=>'Fixture Second Admin','email'=>'second@example.test','temporary'=>'fixture-second-password','role'=>'admin'];
