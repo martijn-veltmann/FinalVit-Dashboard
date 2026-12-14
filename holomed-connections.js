@@ -185,6 +185,86 @@ function renderConnectionCards(scope, reportPage = "") {
   scopeSwitcher.append(button);
  }
  root.append(scopeSwitcher);
+ const summary = reportView ? null : document.createElement("section");
+ const summaryButtons = new Map();
+ let summaryFilter = null;
+ let summaryNote, summaryReset;
+ const summaryGroups = [
+  ["success", loc("Operationeel","Operational","Betriebsbereit")],
+  ["required", loc("Actie vereist","Action required","Handlung erforderlich")],
+  ["disconnected", loc("Niet gekoppeld","Not connected","Nicht verbunden")]
+ ];
+ if (summary) {
+  summary.className = "connection-summary";
+  summary.setAttribute("aria-label",loc("Statusoverzicht koppelingen","Connection status overview","Verbindungsstatus im Überblick"));
+  const grid = document.createElement("div");
+  grid.className = "connection-summary-grid";
+  for (const [group,label] of summaryGroups) {
+   const button = document.createElement("button");
+   button.type = "button";
+   button.className = "connection-summary-tile";
+   button.dataset.summaryStatus = group;
+   button.setAttribute("aria-pressed","false");
+   const caption = document.createElement("span");
+   caption.className = "connection-summary-label";
+   caption.textContent = label;
+   const count = document.createElement("strong");
+   count.className = "connection-summary-count";
+   count.textContent = "—";
+   button.append(caption,count);
+   button.onclick = () => {
+    summaryFilter = summaryFilter === group ? null : group;
+    refreshSummary();
+   };
+   summaryButtons.set(group,{button,count});
+   grid.append(button);
+  }
+  summaryNote = document.createElement("p");
+  summaryNote.className = "connection-summary-note";
+  summaryNote.setAttribute("role","status");
+  summaryNote.hidden = true;
+  summaryReset = document.createElement("button");
+  summaryReset.type = "button";
+  summaryReset.className = "connection-summary-reset";
+  summaryReset.textContent = loc("Alle koppelingen tonen","Show all connections","Alle Verbindungen anzeigen");
+  summaryReset.hidden = true;
+  summaryReset.onclick = () => {
+   const previous = summaryFilter;
+   summaryFilter = null;
+   refreshSummary();
+   summaryButtons.get(previous)?.button.focus();
+  };
+  summary.append(grid,summaryNote,summaryReset);
+  root.append(summary);
+ }
+ function refreshSummary() {
+  if (!summary) return;
+  const counts = {success:0,required:0,disconnected:0};
+  let loading = 0;
+  let shown = 0;
+  for (const card of cards.values()) {
+   const state = card.querySelector(".connection-badge")?.dataset.state || "loading";
+   const group = state === "error" ? "required" : state;
+   if (Object.hasOwn(counts,group)) counts[group]++;
+   else loading++;
+   const visible = !summaryFilter || group === summaryFilter;
+   card.hidden = !visible;
+   if (visible) shown++;
+  }
+  for (const [group,{button,count}] of summaryButtons) {
+   count.textContent = String(counts[group]);
+   button.setAttribute("aria-pressed",String(summaryFilter===group));
+  }
+  root.querySelectorAll(".connection-category").forEach(section => {
+   section.hidden = !section.querySelector(".connection-card:not([hidden])");
+  });
+  const messages = [];
+  if (loading) messages.push(loc("Status ophalen: ","Loading status: ","Status wird geladen: ")+loading);
+  if (summaryFilter && !shown && !loading) messages.push(loc("Geen koppelingen met deze status.","No connections with this status.","Keine Verbindungen mit diesem Status."));
+  summaryNote.textContent = messages.join(" · ");
+  summaryNote.hidden = !messages.length;
+  summaryReset.hidden = !summaryFilter;
+ }
  const analysisDownload = document.createElement("a");
  analysisDownload.className = "connection-download";
  analysisDownload.hidden = true;
@@ -297,6 +377,7 @@ function renderConnectionCards(scope, reportPage = "") {
   bulkButton.disabled = pending || waiting || ![...cards.keys()].some(isTestable);
   quotaNote.hidden = reportView || !isTestable("exa");
   root.querySelectorAll("button[data-operation]").forEach(button=>{button.disabled=pending;});
+  refreshSummary();
  }
 
  function draw(id) {
