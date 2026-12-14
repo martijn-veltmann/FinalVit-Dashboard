@@ -7,6 +7,29 @@ function central_assert(bool $ok,string $message): void
 {
     if (!$ok) throw new LogicException($message);
 }
+// The standard page policy keeps Origin on same-origin form submissions.
+require_once __DIR__.'/../../portal-auth.php';
+$source=file_get_contents(__DIR__.'/../../meta-central-connect.php');
+central_assert(str_contains($source,"fv_page_start('Meta Central','Instellingen · Koppelingen · '.\$channelName,\$error,\$notice);"),'Meta Central must use the standard same-origin referrer policy');
+$csrf=str_repeat('a',64);
+$_SERVER['HTTPS']='on';
+$_SERVER['HTTP_HOST']='portal.example.test';
+$_COOKIE['__Host-fv_form']=$csrf;
+$_POST['csrf']=$csrf;
+$_SERVER['HTTP_ORIGIN']='https://portal.example.test';
+fv_form_check();
+foreach (['null','https://other.example.test'] as $origin) {
+    $_SERVER['HTTP_ORIGIN']=$origin;
+    $blocked=false;
+    try {fv_form_check();} catch (RuntimeException $e) {$blocked=true;}
+    central_assert($blocked,'Invalid origin must still be rejected');
+}
+$_SERVER['HTTP_ORIGIN']='https://portal.example.test';
+$_POST['csrf']=str_repeat('b',64);
+$blocked=false;
+try {fv_form_check();} catch (RuntimeException $e) {$blocked=true;}
+central_assert($blocked,'Invalid CSRF token must still be rejected');
+unset($_POST['csrf'],$_COOKIE['__Host-fv_form'],$_SERVER['HTTP_ORIGIN']);
 $dir=sys_get_temp_dir().'/holomed-central-'.bin2hex(random_bytes(6));
 mkdir($dir,0700);
 $admin=['id'=>1,'role'=>'admin','must_change'=>0];

@@ -23,7 +23,12 @@ try {
 $error=$notice='';
 if ($method==='POST') {
     try {
-        fv_form_check();
+        // Keep the existing CSRF/origin protection. A browser submitting this
+        // form must send its actual same-origin address, not Origin: null.
+        try { fv_form_check(); }
+        catch (RuntimeException $e) {
+            throw new InvalidArgumentException('De formulierbeveiliging heeft het verzoek geweigerd. Open Meta Central opnieuw en probeer het nog eens.');
+        }
         $action=fv_form_value('action');
         $type=fv_form_value('type');
         $id=fv_form_value('asset');
@@ -54,13 +59,21 @@ if ($method==='POST') {
         } else throw new InvalidArgumentException('Onbekende of onbevestigde actie.');
     } catch (FVMetaApiException $e) {$error=$e->getMessage().' Controleer het token en de rechten op het bedrijfsmiddel.';}
     catch (InvalidArgumentException $e) {$error=$e->getMessage();}
-    catch (Throwable $e) {$error='De actie kon niet worden afgerond. Probeer opnieuw.';}
+    catch (Throwable $e) {
+        // Never log a token, the request body or an exception trace.
+        $reference=bin2hex(random_bytes(5));
+        $safeAction=isset($action)&&in_array($action,['save','discover','assign','activate_ads','legacy_ads','remove','test','sync'],true)?$action:'unknown';
+        error_log('Holomed Meta Central '.$reference.' action='.$safeAction.' exception='.get_class($e));
+        $error='De actie kon niet worden afgerond. Foutreferentie: '.$reference.'.';
+    }
 }
 try {$record=fv_central_get($dir,$channel);} catch (Throwable $e) {http_response_code(503);exit('Meta-opslag is niet beschikbaar.');}
 
 $channelName=$channels[array_search($channel,array_column($channels,'id'),true)]['name'];
 fv_form_token();
-fv_page_start('Meta Central','Instellingen · Koppelingen · '.$channelName,$error,$notice,true);
+// The standard same-origin referrer policy prevents external referrer leakage
+// without hiding Origin on our own POST form (required by fv_form_check).
+fv_page_start('Meta Central','Instellingen · Koppelingen · '.$channelName,$error,$notice);
 echo '<p class="field-note"><a href="./?settings=connections&amp;scope='.rawurlencode($channel).'">← Terug naar Koppelingen</a></p>';
 echo '<p class="field-note">Eén systeemgebruikerstoken per verkoopkanaal. De bestaande Meta Ads-koppeling blijft bewaard; pas na succesvolle synchronisatie kun je bewust overstappen. Er worden geen wijzigingen in Meta uitgevoerd.</p>';
 echo '<form method="post" class="form-grid">'.fv_csrf_input().'<input type="hidden" name="action" value="save">'
