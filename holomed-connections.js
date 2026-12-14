@@ -304,6 +304,13 @@ function renderConnectionCards(scope, reportPage = "") {
   centralLink.textContent = loc("Meta Central configureren","Configure Meta Central","Meta Central konfigurieren");
   toolbar.append(centralLink);
  }
+ if (!reportView && admin) {
+  const dailyLink=document.createElement("a");
+  dailyLink.className="connection-download";
+  dailyLink.href="daily-data.php";
+  dailyLink.textContent=loc("Dagelijkse data & logboek","Daily data & log","Tägliche Daten & Protokoll");
+  toolbar.append(dailyLink);
+ }
  if (!all) toolbar.append(analysisDownload);
  root.append(toolbar);
  let expanded = null;
