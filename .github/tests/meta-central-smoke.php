@@ -84,7 +84,7 @@ try {
     central_assert(empty($status['meta']['central']),'Existing ads remains active');
     fv_central_activate_ads($dir,$admin,'finalvit','300');
     $status=fv_connections_read($dir,'finalvit');
-    central_assert($status['meta']['central']&&$status['meta']['report']['cost']===12.0,'Explicit opt-in to verified ads');
+    central_assert($status['meta']['central']&&(float)$status['meta']['report']['cost']===12.0,'Explicit opt-in to verified ads');
     central_assert(fv_meta_read($dir)['finalvit']['token']===$oldAds,'Legacy token preserved');
     central_assert(!str_contains(json_encode($status,JSON_THROW_ON_ERROR),$token)&&!str_contains(json_encode($status,JSON_THROW_ON_ERROR),$pageToken),'No credentials in statuses');
     central_assert(fv_connections_read($dir,'levertraan')['meta_catalog']['state']==='disconnected','Channel isolation');
