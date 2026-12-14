@@ -63,6 +63,14 @@ const connectionServices = {
   "Genereer voor dat account een token met instagram_business_basic en instagram_business_manage_insights. Gebruik het Instagram-account-ID uit dezelfde API-configuratie.",
   "Vul ID en token onder Configureren in. Kies Verbinding testen en daarna Synchroniseren."
  ]],
+ meta_catalog: ["Meta Catalogus", "meta.svg", "Toegang tot de productcatalogus en aantallen producten en feeds.", [
+  "Open Meta Central en sla het systeemgebruikerstoken en bedrijfsportfolio-ID op.",
+  "Haal catalogi op, wijs de juiste catalogus toe en kies Verbinding testen en Synchroniseren."
+ ]],
+ meta_pixel: ["Meta Pixel & Tracking", "meta.svg", "Toegang tot de pixel en het laatste signaal indien beschikbaar.", [
+  "Open Meta Central en wijs de juiste pixel toe. Controleer of de systeemgebruiker toegang heeft tot de pixel.",
+  "Kies Verbinding testen en Synchroniseren. Een succesvolle API-controle is geen bewijs dat conversies correct worden gemeten."
+ ]],
  exa: ["Exa", "exa.png", "Zoekt kandidaatbronnen voor FinalVit-prijsmonitoring.", [
   "Maak in het Exa-dashboard onder API Keys een sleutel aan.",
   "Open Configureren. Stop zo nodig eerst een lopende zoekronde en sla de Exa-sleutel op.",
@@ -150,7 +158,9 @@ function renderConnectionCards(scope, reportPage = "") {
  const testErrors = new Map();
  let pending = false;
  const socialIds = ["facebook", "instagram"];
- const marketingReports = ["ads", "merchant", "meta", ...socialIds];
+ const centralTypes = {facebook:"facebook",instagram:"instagram",meta_catalog:"catalog",meta_pixel:"pixel"};
+ const centralLanguages = new Map();
+ const marketingReports = ["ads", "merchant", "meta", ...socialIds, ...(!all?["meta_catalog","meta_pixel"]:[])];
  const liveIds = new Set(["woo", "oauth", "gsc", "ga4", "gtm", "database", "exa", ...marketingReports]);
  const statusLabels = {
   loading: loc("Status ophalen…", "Loading status…", "Status wird geladen…"),
@@ -160,7 +170,7 @@ function renderConnectionCards(scope, reportPage = "") {
   disconnected: loc("Niet gekoppeld", "Not connected", "Nicht verbunden")
  };
  const configLabel = loc("Configureren", "Configure", "Konfigurieren");
- const headings = reportView ? [[reportPage, reportPage==="Meta & Social Media" ? ["meta", ...socialIds] : ["ads","merchant"]]] : [
+ const headings = reportView ? [[reportPage, reportPage==="Meta & Social Media" ? ["meta", ...socialIds, ...(!all?["meta_catalog","meta_pixel"]:[])] : ["ads","merchant"]]] : [
   [loc("Business", "Business", "Geschäft"), all || finalvit ? ["woo"] : []],
   [loc("Marketing & Analyse", "Marketing & Analytics", "Marketing & Analyse"), ["gsc","ga4","gtm", ...(all ? ["semrush"] : []), ...marketingReports]],
   [loc("Techniek & Infrastructuur", "Technology & Infrastructure", "Technik & Infrastruktur"), all ? ["oauth","github","database","exa"] : finalvit ? ["exa"] : []]
@@ -287,6 +297,13 @@ function renderConnectionCards(scope, reportPage = "") {
  quotaNote.hidden = true;
  quotaNote.textContent = loc("De Exa-test gebruikt één zoekopdracht uit het maandbudget.","The Exa test uses one search from the monthly allowance.","Der Exa-Test verbraucht eine Suche aus dem Monatskontingent.");
  if (!reportView && admin) toolbar.append(bulkButton, quotaNote, bulkProgress);
+ if (!all && admin) {
+  const centralLink = document.createElement("a");
+  centralLink.className = "connection-download";
+  centralLink.href = "meta-central-connect.php?channel="+encodeURIComponent(scope);
+  centralLink.textContent = loc("Meta Central configureren","Configure Meta Central","Meta Central konfigurieren");
+  toolbar.append(centralLink);
+ }
  if (!all) toolbar.append(analysisDownload);
  root.append(toolbar);
  let expanded = null;
@@ -380,6 +397,60 @@ function renderConnectionCards(scope, reportPage = "") {
   refreshSummary();
  }
 
+ function drawCentralAccounts(container,id,item) {
+  container.replaceChildren();
+  const accounts = Array.isArray(item.accounts)?item.accounts:[];
+  if (!accounts.length) return;
+  const social = socialIds.includes(id);
+  const langNames = {all:loc("Alle talen","All languages","Alle Sprachen"),nl:"NL",en:"EN",de:"DE",other:loc("Overige","Other","Sonstige")};
+  const languages = [...new Set(accounts.map(account=>account.language))];
+  const choices = ["all",...languages.filter(value=>value!=="all")];
+  const active = choices.includes(centralLanguages.get(id))?centralLanguages.get(id):"all";
+  if (social && choices.length>1) {
+   const filter = document.createElement("select");
+   filter.setAttribute("aria-label",loc("Filter op taal","Filter by language","Nach Sprache filtern"));
+   for (const language of choices) {
+    const option=document.createElement("option");
+    option.value=language;
+    option.textContent=langNames[language]||language;
+    filter.append(option);
+   }
+   filter.value=active;
+   filter.onchange=()=>{centralLanguages.set(id,filter.value);drawCentralAccounts(container,id,item);container.querySelector("select")?.focus();};
+   container.append(filter);
+  }
+  const visible = accounts.filter(account=>active==="all"||account.language===active);
+  const reports = visible.map(account=>account.report);
+  if (social && visible.length>1 && visible.every(account=>account.state==="success") && reports.every(report=>report && report.start===reports[0].start && report.end===reports[0].end && report.time_zone===reports[0].time_zone)) {
+   const totals = [["views",loc("Weergaven (som)","Views (sum)","Aufrufe (Summe)")],["interactions",loc("Interacties (som)","Interactions (sum)","Interaktionen (Summe)")]];
+   const box=document.createElement("div");
+   box.className="connection-detail";
+   const parts=totals.filter(([key])=>reports.every(report=>Number.isFinite(report[key]))).map(([key,label])=>label+": "+num(reports.reduce((sum,report)=>sum+report[key],0)));
+   box.textContent=[...parts,loc("Bereik blijft per account: geen unieke totaaltelling.","Reach remains per account: no unique total.","Reichweite je Konto: keine eindeutige Gesamtsumme.")].join(" · ");
+   container.append(box);
+  }
+  for(const account of visible) {
+   const section=document.createElement("section");
+   section.className="connection-central-account";
+   const heading=document.createElement("strong");
+   heading.textContent=account.name+" · "+(langNames[account.language]||account.language)+" · "+(statusLabels[account.state]||statusLabels.error);
+   section.append(heading);
+   const detail=document.createElement("p");
+   detail.className="connection-detail";
+   detail.textContent=[account.id,account.message,account.last_success_at?loc("Laatste controle","Last successful check","Letzte erfolgreiche Prüfung")+": "+orderDate(account.last_success_at):""].filter(Boolean).join(" · ");
+   section.append(detail);
+   if (account.report) {
+    const report=document.createElement("div");
+    if (social) report.innerHTML=socialReportHTML(account.report,account.state);
+    else {
+     const fields=id==="meta_catalog"?[["product_count",loc("Producten","Products","Produkte")],["feed_count",loc("Feeds","Feeds","Feeds")]]:[["last_fired_at",loc("Laatste ontvangen signaal","Last received signal","Letztes Signal")]];
+     report.innerHTML='<p class="connection-detail">'+esc(loc("Gesynchroniseerd","Synced","Synchronisiert")+" · "+orderDate(account.report.synced_at))+'</p><dl class="connection-ads-metrics">'+fields.map(([key,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(account.report[key] == null?"—":key==="last_fired_at"?orderDate(account.report[key]):num(account.report[key]))+'</dd></div>').join("")+'</dl>';
+    }
+    section.append(report);
+   }
+   container.append(section);
+  }
+ }
  function draw(id) {
   const card = cards.get(id);
   if (!card) return;
@@ -401,7 +472,8 @@ function renderConnectionCards(scope, reportPage = "") {
    (item.checked_at && item.checked_at !== item.last_success_at ? '<dt>'+esc(loc("Laatste controle", "Last check", "Letzte Prüfung"))+'</dt><dd>'+esc(orderDate(item.checked_at))+'</dd>' : '')+'</dl>'+
    (extra.length ? '<p class="connection-detail">'+esc(extra.join(" · "))+'</p>' : '');
   if (id === "ads" || id === "meta") card.querySelector(".connection-marketing-report").innerHTML=adReportHTML(item.report,state,id==="meta");
-  if (socialIds.includes(id)) card.querySelector(".connection-marketing-report").innerHTML=socialReportHTML(item.report,state);
+  if (item.central && Object.hasOwn(centralTypes,id)) drawCentralAccounts(card.querySelector(".connection-marketing-report"),id,item);
+  else if (socialIds.includes(id)) card.querySelector(".connection-marketing-report").innerHTML=socialReportHTML(item.report,state);
   if (id === "merchant") card.querySelector(".connection-marketing-report").innerHTML=merchantReportHTML(item.report,state);
   const legacyGuide = card.querySelector("[data-legacy-guide]");
   if (item.legacy && !legacyGuide) {
@@ -419,8 +491,14 @@ function renderConnectionCards(scope, reportPage = "") {
    if (["oauth","gsc","ga4","gtm"].includes(id)) action(actions, configLabel, null, "google-connect.php"+(id==="oauth" ? "" : all ? "#google-service-"+id : "?channel="+encodeURIComponent(scope)+"#google-channel-"+encodeURIComponent(scope)));
    if (id === "ads") action(actions, configLabel, null, all ? "google-connect.php#google-ads" : "google-connect.php?channel="+encodeURIComponent(scope)+"#ads-channel-"+encodeURIComponent(scope));
    if (id === "merchant") action(actions, configLabel, null, all ? "google-connect.php#google-merchant" : "google-connect.php?channel="+encodeURIComponent(scope)+"#merchant-channel-"+encodeURIComponent(scope));
-   if (id === "meta" && !all) action(actions, configLabel, null, "meta-connect.php?channel="+encodeURIComponent(scope));
-   if (socialIds.includes(id) && !all) action(actions, configLabel, null, "meta-social-connect.php?channel="+encodeURIComponent(scope)+"&source="+id);
+   if (id === "meta" && !all) {
+    action(actions, configLabel, null, item.central?"meta-central-connect.php?channel="+encodeURIComponent(scope)+"#meta-ads":"meta-connect.php?channel="+encodeURIComponent(scope));
+    if (!item.central) action(actions, loc("Meta Central","Meta Central","Meta Central"), null, "meta-central-connect.php?channel="+encodeURIComponent(scope)+"#meta-ads");
+   }
+   if (Object.hasOwn(centralTypes,id) && !all) {
+    action(actions, configLabel, null, "meta-central-connect.php?channel="+encodeURIComponent(scope)+"#meta-"+centralTypes[id]);
+    if (socialIds.includes(id) && !item.central) action(actions, loc("Oude configuratie","Legacy configuration","Bisherige Konfiguration"), null, "meta-social-connect.php?channel="+encodeURIComponent(scope)+"&source="+id);
+   }
    if (id === "exa") action(actions, configLabel, null, "./?settings=exa");
    if (id === "database") action(actions, loc("Database & archief","Database & archive","Datenbank & Archiv"), null, "./?settings=archive");
   }
@@ -444,12 +522,28 @@ function renderConnectionCards(scope, reportPage = "") {
  function useStatuses(statuses) {
   if (!statuses || typeof statuses !== "object" || Object.values(statuses).some(item=>!item || !Object.hasOwn(statusLabels,item.state))) throw Error("Status ontbreekt.");
   Object.assign(data, statuses);
-  analysisDownload.hidden = all || !marketingReports.some(id=>data[id]?.report);
+  analysisDownload.hidden = all || !marketingReports.some(id=>data[id]?.report || data[id]?.accounts?.some(account=>account.report));
   for (const id of Object.keys(statuses)) draw(id);
   syncControls();
  }
+ async function centralOperation(id,operation) {
+  const accounts = data[id]?.accounts || [];
+  if (!accounts.length) return false;
+  let ok = true;
+  for (const account of accounts) {
+   if (!root.isConnected || !portalAuthorized) return false;
+   const payload = await request(statusUrl,{...post({id,operation,asset:account.id},"X-Holomed-Request","connections-v1"),signal:AbortSignal.timeout(105000)});
+   if (!root.isConnected) return false;
+   if (!payload.connections?.[id]) throw Error("Status ontbreekt.");
+   testErrors.delete(id);
+   useStatuses(payload.connections);
+   if (!payload.synced) ok=false;
+  }
+  return ok;
+ }
  async function testConnection(id) {
   try {
+   if (data[id]?.central) return await centralOperation(id,"test");
    let statuses;
    const signal = AbortSignal.timeout(105000);
    if (id === "exa") {
@@ -515,6 +609,10 @@ function renderConnectionCards(scope, reportPage = "") {
     if (!root.isConnected || !portalAuthorized) return;
     feedback.textContent = ok ? loc("Verbinding gecontroleerd.","Connection verified.","Verbindung geprüft.") :
      testErrors.get(id) || data[id]?.message || statusLabels[data[id]?.state] || statusLabels.error;
+   } else if (marketingReports.includes(id) && operation === "sync" && data[id]?.central) {
+    const ok = await centralOperation(id,"sync");
+    if (!root.isConnected) return;
+    feedback.textContent = ok ? connectionServices[id][0]+loc("-rapport bijgewerkt."," report updated.","-Bericht aktualisiert.") : loc("Niet alle accounts konden worden gesynchroniseerd.","Some accounts could not be synchronized.","Nicht alle Konten konnten synchronisiert werden.");
    } else if (marketingReports.includes(id) && operation === "sync") {
     const payload = await request(statusUrl, post({id,operation},"X-Holomed-Request","connections-v1"));
     if (!root.isConnected) return;

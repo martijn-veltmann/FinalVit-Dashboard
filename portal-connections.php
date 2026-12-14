@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/portal-google-ads.php';
 require_once __DIR__.'/portal-merchant.php';
-require_once __DIR__.'/portal-meta-social.php';
+require_once __DIR__.'/portal-meta-central.php';
 require_once __DIR__.'/portal-orders.php';
 require_once __DIR__.'/gsc-data.php';
 
@@ -98,6 +98,19 @@ function fv_connections_read(string $dir, string $scope): array
             $out[$service] = fv_social_status(fv_meta_read($dir, $source['store']), $scope);
         } catch (Throwable $e) {
             $out[$service] = $unavailable;
+        }
+    }
+    if ($scope !== 'all') {
+        try {
+            $central = fv_central_get($dir, $scope);
+            if ($active = fv_central_active_ads($central)) $out['meta'] = $active;
+            foreach (['facebook','instagram'] as $type) {
+                if (!empty($central['assets'][$type])) $out[$type] = fv_central_status($central,$type);
+            }
+            $out['meta_catalog'] = fv_central_status($central,'catalog');
+            $out['meta_pixel'] = fv_central_status($central,'pixel');
+        } catch (Throwable $e) {
+            $out['meta_catalog'] = $out['meta_pixel'] = $unavailable;
         }
     }
     if (in_array($scope, ['all', 'finalvit'], true)) {

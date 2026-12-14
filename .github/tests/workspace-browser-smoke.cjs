@@ -74,6 +74,11 @@ async function setup(context,user,role="admin"){
  states.instagram={state:"disconnected"};
  let facebook={state:"required",can_test:true,can_sync:true,report:null};
  let instagram={state:"required",can_test:true,can_sync:true,report:null};
+ const unlinkedCentral={state:"disconnected",central:true,accounts:[]};
+ const centralFacebook={state:"success",central:true,can_test:true,can_sync:true,accounts:[
+  {id:"111",name:"FinalVit.nl",language:"nl",state:"success",report:socialReport},
+  {id:"222",name:"FinalVit",language:"en",state:"success",report:socialReport}
+ ]};
 
  const scopedGsc={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true,property:"sc-domain:finalvit.com"};
  let orderFailure=false,orderDelay=0;
@@ -131,7 +136,7 @@ async function setup(context,user,role="admin"){
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"connections-v1");
     assert.equal(role,"admin");
-    const {id,operation}=route.request().postDataJSON();
+    const {id,operation,asset}=route.request().postDataJSON();
     if(checks.active){
      assert(!operation,"Bulk action must only test, never synchronize");
      checks.ids.push(id);
@@ -152,7 +157,10 @@ async function setup(context,user,role="admin"){
      if(operation==="sync"){synced=true;meta={...meta,report:metaReport};}
      meta={...meta,state:"success",checked_at:checkAt,last_success_at:checkAt};
     }
-    if(id==="facebook" || id==="instagram"){
+    if(id==="facebook" && checks.central){
+     assert(["111","222"].includes(asset));
+     synced=true;
+    } else if(id==="facebook" || id==="instagram"){
      assert.equal(scope,"finalvit");
      const previous=id==="facebook"?facebook:instagram;
      const state={...previous,state:"success",checked_at:checkAt,last_success_at:checkAt};
@@ -166,8 +174,8 @@ async function setup(context,user,role="admin"){
     if(checks.active&&route.request().method()==="GET")checks.ids.push("database");
     return json({connections:states});
    }
-   if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads,merchant,meta,facebook,instagram}});
-   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"},merchant:{state:"required"},meta:{state:"disconnected"},facebook:states.facebook,instagram:states.instagram}});
+   if(scope==="finalvit")return json({synced,connections:{woo:states.woo,gsc:scopedGsc,ga4:{state:"required"},gtm:{state:"required"},ads,merchant,meta,facebook:checks.central?centralFacebook:facebook,instagram,meta_catalog:unlinkedCentral,meta_pixel:unlinkedCentral}});
+   return json({connections:{gsc:{state:"required"},ga4:{state:"required"},gtm:{state:"required"},ads:{state:"required"},merchant:{state:"required"},meta:{state:"disconnected"},facebook:states.facebook,instagram:states.instagram,meta_catalog:unlinkedCentral,meta_pixel:unlinkedCentral}});
   }
   if(p==="price-scan-queue.php"){
    if(u.searchParams.get("view")==="connection")return json({connection:exa});
@@ -318,7 +326,7 @@ async function connections(page,w,url){
   checks.active=true;
   checks.failMerchant=true;
   await bulk.click();
-  await page.getByText("7 geslaagd · 1 met actie of fout · 2 overgeslagen").waitFor();
+  await page.getByText("7 geslaagd · 1 met actie of fout · 4 overgeslagen").waitFor();
   assert.deepEqual(checks.ids.splice(0),["woo","gsc","ads","merchant","meta","facebook","instagram","exa"]);
   assert.equal(await badge("merchant").getAttribute("data-state"),"error");
   assert.equal(await badge("exa").getAttribute("data-state"),"success");
@@ -331,7 +339,7 @@ async function connections(page,w,url){
   await card("meta").getByRole("button",{name:"Synchroniseren"}).click();
   await card("meta").getByText("Meta Ads-rapport bijgewerkt.").waitFor();
   await toggle("facebook").click();
-  assert.equal(await card("facebook").getByRole("link",{name:"Configureren"}).getAttribute("href"),"meta-social-connect.php?channel=finalvit&source=facebook");
+  assert.equal(await card("facebook").getByRole("link",{name:"Configureren"}).getAttribute("href"),"meta-central-connect.php?channel=finalvit#meta-facebook");
   await card("facebook").getByRole("button",{name:"Synchroniseren"}).click();
   await card("facebook").getByText("Facebook Insights-rapport bijgewerkt.").waitFor();
   await toggle("instagram").click();
@@ -366,6 +374,17 @@ async function connections(page,w,url){
   assert.deepEqual(await card("facebook").locator(".connection-ads-metrics dd").allTextContents(),["425","240","—","85"]);
   assert(await card("instagram").locator(".connection-ads-metrics").isVisible());
   assert.deepEqual(await card("meta").locator(".connection-ads-metrics dt").allTextContents(),["Advertentiekosten","Impressies","Klikken","Aankopen","Aankoopwaarde","ROAS"]);
+  checks.central=true;
+  await card("meta").getByRole("button",{name:"Verbinding testen"}).click();
+  await card("facebook").locator(".connection-central-account").first().waitFor();
+  assert.equal(await card("facebook").locator(".connection-central-account").count(),2);
+  assert(await card("facebook").getByText("Bereik blijft per account", {exact:false}).isVisible());
+  await card("facebook").getByRole("combobox",{name:"Filter op taal"}).selectOption("en");
+  assert.equal(await card("facebook").locator(".connection-central-account").count(),1);
+  assert.match(await card("facebook").locator(".connection-central-account").innerText(),/FinalVit · EN/);
+  await card("facebook").getByRole("button",{name:"Synchroniseren"}).click();
+  await card("facebook").getByText("Facebook Insights-rapport bijgewerkt.").waitFor();
+  checks.central=false;
  }
 }
 async function orders(page,w){
