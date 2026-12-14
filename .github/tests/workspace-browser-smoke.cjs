@@ -236,6 +236,23 @@ async function connections(page,w,url){
   await badge(id).waitFor();
   assert.equal(await badge(id).getAttribute("data-state"),state);
  }
+ const summary=state=>page.locator('[data-summary-status="'+state+'"]');
+ const summaryCount=state=>summary(state).locator(".connection-summary-count");
+ await page.waitForFunction(()=>![...document.querySelectorAll(".connection-badge")].some(b=>b.dataset.state==="loading"));
+ for(const [group,states] of Object.entries({success:["success"],required:["required","error"],disconnected:["disconnected"]})){
+  const expected=await page.locator(".connection-badge").evaluateAll((badges,states)=>badges.filter(b=>states.includes(b.dataset.state)).length,states);
+  assert.equal(await summaryCount(group).innerText(),String(expected));
+ }
+ await summary("required").click();
+ assert.equal(await summary("required").getAttribute("aria-pressed"),"true");
+ assert(await card("ga4").isVisible());
+ assert(!await card("woo").isVisible());
+ await summary("required").click();
+ assert(await card("woo").isVisible());
+ await summary("disconnected").click();
+ assert(await card("github").isVisible());
+ await page.getByRole("button",{name:"Alle koppelingen tonen"}).click();
+ assert(await card("woo").isVisible());
  const toggle=id=>card(id).locator(".connection-toggle");
  const bulk=page.getByRole("button",{name:"Alle verbindingen testen"});
  const scopes=page.getByRole("navigation",{name:"Bereik van koppelingen"});
