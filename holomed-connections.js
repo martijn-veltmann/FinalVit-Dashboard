@@ -491,7 +491,10 @@ function renderConnectionCards(scope, reportPage = "") {
    if (["oauth","gsc","ga4","gtm"].includes(id)) action(actions, configLabel, null, "google-connect.php"+(id==="oauth" ? "" : all ? "#google-service-"+id : "?channel="+encodeURIComponent(scope)+"#google-channel-"+encodeURIComponent(scope)));
    if (id === "ads") action(actions, configLabel, null, all ? "google-connect.php#google-ads" : "google-connect.php?channel="+encodeURIComponent(scope)+"#ads-channel-"+encodeURIComponent(scope));
    if (id === "merchant") action(actions, configLabel, null, all ? "google-connect.php#google-merchant" : "google-connect.php?channel="+encodeURIComponent(scope)+"#merchant-channel-"+encodeURIComponent(scope));
-   if (id === "meta" && !all) action(actions, configLabel, null, "meta-connect.php?channel="+encodeURIComponent(scope));
+   if (id === "meta" && !all) {
+    action(actions, configLabel, null, item.central?"meta-central-connect.php?channel="+encodeURIComponent(scope)+"#meta-ads":"meta-connect.php?channel="+encodeURIComponent(scope));
+    if (!item.central) action(actions, loc("Meta Central","Meta Central","Meta Central"), null, "meta-central-connect.php?channel="+encodeURIComponent(scope)+"#meta-ads");
+   }
    if (Object.hasOwn(centralTypes,id) && !all) {
     action(actions, configLabel, null, "meta-central-connect.php?channel="+encodeURIComponent(scope)+"#meta-"+centralTypes[id]);
     if (socialIds.includes(id) && !item.central) action(actions, loc("Oude configuratie","Legacy configuration","Bisherige Konfiguration"), null, "meta-social-connect.php?channel="+encodeURIComponent(scope)+"&source="+id);
