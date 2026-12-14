@@ -48,6 +48,18 @@ try {
         $input = json_decode($body, true, 4, JSON_THROW_ON_ERROR);
         $id = $input['id'] ?? '';
         $operation = $input['operation'] ?? 'test';
+        $centralTypes = ['facebook'=>'facebook','instagram'=>'instagram','meta_catalog'=>'catalog','meta_pixel'=>'pixel'];
+        if (is_string($id) && isset($centralTypes[$id]) && $scope !== 'all') {
+            $central = fv_central_get($dir,$scope);
+            $type = $centralTypes[$id];
+            if (in_array($id,['meta_catalog','meta_pixel'],true) || !empty($central['assets'][$type])) {
+                $asset = $input['asset'] ?? null;
+                if (!is_string($asset) || !in_array($operation,['test','sync'],true)) throw new InvalidArgumentException('Kies een Meta-bedrijfsmiddel.');
+                @set_time_limit(90);
+                $success = fv_central_check($dir,$actor,$scope,$type,$asset,$operation==='sync');
+                fv_connections_reply(200,['synced'=>$success,'connections'=>fv_connections_read($dir,$scope)]);
+            }
+        }
         if ($operation === 'sync' && is_string($id) && isset($marketingChecks[$id]) && $scope !== 'all') {
             @set_time_limit(90);
             $success = $marketingChecks[$id]($dir, $actor, $scope, true);
@@ -76,12 +88,13 @@ try {
         if ($scope === 'all') throw new InvalidArgumentException('Kies een verkoopkanaal.');
         header('Content-Disposition: attachment; filename="holomed-marketing-'.$scope.'.json"');
         $sources = [];
-        foreach (array_keys($marketingChecks) as $source) {
+        foreach ([...array_keys($marketingChecks),'meta_catalog','meta_pixel'] as $source) {
             $entry = $connections[$source] ?? [];
             $sources[$source] = [
                 'state'=>$entry['state']??'error',
                 'last_success_at'=>$entry['last_success_at']??null,
                 'report'=>$entry['report']??null,
+                ...(!empty($entry['central']) ? ['accounts'=>$entry['accounts']??[]] : []),
             ];
         }
         fv_connections_reply(200, ['schema_version'=>1,'channel_id'=>$scope,'exported_at'=>gmdate('c'),'sources'=>$sources]);
