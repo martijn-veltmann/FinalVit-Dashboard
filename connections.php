@@ -48,13 +48,14 @@ try {
         $input = json_decode($body, true, 4, JSON_THROW_ON_ERROR);
         $id = $input['id'] ?? '';
         $operation = $input['operation'] ?? 'test';
-        $centralTypes = ['facebook'=>'facebook','instagram'=>'instagram','meta_catalog'=>'catalog','meta_pixel'=>'pixel'];
+        $centralTypes = ['meta'=>'ads','facebook'=>'facebook','instagram'=>'instagram','meta_catalog'=>'catalog','meta_pixel'=>'pixel'];
         if (is_string($id) && isset($centralTypes[$id]) && $scope !== 'all') {
             $central = fv_central_get($dir,$scope);
             $type = $centralTypes[$id];
-            if (in_array($id,['meta_catalog','meta_pixel'],true) || !empty($central['assets'][$type])) {
+            if ($id==='meta' ? fv_central_active_ads($central)!==null : (in_array($id,['meta_catalog','meta_pixel'],true) || !empty($central['assets'][$type]))) {
                 $asset = $input['asset'] ?? null;
                 if (!is_string($asset) || !in_array($operation,['test','sync'],true)) throw new InvalidArgumentException('Kies een Meta-bedrijfsmiddel.');
+                if ($id==='meta' && $asset!==($central['active_ads']??null)) throw new InvalidArgumentException('Kies het actieve advertentieaccount.');
                 @set_time_limit(90);
                 $success = fv_central_check($dir,$actor,$scope,$type,$asset,$operation==='sync');
                 fv_connections_reply(200,['synced'=>$success,'connections'=>fv_connections_read($dir,$scope)]);
