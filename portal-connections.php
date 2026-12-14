@@ -103,6 +103,7 @@ function fv_connections_read(string $dir, string $scope): array
     if ($scope !== 'all') {
         try {
             $central = fv_central_get($dir, $scope);
+            if ($active = fv_central_active_ads($central)) $out['meta'] = $active;
             foreach (['facebook','instagram'] as $type) {
                 if (!empty($central['assets'][$type])) $out[$type] = fv_central_status($central,$type);
             }
