@@ -3,9 +3,10 @@ declare(strict_types=1);
 // Server-side read-only synchronization. No AI calls or external writes.
 require_once __DIR__.'/portal-connections.php';
 require_once __DIR__.'/portal-order-insights.php';
+require_once __DIR__.'/portal-tracking-audit.php';
 
 const FV_DAILY_MARKETING = ['ads','merchant','meta','facebook','instagram','meta_catalog','meta_pixel'];
-const FV_DAILY_SOURCES = ['woo','gsc','ga4',...FV_DAILY_MARKETING];
+const FV_DAILY_SOURCES = ['woo','gsc','ga4',...FV_DAILY_MARKETING,'ga4_detail','gtm','ads_audit'];
 const FV_DAILY_ZONE = 'Europe/Amsterdam';
 const FV_DAILY_HOUR = 5;
 
@@ -242,14 +243,55 @@ function fv_daily_woo(string $dir,string $channel,int $started): array
             if (empty($history['building'])||time()-$started>150) break;
         }
         $good=!empty($history['complete'])&&!empty($history['fresh'])&&empty($history['building']);
-        return fv_daily_result($good?'success':'partial',$good?'Klantstatistieken bijgewerkt.':'Historie nog in opbouw; vorige complete gegevens behouden.',['report'=>fv_daily_woo_summary($history)],$started);
+        $summary=fv_daily_woo_summary($history);
+        if($good){
+            try{
+                $active=fv_order_private_read($dir,'history',$c)['active']??[];
+                if(($active['fetched_at']??null)!==($history['fetched_at']??null))throw new RuntimeException('Cache changed');
+                $summary['purchase_reference']=fv_tracking_woo_reference($active,fv_tracking_period());
+            }catch(Throwable $e){$summary['purchase_reference']=['state'=>'error','reason'=>'reference_not_available'];}
+        }
+        return fv_daily_result($good?'success':'partial',$good?'Klantstatistieken bijgewerkt.':'Historie nog in opbouw; vorige complete gegevens behouden.',['report'=>$summary],$started);
     } catch (Throwable $e) {
         $history=fv_order_history_status(fv_order_private_read($dir,'history',$c),['period'=>'28']);
         return fv_daily_result('error','Klantstatistieken niet vernieuwd.',['report'=>fv_daily_woo_summary($history)],$started);
     }
 }
 
-function fv_daily_collect(string $dir,array $actor,string $channel,string $source): array
+function fv_daily_tracking(string $dir,array $actor,string $channel,string $source,int $started,?array $adsBase=null):array
+{
+    $service=match($source){'ga4_detail'=>'ga4','gtm'=>'gtm','ads_audit'=>'ads'};
+    $before=fv_connections_read($dir,$channel)[$service]??[];
+    if(empty($before['can_test'])){
+        $error=($before['state']??'')==='error'||!empty($before['property']);
+        return fv_daily_result($error?'error':'skipped',$error?'Controleer de bestaande koppeling en leesrechten.':'Nog geen gekoppelde bron.',['report'=>null],$started);
+    }
+    try{
+        if($source==='ads_audit'){
+            $credentials=fv_tracking_ads_assignment($dir,$actor,$channel);
+            if(!$credentials)throw new RuntimeException('No Ads assignment');
+            $record=$credentials['record'];
+            // Only reuse spend captured by the same channel and same synchronization run.
+            $base=$adsBase['payload']??[];
+            if(($adsBase['outcome']??null)!=='success'||empty($adsBase['fresh'])||($base['property']??null)!==$record['customer']||!is_array($base['report']??null)||($record['report']['synced_at']??null)!==($base['report']['synced_at']??null)){
+                unset($record['report']);
+            }else{$record['report']=$base['report'];}
+            $report=fv_tracking_ads_report($record,$credentials['token'],'fv_google_http',strtotime((string)($base['report']['synced_at']??''))?:$started);
+        }else{
+            $credentials=fv_tracking_google_assignment($dir,$actor,$channel,$service);
+            if(!$credentials)throw new RuntimeException('No assignment');
+            $report=$source==='gtm'
+                ?fv_tracking_gtm_report($credentials['token'],$credentials['property'],'fv_google_http')
+                :fv_tracking_ga4_report($credentials['token'],$credentials['property'],'fv_google_http');
+        }
+        $state=$report['state']??'error';
+        return fv_daily_result($state,$state==='success'?'Diagnoserapport bijgewerkt; tracking nog niet end-to-end gevalideerd.':($state==='partial'?'Diagnose gedeeltelijk beschikbaar; controleer rapportdekking.':'Diagnoserapport niet beschikbaar.'),['report'=>$report],$started);
+    }catch(Throwable $e){
+        return fv_daily_result('error','Diagnose mislukt; controleer bestaande koppeling en leesrechten.',['report'=>null],$started);
+    }
+}
+
+function fv_daily_collect(string $dir,array $actor,string $channel,string $source,?array $adsBase=null): array
 {
     $started=time();
     try {
@@ -257,6 +299,7 @@ function fv_daily_collect(string $dir,array $actor,string $channel,string $sourc
             'woo'=>fv_daily_woo($dir,$channel,$started),
             'gsc'=>fv_daily_gsc($dir,$channel,$started),
             'ga4'=>fv_daily_ga4($dir,$actor,$channel,$started),
+            'ga4_detail','gtm','ads_audit'=>fv_daily_tracking($dir,$actor,$channel,$source,$started,$adsBase),
             default=>in_array($source,FV_DAILY_MARKETING,true)?fv_daily_marketing($dir,$actor,$channel,$source,$started):throw new InvalidArgumentException('Unknown source'),
         };
     } catch (Throwable $e) {
@@ -277,11 +320,13 @@ function fv_daily_store(PDO $db,int $run,string $channel,string $source,array $r
 
 function fv_daily_process(PDO $db,string $dir,array $actor,int $run,?callable $collect=null): string
 {
-    $collect??='fv_daily_collect';
+    $custom=$collect;
     $outcomes=[];
     foreach (fv_channels_load($dir) as $channel) {
+        $adsBase=null;
         foreach (FV_DAILY_SOURCES as $source) {
-            $result=$collect($dir,$actor,$channel['id'],$source);
+            $result=$custom?$custom($dir,$actor,$channel['id'],$source):fv_daily_collect($dir,$actor,$channel['id'],$source,$adsBase);
+            if($source==='ads')$adsBase=$result;
             fv_daily_store($db,$run,$channel['id'],$source,$result);
             $outcomes[]=$result['outcome'];
         }
