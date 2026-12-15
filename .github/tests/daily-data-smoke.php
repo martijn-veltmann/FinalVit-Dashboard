@@ -36,3 +36,91 @@ $gsc=fv_daily_gsc_summary(['fetched_at'=>'2026-12-14T04:00:00Z','rows'=>[
 daily_assert($gsc['clicks_in_returned_rows']===3&&$gsc['impressions_in_returned_rows']===40&&$gsc['weighted_position_in_returned_rows']===6.0,'Search Console weighted measures');
 daily_assert(!str_contains(json_encode($gsc,JSON_THROW_ON_ERROR),'secret'),'Search Console snapshot excludes URL query parameters');
 echo "Daily data schedule, report freshness, account isolation and aggregate privacy OK\n";
+
+$trackingNow=new DateTimeImmutable('2026-12-15T10:00:00+01:00');
+$period=fv_tracking_period($trackingNow);
+daily_assert($period===['start'=>'2026-11-17','end'=>'2026-12-14'],'Tracking period contains 28 full Dutch dates');
+$mockGa4=static function(string $url,string $token,array $body,bool $form):array{
+    daily_assert($url==='https://analyticsdata.googleapis.com/v1beta/properties/1234:runReport'&&!$form,'Read-only assigned Analytics endpoint');
+    $dims=array_column($body['dimensions']??[],'name');$metrics=array_column($body['metrics'],'name');
+    $values=['date'=>'20261214','sessionDefaultChannelGroup'=>'Organic Search','sessionSource'=>'private@example.invalid','sessionMedium'=>'organic','firstUserDefaultChannelGroup'=>'Direct','countryId'=>'NL','eventName'=>'purchase'];
+    if(in_array('eventName',$dims,true))daily_assert($body['dimensionFilter']['filter']['inListFilter']['values']===FV_TRACKING_EVENTS,'Only relevant ecommerce events requested');
+    return ['dimensionHeaders'=>array_map(static fn($v)=>['name'=>$v],$dims),'metricHeaders'=>array_map(static fn($v)=>['name'=>$v],$metrics),'rowCount'=>1,'metadata'=>['currencyCode'=>'EUR','timeZone'=>'Europe/Amsterdam'],'rows'=>[
+        ['dimensionValues'=>array_map(static fn($v)=>['value'=>$values[$v]],$dims),'metricValues'=>array_map(static fn($v)=>['value'=>$v==='purchaseRevenue'?'-5':($v==='eventValue'?'0':'2')],$metrics)]
+    ]];
+};
+$ga=fv_tracking_ga4_report('test-token','properties/1234',$mockGa4,$trackingNow);
+daily_assert($ga['state']==='success'&&count($ga['tables'])===7,'Independent GA4 tables');
+daily_assert($ga['tables']['totals']['rows'][0]['ecommercePurchases']===2.0&&$ga['tables']['totals']['rows'][0]['purchaseRevenue']===-5.0,'Purchase count and signed refunded revenue distinct');
+daily_assert($ga['tables']['events']['rows'][0]['eventValue']===0.0,'Zero event value retained');
+daily_assert($ga['tables']['sessions_by_source']['labels_reduced']&&!str_contains(json_encode($ga,JSON_THROW_ON_ERROR),'private@example.invalid'),'Unknown UTM label never retained');
+$partialGa=fv_tracking_ga4_report('test-token','properties/1234',static function($url,$token,$body,$form)use($mockGa4){
+    if(in_array('countryId',array_column($body['dimensions']??[],'name'),true))throw new RuntimeException('Mock upstream secret');
+    $d=$mockGa4($url,$token,$body,$form);
+    if(in_array('eventName',array_column($body['dimensions']??[],'name'),true))$d['metadata']['subjectToThresholding']=true;
+    return $d;
+},$trackingNow);
+daily_assert($partialGa['state']==='partial'&&$partialGa['tables']['countries']['state']==='error'&&$partialGa['tables']['events']['state']==='partial'&&$partialGa['tables']['totals']['state']==='success','Failure and thresholding isolated');
+daily_assert(!str_contains(json_encode($partialGa,JSON_THROW_ON_ERROR),'Mock upstream secret'),'Upstream exception not exported');
+$badMeta=$mockGa4('https://analyticsdata.googleapis.com/v1beta/properties/1234:runReport','test-token',['metrics'=>[['name'=>'sessions']]],false);
+$badMeta['rowCount']=2;
+daily_assert(fv_tracking_ga4_table($badMeta,[],['sessions'],$period)['state']==='partial','Truncated rows cannot certify complete coverage');
+$badMeta['rows']=[];$badMeta['rowCount']=0;
+daily_assert(fv_tracking_ga4_table($badMeta,[],['sessions'],$period)['rows']===[],'Empty report not invented zero');
+
+$gtm=fv_tracking_gtm_report('test-token','accounts/123/containers/456',static function($url,$token,$body,$form){
+    daily_assert($url==='https://tagmanager.googleapis.com/tagmanager/v2/accounts/123/containers/456/versions:live'&&$body===null&&!$form,'Read published GTM version only');
+    return ['path'=>'accounts/123/containers/456/versions/7','containerVersionId'=>'7','container'=>['publicId'=>'GTM-TEST12'],
+        'variable'=>[['variableId'=>'9','name'=>'Private variable name','type'=>'v','parameter'=>[['key'=>'dataLayerVariableName','value'=>'ecommerce.transaction_id']]]],
+        'trigger'=>[['triggerId'=>'8','name'=>'private trigger','type'=>'customEvent','customEventFilter'=>[['type'=>'equals','parameter'=>[['key'=>'arg1','value'=>'purchase']]]]]],
+        'tag'=>[
+            ['tagId'=>'1','name'=>'Private tag name','type'=>'gaawe','firingTriggerId'=>['8'],'parameter'=>[['key'=>'eventName','value'=>'purchase'],['key'=>'measurementId','value'=>'G-TEST123'],['key'=>'transactionId','value'=>'{{Private variable name}}']]],
+            ['tagId'=>'2','type'=>'html','paused'=>true,'firingTriggerId'=>['8'],'parameter'=>[['key'=>'html','value'=>'private api-secret raw-html']]],
+        ]];
+});
+daily_assert($gtm['state']==='success'&&$gtm['version']==='7'&&$gtm['literal_event_candidates']['purchase']===['1'],'Published GTM candidates exclude paused tags');
+daily_assert($gtm['tags'][0]['signals']['variable_ids']===['9']&&$gtm['variables'][0]['signals']['fields']===['ecommerce.transaction_id'],'GTM variable references and ecommerce fields');
+daily_assert(!str_contains(strtolower(json_encode($gtm,JSON_THROW_ON_ERROR)),'private'),'GTM raw names and custom HTML never exported');
+
+$adsBase=['customer'=>'1234567890','manager'=>'','report'=>['start'=>$period['start'],'end'=>$period['end'],'currency'=>'EUR','time_zone'=>'Europe/Amsterdam','synced_at'=>'2026-12-15T04:00:00Z','cost'=>100,'conversions'=>3,'conversion_value'=>200]];
+$mockAds=static function($url,$token,$body,$form,$headers){
+    daily_assert(str_contains($url,'/customers/1234567890/googleAds:search')&&!$form,'Read-only Ads search');
+    if(str_contains($body['query'],'FROM conversion_action'))return ['results'=>[
+        ['conversionAction'=>['id'=>'1','category'=>'PURCHASE','status'=>'ENABLED','type'=>'WEBPAGE','primaryForGoal'=>true,'countingType'=>'MANY_PER_CLICK','googleAnalytics4Settings'=>['eventName'=>'purchase'],'name'=>'private name']],
+        ['conversionAction'=>['id'=>'2','category'=>'ADD_TO_CART','status'=>'ENABLED','primaryForGoal'=>false,'countingType'=>'ONE_PER_CLICK']],
+    ]];
+    return ['results'=>[
+        ['segments'=>['conversionActionCategory'=>'PURCHASE'],'metrics'=>['conversions'=>1,'conversionsValue'=>150,'allConversions'=>1,'allConversionsValue'=>150]],
+        ['segments'=>['conversionActionCategory'=>'ADD_TO_CART'],'metrics'=>['conversions'=>2,'conversionsValue'=>50,'allConversions'=>2,'allConversionsValue'=>50]],
+    ]];
+};
+$ads=fv_tracking_ads_report($adsBase,'test-token',$mockAds,strtotime('2026-12-15T03:59:00Z'),$trackingNow);
+daily_assert($ads['state']==='success'&&$ads['purchase_category_roas']===1.5&&$ads['category_totals_match']===true,'Only purchase category value used for attributed ROAS');
+daily_assert($ads['actions'][0]['primary']===true&&$ads['actions'][1]['primary']===false&&!str_contains(json_encode($ads,JSON_THROW_ON_ERROR),'private name'),'Conversion settings preserved without arbitrary names');
+$adsBase['report']['conversion_value']=201;
+$ads=fv_tracking_ads_report($adsBase,'test-token',$mockAds,strtotime('2026-12-15T03:59:00Z'),$trackingNow);
+daily_assert($ads['state']==='partial'&&$ads['purchase_category_roas']===null,'Mismatched conversion categories suppress derived ROAS');
+$ads=fv_tracking_ads_report($adsBase,'test-token',$mockAds,strtotime('2026-12-15T04:01:00Z'),$trackingNow);
+daily_assert($ads['actions_state']==='success'&&$ads['categories_state']==='error'&&$ads['purchase_category_roas']===null,'Stale spend not reused');
+
+$wooRow=['paid'=>'2026-12-14T12:00:00Z','created'=>'2026-12-14T11:00:00Z','qualifies'=>true,'uncertain'=>false,'refunded'=>false,'origin'=>'organic','amount'=>'100.50','currency'=>'EUR','payment'=>'private-payment-1','ids'=>['private-identity']];
+$wooActive=['schema'=>FV_ORDER_HISTORY_SCHEMA,'through'=>'2026-12-15T04:00:00Z','fetched_at'=>'2026-12-15T04:00:00Z','rows'=>[
+    $wooRow,
+    array_replace($wooRow,['payment'=>'private-payment-2','currency'=>'GBP','origin'=>'paid','amount'=>'20']),
+    array_replace($wooRow,['payment'=>'private-duplicate']),
+    array_replace($wooRow,['payment'=>'private-duplicate']),
+    array_replace($wooRow,['payment'=>'private-refund','qualifies'=>false,'refunded'=>true]),
+    array_replace($wooRow,['payment'=>'private-unverified','qualifies'=>false,'uncertain'=>true]),
+]];
+$reference=fv_tracking_woo_reference($wooActive,$period);
+daily_assert($reference['orders']===2&&$reference['by_currency']['EUR']['gross_order_total']===100.5&&$reference['by_currency']['GBP']['gross_order_total']===20.0,'Woo amounts grouped by currency, no ambiguity included');
+daily_assert($reference['by_recorded_origin']['organic']['EUR']['orders']===1&&$reference['by_recorded_origin']['paid']['GBP']['orders']===1,'All qualifying paid groups retain Woo-recorded origin');
+daily_assert($reference['state']==='partial'&&$reference['excluded_ambiguous_payment_groups']===1&&$reference['unverified_records']===1&&$reference['refunded_status_records']===1,'Woo uncertainty/refund exclusions visible');
+daily_assert(!str_contains(json_encode($reference,JSON_THROW_ON_ERROR),'private'),'No Woo identity or payment key exported');
+
+require_once __DIR__.'/../../portal-auth.php';
+require_once __DIR__.'/../../portal-tracking-view.php';
+daily_assert(fv_tracking_view_value('<script>alert(1)</script>')==='&lt;script&gt;alert(1)&lt;/script&gt;','View escapes untrusted labels');
+ob_start();fv_tracking_view_ga4($partialGa);$html=ob_get_clean();
+daily_assert(str_contains($html,'E-commerce-events')&&str_contains($html,'Dekkingswaarschuwingen')&&!str_contains($html,'private@example.invalid'),'Partial GA4 tables rendered safely');
+echo "Tracking report scopes, privacy, uncertainty, read-only calls, Woo reference and Ads purchase category checks OK\n";
