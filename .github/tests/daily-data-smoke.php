@@ -154,3 +154,45 @@ daily_assert(str_contains($pendingHtml,'data-pending="1"')&&str_contains($pendin
 ob_start();fv_daily_fixture('overview','all','de');$deHtml=ob_get_clean();
 daily_assert(str_contains($deHtml,'Tägliche Daten')&&str_contains($deHtml,'Alle Vertriebskanäle'),'Translated shell and all-channel overview');
 echo "Daily workspace real renderer, channel isolation, historical runs, queue state and translated layout OK\n";
+
+$matchActive=['schema'=>FV_ORDER_HISTORY_SCHEMA,'through'=>'2026-12-15T04:00:00Z','fetched_at'=>'2026-12-15T04:00:00Z','rows'=>[
+    900001=>array_replace($wooRow,['payment'=>'private-test-payment-1']),
+    900002=>array_replace($wooRow,['payment'=>'private-test-payment-2']),
+    900003=>array_replace($wooRow,['payment'=>'private-test-payment-3']),
+    900004=>array_replace($wooRow,['payment'=>'private-test-payment-4','paid'=>'2026-11-16T12:00:00Z']),
+]];
+$matchReference=fv_tracking_woo_reference($matchActive,$period);
+$matchGa=['property'=>'properties/1234','period'=>$period,'tables'=>['totals'=>['state'=>'success','time_zone'=>'Europe/Amsterdam','rows'=>[['ecommercePurchases'=>6]]]]];
+$mockMatch=static function($url,$token,$body,$form){
+    daily_assert($url==='https://analyticsdata.googleapis.com/v1beta/properties/1234:runReport'&&!$form,'Private transaction query uses assigned GA4 property');
+    daily_assert(array_column($body['dimensions'],'name')===['date','transactionId']&&$body['dimensionFilter']['filter']['stringFilter']['value']==='purchase','Only purchase IDs and event dates requested');
+    $values=[['20261214','900001'],['20261213','900001'],['20261214','900002'],['20261214','900004'],['20261214','900099'],['20261214','private@example.invalid']];
+    return ['dimensionHeaders'=>[['name'=>'date'],['name'=>'transactionId']],'metricHeaders'=>[['name'=>'ecommercePurchases']],'rowCount'=>count($values),'metadata'=>['timeZone'=>'Europe/Amsterdam'],'rows'=>array_map(static fn($v)=>['dimensionValues'=>array_map(static fn($s)=>['value'=>$s],$v),'metricValues'=>[['value'=>'1']]],$values)];
+};
+$match=fv_tracking_transaction_match($matchActive,$matchReference,$matchGa,'test-token','properties/1234',$mockMatch);
+daily_assert($match['state']==='success'&&$match['woo_reference_orders']===3&&$match['matched_woo_orders']===2&&$match['woo_orders_not_seen_in_rows']===1,'Exact IDs matched to paid order reference');
+daily_assert($match['matched_orders_with_different_event_date']===1&&$match['ga4_ids_with_multiple_purchase_events']===1,'Timing differences and multiple events distinguishable');
+daily_assert($match['ga4_events_outside_woo_reference']===1.0&&$match['ga4_events_unknown_to_woo_cache']===1.0&&$match['ga4_events_without_usable_order_id']===1.0,'Outside-period, unknown and unusable IDs separate');
+$encodedMatch=json_encode($match,JSON_THROW_ON_ERROR);
+foreach(['900001','900002','900003','900004','900099','private@example.invalid','private-test-payment'] as $raw)daily_assert(!str_contains($encodedMatch,$raw),'Raw order IDs and upstream labels must not enter the report');
+$truncatedMatch=fv_tracking_transaction_match($matchActive,$matchReference,$matchGa,'test-token','properties/1234',static function($url,$token,$body,$form)use($mockMatch){
+    $d=$mockMatch($url,$token,$body,$form);array_pop($d['rows']);return $d;
+});
+daily_assert($truncatedMatch['state']==='partial'&&$truncatedMatch['flags']['truncated']&&$truncatedMatch['flags']['totals_mismatch'],'Incomplete reports never certify complete identity comparison');
+$staleMatch=fv_tracking_transaction_match(array_replace($matchActive,['fetched_at'=>'2026-12-15T04:01:00Z']),$matchReference,$matchGa,'test-token','properties/1234',static function(){throw new RuntimeException('Unexpected call');});
+daily_assert($staleMatch['state']==='error'&&!isset($staleMatch['matched_woo_orders']),'Different Woo snapshots cannot be compared');
+$wrongZone=fv_tracking_transaction_match($matchActive,$matchReference,$matchGa,'test-token','properties/1234',static function($url,$token,$body,$form)use($mockMatch){$d=$mockMatch($url,$token,$body,$form);$d['metadata']['timeZone']='UTC';return $d;});
+daily_assert($wrongZone['state']==='partial'&&$wrongZone['flags']['time_zone_mismatch'],'Different report time zones flagged');
+$emptyRef=fv_tracking_woo_reference(array_replace($matchActive,['rows'=>[]]),$period);
+$emptyMatch=fv_tracking_transaction_match(array_replace($matchActive,['rows'=>[]]),$emptyRef,['property'=>'properties/1234','period'=>$period,'tables'=>['totals'=>['state'=>'success','time_zone'=>'Europe/Amsterdam','rows'=>[['ecommercePurchases'=>0]]]]],'test-token','properties/1234',static function(){return ['dimensionHeaders'=>[['name'=>'date'],['name'=>'transactionId']],'metricHeaders'=>[['name'=>'ecommercePurchases']],'rowCount'=>0,'metadata'=>['timeZone'=>'Europe/Amsterdam'],'rows'=>[]];});
+daily_assert($emptyMatch['state']==='success'&&$emptyMatch['matched_woo_orders']===0,'Confirmed empty matching period retains real zero');
+ob_start();fv_daily_ui_transaction_match('nl',$match);$matchHtml=ob_get_clean();
+daily_assert(str_contains($matchHtml,'Exacte ID-overeenkomsten')&&!str_contains($matchHtml,'900001')&&str_contains($matchHtml,'geen gemiste aankoop'),'Matching UI contains only aggregate results and caveat');
+$viewTag=['id'=>'777','type'=>'gaawe','paused'=>false,'signals'=>['events'=>['view_item'],'ecommerce_flag'=>false,'parameter_keys'=>['eventName','sendEcommerceData'],'fields'=>[]]];
+$viewGa=['tables'=>['events'=>['rows'=>[['eventName'=>'view_item','eventCount'=>18,'eventValue'=>0]]]]];
+ob_start();fv_daily_ui_view_item_check('nl',['tags'=>[$viewTag]],$viewGa);$warningHtml=ob_get_clean();
+daily_assert(str_contains($warningHtml,'777')&&str_contains($warningHtml,'geen expliciete parametermapping zichtbaar')&&str_contains($warningHtml,'18 view_item-events'),'GTM mapping warning supported by tag and GA4 event evidence');
+$viewTag['signals']['ecommerce_flag']=true;
+ob_start();fv_daily_ui_view_item_check('nl',['tags'=>[$viewTag]],$viewGa);$warningHtml=ob_get_clean();
+daily_assert($warningHtml==='','No warning when ecommerce mapping is enabled');
+echo "Private transaction matching, coverage checks and supported GTM view_item warning OK\n";
