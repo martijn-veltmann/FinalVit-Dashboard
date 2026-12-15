@@ -4,7 +4,7 @@ declare(strict_types=1);
 function fv_tracking_view_value(mixed $v):string{
     if($v===null)return '—';
     if(is_bool($v))return $v?'Ja':'Nee';
-    if(is_int($v)||is_float($v))return number_format($v,floor($v)===$v?0:2,',','.');
+    if(is_int($v)||is_float($v))return number_format($v,floor((float)$v)==(float)$v?0:2,',','.');
     if(is_string($v))return fv_html($v);
     if(is_array($v))return implode(', ',array_map('fv_tracking_view_value',array_filter($v,static fn($x)=>is_scalar($x)||$x===null)));
     return '—';
