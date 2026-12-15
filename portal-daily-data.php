@@ -258,7 +258,7 @@ function fv_daily_woo(string $dir,string $channel,int $started): array
     }
 }
 
-function fv_daily_tracking(string $dir,array $actor,string $channel,string $source,int $started,?array $adsBase=null):array
+function fv_daily_tracking(string $dir,array $actor,string $channel,string $source,int $started,?array $adsBase=null,?array $wooBase=null):array
 {
     $service=match($source){'ga4_detail'=>'ga4','gtm'=>'gtm','ads_audit'=>'ads'};
     $before=fv_connections_read($dir,$channel)[$service]??[];
@@ -283,6 +283,18 @@ function fv_daily_tracking(string $dir,array $actor,string $channel,string $sour
             $report=$source==='gtm'
                 ?fv_tracking_gtm_report($credentials['token'],$credentials['property'],'fv_google_http')
                 :fv_tracking_ga4_report($credentials['token'],$credentials['property'],'fv_google_http');
+            if($source==='ga4_detail'&&$channel==='finalvit'){
+                $report['transaction_match']=['state'=>'error','reason'=>'reference_not_available','checked_at'=>gmdate('c')];
+                // Match only the Woo cache that was refreshed by this same run.
+                try{
+                    $reference=$wooBase['payload']['report']['purchase_reference']??null;
+                    $woo=fv_woo_read($dir);
+                    if(($wooBase['outcome']??null)==='success'&&!empty($wooBase['fresh'])&&is_array($reference)&&$woo){
+                        $active=fv_order_private_read($dir,'history',$woo)['active']??[];
+                        $report['transaction_match']=fv_tracking_transaction_match($active,$reference,$report,$credentials['token'],$credentials['property'],'fv_google_http');
+                    }
+                }catch(Throwable $e){/* An unavailable match never discards the GA4 reports. */}
+            }
         }
         $state=$report['state']??'error';
         return fv_daily_result($state,$state==='success'?'Diagnoserapport bijgewerkt; tracking nog niet end-to-end gevalideerd.':($state==='partial'?'Diagnose gedeeltelijk beschikbaar; controleer rapportdekking.':'Diagnoserapport niet beschikbaar.'),['report'=>$report],$started);
@@ -291,7 +303,7 @@ function fv_daily_tracking(string $dir,array $actor,string $channel,string $sour
     }
 }
 
-function fv_daily_collect(string $dir,array $actor,string $channel,string $source,?array $adsBase=null): array
+function fv_daily_collect(string $dir,array $actor,string $channel,string $source,?array $adsBase=null,?array $wooBase=null): array
 {
     $started=time();
     try {
@@ -299,7 +311,7 @@ function fv_daily_collect(string $dir,array $actor,string $channel,string $sourc
             'woo'=>fv_daily_woo($dir,$channel,$started),
             'gsc'=>fv_daily_gsc($dir,$channel,$started),
             'ga4'=>fv_daily_ga4($dir,$actor,$channel,$started),
-            'ga4_detail','gtm','ads_audit'=>fv_daily_tracking($dir,$actor,$channel,$source,$started,$adsBase),
+            'ga4_detail','gtm','ads_audit'=>fv_daily_tracking($dir,$actor,$channel,$source,$started,$adsBase,$wooBase),
             default=>in_array($source,FV_DAILY_MARKETING,true)?fv_daily_marketing($dir,$actor,$channel,$source,$started):throw new InvalidArgumentException('Unknown source'),
         };
     } catch (Throwable $e) {
@@ -323,10 +335,11 @@ function fv_daily_process(PDO $db,string $dir,array $actor,int $run,?callable $c
     $custom=$collect;
     $outcomes=[];
     foreach (fv_channels_load($dir) as $channel) {
-        $adsBase=null;
+        $adsBase=null;$wooBase=null;
         foreach (FV_DAILY_SOURCES as $source) {
-            $result=$custom?$custom($dir,$actor,$channel['id'],$source):fv_daily_collect($dir,$actor,$channel['id'],$source,$adsBase);
+            $result=$custom?$custom($dir,$actor,$channel['id'],$source):fv_daily_collect($dir,$actor,$channel['id'],$source,$adsBase,$wooBase);
             if($source==='ads')$adsBase=$result;
+            if($source==='woo')$wooBase=$result;
             fv_daily_store($db,$run,$channel['id'],$source,$result);
             $outcomes[]=$result['outcome'];
         }
