@@ -191,3 +191,10 @@ Na merge en volledige deployment blijven de bestaande Plesk-taak en Google OAuth
 Ontwikkelplan: zie docs/HOLOMED-ROADMAP.md. Bronschema's: Google Analytics Data API dimensions & metrics (https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema), GTM versions.live (https://developers.google.com/tag-platform/tag-manager/api/reference/rest/v2/accounts.containers.versions/live), Google Ads v26 conversion_action en customer fields (https://developers.google.com/google-ads/api/fields/v26/conversion_action en https://developers.google.com/google-ads/api/fields/v26/customer).
 
 Releasecontrole: het portaal toont v0.7.0-rc.10 in de zijbalk, dashboardfooter en server-rendered pagina's. Na succesvolle CI en merge: Cloud86 Pull now → Deploy now, daarna de versie en Tracking & Analytics in het live portaal controleren. De vaste merge- en releaseafspraken staan in AGENTS.md.
+
+
+### v0.7.0-rc.11 — Dagelijkse data en Tracking & Analytics als werkruimtes
+
+- Twee beheerder-only werkruimtes onder Instellingen, met de bestaande Holomed-zijbalk, taal- en themavoorkeuren, compacte KPI's, bronstatus per kanaal, recente rondes en afzonderlijke trackingdetails. De oude inlog-layout is verwijderd uit het logboek; bestaande analysebestand-JSON-links blijven werken. Detailrapporten en bronmeldingen zijn voorlopig nog Nederlands.
+- De bestaande worker en dertien broncollectors zijn ongewijzigd. Alles actualiseren start dezelfde wachtrij; de werkruimte ververst tijdens een lopende of geplande ronde. Bronresultaten worden per geselecteerde ronde en kanaal weergegeven, niet als gevalideerde tracking. Oude rondes bevatten niet noodzakelijk de drie nieuwe bronnen. Geen fictieve records, percentages, validatiestatussen of omzetwaarden.
+- Actuele omzet op het hoofddashboard (D04/T03) blijft een apart gepland werkpakket: dagelijkse WooCommerce-verkoopreferentie per dag/maand/jaar met refunds, valuta en duidelijke definities; aansluiten op dashboard en Business-overzichten zonder historische dubbeltelling. Deze UI-release actualiseert die omzetcijfers nog niet.
