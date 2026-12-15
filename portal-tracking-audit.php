@@ -278,7 +278,7 @@ function fv_tracking_ads_assignment(string $dir,array $actor,string $channel,?ca
  * Not accounting revenue: total includes tax/shipping; partial refunds are not available.
  * A group with multiple records sharing a payment reference is excluded, not guessed.
  */
-function fv_tracking_woo_reference(array $active,array $period):array {
+function fv_tracking_woo_reference(array $active,array $period,?array &$privateOrders=null):array {
     if(($active['schema']??null)!==FV_ORDER_HISTORY_SCHEMA||!is_array($active['rows']??null)||!is_string($active['fetched_at']??null)||!is_string($active['through']??null))throw new RuntimeException('Full order cache required');
     $zone=new DateTimeZone('Europe/Amsterdam');
     $day=static function(mixed $v)use($zone):?string{
@@ -287,15 +287,15 @@ function fv_tracking_woo_reference(array $active,array $period):array {
     };
     if(($day($active['through'])??'')<=$period['end'])throw new RuntimeException('Incomplete order period');
     $inside=static fn(?string $d):bool=>$d!==null&&$d>=$period['start']&&$d<=$period['end'];
-    $groups=[];$unverified=0;$refunded=0;
-    foreach($active['rows'] as $r){
+    $groups=[];$unverified=0;$refunded=0;$privateOrders=[];
+    foreach($active['rows'] as $id=>$r){
         if(!is_array($r))throw new RuntimeException('Invalid normalized order');
         if(!empty($r['uncertain'])&&$inside($day($r['paid']??$r['created']??null)))$unverified++;
         if(!empty($r['refunded'])&&$inside($day($r['paid']??null)))$refunded++;
         if(!empty($r['qualifies'])||!empty($r['refunded'])||!empty($r['uncertain'])){
             $key=$r['payment']??null;
             if(!is_string($key)||$key==='')throw new RuntimeException('Missing normalized payment key');
-            $groups[$key][]=$r;
+            $groups[$key][$id]=$r;
         }
     }
     $byCurrency=[];$days=[];$origins=[];$count=0;$ambiguous=0;$invalid=0;
@@ -305,19 +305,99 @@ function fv_tracking_woo_reference(array $active,array $period):array {
         $group[$currency]['gross_order_total']+=$amount;
     };
     foreach($groups as $group){
-        $eligible=array_values(array_filter($group,static fn($r)=>!empty($r['qualifies'])&&$inside($day($r['paid']??null))));
+        $eligible=array_filter($group,static fn($r)=>!empty($r['qualifies'])&&$inside($day($r['paid']??null)));
         if(!$eligible)continue;
         if(count($group)!==1){$ambiguous++;continue;}
-        $r=$eligible[0];$date=$day($r['paid']);
+        $id=array_key_first($eligible);$r=$eligible[$id];$date=$day($r['paid']);
         $currency=fv_tracking_currency($r['currency']??null);$amount=fv_tracking_number($r['amount']??null);
         if(!$currency||$amount===null||$amount<=0){$invalid++;continue;}
         $origin=in_array($r['origin']??null,['organic','paid','direct','other','unknown'],true)?$r['origin']:'unknown';
         $days[$date]??=[];$origins[$origin]??=[];
         $add($byCurrency,$currency,$amount);$add($days[$date],$currency,$amount);$add($origins[$origin],$currency,$amount);
+        $privateOrders[$id]=['paid_day'=>$date]; // In-memory only; never included in the exported reference.
         $count++;
     }
     ksort($days);ksort($byCurrency);ksort($origins);
     return ['state'=>$ambiguous||$unverified||$invalid?'partial':'success','checked_at'=>gmdate('c'),'cache_fetched_at'=>$active['fetched_at'],'period'=>$period,'time_zone'=>'Europe/Amsterdam',
         'orders'=>$count,'by_currency'=>$byCurrency,'by_day'=>$days,'by_recorded_origin'=>$origins,'excluded_ambiguous_payment_groups'=>$ambiguous,'unverified_records'=>$unverified,'invalid_records'=>$invalid,'refunded_status_records'=>$refunded,
         'definition'=>'Conservatieve referentie: positieve betaalde orders met status processing/completed, enkelvoudige betaalgroepen, op betaaldatum. Orderbedrag inclusief btw/verzending, vóór eventuele deelretouren; geen boekhoudkundige netto-omzet. Volledig terugbetaalde status en ambigue groepen uitgesloten. Herkomst uit WooCommerce-attributiemetadata, geen bewezen kanaalbijdrage.'];
+}
+
+/** Exact order-ID comparison for FinalVit's current purchase producer.
+ * Transaction IDs and cache keys stay in memory; no rows, identifiers or API error bodies are returned.
+ * These are observed IDs, not proof of consent, delivery, financial accuracy or causality.
+ */
+function fv_tracking_order_id(mixed $id):?string {
+    if(!is_string($id)&&!is_int($id))return null;
+    $s=(string)$id;
+    return preg_match('/\A[1-9][0-9]{0,18}\z/D',$s)?$s:null;
+}
+function fv_tracking_transaction_match(array $active,array $woo,array $ga,string $token,string $property,callable $http):array {
+    $out=['state'=>'error','reason'=>'reference_not_available','checked_at'=>gmdate('c')];
+    try{
+        $period=$ga['period']??null;$totals=$ga['tables']['totals']??[];
+        if(!is_array($period)||($woo['period']??null)!==$period||($woo['state']??null)!=='success'||($totals['state']??null)!=='success'||($totals['time_zone']??null)!=='Europe/Amsterdam'||($woo['time_zone']??null)!=='Europe/Amsterdam'||($active['fetched_at']??null)!==($woo['cache_fetched_at']??null))return $out;
+        $privateOrders=[];
+        $reference=fv_tracking_woo_reference($active,$period,$privateOrders);
+        if($reference['state']!=='success'||$reference['orders']!==($woo['orders']??null)||$reference['by_currency']!==($woo['by_currency']??null))return $out;
+        // Exact keys only: no stripping prefixes, matching on amount or guessing order IDs.
+        foreach($active['rows'] as $id=>$row)if(fv_tracking_order_id($id)===null)return $out;
+        $out['period']=$period;
+        $out['reason']='ga4_transaction_report_unavailable';
+        if(!fv_google_service_valid('ga4',$property)||($ga['property']??null)!==$property)return $out;
+        $expected=fv_tracking_number($totals['rows'][0]['ecommercePurchases']??null);
+        if($expected===null||floor($expected)!==$expected)return $out;
+        $limit=1000;
+        $body=['dateRanges'=>[['startDate'=>$period['start'],'endDate'=>$period['end']]],
+            'dimensions'=>[['name'=>'date'],['name'=>'transactionId']],
+            'metrics'=>[['name'=>'ecommercePurchases']],
+            'dimensionFilter'=>['filter'=>['fieldName'=>'eventName','stringFilter'=>['matchType'=>'EXACT','value'=>'purchase','caseSensitive'=>true]]],
+            'limit'=>(string)$limit];
+        $d=$http('https://analyticsdata.googleapis.com/v1beta/'.$property.':runReport',$token,$body,false);
+        $rows=$d['rows']??[];$count=$d['rowCount']??(!$rows?0:null);
+        if(!is_array($rows)||!array_is_list($rows)||count($rows)>$limit||!is_int($count)||$count<count($rows)||array_column($d['dimensionHeaders']??[],'name')!==['date','transactionId']||array_column($d['metricHeaders']??[],'name')!==['ecommercePurchases'])return $out;
+        $meta=$d['metadata']??[];
+        $flags=[
+            'thresholded'=>!empty($meta['subjectToThresholding']),
+            'sampled'=>!empty($meta['samplingMetadatas']),
+            'other_row'=>!empty($meta['dataLossFromOtherRow']),
+            'restricted'=>!empty($meta['schemaRestrictionResponse']['activeMetricRestrictions']),
+            'truncated'=>$count>count($rows)||!empty($meta['dataTruncationReasons']),
+            'time_zone_mismatch'=>($meta['timeZone']??null)!=='Europe/Amsterdam',
+            'invalid_rows'=>false,'totals_mismatch'=>false,
+        ];
+        $seen=[];$matched=[];$dateDifferences=[];$purchaseEvents=0;$unusableEvents=0;$outsideEvents=0;$unknownEvents=0;$distinctOutside=[];$distinctUnknown=[];
+        foreach($rows as $row){
+            $values=$row['dimensionValues']??[];$metrics=$row['metricValues']??[];
+            if(!is_array($values)||!is_array($metrics)||count($values)!==2||count($metrics)!==1){$flags['invalid_rows']=true;continue;}
+            $date=fv_tracking_dimension('date',$values[0]['value']??null);
+            $n=fv_tracking_number($metrics[0]['value']??null);
+            if($date==='(unknown)'||$date<$period['start']||$date>$period['end']||$n===null||floor($n)!==$n||$n>PHP_INT_MAX){$flags['invalid_rows']=true;continue;}
+            if($n===0.0)continue;
+            $purchaseEvents+=$n;
+            $id=fv_tracking_order_id($values[1]['value']??null);
+            if($id===null){$unusableEvents+=$n;continue;}
+            $seen[$id]=($seen[$id]??0)+$n;
+            if(isset($privateOrders[$id])){
+                $matched[$id]=true;
+                if($date!==$privateOrders[$id]['paid_day'])$dateDifferences[$id]=true;
+            }elseif(isset($active['rows'][$id])){
+                $outsideEvents+=$n;$distinctOutside[$id]=true;
+            }else{
+                $unknownEvents+=$n;$distinctUnknown[$id]=true;
+            }
+        }
+        $flags['totals_mismatch']=abs($purchaseEvents-$expected)>0.001;
+        $complete=!in_array(true,$flags,true);
+        return ['state'=>$complete?'success':'partial','checked_at'=>gmdate('c'),'period'=>$period,'flags'=>$flags,
+            'woo_reference_orders'=>count($privateOrders),'ga4_purchase_events_in_rows'=>$purchaseEvents,'ga4_expected_purchase_events'=>$expected,
+            'ga4_distinct_numeric_ids'=>count($seen),'matched_woo_orders'=>count($matched),
+            'woo_orders_not_seen_in_rows'=>count($privateOrders)-count($matched),
+            'matched_orders_with_different_event_date'=>count($dateDifferences),
+            'ga4_ids_with_multiple_purchase_events'=>count(array_filter($seen,static fn($v)=>$v>1)),
+            'ga4_events_without_usable_order_id'=>$unusableEvents,
+            'ga4_events_outside_woo_reference'=>$outsideEvents,'ga4_distinct_ids_outside_woo_reference'=>count($distinctOutside),
+            'ga4_events_unknown_to_woo_cache'=>$unknownEvents,'ga4_distinct_ids_unknown_to_woo_cache'=>count($distinctUnknown),
+            'definition'=>'Exacte vergelijking van numerieke Woo-order-ID met GA4 purchase transactionId binnen dezelfde 28 dagen. Niet-gevonden IDs zijn niet automatisch gemiste aankopen: eventdatum, toestemming, modellering, refunds, alternatieve ID-formaten en dekking kunnen verschillen. Geen individuele IDs opgeslagen of geëxporteerd.'];
+    }catch(Throwable $e){return $out;}
 }
