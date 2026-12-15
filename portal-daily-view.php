@@ -65,6 +65,46 @@ function fv_daily_ui_sources(string $lang,array $rows):void{
 function fv_daily_ui_diagnosis_count(array $data):int{
     return count(array_filter($data,static fn($entry)=>is_array($entry['report']??null)));
 }
+function fv_daily_ui_transaction_match(string $lang,?array $report):void{
+    $t=static fn($nl,$en,$de)=>fv_daily_ui_l($lang,$nl,$en,$de);
+    $state=$report['state']??'missing';
+    echo '<details class="daily-report-detail" data-daily-detail="transaction-match"><summary><strong>'.fv_daily_ui_e($t('Transactiecontrole Woo ↔ GA4','Woo ↔ GA4 transaction check','Woo ↔ GA4 Transaktionsabgleich')).'</strong>'.fv_daily_ui_status($lang,$state).'</summary><div class="daily-detail">';
+    if(!in_array($state,['success','partial'],true)){
+        echo '<p class="daily-muted">'.fv_daily_ui_e($t('Nog geen vergelijkbare transactiegegevens in deze ronde. Er worden geen ontbrekende orders geschat.','No comparable transaction data in this run. Missing orders are not estimated.','Noch keine vergleichbaren Transaktionsdaten in diesem Lauf. Fehlende Bestellungen werden nicht geschätzt.')).'</p>';
+    }else{
+        $labels=[
+            'woo_reference_orders'=>$t('Betaalde Woo-orderreferentie','Paid Woo order reference','Woo-Referenz bezahlter Bestellungen'),
+            'matched_woo_orders'=>$t('Exacte ID-overeenkomsten','Exact ID matches','Exakte ID-Übereinstimmungen'),
+            'woo_orders_not_seen_in_rows'=>$t('Woo-orders niet gevonden in teruggegeven rijen','Woo orders not found in returned rows','Woo-Bestellungen nicht in zurückgegebenen Zeilen gefunden'),
+            'matched_orders_with_different_event_date'=>$t('Overeenkomsten met afwijkende eventdatum','Matches with differing event date','Übereinstimmungen mit abweichendem Ereignisdatum'),
+            'ga4_ids_with_multiple_purchase_events'=>$t('IDs met meerdere gemeten purchases','IDs with multiple measured purchases','IDs mit mehreren gemessenen Käufen'),
+            'ga4_events_without_usable_order_id'=>$t('GA4-events zonder bruikbare order-ID','GA4 events without usable order ID','GA4-Events ohne verwendbare Bestell-ID'),
+            'ga4_events_outside_woo_reference'=>$t('GA4-events bij orders buiten de referentie','GA4 events for orders outside reference','GA4-Events für Bestellungen außerhalb der Referenz'),
+            'ga4_events_unknown_to_woo_cache'=>$t('GA4-events met onbekende order-ID','GA4 events with unknown order ID','GA4-Events mit unbekannter Bestell-ID'),
+        ];
+        foreach($labels as $key=>$label)echo '<div class="daily-check"><span>'.fv_daily_ui_e($label).'</span><strong>'.fv_tracking_view_value($report[$key]??null).'</strong></div>';
+        if($state==='partial')echo '<p class="daily-note daily-warn">'.fv_daily_ui_e($t('Onvolledige vergelijking: de telling kan afwijken door rapportdekking, timing of onbruikbare rijen.','Incomplete comparison: counts may differ due to report coverage, timing or unusable rows.','Unvollständiger Vergleich: Abweichungen durch Berichtsabdeckung, Zeitbezug oder unbrauchbare Zeilen möglich.')).'</p>';
+        echo '<p class="daily-muted">'.fv_daily_ui_e($t('Een niet gevonden ID bewijst geen gemiste aankoop. Alleen exacte numerieke IDs worden in het geheugen vergeleken; geen order-IDs in rapport of export.','An unmatched ID does not prove a missing purchase. Only exact numeric IDs are compared in memory; no order IDs in reports or exports.','Eine nicht gefundene ID beweist keinen fehlenden Kauf. Nur exakte numerische IDs werden im Speicher verglichen; keine Bestell-IDs in Berichten oder Exporten.')).'</p>';
+    }
+    echo '</div></details>';
+}
+function fv_daily_ui_view_item_check(string $lang,array $gtm,array $ga):void{
+    $t=static fn($nl,$en,$de)=>fv_daily_ui_l($lang,$nl,$en,$de);
+    $ids=[];
+    foreach($gtm['tags']??[] as $tag){
+        $signals=$tag['signals']??[];
+        if(($tag['type']??null)==='gaawe'&&empty($tag['paused'])&&in_array('view_item',$signals['events']??[],true)&&($signals['ecommerce_flag']??null)===false&&empty(array_intersect($signals['parameter_keys']??[],['eventParameters','eventSettingsTable']))&&empty($signals['fields'])){
+            $id=fv_tracking_id($tag['id']??null);if($id!==null)$ids[]=$id;
+        }
+    }
+    if(!$ids)return;
+    echo '<p class="daily-note daily-warn">'.fv_daily_ui_e($t('GTM-controle: GA4 view_item-tag(s)','GTM check: GA4 view_item tag(s)','GTM-Prüfung: GA4-view_item-Tag(s)')).' '.fv_daily_ui_e(implode(', ',$ids)).' — '.fv_daily_ui_e($t('automatische e-commercegegevens uitgeschakeld; geen expliciete parametermapping zichtbaar. Controleer items, value en currency.','automatic ecommerce data disabled; no explicit parameter mapping visible. Review items, value and currency.','automatische E-Commerce-Daten deaktiviert; keine explizite Parameterzuordnung sichtbar. Items, Value und Currency prüfen.')).'</p>';
+    foreach($ga['tables']['events']['rows']??[] as $row){
+        if(($row['eventName']??null)==='view_item'&&is_numeric($row['eventCount']??null)&&$row['eventCount']>0&&is_numeric($row['eventValue']??null)&&(float)$row['eventValue']===0.0){
+            echo '<p class="daily-muted">'.fv_tracking_view_value($row['eventCount']).' '.fv_daily_ui_e($t('view_item-events met totale gemeten eventwaarde nul; controleer de daadwerkelijke tagpayload. Dit is geen omzet.','view_item events with total measured event value zero; validate the actual tag payload. This is not revenue.','view_item-Events mit gemessenem Gesamtwert null; tatsächliche Tag-Payload prüfen. Dies ist kein Umsatz.')).'</p>';break;
+        }
+    }
+}
 function fv_daily_ui_tracking(string $lang,array $groups,string $scope,array $channelNames):void{
     $t=static fn($nl,$en,$de)=>fv_daily_ui_l($lang,$nl,$en,$de);
     if($scope==='all'){
@@ -99,6 +139,7 @@ function fv_daily_ui_tracking(string $lang,array $groups,string $scope,array $ch
             echo '<div class="daily-check"><span>'.fv_daily_ui_e($t('Tellingverschil GA4 − Woo','GA4 minus Woo count','Zähldifferenz GA4 minus Woo')).'</span><strong>'.fv_daily_ui_e($n($purchases-$woo['orders'])).'</strong></div>';
         }else echo '<p class="daily-muted">'.fv_daily_ui_e($t('Nog geen voldoende vergelijkbare aankoopreferenties voor een tellingverschil.','No sufficiently comparable purchase references for a count difference yet.','Noch keine ausreichend vergleichbaren Kaufreferenzen für eine Zähldifferenz.')).'</p>';
         if(is_array($ads)&&array_key_exists('category_totals_match',$ads)&&$ads['category_totals_match']===false)echo '<p class="daily-note daily-warn">'.fv_daily_ui_e($t('Ads-categorietotalen sluiten niet aan op het algemene Ads-rapport.','Ads category totals differ from the overall Ads report.','Ads-Kategoriesummen stimmen nicht mit dem Gesamtbericht überein.')).'</p>';
+        if($scope==='finalvit')fv_daily_ui_transaction_match($lang,is_array($ga['transaction_match']??null)?$ga['transaction_match']:null);
         $flags=array_keys(array_filter($totals['flags']??[]));if($flags)echo '<p class="daily-muted">'.fv_daily_ui_e($t('GA4-dekkingswaarschuwingen','GA4 coverage warnings','GA4-Abdeckungswarnungen')).': '.fv_daily_ui_e(implode(', ',$flags)).'</p>';
     }
     echo '<ol class="daily-next"><li>'.fv_daily_ui_e($t('Gepubliceerde GTM-configuratie en GA4-events controleren.','Review published GTM configuration and GA4 events.','Veröffentlichte GTM-Konfiguration und GA4-Events prüfen.')).'</li><li>'.fv_daily_ui_e($t('Aankoopwaarden, toestemming en dubbele events end-to-end testen.','Test purchase values, consent and duplicate events end to end.','Kaufwerte, Einwilligung und doppelte Events durchgängig testen.')).'</li><li>'.fv_daily_ui_e($t('Betaalde orders, refunds en conversies reconciliëren.','Reconcile paid orders, refunds and conversions.','Bezahlte Bestellungen, Erstattungen und Conversions abgleichen.')).'</li></ol></section>';
@@ -120,6 +161,7 @@ function fv_daily_ui_tracking(string $lang,array $groups,string $scope,array $ch
         echo '<p class="daily-muted">'.fv_tracking_view_value($gtm['public_id']??null).' · '.fv_daily_ui_e($t('Versie','Version','Version')).' '.fv_tracking_view_value($gtm['version']??null).'</p><div class="daily-mini-stats">';
         foreach(['tags'=>'Tags','triggers'=>'Triggers','variables'=>$t('Variabelen','Variables','Variablen')] as $k=>$label)echo '<div><strong>'.fv_tracking_view_value($gtm['counts'][$k]??null).'</strong><small>'.fv_daily_ui_e($label).'</small></div>';
         echo '</div><p class="daily-muted">'.fv_daily_ui_e($t('Statische inventaris, geen bewijs van werkende events.','Static inventory, not proof of working events.','Statisches Inventar, kein Nachweis funktionierender Events.')).'</p>';
+        fv_daily_ui_view_item_check($lang,$gtm,is_array($ga)?$ga:[]);
     }
     echo '</section><section class="daily-card daily-wide" id="daily-tracking-details"><h2>'.fv_daily_ui_e($t('Bronnen & details','Sources & details','Quellen & Details')).'</h2><p class="daily-muted">'.fv_daily_ui_e($t('Klap alleen het rapport uit dat je wilt bekijken.','Expand only the report you want to inspect. Detailed reports are currently in Dutch.','Nur den gewünschten Bericht öffnen. Detailberichte sind derzeit auf Niederländisch.')).'</p>';
     foreach($sources as $key=>$label){
