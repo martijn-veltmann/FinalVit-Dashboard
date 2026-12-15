@@ -124,3 +124,13 @@ daily_assert(fv_tracking_view_value('<script>alert(1)</script>')==='&lt;script&g
 ob_start();fv_tracking_view_ga4($partialGa);$html=ob_get_clean();
 daily_assert(str_contains($html,'E-commerce-events')&&str_contains($html,'Dekkingswaarschuwingen')&&!str_contains($html,'private@example.invalid'),'Partial GA4 tables rendered safely');
 echo "Tracking report scopes, privacy, uncertainty, read-only calls, Woo reference and Ads purchase category checks OK\n";
+
+$releaseIndex=(string)file_get_contents(__DIR__.'/../../index.html');
+$releaseView=(string)file_get_contents(__DIR__.'/../../portal-view.php');
+$releaseReadme=(string)file_get_contents(__DIR__.'/../../README.md');
+$versionPattern='v[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?';
+daily_assert(preg_match('~class="asidefoot">Holomed Management · ('.$versionPattern.')~',$releaseIndex,$sidebarVersion)===1,'Visible portal release in sidebar');
+daily_assert(preg_match('~<footer>Holomed Intelligent Business Management · ('.$versionPattern.')~',$releaseIndex,$footerVersion)===1,'Visible portal release in footer');
+daily_assert(preg_match('~Holomed Management · ('.$versionPattern.')~',$releaseView,$pageVersion)===1,'Visible portal release in server pages');
+daily_assert($sidebarVersion[1]===$footerVersion[1]&&$sidebarVersion[1]===$pageVersion[1]&&str_contains($releaseReadme,$sidebarVersion[1]),'Visible portal release consistent and documented');
+echo "Visible portal release consistency OK\n";

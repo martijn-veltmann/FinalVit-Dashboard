@@ -8,9 +8,11 @@ fv_page_start('Inloggen bij Holomed','Test & <controle>');
 echo '<form method="post">'.fv_csrf_input().fv_password_input('password','Wachtwoord','current-password').'</form>';
 fv_page_end();
 $html=ob_get_clean();
-foreach(['class="brand-wordmark">HOLOMED','Intelligent <br>Business <br>Management','login.css?v=0614','favicon-32.png?v=0611','Holomed Management · v0.7.0-rc.9','name="csrf"','autocomplete="current-password"','data-password-toggle="password"','Test &amp; &lt;controle&gt;'] as $s){
+foreach(['class="brand-wordmark">HOLOMED','Intelligent <br>Business <br>Management','login.css?v=0614','favicon-32.png?v=0611','name="csrf"','autocomplete="current-password"','data-password-toggle="password"','Test &amp; &lt;controle&gt;'] as $s){
     if(!str_contains($html,$s))throw new RuntimeException('Missing login markup: '.$s);
 }
+$index=(string)file_get_contents(__DIR__.'/../../index.html');
+if(preg_match('~class="asidefoot">Holomed Management · (v[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?)~',$index,$version)!==1||!str_contains($html,'Holomed Management · '.$version[1].'<'))throw new RuntimeException('Login release must match dashboard release');
 foreach(['finalvit-brand.svg','Back to Nutrition','FinalVit Control Center'] as $s){
     if(str_contains($html,$s))throw new RuntimeException('Old branding: '.$s);
 }

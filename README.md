@@ -177,7 +177,7 @@ Elke ronde bewaart afzonderlijke bronrapporten met de werkelijke rapporttijd, wa
 
 Er is nog geen AI-agent of OpenAI-aanroep toegevoegd. De opgeslagen rapporten vormen de basis voor fase 2.
 
-### Fase 1B — Tracking & Analytics, eerste uitleesdiagnose
+### v0.7.0-rc.10 — Fase 1B: Tracking & Analytics, eerste uitleesdiagnose
 
 Na merge en volledige deployment blijven de bestaande Plesk-taak en Google OAuth-configuratie ongewijzigd. Open **Instellingen → Koppelingen → Tracking & Analytics** of **AI & Automatisering → Tracking & Analytics**. Dit verwijst naar de diagnose bij de geselecteerde ronde in het bestaande beheerder-only synchronisatielogboek. Kies **Alles actualiseren** en open de voltooide ronde; de bestaande JSON-download bevat dezelfde nieuwe rapporten. Er zijn geen nieuwe credentials of API-scopes nodig als de bestaande koppelingen en propertyrechten toereikend zijn.
 
@@ -189,3 +189,5 @@ Na merge en volledige deployment blijven de bestaande Plesk-taak en Google OAuth
 - Geen AI-agent, testbestelling, live GTM/GA4/Ads-configuratie of webshopwijziging. Volgende stap: echte eerste ronde beoordelen, end-to-end tracking/consent/deduplicatie testen, individuele transactie-reconciliatie in privéopslag en financiële omzet/marges/refunds uitwerken. De offline tests gebruiken synthetische fixtures; API-compatibiliteit/rechten en uitkomst moeten in productie worden bevestigd.
 
 Ontwikkelplan: zie docs/HOLOMED-ROADMAP.md. Bronschema's: Google Analytics Data API dimensions & metrics (https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema), GTM versions.live (https://developers.google.com/tag-platform/tag-manager/api/reference/rest/v2/accounts.containers.versions/live), Google Ads v26 conversion_action en customer fields (https://developers.google.com/google-ads/api/fields/v26/conversion_action en https://developers.google.com/google-ads/api/fields/v26/customer).
+
+Releasecontrole: het portaal toont v0.7.0-rc.10 in de zijbalk, dashboardfooter en server-rendered pagina's. Na succesvolle CI en merge: Cloud86 Pull now → Deploy now, daarna de versie en Tracking & Analytics in het live portaal controleren. De vaste merge- en releaseafspraken staan in AGENTS.md.
