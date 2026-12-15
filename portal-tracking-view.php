@@ -99,7 +99,8 @@ function fv_tracking_load(PDO $db,int $run):array{
             if($r['outcome']==='skipped')continue;
             $report=is_array($p['report']??null)?$p['report']:null;
         }
-        $groups[$r['channel_id']][$r['source']]=['report'=>$report,'outcome'=>$r['outcome'],'fresh'=>(bool)$r['fresh']];
+        $outcome=$r['source']==='woo'&&in_array($report['state']??null,['partial','error'],true)?$report['state']:$r['outcome'];
+        $groups[$r['channel_id']][$r['source']]=['report'=>$report,'outcome'=>$outcome,'fresh'=>(bool)$r['fresh']];
     }
     return $groups;
 }
