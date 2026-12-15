@@ -134,3 +134,23 @@ daily_assert(preg_match('~<footer>Holomed Intelligent Business Management · ('.
 daily_assert(preg_match('~Holomed Management · ('.$versionPattern.')~',$releaseView,$pageVersion)===1,'Visible portal release in server pages');
 daily_assert($sidebarVersion[1]===$footerVersion[1]&&$sidebarVersion[1]===$pageVersion[1]&&str_contains($releaseReadme,$sidebarVersion[1]),'Visible portal release consistent and documented');
 echo "Visible portal release consistency OK\n";
+
+require_once __DIR__.'/daily-workspace-fixture.php';
+ob_start();fv_daily_fixture();$dailyHtml=ob_get_clean();
+daily_assert(str_contains($dailyHtml,'data-daily-workspace')&&!str_contains($dailyHtml,'login-card'),'Report is a portal fragment, never a login layout');
+daily_assert(str_contains($dailyHtml,'Fixture &lt;controle&gt;')&&!str_contains($dailyHtml,'Fixture <controle>'),'Source messages escaped');
+daily_assert(substr_count($dailyHtml,'class="daily-source"')===count(FV_DAILY_SOURCES),'Selected channel shows only its sources');
+daily_assert(str_contains($dailyHtml,'format=json')&&str_contains($dailyHtml,'alle kanalen'),'Export retains all-channel scope label');
+ob_start();fv_daily_fixture('tracking');$trackHtml=ob_get_clean();
+daily_assert(str_contains($trackHtml,'Tellingverschil GA4 − Woo')&&str_contains($trackHtml,'Organic Search')&&str_contains($trackHtml,'Ads-categorietotalen sluiten niet aan'),'Actual comparisons and channel data rendered');
+daily_assert(!str_contains($trackHtml,'Gevalideerd')&&!str_contains($trackHtml,'12.847'),'No fabricated validation or mockup figures');
+daily_assert(!preg_match('/class="daily-report-detail"[^>]*\bopen(?:\s|>)/',$trackHtml),'Tracking detail sections collapsed initially');
+ob_start();fv_daily_fixture('tracking','levertraan');$otherHtml=ob_get_clean();
+daily_assert(!str_contains($otherHtml,'GTM-FIXTURE')&&!str_contains($otherHtml,'Organic Search'),'No FinalVit diagnostics leaked into another scope');
+ob_start();fv_daily_fixture('overview','finalvit','nl',98);$oldHtml=ob_get_clean();
+daily_assert(str_contains($oldHtml,'Nog niet opgehaald')&&str_contains($oldHtml,'Nog geen uitgebreide trackingdiagnose'),'Historical runs do not invent new reports');
+ob_start();fv_daily_fixture('overview','finalvit','nl',null,true,true);$pendingHtml=ob_get_clean();
+daily_assert(str_contains($pendingHtml,'data-pending="1"')&&str_contains($pendingHtml,'role="progressbar"')&&str_contains($pendingHtml,'type="submit" class="primary" disabled'),'Pending run disables duplicate action and shows real result progress');
+ob_start();fv_daily_fixture('overview','all','de');$deHtml=ob_get_clean();
+daily_assert(str_contains($deHtml,'Tägliche Daten')&&str_contains($deHtml,'Alle Vertriebskanäle'),'Translated shell and all-channel overview');
+echo "Daily workspace real renderer, channel isolation, historical runs, queue state and translated layout OK\n";

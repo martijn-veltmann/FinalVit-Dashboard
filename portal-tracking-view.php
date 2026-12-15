@@ -14,12 +14,12 @@ function fv_tracking_view_status(string $state):string{
 }
 function fv_tracking_view_table(array $columns,array $rows):void{
     if(!$rows){echo '<p class="field-note">Geen rijen beschikbaar; dit is niet automatisch nul.</p>';return;}
-    echo '<div style="overflow-x:auto;max-width:100%;margin:12px 0"><table style="border-collapse:collapse;font-size:12px;width:100%;text-align:left"><thead><tr>';
-    foreach($columns as $label)echo '<th style="padding:7px;border-bottom:1px solid #b9c9d4;white-space:nowrap">'.fv_html($label).'</th>';
+    echo '<div class="daily-table-scroll"><table class="daily-table"><thead><tr>';
+    foreach($columns as $label)echo '<th>'.fv_html($label).'</th>';
     echo '</tr></thead><tbody>';
     foreach($rows as $r){
         echo '<tr>';
-        foreach($columns as $key=>$label)echo '<td style="padding:7px;border-bottom:1px solid #e1e9ee;vertical-align:top;overflow-wrap:anywhere">'.fv_tracking_view_value($r[$key]??null).'</td>';
+        foreach($columns as $key=>$label)echo '<td>'.fv_tracking_view_value($r[$key]??null).'</td>';
         echo '</tr>';
     }
     echo '</tbody></table></div>';
@@ -86,7 +86,7 @@ function fv_tracking_view_woo(array $reference):void{
     $rows=[];foreach($reference['by_recorded_origin']??[] as $origin=>$currencies)foreach($currencies as $currency=>$r)$rows[]=$r+['origin'=>$origin,'currency'=>$currency];
     fv_tracking_view_table(['origin'=>'Woo-herkomst','currency'=>'Valuta','orders'=>'Orders','gross_order_total'=>'Bruto orderbedrag'],$rows);
 }
-function fv_tracking_view(PDO $db,int $run,array $channelNames):void{
+function fv_tracking_load(PDO $db,int $run):array{
     $q=$db->prepare("SELECT channel_id,source,outcome,fresh,payload FROM fv_daily_reports WHERE run_id=? AND source IN ('woo','ga4_detail','gtm','ads_audit') ORDER BY channel_id,source");
     $q->execute([$run]);$groups=[];
     foreach($q as $r){
@@ -99,33 +99,8 @@ function fv_tracking_view(PDO $db,int $run,array $channelNames):void{
             if($r['outcome']==='skipped')continue;
             $report=is_array($p['report']??null)?$p['report']:null;
         }
-        $groups[$r['channel_id']][$r['source']]=['report'=>$report,'outcome'=>$r['outcome'],'fresh'=>(bool)$r['fresh']];
+        $outcome=$r['source']==='woo'&&in_array($report['state']??null,['partial','error'],true)?$report['state']:$r['outcome'];
+        $groups[$r['channel_id']][$r['source']]=['report'=>$report,'outcome'=>$outcome,'fresh'=>(bool)$r['fresh']];
     }
-    echo '<hr><section id="tracking"><h3>Tracking &amp; Analytics · diagnose ronde #'.$run.'</h3>';
-    echo '<p class="field-note">Geen live trackingwijzigingen. Een opgehaald rapport bewijst niet dat de metingen correct werken. Alleen gegevens van deze ronde worden naast elkaar getoond.</p>';
-    if(!$groups)echo '<p>Nog geen uitgebreide trackingdiagnose beschikbaar in deze ronde. Kies een nieuwe ronde na de update.</p>';
-    $sources=['woo'=>'WooCommerce','ga4_detail'=>'Google Analytics','gtm'=>'Tag Manager','ads_audit'=>'Google Ads'];
-    foreach($groups as $channel=>$data){
-        echo '<h4>'.fv_html($channelNames[$channel]??$channel).'</h4>';
-        $woo=$data['woo']['report']??null;$ga=$data['ga4_detail']['report']??null;$totals=$ga['tables']['totals']??[];
-        $purchases=$totals['rows'][0]['ecommercePurchases']??null;
-        if(is_array($woo)&&isset($woo['orders'])&&is_numeric($purchases)){
-            echo '<p><strong>'.fv_tracking_view_value($woo['orders']).'</strong> Woo-orderreferentie tegenover <strong>'.fv_tracking_view_value($purchases).'</strong> GA4 purchase-events.</p>';
-            if(($woo['period']??null)===($ga['period']??null)&&($totals['time_zone']??null)===($woo['time_zone']??null)&&($woo['state']??null)==='success'&&($totals['state']??null)==='success'&&!empty($data['woo']['fresh'])){
-                echo '<p class="field-note">Tellingverschil GA4 minus Woo-referentie: '.fv_tracking_view_value($purchases-$woo['orders']).'. Geen automatische dekking of correctie; definities, consent, timing en refunds kunnen verschillen.</p>';
-            }else echo '<p class="field-note">Periode, datadekking, tijdzone of Woo-status onvoldoende vergelijkbaar; geen verschilratio berekend.</p>';
-        }
-        foreach($sources as $source=>$label){
-            if(!isset($data[$source]))continue;
-            $entry=$data[$source];$report=$entry['report'];
-            echo '<details><summary>'.fv_html($label.' · '.fv_tracking_view_status($entry['outcome'])).'</summary>';
-            if(!$report)echo '<p class="field-note">Rapport niet beschikbaar. Controleer de verbindingsstatus in het logboek.</p>';
-            elseif($source==='woo')fv_tracking_view_woo($report);
-            elseif($source==='ga4_detail')fv_tracking_view_ga4($report);
-            elseif($source==='gtm')fv_tracking_view_gtm($report);
-            else fv_tracking_view_ads($report);
-            echo '</details>';
-        }
-    }
-    echo '</section>';
+    return $groups;
 }

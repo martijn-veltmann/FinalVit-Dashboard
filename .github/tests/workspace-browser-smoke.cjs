@@ -3,6 +3,7 @@
 // All API responses are fixture data; no real user, credentials or business system is accessed.
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 const {chromium}=require("playwright-core");
+const {execFileSync}=require("node:child_process");
 const root=process.cwd();
 const chrome=process.env.CHROME_BIN||["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium"].find(f=>fs.existsSync(f));
 if(!chrome)throw Error("Chrome executable missing");
@@ -81,7 +82,7 @@ async function setup(context,user,role="admin"){
  ]};
 
  const scopedGsc={state:"success",checked_at:checkAt,last_success_at:checkAt,can_test:true,can_sync:true,property:"sc-domain:finalvit.com"};
- let orderFailure=false,orderDelay=0;
+ let orderFailure=false,orderDelay=0,dailyNew=false,dailyReads=0;
  const checks={active:false,ids:[],failMerchant:false};
  context.__connectionFixtureControl=checks;
  context.__orderFixtureControl={fail:v=>{orderFailure=v},delay:v=>{orderDelay=v}};
@@ -98,6 +99,17 @@ async function setup(context,user,role="admin"){
    return json({preferences:prefs[user]});
   }
   if(p==="snapshot.php")return json(snapshot);
+  if(p==="daily-data.php"){
+   if(role!=="admin")return json({error:"Forbidden"},403);
+   if(route.request().method()==="POST"){
+    const q=new URLSearchParams(route.request().postData());assert.equal(q.get("action"),"queue");assert.equal(q.get("csrf"),"a".repeat(64));dailyNew=true;dailyReads=0;return json({ok:true});
+   }
+   assert.equal(u.searchParams.get("format"),"fragment");
+   const pending=dailyNew&&dailyReads++<1;
+   const body=execFileSync("php",[path.join(root,".github/tests/daily-workspace-fixture.php"),u.searchParams.get("view")||"overview",u.searchParams.get("scope")||"all",u.searchParams.get("lang")||"nl",u.searchParams.get("run")||"",pending?"1":"0",dailyNew?"1":"0"],{encoding:"utf8"});
+   return route.fulfill({status:200,contentType:"text/html; charset=utf-8",body});
+  }
+
   if(p==="orders.php"){
    if(route.request().method()==="GET")return json({connection:orderFixtureConnection});
    assert.equal(route.request().headers()["x-holomed-request"],"orders-v1");
@@ -501,6 +513,53 @@ async function orders(page,w){
  await page.locator(scope).selectOption("finalvit");
  await page.waitForFunction(()=>document.querySelector(".order-result-heading")?.textContent.includes("26")&&document.querySelector("#orderSyncStatus")?.textContent.includes("Geactualiseerd"));
 }
+
+async function dailyWorkspaces(page,w,url){
+ await ready(page,url+"?settings=daily&scope=finalvit");
+ await page.locator(".daily-workspace").waitFor();
+ await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.selectedRun==="101");
+ assert.equal(await page.locator(".daily-source").count(),13);
+ assert.equal(await page.locator(".login-card").count(),0);
+ assert(await page.locator("#workspaceSidebar").count());
+ await withinViewport(page,w,"Daily workspace "+w);
+ if(w===1440){
+  const grid=await page.locator(".daily-workspace").boundingBox();assert(grid.width>900,"Use the broad desktop workspace");
+ }
+ await page.screenshot({path:"browser-qa/daily-"+w+".png"});
+ await page.locator('[data-daily-run="98"]').click();
+ await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.selectedRun==="98");
+ assert.match(await page.locator(".daily-workspace").innerText(),/Nog niet opgehaald/);
+ await page.locator("[data-daily-latest]").click();
+ await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.selectedRun==="101");
+ await page.locator(".daily-toolbar-tabs [data-daily-view=tracking]").click();
+ await page.locator(".daily-tracking-kpis").waitFor();
+ assert(await page.locator(".daily-bar-row").first().isVisible());
+ assert.equal(await page.locator(".daily-report-detail[open]").count(),0);
+ await withinViewport(page,w,"Tracking workspace "+w);
+ await page.screenshot({path:"browser-qa/tracking-"+w+".png"});
+ await page.locator('[data-daily-detail="tracking-ga4_detail"] summary').first().click();
+ await page.locator('[data-daily-detail="tracking-ga4_detail"][open]').waitFor();
+ await withinViewport(page,w,"Tracking detail "+w);
+ await page.locator('[data-daily-detail="tracking-ga4_detail"] summary').first().click();
+ const scope=w<=1050?"#compactScope":"#workspaceScope";
+ await page.locator(scope).selectOption("levertraan");
+ await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.textContent.includes("Nog geen uitgebreide trackingdiagnose beschikbaar"));
+ assert.equal(await page.locator(".daily-bar-row").count(),0);
+ await page.locator(scope).selectOption("finalvit");
+ await page.waitForFunction(()=>document.querySelector(".daily-bar-row"));
+ if(w===1440){
+  await page.locator("#quickTheme").click();
+  await page.waitForFunction(()=>document.body.dataset.portalTheme==="dark");
+  await page.locator(".daily-tracking-kpis").waitFor();
+  await page.screenshot({path:"browser-qa/tracking-dark.png"});
+  await page.locator("#quickTheme").click();
+  await page.waitForFunction(()=>document.body.dataset.portalTheme==="light");
+  await page.locator(".daily-queue-form button").click();
+  await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.selectedRun==="103");
+  await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.pending==="0",{},{timeout:20000});
+  assert.equal(await page.locator(".daily-queue-form button").isEnabled(),true);
+ }
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));const url="http://127.0.0.1:"+server.address().port+"/";
  browser=await chromium.launch({executablePath:chrome,args:["--no-sandbox","--disable-dev-shm-usage"]});
@@ -539,6 +598,7 @@ async function orders(page,w){
   await gsc(page,w);
   await orders(page,w);
   await connections(page,w,url);
+  await dailyWorkspaces(page,w,url);
   assert.deepEqual(errors,[],"Page errors at "+w);
   await context.close();
  }
