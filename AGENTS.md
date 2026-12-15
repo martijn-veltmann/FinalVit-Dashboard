@@ -10,8 +10,8 @@ Read [docs/HOLOMED-ROADMAP.md](docs/HOLOMED-ROADMAP.md) before planning or chang
 - Use existing channel IDs holomed, finalvit, levertraan; scope all data and tasks. No fabricated combined totals, revenue, metrics or live connections. Unknown is not zero.
 - Mideva stays separate; Buddiq handles customer contact. Holomed's older Exact installation requires discovery, not an assumed Exact Online connector.
 
-## Current priority (14 December 2026)
-Daily data collection layer is live for ten FinalVit sources (verified automatic run #2); it is not proof of correct tracking. First improve Phase 1B (GA4/GTM/Stape/Woo/Ads reconciliation, true sales and attribution). In parallel investigate old-domain migrations read-only and prepare B2B/Levertraan workstreams. Do not activate a production AI agent or automate advertising based on unvalidated metrics. Use the roadmap work-package IDs.
+## Current priority (15 December 2026)
+Holomed rc.11 and thirteen FinalVit sources are user-verified live (run #159); successful report collection is not proof of correct tracking. Read [docs/FINALVIT-TRACKING-AUDIT.md](docs/FINALVIT-TRACKING-AUDIT.md) before changing any tracking code. Preserve the existing MU plugin and Stape settings until the actual browser/server mapping is understood and a controlled, consent-respecting replacement is approved. First improve Phase 1B (GA4/GTM/Stape/Woo/Ads reconciliation, true sales and attribution). In parallel investigate old-domain migrations read-only and prepare B2B/Levertraan workstreams. Do not activate a production AI agent or automate advertising based on unvalidated metrics. Use the roadmap work-package IDs.
 
 ## Delivery rules
 - Every deployable software release must increment the visible portal version consistently in index.html (sidebar and footer) and portal-view.php (server-rendered pages), record the release in README.md, and verify the version consistency test. Documentation-only changes need not increment it.
