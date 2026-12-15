@@ -4,6 +4,7 @@ ini_set('display_errors','0');
 require_once __DIR__.'/portal-auth.php';
 require_once __DIR__.'/portal-view.php';
 require_once __DIR__.'/portal-daily-data.php';
+require_once __DIR__.'/portal-tracking-view.php';
 fv_headers();
 if (!fv_https()) {http_response_code(403);exit('HTTPS vereist.');}
 $method=$_SERVER['REQUEST_METHOD']??'';
@@ -64,7 +65,7 @@ $format=static function(mixed $value):string {
     return (new DateTimeImmutable($value,new DateTimeZone('UTC')))->setTimezone(new DateTimeZone(FV_DAILY_ZONE))->format('d-m-Y H:i');
 };
 $stateNames=['queued'=>'In wachtrij','running'=>'Bezig','complete'=>'Voltooid','partial'=>'Gedeeltelijk voltooid','failed'=>'Mislukt','interrupted'=>'Onderbroken','no_data'=>'Geen bronnen beschikbaar','success'=>'Bijgewerkt','error'=>'Niet bijgewerkt','skipped'=>'Niet ingericht'];
-$sourceNames=['woo'=>'WooCommerce klantstatistieken','gsc'=>'Search Console','ga4'=>'Google Analytics','ads'=>'Google Ads','merchant'=>'Merchant Center','meta'=>'Meta Ads','facebook'=>'Facebook Insights','instagram'=>'Instagram Insights','meta_catalog'=>'Meta Catalogus','meta_pixel'=>'Meta Pixel'];
+$sourceNames=['woo'=>'WooCommerce klantstatistieken','gsc'=>'Search Console','ga4'=>'Google Analytics','ads'=>'Google Ads','merchant'=>'Merchant Center','meta'=>'Meta Ads','facebook'=>'Facebook Insights','instagram'=>'Instagram Insights','meta_catalog'=>'Meta Catalogus','meta_pixel'=>'Meta Pixel','ga4_detail'=>'Analytics uitgebreide rapporten','gtm'=>'GTM gepubliceerde container','ads_audit'=>'Ads conversiecontrole'];
 $channelNames=array_column(fv_channels_load(fv_private_dir()),'name','id');
 $pending=(bool)$db->query("SELECT COUNT(*) FROM fv_daily_runs WHERE state IN ('queued','running')")->fetchColumn();
 fv_page_start('Dagelijkse data','Instellingen · AI & Automatisering',$error,$notice);
@@ -90,7 +91,7 @@ if ($selected) {
     echo '<p class="field-note">Start: '.fv_html($format($selected['started_at'])).' · Einde: '.fv_html($format($selected['finished_at'])).'</p>';
     $counts=array_count_values(array_column($reports,'outcome'));
     echo '<p>'.(int)($counts['success']??0).' bijgewerkt · '.(int)($counts['partial']??0).' gedeeltelijk · '.(int)($counts['error']??0).' fouten · '.(int)($counts['skipped']??0).' overgeslagen</p>';
-    if ($reports) echo '<p><a href="daily-data.php?run='.$id.'&amp;format=json">Analysebestand van deze ronde (JSON)</a></p>';
+    if ($reports) echo '<p><a href="daily-data.php?run='.$id.'&amp;format=json">Analysebestand van deze ronde (JSON)</a> · <a href="#tracking">Tracking &amp; Analytics</a></p>';
     $current='';
     foreach ($reports as $r) {
         if ($r['channel_id']!==$current) {
@@ -101,6 +102,7 @@ if ($selected) {
             .'<p class="field-note">'.fv_html($r['message']).'<br>Rapporttijd: '.fv_html($format($r['report_at']))
             .' · '.((int)$r['fresh']===1?'Nieuwe momentopname bevestigd':'Geen nieuwe volledige momentopname bevestigd').'</p></details>';
     }
+    try{fv_tracking_view($db,$id,$channelNames);}catch(Throwable $e){echo '<p class="alert">Trackingdiagnose tijdelijk niet beschikbaar.</p>';}
 }
-echo '<p class="field-note">Deze fase verzamelt gegevens en bewaart de historie. Er is nog geen AI-agent actief. Tag Manager, Semrush, prijsmonitoring en andere bronnen zonder automatische rapportage volgen afzonderlijk.</p>';
+echo '<p class="field-note">De rapporten verzamelen gegevens en configuratie-informatie, maar valideren niet automatisch de live tracking. Er is nog geen AI-agent actief. Semrush en prijsmonitoring volgen afzonderlijk.</p>';
 fv_page_end();
