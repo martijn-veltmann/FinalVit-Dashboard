@@ -273,3 +273,51 @@ function fv_tracking_ads_assignment(string $dir,array $actor,string $channel,?ca
         return ['record'=>$record,'token'=>fv_google_access_locked($dir,$s,$http)];
     });
 }
+
+/** Conservative paid-order reference from the existing normalized Woo cache.
+ * Not accounting revenue: total includes tax/shipping; partial refunds are not available.
+ * A group with multiple records sharing a payment reference is excluded, not guessed.
+ */
+function fv_tracking_woo_reference(array $active,array $period):array {
+    if(($active['schema']??null)!==FV_ORDER_HISTORY_SCHEMA||!is_array($active['rows']??null)||!is_string($active['fetched_at']??null)||!is_string($active['through']??null))throw new RuntimeException('Full order cache required');
+    $zone=new DateTimeZone('Europe/Amsterdam');
+    $day=static function(mixed $v)use($zone):?string{
+        if(!is_string($v)||$v==='')return null;
+        try{return (new DateTimeImmutable($v))->setTimezone($zone)->format('Y-m-d');}catch(Throwable){return null;}
+    };
+    if(($day($active['through'])??'')<=$period['end'])throw new RuntimeException('Incomplete order period');
+    $inside=static fn(?string $d):bool=>$d!==null&&$d>=$period['start']&&$d<=$period['end'];
+    $groups=[];$unverified=0;$refunded=0;
+    foreach($active['rows'] as $r){
+        if(!is_array($r))throw new RuntimeException('Invalid normalized order');
+        if(!empty($r['uncertain'])&&$inside($day($r['paid']??$r['created']??null)))$unverified++;
+        if(!empty($r['refunded'])&&$inside($day($r['paid']??null)))$refunded++;
+        if(!empty($r['qualifies'])||!empty($r['refunded'])||!empty($r['uncertain'])){
+            $key=$r['payment']??null;
+            if(!is_string($key)||$key==='')throw new RuntimeException('Missing normalized payment key');
+            $groups[$key][]=$r;
+        }
+    }
+    $byCurrency=[];$days=[];$origins=[];$count=0;$ambiguous=0;$invalid=0;
+    $add=static function(array &$group,string $currency,float $amount):void{
+        $group[$currency]??=['orders'=>0,'gross_order_total'=>0.0];
+        $group[$currency]['orders']++;
+        $group[$currency]['gross_order_total']+=$amount;
+    };
+    foreach($groups as $group){
+        $eligible=array_values(array_filter($group,static fn($r)=>!empty($r['qualifies'])&&$inside($day($r['paid']??null))));
+        if(!$eligible)continue;
+        if(count($group)!==1){$ambiguous++;continue;}
+        $r=$eligible[0];$date=$day($r['paid']);
+        $currency=fv_tracking_currency($r['currency']??null);$amount=fv_tracking_number($r['amount']??null);
+        if(!$currency||$amount===null||$amount<=0){$invalid++;continue;}
+        $origin=in_array($r['origin']??null,['organic','paid','direct','other','unknown'],true)?$r['origin']:'unknown';
+        $days[$date]??=[];$origins[$origin]??=[];
+        $add($byCurrency,$currency,$amount);$add($days[$date],$currency,$amount);$add($origins[$origin],$currency,$amount);
+        $count++;
+    }
+    ksort($days);ksort($byCurrency);ksort($origins);
+    return ['state'=>$ambiguous||$unverified||$invalid?'partial':'success','checked_at'=>gmdate('c'),'cache_fetched_at'=>$active['fetched_at'],'period'=>$period,'time_zone'=>'Europe/Amsterdam',
+        'orders'=>$count,'by_currency'=>$byCurrency,'by_day'=>$days,'by_recorded_origin'=>$origins,'excluded_ambiguous_payment_groups'=>$ambiguous,'unverified_records'=>$unverified,'invalid_records'=>$invalid,'refunded_status_records'=>$refunded,
+        'definition'=>'Conservatieve referentie: positieve betaalde orders met status processing/completed, enkelvoudige betaalgroepen, op betaaldatum. Orderbedrag inclusief btw/verzending, vóór eventuele deelretouren; geen boekhoudkundige netto-omzet. Volledig terugbetaalde status en ambigue groepen uitgesloten. Herkomst uit WooCommerce-attributiemetadata, geen bewezen kanaalbijdrage.'];
+}
