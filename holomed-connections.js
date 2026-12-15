@@ -310,6 +310,7 @@ function renderConnectionCards(scope, reportPage = "") {
   dailyLink.href="daily-data.php";
   dailyLink.textContent=loc("Dagelijkse data & logboek","Daily data & log","Tägliche Daten & Protokoll");
   toolbar.append(dailyLink);
+  const trackingLink=document.createElement("a");trackingLink.className="connection-download";trackingLink.href="daily-data.php#tracking";trackingLink.textContent=loc("Tracking & Analytics","Tracking & Analytics","Tracking & Analyse");toolbar.append(trackingLink);
  }
  if (!all) toolbar.append(analysisDownload);
  root.append(toolbar);
