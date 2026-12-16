@@ -186,3 +186,27 @@ Wijzigingslog:
 - 2026-12-16: D04/T03 verduidelijkt door eigenaar: automatische dagelijkse actualisatie moet in bestaande commerciële schermen doorwerken, niet alleen in extra overzicht. Rc.14 sluit dashboard-KPI, maand-/jaargrafieken, jaarringen, kanaaloverzicht, Finance en Bestellingen-dagomzet op één Woo-cache aan; oude reeks/doelen blijven als expliciete historische bron, geen vermenging. Bestaande cron/worker behouden; gedeelde cache wordt in zichtbare portal opnieuw gelezen. Status GEDEELTELIJK tot deployment en aantoonbare automatische ronde met dezelfde werkelijke waarden over schermen. Geen nieuwe trackingwijziging.
 
 - 2026-12-16 · D04/T03 · Eigenaar bevestigt rc.14 live na PR #27. Automatische ronde en vergelijking over schermen nog open. Startprompt en parallelle werkvolgorde hierboven vastgelegd.
+
+### 2026-12-16 · H02/H01 · FinalVit · gedeeltelijk
+
+Alleen-lezen WP-CLI op productie, gepubliceerde records. Tel per posttype unieke post-ID’s met niet-lege metadata. Vergelijk SKU en GTIN afzonderlijk over verschillende WPML-trid’s, zodat normale vertalingen geen conflict opleveren. De GSC-momentopname van 10 december is geen artikelregister.
+
+| Veld | Producten (208) | Varianten (16) | Bron en voorgesteld beheer |
+|---|---:|---:|---|
+| ID / post_parent | 208 | 16 | Woo beheert kanaal-ID en variantrelatie. Bewaar beide ID’s per kanaal. |
+| _sku | 198 | 16 | Woo nu, Holomed na vergelijking met Exact |
+| _global_unique_id | 192 | 16 | Woo nu, Holomed per verpakking na validatie. Bewaar voorloopnullen. |
+| _price | 208 | 16 | FinalVit per verkoopbare eenheid, ouderprijs niet overnemen |
+| _stock | 202 | 16 | Woo-waarneming, fysiek voorraadbeheer nog onbekend |
+| _stock_status | 208 | 16 | FinalVit beschikbaarheid, geen aantal |
+
+WPML beheert taal en vertaalgroep. 98 productgroepen met GTIN hebben 94 verschillende waarden. Alle acht variantgroepen hebben samen acht verschillende GTIN’s en acht SKU’s. Eén product heeft _alg_ean. Controleer dit apart. Ontbrekende codes op ouders eerst toetsen aan producttype.
+
+| Artikel | EN-ID | NL in dezelfde groep | NL in andere groep | Beide NL-prijzen |
+|---|---:|---:|---:|---:|
+| Houtskool flosdraad | 11706 | 18310 | 18291 | 6,25 |
+| Spearmint flosdraad | 11721 | 18296 | 18308 | 6,25 |
+| Pepermunt tandpasta | 11708 | 18299 | 18534 | 14,95 |
+| Tea Tree tandpasta | 11725 | 18576 | 18529 | 14,95 |
+
+Vier conflicten op zowel SKU als GTIN. Alle acht NL-records zonder product_visibility-term bij deze controle. Publieke vindbaarheid niet bewezen. Blokkeer automatische samenvoeging bij deze conflicten als ontwerpregel. Controleer orderverwijzingen, voorraadbeheer, canonieke URL en verkeer per ID vóór een besluit. Geen winkelwijziging. Exact-versie, artikelnummer, eenheid, voorraadlocatie en eigenaar nog via alleen-lezen veldbeschrijving vaststellen. Andere kanalen niet gemeten. D04/T03 blijft open voor de geplande ronde van 17 december.
