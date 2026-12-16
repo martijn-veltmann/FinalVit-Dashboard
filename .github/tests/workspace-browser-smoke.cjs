@@ -34,6 +34,8 @@ const prefs={martijn:{workspace:"finalvit"},willem:{workspace:"finalvit",favorit
 let browser;
 const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",customer_purchase_count:i%2===0?3:1,checkout_type:i%2===0?"guest":"account",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
 const orderFixtureConnection={configured:true,source:"woocommerce",channel_id:"finalvit",tested_at:"2026-12-10T07:00:00Z"};
+const salesPeriod={start:"2026-12-10",end:"2026-12-10",state:"complete",unverified_records:0,orders:2,by_currency:{EUR:{orders:2,gross:"125.50",refunds:"10.00",after_refunds:"115.50",tax_before_refunds:"9.00",shipping_ex_tax_before_refunds:"4.50",discount_ex_tax_before_refunds:"2.00"}}};
+const paidSalesFixture={state:"available",channel:"finalvit",source:"woocommerce",fetched_at:"2026-12-10T07:00:00Z",through:"2026-12-10T06:59:59Z",as_of_day:"2026-12-10",current_day:"2026-12-10",periods:{today:salesPeriod,yesterday:{...salesPeriod,start:"2026-12-09",end:"2026-12-09",state:"partial",unverified_records:1},month:{...salesPeriod,start:"2026-12-01"},year:{...salesPeriod,start:"2026-01-01"}},monthly:[{...salesPeriod,start:"2026-12-01"}],daily:[salesPeriod]};
 const orderGrowth={days:28,start:"2026-11-12",end:"2026-12-09",previous_start:"2026-10-15",previous_end:"2026-11-11",current:{new:12,returning:14,customers:{new:12,returning:9,unknown:1,total:22},unknown:1,duplicates:3,unverified:2,origin:{organic:6,paid:3,direct:2,other:0,unknown:1}},previous:{new:8,returning:10,customers:{new:8,returning:7,unknown:0,total:15},unknown:0,duplicates:0,unverified:0,origin:{organic:4,paid:2,direct:1,other:0,unknown:1}},growth_pct:50,fetched_at:"2026-12-10T07:00:00Z"};
 const orderLifetime={records:1743,customers:725,returning_customers:235,confirmed_purchases:1420,unidentified_purchases:2,conflicting_groups:1};
 const orderHistory={complete:true,fresh:true,building:false,processed:1743,total:1743,selection:{period:"28"},lifetime:orderLifetime,growth:orderGrowth};
@@ -111,7 +113,7 @@ async function setup(context,user,role="admin"){
   }
 
   if(p==="orders.php"){
-   if(route.request().method()==="GET")return json({connection:orderFixtureConnection});
+   if(route.request().method()==="GET")return json({connection:orderFixtureConnection,...(u.searchParams.get("report")==="sales"?{sales:paidSalesFixture}:{})});
    assert.equal(route.request().headers()["x-holomed-request"],"orders-v1");
    const q=route.request().postDataJSON();assert(["all","finalvit"].includes(q.channel));
    if(q.action==="today")return json({connection:orderFixtureConnection,today:{date:"2026-12-10",amounts:[{currency:"EUR",amount:"89.95"}],count:1,fetched_at:"2026-12-10T07:00:00Z"}});
@@ -573,6 +575,14 @@ async function dailyWorkspaces(page,w,url){
   const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1});
   await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
   await ready(page,url);
+  await page.waitForSelector("[data-woo-sales] .paid-sales-kpis");
+  assert.equal(await page.locator("[data-woo-sales] .paid-sales-kpis .metric").count(),4);
+  assert((await page.locator("[data-woo-sales] .paid-sales-kpis").innerText()).includes("115,50"));
+  assert((await page.locator("[data-woo-sales] .paid-sales-kpis").innerText()).includes("Bekend deel"));
+  await page.locator("[data-woo-sales] details summary").first().click();
+  assert(await page.locator("[data-woo-sales] table").first().isVisible());
+  await withinViewport(page,w,"Paid sales details "+w);
+  await page.locator("[data-woo-sales] details summary").first().click();
   await withinViewport(page,w,"Dashboard "+w);
   assert(await page.locator(".dashboard-kpi-strip").isVisible());
   assert.equal(await page.locator("#groupTabs").isVisible(),false);
