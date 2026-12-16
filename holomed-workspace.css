@@ -786,3 +786,12 @@ body[data-portal-theme=dark] .connection-summary-tile[data-summary-status="requi
 /* Central Meta account report cards */
 .connection-central-account{padding:10px 0;border-top:1px solid var(--line);margin-top:8px;min-width:0;overflow-wrap:anywhere}
 .connection-marketing-report > select{max-width:100%;margin-bottom:8px;min-height:36px}
+
+/* D04: current paid-order view; separate from historical dashboard KPIs. */
+.paid-sales-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.paid-sales-kpis .metric{min-width:0;padding:13px;overflow-wrap:anywhere}
+.paid-sales-kpis .metric strong{font-size:clamp(16px,1.9vw,24px);line-height:1.25}
+[data-woo-sales] details{margin-top:10px;min-width:0}
+[data-woo-sales] .settings-table-wrap{max-width:100%;overflow-x:auto}
+[data-woo-sales] .settings-table td,[data-woo-sales] .settings-table th{white-space:nowrap}
+@media(max-width:760px){.paid-sales-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.paid-sales-kpis .metric{padding:9px}}

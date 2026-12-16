@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
 // A bounded private read-through cache. Never expose raw Woo metadata, customer email or identity hashes.
+require_once __DIR__.'/portal-sales.php';
 const FV_ORDER_CACHE_TTL=86400;
 const FV_ORDER_CACHE_MAX=18;
 const FV_ORDER_HISTORY_LIMIT=20000;
-const FV_ORDER_HISTORY_SCHEMA=4;
+const FV_ORDER_HISTORY_SCHEMA=5;
 const FV_ORDER_HISTORY_SYNC_INTERVAL=300;
 const FV_ORDER_HISTORY_OVERLAP=300;
 const FV_ORDER_HISTORY_RECONCILE_INTERVAL=2592000;
@@ -134,7 +135,7 @@ function fv_order_history_row(array $c,array $o):array{
     $eligible=in_array($status,['processing','completed'],true);
     $qualifies=$eligible&&$paid!==null&&$amount!==null&&(float)$amount>0&&$currency!==null;
     $uncertain=($eligible&&($paid===null||$amount===null||$currency===null))||($paid!==null&&!in_array($status,['processing','completed','refunded','cancelled','failed'],true));
-    return ['ids'=>fv_order_identity($c,$o),'modified'=>fv_order_date($o['date_modified_gmt']??null),'reference'=>fv_order_text($o['number']??$o['id']??'',80),'source_status'=>fv_order_text($status,50),'created'=>fv_order_date($o['date_created_gmt']??null),'paid'=>$paid,'qualifies'=>$qualifies,'uncertain'=>$uncertain,'refunded'=>$status==='refunded','payment'=>fv_order_payment_key($c,$o),'amount'=>$amount,'currency'=>$currency,'origin'=>fv_order_origin_group(fv_order_attribution($o)),'checkout'=>is_int($o['customer_id']??null)?($o['customer_id']>0?'account':'guest'):'unknown'];
+    return ['ids'=>fv_order_identity($c,$o),'modified'=>fv_order_date($o['date_modified_gmt']??null),'reference'=>fv_order_text($o['number']??$o['id']??'',80),'source_status'=>fv_order_text($status,50),'created'=>fv_order_date($o['date_created_gmt']??null),'paid'=>$paid,'qualifies'=>$qualifies,'uncertain'=>$uncertain,'refunded'=>$status==='refunded','finance'=>fv_sales_components($o),'payment'=>fv_order_payment_key($c,$o),'amount'=>$amount,'currency'=>$currency,'origin'=>fv_order_origin_group(fv_order_attribution($o)),'checkout'=>is_int($o['customer_id']??null)?($o['customer_id']>0?'account':'guest'):'unknown'];
 }
 function fv_order_empty_day():array{return ['new'=>0,'returning'=>0,'unknown'=>0,'duplicates'=>0,'unverified'=>0,'origin'=>['organic'=>0,'paid'=>0,'direct'=>0,'other'=>0,'unknown'=>0]];}
 function fv_order_history_analyse(array $rows):array{
@@ -237,7 +238,7 @@ function fv_order_period_customers(array $customers,string $start,string $end):a
     return $counts;
 }
 function fv_order_growth(array $active,?DateTimeImmutable $now=null,array $input=[]):?array{
-    if(!in_array($active['schema']??null,[3,FV_ORDER_HISTORY_SCHEMA],true)||!is_array($active['days']??null)||!is_array($active['customers']??null)||!is_array($active['lifetime']??null)||!is_string($active['through']??null))return null;
+    if(!in_array($active['schema']??null,[3,4,FV_ORDER_HISTORY_SCHEMA],true)||!is_array($active['days']??null)||!is_array($active['customers']??null)||!is_array($active['lifetime']??null)||!is_string($active['through']??null))return null;
     $selection=fv_order_period_selection($input,$now);
     $tz=new DateTimeZone('Europe/Amsterdam');$end=($now??new DateTimeImmutable('now',$tz))->setTimezone($tz)->setTime(0,0);
     $through=(new DateTimeImmutable($active['through']))->setTimezone($tz)->setTime(0,0);
@@ -264,10 +265,10 @@ function fv_order_growth(array $active,?DateTimeImmutable $now=null,array $input
     $b['customers']=fv_order_period_customers($active['customers'],$beginDate,$startDate);
     return ['days'=>$length,'start'=>$startDate,'end'=>$end->modify('-1 day')->format('Y-m-d'),'previous_start'=>$beginDate,'previous_end'=>$mid->modify('-1 day')->format('Y-m-d'),'current'=>$a,'previous'=>$b,'growth_pct'=>$b['new']>0?round(100*($a['new']-$b['new'])/$b['new'],1):null,'fetched_at'=>$active['fetched_at']??null];
 }
-// Keep schema 3 aggregates usable during the one-time schema 4 migration.
+// Keep schema 3 and 4 customer aggregates usable during the one-time financial schema 5 migration.
 // The incremental index retains only normalized pseudonymous order observations.
 function fv_order_history_compatible(mixed $active):bool{
-    return is_array($active)&&in_array($active['schema']??null,[3,FV_ORDER_HISTORY_SCHEMA],true)&&is_array($active['labels']??null);
+    return is_array($active)&&in_array($active['schema']??null,[3,4,FV_ORDER_HISTORY_SCHEMA],true)&&is_array($active['labels']??null);
 }
 function fv_order_history_can_delta(mixed $active):bool{
     return fv_order_history_compatible($active)&&($active['schema']??null)===FV_ORDER_HISTORY_SCHEMA&&is_array($active['rows']??null)&&is_string($active['through']??null)&&fv_order_date(rtrim($active['through'],'Z'))!==null;
@@ -301,7 +302,7 @@ function fv_order_history_step(string $dir,array $c,bool $force=false,?callable 
         if(!$build&&fv_order_history_fresh($active)&&!$force)return fv_order_history_status(['active'=>$active],$selection);
         if(!$build)$build=fv_order_history_build($active);
         $delta=$build['mode']==='delta';
-        $query=['context'=>'view','page'=>$build['page'],'per_page'=>100,'status'=>'any','order'=>'asc','orderby'=>'id','dates_are_gmt'=>'true','_fields'=>'id,number,customer_id,billing.email,date_created_gmt,date_modified_gmt,date_paid_gmt,status,transaction_id,payment_method,total,currency,meta_data'];
+        $query=['context'=>'view','page'=>$build['page'],'per_page'=>100,'status'=>'any','order'=>'asc','orderby'=>'id','dates_are_gmt'=>'true','_fields'=>'id,number,customer_id,billing.email,date_created_gmt,date_modified_gmt,date_paid_gmt,status,transaction_id,payment_method,total,currency,meta_data,total_tax,shipping_total,discount_total,refunds'];
         if($delta){$query['modified_after']=$build['after'];$query['modified_before']=$build['before'];}
         else $query['before']=$build['before'];
         $r=$http($c,null,$query);

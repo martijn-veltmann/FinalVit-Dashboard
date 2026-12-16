@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli')exit(1);
+require __DIR__.'/../../portal-orders.php';
+require __DIR__.'/../../portal-order-insights.php';
+function sales_check(bool $v,string $why):void{if(!$v)throw new RuntimeException($why);}
+$c=['key'=>'ck_fixture','secret'=>'cs_fixture'];
+$fixture=static function(int $id,string $paid,array $over=[])use($c):array{
+ return fv_order_history_row($c,array_replace(['id'=>$id,'number'=>(string)$id,'status'=>'completed','currency'=>'EUR','total'=>'100.00','date_created_gmt'=>'2025-11-01T10:00:00','date_paid_gmt'=>$paid,'total_tax'=>'10.00','shipping_total'=>'5.00','discount_total'=>'2.00','refunds'=>[],'transaction_id'=>'fixture-'.$id,'payment_method'=>'fixture','billing'=>['email'=>'private@example.test']],$over));
+};
+$now=new DateTimeImmutable('2026-12-16T10:00:00+01:00');
+$rows=[
+ 1=>$fixture(1,'2026-12-15T23:01:00',['refunds'=>[['id'=>20,'total'=>'-10.00','reason'=>'private refund reason']]]),
+ 2=>$fixture(2,'2026-12-16T07:00:00',['currency'=>'GBP','total'=>'30.00']),
+ 3=>$fixture(3,'2026-12-15T20:00:00',['status'=>'refunded','refunds'=>[['id'=>21,'total'=>'-100.00']]]),
+ 4=>$fixture(4,'2026-11-30T22:00:00',['total'=>'50.00']),
+ 5=>$fixture(5,'2026-12-16T06:00:00',['status'=>'pending','date_paid_gmt'=>null]),
+];
+$active=['schema'=>FV_ORDER_HISTORY_SCHEMA,'rows'=>$rows,'count'=>count($rows),'fetched_at'=>'2026-12-16T08:30:00+00:00','through'=>'2026-12-16T08:29:00Z'];
+$s=fv_sales_report($active,$now);
+sales_check($s['state']==='available'&&$s['as_of_day']==='2026-12-16','Fresh complete cache');
+$t=$s['periods']['today'];sales_check($t['orders']===2&&$t['by_currency']['EUR']['after_refunds']==='90.00'&&$t['by_currency']['GBP']['after_refunds']==='30.00','Amsterdam paid date, separate currencies and partial refund');
+sales_check($t['by_currency']['EUR']['tax_before_refunds']==='10.00'&&$t['by_currency']['EUR']['ex_tax_before_refunds']==='90.00','Original VAT separate');
+$y=$s['periods']['yesterday']['by_currency']['EUR'];sales_check($y['gross']==='100.00'&&$y['refunds']==='100.00'&&$y['after_refunds']==='0.00'&&$y['fully_refunded_orders']===1,'Fully refunded order not lost');
+sales_check($s['periods']['year']['by_currency']['EUR']['after_refunds']==='140.00'&&$s['periods']['month']['by_currency']['EUR']['after_refunds']==='90.00','Period sums use same base, no overlapping snapshots');
+$json=json_encode($s,JSON_THROW_ON_ERROR);
+foreach(['private@example.test','private refund reason','fixture-1','payment','transaction_id'] as $v)if($v!=='payment')sales_check(!str_contains($json,$v),'Private source values excluded');
+$bad=$active;$bad['rows'][6]=$fixture(6,'2026-12-16T07:00:00',['refunds'=>null]);$bad['count']++;
+$s2=fv_sales_report($bad,$now);sales_check($s2['periods']['today']['state']==='partial'&&$s2['periods']['today']['unverified_records']===1,'Missing refund data is not zero');
+$dupe=$active;$dupe['rows'][6]=$fixture(6,'2026-12-16T07:00:00',['transaction_id'=>'fixture-1']);$dupe['count']++;
+$s3=fv_sales_report($dupe,$now);sales_check($s3['periods']['today']['state']==='partial'&&!isset($s3['periods']['today']['by_currency']['EUR']),'Ambiguous payment groups excluded, not double counted');
+$old=$active;$old['schema']=4; sales_check(fv_sales_report($old,$now)['state']==='unavailable','Old schema not treated as financial cache');
+sales_check(fv_sales_report($active,$now->modify('+2 days'))['state']==='stale','Stale data visibly marked');
+sales_check(fv_sales_cents('2.1000')===210&&fv_sales_cents('2.101')===null&&fv_sales_cents('-0.01')===-1,'No silent rounding');
+sales_check(fv_sales_local_day('2026-03-29T22:00:00Z',new DateTimeZone('Europe/Amsterdam'))==='2026-03-30','DST day boundary');
+echo "Paid sales: payment dates, refund reconciliation, coverage, currency separation and privacy OK\n";
