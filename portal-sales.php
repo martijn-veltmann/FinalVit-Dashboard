@@ -123,12 +123,28 @@ function fv_sales_report(array $active,?DateTimeImmutable $now=null):array {
         $monthly[]=$period($m->format('Y-m-d'),min($m->format('Y-m-t'),$asOfDay));
     }
     for($i=13;$i>=0;$i--){$d=$cutoff->modify("-$i days")->format('Y-m-d');$daily[]=$period($d,$d);}
+    $calendar=[];$ytd=[];$latestYear=(int)$cutoff->format('Y');
+    // Equal completed calendar days; do not compare a partial current day to full prior days.
+    $lastFull=$cutoff->setTime(0,0)->modify('-1 day');
+    for($yr=$latestYear-5;$yr<=$latestYear;$yr++){
+        for($mo=1;$mo<=12;$mo++){
+            $m=$cutoff->setDate($yr,$mo,1)->setTime(0,0);
+            $start=$m->format('Y-m-d');
+            if($start>$asOfDay)break;
+            $calendar[$m->format('Y-m')]=$period($start,min($m->format('Y-m-t'),$asOfDay))+['open_month'=>$m->format('Y-m')===$cutoff->format('Y-m')];
+        }
+        if((int)$lastFull->format('Y')!==$latestYear)continue;
+        $last=$cutoff->setDate($yr,(int)$lastFull->format('n'),1)->setTime(0,0);
+        $day=min((int)$lastFull->format('j'),(int)$last->format('t'));
+        $end=$last->setDate($yr,(int)$lastFull->format('n'),$day)->format('Y-m-d');
+        $ytd[(string)$yr]=$period(sprintf('%04d-01-01',$yr),$end);
+    }
     $age=max(0,$now->getTimestamp()-strtotime($through));
     $state=$age>26*3600?'stale':($periods['year']['state']==='complete'?'available':'partial');
     return ['state'=>$state,'channel'=>'finalvit','source'=>'woocommerce','time_zone'=>$zone->getName(),
         'fetched_at'=>$active['fetched_at'],'through'=>$through,'as_of_day'=>$asOfDay,
         'current_day'=>$now->format('Y-m-d'),'coverage_from'=>$coverageFrom,'age_seconds'=>$age,
-        'periods'=>$periods,'monthly'=>$monthly,'daily'=>$daily,
+        'periods'=>$periods,'monthly'=>$monthly,'daily'=>$daily,'calendar_months'=>$calendar,'ytd_closed_days'=>$ytd,
         'definition'=>'Beschikbare WooCommerce-historie op betaaldatum; originele betaalde orderbedragen incl. btw/verzending, minus geregistreerde volledige en gedeeltelijke retouren op de oorspronkelijke betaaldatum. Btw, verzending en korting vóór retouren. Geen kasstroom, boekhoudkundige netto-omzet of bewezen uitbetaling. Valuta niet opgeteld.'];
 }
 function fv_sales_cached(string $dir,array $c):array {
