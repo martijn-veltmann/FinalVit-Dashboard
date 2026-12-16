@@ -186,3 +186,42 @@ Wijzigingslog:
 - 2026-12-16: D04/T03 verduidelijkt door eigenaar: automatische dagelijkse actualisatie moet in bestaande commerciële schermen doorwerken, niet alleen in extra overzicht. Rc.14 sluit dashboard-KPI, maand-/jaargrafieken, jaarringen, kanaaloverzicht, Finance en Bestellingen-dagomzet op één Woo-cache aan; oude reeks/doelen blijven als expliciete historische bron, geen vermenging. Bestaande cron/worker behouden; gedeelde cache wordt in zichtbare portal opnieuw gelezen. Status GEDEELTELIJK tot deployment en aantoonbare automatische ronde met dezelfde werkelijke waarden over schermen. Geen nieuwe trackingwijziging.
 
 - 2026-12-16 · D04/T03 · Eigenaar bevestigt rc.14 live na PR #27. Automatische ronde en vergelijking over schermen nog open. Startprompt en parallelle werkvolgorde hierboven vastgelegd.
+
+### 2026-12-16 · H02/H01 · FinalVit · gedeeltelijk
+
+Alleen-lezen WP-CLI op productie, gepubliceerde records. Tel per posttype unieke post-ID’s met niet-lege metadata. Vergelijk SKU en GTIN afzonderlijk over verschillende WPML-trid’s, zodat normale vertalingen geen conflict opleveren. De GSC-momentopname van 10 december is geen artikelregister.
+
+| Veld | Producten (208) | Varianten (16) | Bron en voorgesteld beheer |
+|---|---:|---:|---|
+| ID / post_parent | 208 | 16 | Woo beheert kanaal-ID en variantrelatie. Bewaar beide ID’s per kanaal. |
+| _sku | 198 | 16 | Woo nu, Holomed na vergelijking met Exact |
+| _global_unique_id | 192 | 16 | Woo nu, Holomed per verpakking na validatie. Bewaar voorloopnullen. |
+| _price | 208 | 16 | FinalVit per verkoopbare eenheid, ouderprijs niet overnemen |
+| _stock | 202 | 16 | Woo-waarneming, fysiek voorraadbeheer nog onbekend |
+| _stock_status | 208 | 16 | FinalVit beschikbaarheid, geen aantal |
+
+WPML beheert taal en vertaalgroep. 98 productgroepen met GTIN hebben 94 verschillende waarden. Alle acht variantgroepen hebben samen acht verschillende GTIN’s en acht SKU’s. Eén product heeft _alg_ean. Controleer dit apart. Ontbrekende codes op ouders eerst toetsen aan producttype.
+
+| Artikel | EN-ID | NL in dezelfde groep | NL in andere groep | Beide NL-prijzen |
+|---|---:|---:|---:|---:|
+| Houtskool flosdraad | 11706 | 18310 | 18291 | 6,25 |
+| Spearmint flosdraad | 11721 | 18296 | 18308 | 6,25 |
+| Pepermunt tandpasta | 11708 | 18299 | 18534 | 14,95 |
+| Tea Tree tandpasta | 11725 | 18576 | 18529 | 14,95 |
+
+Vier conflicten op zowel SKU als GTIN. Alle acht NL-records zonder product_visibility-term bij deze controle. Publieke vindbaarheid niet bewezen. Blokkeer automatische samenvoeging bij deze conflicten als ontwerpregel. Controleer orderverwijzingen, voorraadbeheer, canonieke URL en verkeer per ID vóór een besluit. Geen winkelwijziging. Exact-versie, artikelnummer, eenheid, voorraadlocatie en eigenaar nog via alleen-lezen veldbeschrijving vaststellen. Andere kanalen niet gemeten. D04/T03 blijft open voor de geplande ronde van 17 december.
+
+#### H02 · Vervolgcontrole 16 december 2026
+
+Per NL-ID staan hieronder het aantal unieke orderverwijzingen en de Woo-voorraad. Alleen _product_id op orderregels, alle gevonden orders in verwerking of afgerond volgens wc_order_stats. Geen uitspraak over netto verkochte aantallen. Alle twaalf records hebben voorraadbeheer aan en status instock.
+
+| Artikel | NL met EN-koppeling · ID / orders / voorraad | NL los · ID / orders / voorraad | EN-voorraad |
+|---|---|---|---:|
+| Houtskool | 18310 / 1 / 17 | 18291 / 0 / 18 | 17 |
+| Spearmint | 18296 / 2 / 7 | 18308 / 1 / 8 | 7 |
+| Pepermunt | 18299 / 1 / 16 | 18534 / 0 / 17 | 16 |
+| Tea Tree | 18576 / 1 / 11 | 18529 / 1 / 11 | 11 |
+
+Alle acht NL-URL’s leverden afzonderlijk HTML met eigen post-ID en eigen canonical. Alleen de vier gekoppelde pagina’s verwijzen via hreflang naar EN. Yoast-index voor 18310 wees naar EN, de live canonical naar NL. Geen bewijs van indexering of bezoekersaantallen. De vier losse groepen bevatten alleen een NL-product.
+
+Voorstel voor Holomed: per verkoopbare eenheid één stabiele interne sleutel. Leg per kanaal de combinatie van product-ID en eventuele variant-ID vast als verwijzing, met taal en rol. Gebruik de gekoppelde NL-ID’s als kandidaten voor de primaire pagina. Behoud losse ID’s als historische verwijzingen na bevestiging. Tel voorraad nooit over vertalingen of duplicaten op. Behoud de originele orderregels en tel elke orderregel slechts eenmaal. Controleer fysieke voorraad, voorraadmutaties, Search Console per URL en interne links voor een besluit. Geen redirects, voorraadcorrecties of wijzigingen in Woo uitgevoerd.
