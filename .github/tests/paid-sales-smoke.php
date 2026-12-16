@@ -23,6 +23,10 @@ $t=$s['periods']['today'];sales_check($t['orders']===2&&$t['by_currency']['EUR']
 sales_check($t['by_currency']['EUR']['tax_before_refunds']==='10.00'&&$t['by_currency']['EUR']['ex_tax_before_refunds']==='90.00','Original VAT separate');
 $y=$s['periods']['yesterday']['by_currency']['EUR'];sales_check($y['gross']==='100.00'&&$y['refunds']==='100.00'&&$y['after_refunds']==='0.00'&&$y['fully_refunded_orders']===1,'Fully refunded order not lost');
 sales_check($s['periods']['year']['by_currency']['EUR']['after_refunds']==='140.00'&&$s['periods']['month']['by_currency']['EUR']['after_refunds']==='90.00','Period sums use same base, no overlapping snapshots');
+sales_check($s['calendar_months']['2026-12']['by_currency']['EUR']['after_refunds']==='90.00'&&$s['calendar_months']['2026-12']['open_month'],'Shared current-month period');
+sales_check($s['calendar_months']['2026-11']['by_currency']['EUR']['after_refunds']==='50.00'&&!$s['calendar_months']['2026-11']['open_month'],'Prior closed month from identical cache');
+sales_check($s['ytd_closed_days']['2026']['end']==='2026-12-15'&&$s['ytd_closed_days']['2026']['by_currency']['EUR']['after_refunds']==='50.00','YTD excludes current partial day');
+sales_check($s['ytd_closed_days']['2025']['end']==='2025-12-15'&&!isset($s['calendar_months']['2027-01']),'Like-for-like year periods and no future months');
 $json=json_encode($s,JSON_THROW_ON_ERROR);
 foreach(['private@example.test','private refund reason','fixture-1','payment','transaction_id'] as $v)if($v!=='payment')sales_check(!str_contains($json,$v),'Private source values excluded');
 $bad=$active;$bad['rows'][6]=$fixture(6,'2026-12-16T07:00:00',['refunds'=>null]);$bad['count']++;
