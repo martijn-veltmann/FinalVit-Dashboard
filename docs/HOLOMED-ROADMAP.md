@@ -2,6 +2,43 @@
 
 **Vastgelegd: 14 december 2026.** Status: richting door Martijn bevestigd; technische uitwerking en prioritering hieronder zijn het werkplan. Dit document is de centrale route voor ontwikkelaars en AI-sessies. Lees het vóór elke wijziging en actualiseer de status bij oplevering. Het is geen toestemming om alle genoemde acties uit te voeren.
 
+## Start hier in ChatGPT Work
+
+### Vaste startprompt voor een nieuwe sessie
+
+> Werk verder aan Holomed Intelligent Business Management in GitHub-repository martijn-veltmann/FinalVit-Dashboard. Lees op de actuele main eerst AGENTS.md en docs/HOLOMED-ROADMAP.md, inclusief de laatste logregels. Controleer open PR’s, bestaande implementatie en het laatste productiebewijs. Lees bij tracking ook docs/FINALVIT-TRACKING-AUDIT.md. Volg mijn huidige opdracht. Meld kort wat live is, wat nog bewijs vraagt en welke stap je nu oppakt. Ga bij ‘ga door’ verder binnen de afgesproken opdracht. Houd bij een blokkade de andere goedgekeurde werkstromen in beeld. Vraag alleen om ontbrekende beslissingen of noodzakelijke toegang. Schrijf kort Nederlands. Werk na elke mijlpaal de actuele stand en het log bij met datum, werkpakket, bewijs, open punt en eerstvolgende actie. Neem geen klantgegevens of geheimen op.
+
+### Projectbeschrijving
+
+Holomed beheert de groothandel en ontwikkelt één meertalig bedrijfsportaal voor assortiment, klanten, bestellingen, voorraad, logistiek, finance en marketing. FinalVit blijft de internationale WooCommerce-winkel. Levertraan.nl wordt de eerste eigen, zelfstandig uitrolbare webshop. Holomed beheert gedeelde productgegevens met ruimte voor eigen prijzen, teksten en zichtbaarheid per kanaal.
+
+Verzamel gegevens automatisch bij de bron. Gebruik dezelfde definities en peildatum in alle schermen. Toon per kanaal de herkomst, actualiteit en ontbrekende gegevens. Behoud bij uitval de laatste bekende waarden met een waarschuwing. Het Actiecentrum koppelt analyses aan taken, besluiten en meetbare resultaten. AI-uitvoering volgt pas na validatie en passende toestemming.
+
+### Actuele stand op 16 december 2026
+
+Deze samenvatting vervangt oudere statusmeldingen voor dezelfde onderdelen. De logregels blijven de historische onderbouwing.
+
+- **1A · Dagelijkse gegevens.** Ronde #159 bevestigde op 15 december dertien opgehaalde FinalVit-bronnen. Dat zegt nog niets over de juistheid van conversies of de laatste ronde op rc.14.
+- **1B · D04/T03.** [PR #27](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/27) samengevoegd. Eigenaar bevestigt dat v0.7.0-rc.14 draait. Automatische verwerking op deze versie nog te bewijzen. Geen nieuwe deployment voor deze controle nodig.
+- **1B · T01–T04 blijft prioriteit.** Laatst vastgelegd zijn GTM web v23 en server v5, met vier webconcepten en drie serverconcepten. Controleer eerst of dit nog klopt. Consent, ontdubbeling en aansluiting WooCommerce, GA4 en Ads blijven open. Laat concepten geparkeerd tot gecontroleerde tests en akkoord. Zie [trackingaudit](FINALVIT-TRACKING-AUDIT.md).
+- **1C, 2, 3.** SEO deels voorbereid. Bereid AI-analyse en Actiecentrum voor. Productieautomatisering en advertentiesturing op onbewezen cijfers blijven uit.
+
+### Eerstvolgende controle en parallelle planning
+
+Controleer de eerste automatische rc.14-ronde na deployment, verwacht op 17 december vanaf 05.00 uur Nederlandse tijd. Noteer runnummer, tijd, status en peildatum. Vergelijk voor één afgesloten dag en dezelfde valuta de betaalde Woo-orders en geregistreerde retouren met de centrale cijfers. Controleer dashboard, grafieken, jaarringen, Cijfers & Statistieken, Bestellingen en Finance op hun eigen tijdschaal met dezelfde bron en periodegrenzen. Houd historische doelen apart. Een handmatige verversing bewijst de planning niet. Leg afwijkingen vast en laat de controle open zolang bewijs ontbreekt.
+
+| Volgorde | Werkpakket | Eerstvolgend resultaat |
+| --- | --- | --- |
+| 1 | D04/T03 | Bovenstaande productiecontrole met herleidbare bedragen en verschillen. |
+| 2 | H02 met H01 | Inventariseer bestaande Woo- en Exact-velden alleen-lezen. Beschrijf per veld de eigenaar, product- en variant-ID’s, EAN-conflicten en kanaalafwijkingen. |
+| 3 | A03 | Eén taak per bevinding met prioriteit, eigenaar, besluit, voortgang en resultaat. |
+| 4 | S01–S04 | Onderzoek oude redirects, concurrentie, Europese vindbaarheid en content per taal. |
+| 5 | A01/A02 | Ontwerp analisten en dagelijkse briefing met bron, onzekerheid en vervolgactie. |
+| 6 | H01/H03/H04 | Breng de bestaande Exact-installatie, zakelijke klanten, voorraad en logistiek in kaart. |
+| 7 | L01–L04 | Beschrijf de koppeling van de eigen webshop met Holomed en de grenzen tussen beide systemen. |
+
+Dit is de voorgestelde werkvolgorde naast tracking. H02 kan tijdens het wachten inhoudelijk worden voorbereid. Een versienummer, bouwopdracht of live wijziging volgt niet automatisch uit deze lijst.
+
 ## 1. Doel en afbakening
 
 Holomed is de moederorganisatie én groothandel, niet een andere naam voor FinalVit. Het portaal is het centrale Intelligent Business Management-systeem voor Holomed, haar verkoopkanalen en toekomstige uitbreidingen. Het moet betrouwbare besluitvorming, commerciële groei en structurele vermindering van handmatig werk opleveren. Bouw niet om het bouwen; gebruik bestaande systemen en bewezen koppelingen.
@@ -147,3 +184,5 @@ Wijzigingslog:
 
 
 - 2026-12-16: D04/T03 verduidelijkt door eigenaar: automatische dagelijkse actualisatie moet in bestaande commerciële schermen doorwerken, niet alleen in extra overzicht. Rc.14 sluit dashboard-KPI, maand-/jaargrafieken, jaarringen, kanaaloverzicht, Finance en Bestellingen-dagomzet op één Woo-cache aan; oude reeks/doelen blijven als expliciete historische bron, geen vermenging. Bestaande cron/worker behouden; gedeelde cache wordt in zichtbare portal opnieuw gelezen. Status GEDEELTELIJK tot deployment en aantoonbare automatische ronde met dezelfde werkelijke waarden over schermen. Geen nieuwe trackingwijziging.
+
+- 2026-12-16 · D04/T03 · Eigenaar bevestigt rc.14 live na PR #27. Automatische ronde en vergelijking over schermen nog open. Startprompt en parallelle werkvolgorde hierboven vastgelegd.
