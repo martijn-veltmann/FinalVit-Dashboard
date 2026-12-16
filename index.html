@@ -265,7 +265,7 @@ function renderScopedOverview(){
       if(key==="stats"&&page==="Business"&&c.id==="finalvit"){
         const p=currentSalesPeriod("year");value=paidSalesMoney(p,"after_refunds");period=p?p.start+" – "+p.end+(p.state==="partial"?" · "+loc("bekend deel","known subtotal","bekannter Teil"):""):"—";
       }
-      return '<tr><td><strong>'+esc(c.name)+'</strong><small>'+esc(channelType(c.type))+'</small></td>'+(key==="stats"&&page==="Business"?'<td>'+esc(value)+'</td><td>'+esc(period)+'</td>':"")+'<td>'+esc(channelCoverageLabel(c.id))+'</td><td>'+(c.id==="finalvit"?'<button type="button" data-open-finalvit>'+esc(loc("Open rapportage","Open report","Bericht öffnen"))+'</button>':"—")+'</td></tr>';
+      return '<tr><td><strong>'+esc(c.name)+'</strong><small>'+esc(channelType(c.type))+'</small></td>'+(key==="stats"&&page==="Business"?'<td>'+esc(value)+'</td><td>'+esc(period)+'</td>':"")+'<td>'+esc(c.id==="finalvit"&&key==="stats"&&page==="Business"?salesStatusText():channelCoverageLabel(c.id))+'</td><td>'+(c.id==="finalvit"?'<button type="button" data-open-finalvit>'+esc(loc("Open rapportage","Open report","Bericht öffnen"))+'</button>':"—")+'</td></tr>';
    }).join("");
    const amounts=key==="stats"&&page==="Business";
    section.insertAdjacentHTML("beforeend",'<div class="settings-table-wrap"><table class="settings-table"><thead><tr><th>'+esc(loc("Verkoopkanaal","Sales channel","Vertriebskanal"))+'</th>'+(amounts?'<th>'+esc(loc("Na retouren","After refunds","Nach Erstattungen"))+'</th><th>'+esc(loc("Dekking","Coverage","Abdeckung"))+'</th>':"")+'<th>'+esc(loc("Gegevensstatus","Data status","Datenstatus"))+'</th><th>'+esc(loc("Rapportage","Reporting","Bericht"))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>');
@@ -937,7 +937,7 @@ function periodValue(p,key,currency="EUR"){
  if(!p)return null;
  const v=p.by_currency?.[currency]?.[key];
  if(typeof v==="string"&&/^-?\d+\.\d{2}$/.test(v)&&Number.isFinite(Number(v)))return Number(v);
- if(v===undefined&&p.state==="complete")return 0;
+ if(!Object.hasOwn(p.by_currency||{},currency)&&p.state==="complete")return 0;
  return null;
 }
 function periodOrders(p,currency=null){if(!p)return null;const n=currency?p.by_currency?.[currency]?.orders:p.orders;return Number.isInteger(n)&&(p.state==="complete"||n>0)?n:(n===undefined&&p.state==="complete"?0:null)}
@@ -946,7 +946,7 @@ function salesAsOf(v){if(typeof v!=="string")return "—";const d=new Date(v);re
 function salesStatusText(){
  if(!paidSalesReport?.periods)return paidSalesReadFailed?loc("Omzetcache niet bereikbaar","Sales cache unavailable","Umsatzcache nicht erreichbar"):loc("Omzetcache nog niet beschikbaar","Sales cache not yet available","Umsatzcache noch nicht verfügbar");
  return (paidSalesReadFailed?loc("Uitlezen mislukt · laatst bekend · ","Read failed · last known · ","Lesefehler · letzter Stand · "):paidSalesReport.state==="stale"?loc("Verouderd · ","Stale · ","Veraltet · "):paidSalesReport.state==="partial"?loc("Onvolledig · ","Incomplete · ","Unvollständig · "):"")+
-  loc("WooCommerce · peildatum ","WooCommerce · as of ","WooCommerce · Stand ")+salesAsOf(paidSalesReport.through);
+  loc("WooCommerce · peildatum ","WooCommerce · as of ","WooCommerce · Stand ")+salesAsOf(paidSalesReport.through)+(["error","partial"].includes(paidSalesReport.last_worker?.outcome)?" · "+loc("laatste dagronde niet volledig geslaagd","last daily run not fully successful","letzter Tageslauf nicht vollständig erfolgreich"):"");
 }
 function seriesDefinition(){
  return salesSeriesMode==="historical"?(snapshot?.commerce?.reported_definition||snapshot?.commerce?.definition||loc("Historische bron niet beschikbaar","Historical source unavailable","Historische Quelle nicht verfügbar")):
@@ -964,7 +964,8 @@ function refreshPaidSales(force=false){
  const oldYear=currentSalesYear(),previous=paidSalesReport;
  const signature=s=>JSON.stringify(s?{through:s.through,fetched_at:s.fetched_at,current_day:s.current_day,state:s.state,reason:s.reason,building:s.building,last_worker:s.last_worker}:null);
  const before=signature(previous),failed=paidSalesReadFailed;
- const req=portalFetch("./orders.php?report=sales",{cache:"no-store",credentials:"same-origin",headers:{"Accept":"application/json"}}).then(async r=>{
+ const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),15000);
+ const req=portalFetch("./orders.php?report=sales",{cache:"no-store",credentials:"same-origin",headers:{"Accept":"application/json"},signal:controller.signal}).then(async r=>{
    if(!r.ok)throw Error("Sales unavailable");const s=(await r.json()).sales;
    if(!s||s.channel!=="finalvit"||(s.source!=="woocommerce"&&s.state!=="unavailable"))throw Error("Sales report missing");
    if(!portalAuthorized)return null;
@@ -977,13 +978,13 @@ function refreshPaidSales(force=false){
      else if(!editing&&["all","finalvit"].includes(workspaceScope)&&["Dashboard","Business","Omzet & orders","Groei & marktaandeel","Finance"].includes(page)&&(before!==signature(s)||failed!==paidSalesReadFailed))render();
    }
    return s;
- }).finally(()=>{if(paidSalesPending===req)paidSalesPending=null});
+ }).finally(()=>{window.clearTimeout(timeout);if(paidSalesPending===req)paidSalesPending=null});
  paidSalesPending=req;return req;
 }
 function showSharedOrderSales(){
  if(page!=="Bestellingen"||!["all","finalvit"].includes(workspaceScope))return;
  const a=$("orderTodayAmount"),c=$("orderTodayCount"),info=$("orderTodayInfo"),label=$("orderTodayLabel"),countLabel=$("orderTodayCountLabel");if(!a||!c||!info||!label||!countLabel)return;
- const s=paidSalesReport,p=currentSalesPeriod("today"),now=!!s?.as_of_day&&s.as_of_day===s.current_day;
+ const s=paidSalesReport,p=currentSalesPeriod("today"),now=!!s?.as_of_day&&s.as_of_day===new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Amsterdam",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  label.textContent=now?loc("Omzet vandaag","Sales today","Umsatz heute"):loc("Omzet peildag","Reporting-day sales","Umsatz am Stichtag");
  countLabel.textContent=now?loc("Betaald vandaag","Paid today","Heute bezahlt"):loc("Betaald peildag","Paid on reporting day","Am Stichtag bezahlt");
  a.textContent=paidSalesMoney(p,"after_refunds");c.textContent=num(periodOrders(p));
