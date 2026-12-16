@@ -795,3 +795,6 @@ body[data-portal-theme=dark] .connection-summary-tile[data-summary-status="requi
 [data-woo-sales] .settings-table-wrap{max-width:100%;overflow-x:auto}
 [data-woo-sales] .settings-table td,[data-woo-sales] .settings-table th{white-space:nowrap}
 @media(max-width:760px){.paid-sales-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.paid-sales-kpis .metric{padding:9px}}
+
+/* D04 source selector and compact order KPI. */
+.sales-source-selector{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;max-width:100%}.sales-source-selector select{max-width:100%;min-width:0}.order-today #orderTodayInfo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
