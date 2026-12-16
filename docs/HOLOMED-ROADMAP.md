@@ -210,3 +210,18 @@ WPML beheert taal en vertaalgroep. 98 productgroepen met GTIN hebben 94 verschil
 | Tea Tree tandpasta | 11725 | 18576 | 18529 | 14,95 |
 
 Vier conflicten op zowel SKU als GTIN. Alle acht NL-records zonder product_visibility-term bij deze controle. Publieke vindbaarheid niet bewezen. Blokkeer automatische samenvoeging bij deze conflicten als ontwerpregel. Controleer orderverwijzingen, voorraadbeheer, canonieke URL en verkeer per ID vóór een besluit. Geen winkelwijziging. Exact-versie, artikelnummer, eenheid, voorraadlocatie en eigenaar nog via alleen-lezen veldbeschrijving vaststellen. Andere kanalen niet gemeten. D04/T03 blijft open voor de geplande ronde van 17 december.
+
+#### H02 · Vervolgcontrole 16 december 2026
+
+Per NL-ID staan hieronder het aantal unieke orderverwijzingen en de Woo-voorraad. Alleen _product_id op orderregels, alle gevonden orders in verwerking of afgerond volgens wc_order_stats. Geen uitspraak over netto verkochte aantallen. Alle twaalf records hebben voorraadbeheer aan en status instock.
+
+| Artikel | NL met EN-koppeling · ID / orders / voorraad | NL los · ID / orders / voorraad | EN-voorraad |
+|---|---|---|---:|
+| Houtskool | 18310 / 1 / 17 | 18291 / 0 / 18 | 17 |
+| Spearmint | 18296 / 2 / 7 | 18308 / 1 / 8 | 7 |
+| Pepermunt | 18299 / 1 / 16 | 18534 / 0 / 17 | 16 |
+| Tea Tree | 18576 / 1 / 11 | 18529 / 1 / 11 | 11 |
+
+Alle acht NL-URL’s leverden afzonderlijk HTML met eigen post-ID en eigen canonical. Alleen de vier gekoppelde pagina’s verwijzen via hreflang naar EN. Yoast-index voor 18310 wees naar EN, de live canonical naar NL. Geen bewijs van indexering of bezoekersaantallen. De vier losse groepen bevatten alleen een NL-product.
+
+Voorstel voor Holomed: per verkoopbare eenheid één stabiele interne sleutel. Leg per kanaal de combinatie van product-ID en eventuele variant-ID vast als verwijzing, met taal en rol. Gebruik de gekoppelde NL-ID’s als kandidaten voor de primaire pagina. Behoud losse ID’s als historische verwijzingen na bevestiging. Tel voorraad nooit over vertalingen of duplicaten op. Behoud de originele orderregels en tel elke orderregel slechts eenmaal. Controleer fysieke voorraad, voorraadmutaties, Search Console per URL en interne links voor een besluit. Geen redirects, voorraadcorrecties of wijzigingen in Woo uitgevoerd.
