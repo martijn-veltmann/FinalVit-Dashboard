@@ -21,7 +21,19 @@ try{
         if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('Ongeldig orderverzoek.');
     }
     $dir=fv_private_dir();$c=fv_woo_read($dir);$status=fv_woo_status($c);
-    if($method==='GET')fv_orders_reply(200,['connection'=>$status]);
+    if($method==='GET'){
+        if(($_GET['report']??null)==='sales'){
+            $sales=$c?fv_sales_cached($dir,$c):['state'=>'unavailable','channel'=>'finalvit','reason'=>'not_connected'];
+            // Latest worker outcome is separately labelled; it does not overwrite the cached figures.
+            try{
+                $q=fv_db()->query("SELECT outcome,observed_at FROM fv_daily_reports WHERE channel_id='finalvit' AND source='woo' ORDER BY run_id DESC LIMIT 1");
+                $last=$q->fetch(PDO::FETCH_ASSOC);
+                if(is_array($last))$sales['last_worker']=['outcome'=>$last['outcome'],'observed_at'=>str_replace(' ','T',$last['observed_at']).'Z'];
+            }catch(Throwable){}
+            fv_orders_reply(200,['connection'=>$status,'sales'=>$sales]);
+        }
+        fv_orders_reply(200,['connection'=>$status]);
+    }
     $channel=$input['channel']??null;$action=$input['action']??null;
     if(!is_string($channel)||!in_array($channel,['all','finalvit'],true)||!in_array($action,['list','cache','detail','today','history','growth','prior'],true))throw new InvalidArgumentException('Ongeldig verkoopkanaal of actie.');
     if(in_array($action,['list','cache'],true))fv_order_list_query($input);

@@ -244,6 +244,7 @@ function fv_daily_woo(string $dir,string $channel,int $started): array
         }
         $good=!empty($history['complete'])&&!empty($history['fresh'])&&empty($history['building']);
         $summary=fv_daily_woo_summary($history);
+        $summary['sales']=fv_sales_cached($dir,$c);
         if($good){
             try{
                 $active=fv_order_private_read($dir,'history',$c)['active']??[];
@@ -254,7 +255,7 @@ function fv_daily_woo(string $dir,string $channel,int $started): array
         return fv_daily_result($good?'success':'partial',$good?'Klantstatistieken bijgewerkt.':'Historie nog in opbouw; vorige complete gegevens behouden.',['report'=>$summary],$started);
     } catch (Throwable $e) {
         $history=fv_order_history_status(fv_order_private_read($dir,'history',$c),['period'=>'28']);
-        return fv_daily_result('error','Klantstatistieken niet vernieuwd.',['report'=>fv_daily_woo_summary($history)],$started);
+        return fv_daily_result('error','Klantstatistieken niet vernieuwd.',['report'=>fv_daily_woo_summary($history)+['sales'=>fv_sales_cached($dir,$c)]],$started);
     }
 }
 
