@@ -14,12 +14,12 @@ Holomed beheert de groothandel en ontwikkelt één meertalig bedrijfsportaal voo
 
 Verzamel gegevens automatisch bij de bron. Gebruik dezelfde definities en peildatum in alle schermen. Toon per kanaal de herkomst, actualiteit en ontbrekende gegevens. Behoud bij uitval de laatste bekende waarden met een waarschuwing. Het Actiecentrum koppelt analyses aan taken, besluiten en meetbare resultaten. AI-uitvoering volgt pas na validatie en passende toestemming.
 
-### Actuele stand op 16 december 2026
+### Actuele stand op 17 december 2026
 
 Deze samenvatting vervangt oudere statusmeldingen voor dezelfde onderdelen. De logregels blijven de historische onderbouwing.
 
 - **1A · Dagelijkse gegevens.** Ronde #159 bevestigde op 15 december dertien opgehaalde FinalVit-bronnen. Dat zegt nog niets over de juistheid van conversies of de laatste ronde op rc.14.
-- **1B · D04/T03.** [PR #27](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/27) samengevoegd. Eigenaar bevestigt dat v0.7.0-rc.14 draait. Automatische verwerking op deze versie nog te bewijzen. Geen nieuwe deployment voor deze controle nodig.
+- **1B · D04/T03.** [PR #30](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/30) gemerged, alle CI-jobs geslaagd, rc.15 live bevestigd door eigenaar. Historische lijnen 2023–2025 en actuele 2026-reeks elk 12/12 zichtbaar. Dagronde 05:00 als success zichtbaar; onafhankelijke Woo-databasecontrole van gisteren en vandaag op dezelfde peildatum sluit aan. Jaarbedrag blijft bekend deel; volledige reconciliatie, Mollie en persoonlijke opslagmelding open.
 - **1B · T01–T04 blijft prioriteit.** Laatst vastgelegd zijn GTM web v23 en server v5, met vier webconcepten en drie serverconcepten. Controleer eerst of dit nog klopt. Consent, ontdubbeling en aansluiting WooCommerce, GA4 en Ads blijven open. Laat concepten geparkeerd tot gecontroleerde tests en akkoord. Zie [trackingaudit](FINALVIT-TRACKING-AUDIT.md).
 - **1C, 2, 3.** SEO deels voorbereid. Bereid AI-analyse en Actiecentrum voor. Productieautomatisering en advertentiesturing op onbewezen cijfers blijven uit.
 
@@ -29,13 +29,13 @@ Controleer de eerste automatische rc.14-ronde na deployment, verwacht op 17 dece
 
 | Volgorde | Werkpakket | Eerstvolgend resultaat |
 | --- | --- | --- |
-| 1 | D04/T03 | Bovenstaande productiecontrole met herleidbare bedragen en verschillen. |
-| 2 | H02 met H01 | Inventariseer bestaande Woo- en Exact-velden alleen-lezen. Beschrijf per veld de eigenaar, product- en variant-ID’s, EAN-conflicten en kanaalafwijkingen. |
+| 1 | T01–T04, D04/T03 | Trackingvalidatie zodra toegankelijk; resterende omzetdekking en cross-screen controle. |
+| Geparkeerd | H02 met H01 | Inventariseer bestaande Woo- en Exact-velden alleen-lezen. Beschrijf per veld de eigenaar, product- en variant-ID’s, EAN-conflicten en kanaalafwijkingen. |
 | 3 | A03 | Eén taak per bevinding met prioriteit, eigenaar, besluit, voortgang en resultaat. |
 | 4 | S01–S04 | Onderzoek oude redirects, concurrentie, Europese vindbaarheid en content per taal. |
 | 5 | A01/A02 | Ontwerp analisten en dagelijkse briefing met bron, onzekerheid en vervolgactie. |
-| 6 | H01/H03/H04 | Breng de bestaande Exact-installatie, zakelijke klanten, voorraad en logistiek in kaart. |
-| 7 | L01–L04 | Beschrijf de koppeling van de eigen webshop met Holomed en de grenzen tussen beide systemen. |
+| Geparkeerd | H01/H03/H04 | Breng de bestaande Exact-installatie, zakelijke klanten, voorraad en logistiek in kaart. |
+| Geparkeerd | L01–L04 | Beschrijf de koppeling van de eigen webshop met Holomed en de grenzen tussen beide systemen. |
 
 Dit is de voorgestelde werkvolgorde naast tracking. H02 kan tijdens het wachten inhoudelijk worden voorbereid. Een versienummer, bouwopdracht of live wijziging volgt niet automatisch uit deze lijst.
 
@@ -227,3 +227,5 @@ Alle acht NL-URL’s leverden afzonderlijk HTML met eigen post-ID en eigen canon
 Voorstel voor Holomed: per verkoopbare eenheid één stabiele interne sleutel. Leg per kanaal de combinatie van product-ID en eventuele variant-ID vast als verwijzing, met taal en rol. Gebruik de gekoppelde NL-ID’s als kandidaten voor de primaire pagina. Behoud losse ID’s als historische verwijzingen na bevestiging. Tel voorraad nooit over vertalingen of duplicaten op. Behoud de originele orderregels en tel elke orderregel slechts eenmaal. Controleer fysieke voorraad, voorraadmutaties, Search Console per URL en interne links voor een besluit. Geen redirects, voorraadcorrecties of wijzigingen in Woo uitgevoerd.
 
 - 2026-12-17 · D04/T03 · FinalVit only: production read-only reconciliation identified repeated payment-reference groups being excluded entirely. Identical financial copies should count once; conflicting groups remain flagged. Historical complete snapshot years should be visible beside current Woo series, explicitly different definition. No raw live figures committed. Mollie reconciliation deferred. Shopping staging work parked pending feed/visual verification; no live shop edits. Holomed wholesale/Exact and Levertraan parked at owner request. rc.15 proposed; CI and deployment/live checks pending.
+
+- 2026-12-17 · D04/T03 · PR #30 gemerged; validate/auth/browser CI geslaagd. Eigenaar toont rc.15 live, historische lijnen volledig zichtbaar, automatische WooCommerce-run 05:00 success. Woo read-only dagcontrole 16 en 17 december sluit aan op dashboard bij gelijke peildatum. Persoonlijke opslagmelding, bekende-deel-status en volledige reconciliatie nog open. T01–T04 hervat; directe browserverbinding niet beschikbaar. Geen live wijzigingen of raw productiegegevens in repo.
