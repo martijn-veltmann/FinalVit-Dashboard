@@ -29,7 +29,7 @@ const en="https://finalvit.com/product/fixture/",nl="https://finalvit.com/nl/pro
 const catalog={schema_version:1,source:"WooCommerce + WPML",checked_at:"2026-12-10",products:[{id:1,translation_group:1,language:"en",url:en,title:"Fermented Cod Liver Oil fixture",brands:["Green Pasture"],visibility:"visible",type:"simple"},{id:2,translation_group:1,language:"nl",url:nl,title:"Gefermenteerde Levertraan fixture",brands:["Green Pasture"],visibility:"visible",type:"simple"}]};
 const period={start:"2026-11-09",end:"2026-12-06",days:28};
 const report={schema_version:1,fetched_at:"2026-12-10T07:00:00Z",period,rows:[{page:en,country:"ES",position:12,impressions:200,clicks:8,ctr:.04},{page:nl,country:"ES",position:1,impressions:4,clicks:0,ctr:0}]};
-const snapshot={schema_version:1,year:2026,success_score:{value:42},as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
+const snapshot={schema_version:1,year:2026,success_score:{value:42},as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2025":[1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100],"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
 const prefs={martijn:{workspace:"finalvit"},willem:{workspace:"finalvit",favorites:["Roadmap"],theme:"light"}};
 let browser;
 const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",customer_purchase_count:i%2===0?3:1,checkout_type:i%2===0?"guest":"account",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
@@ -593,6 +593,8 @@ async function dailyWorkspaces(page,w,url){
   assert((await page.locator(".dashboard-kpi-strip").innerText()).includes("115,50"));
   assert.equal(await page.locator("#chartSalesSource").inputValue(),"current");
   assert((await page.locator('[data-id="chart"] .detailtable').textContent()).includes("115,50"));
+  assert((await page.locator('[data-id="chart"] .legend').textContent()).includes("2025 · lijn (12/12)"));
+  assert((await page.locator('[data-id="chart"] .detailtable').textContent()).includes("Historisch overzicht · andere definitie"));
   assert.equal(await page.locator("#commerceSalesSource").inputValue(),"current");
   if(w===1440){
    await page.locator("#chartSalesSource").selectOption("historical");
