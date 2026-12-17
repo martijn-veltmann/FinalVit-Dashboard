@@ -63,10 +63,21 @@ function fv_sales_report(array $active,?DateTimeImmutable $now=null):array {
         $groups[$key][]=$row;
     }
     foreach($groups as $group){
-        // Exclude ambiguous payment groups rather than selecting a possibly incorrect amount.
+        // Identical financial copies of one payment count once; conflicting groups remain excluded.
         if(count($group)!==1){
-            foreach($group as $row){$d=fv_sales_local_day($row['paid'],$zone);$issues[$d]=($issues[$d]??0)+1;}
-            continue;
+            $fingerprint=static function(array $r):?array {
+                $ids=$r['ids']??[];
+                if(!is_array($ids)||!$ids||!is_int($r['finance']['refunds']??null))return null;
+                sort($ids,SORT_STRING);
+                return [$ids,$r['paid']??null,$r['source_status']??null,$r['currency']??null,
+                    fv_sales_cents($r['amount']??null),$r['finance']??null];
+            };
+            $first=$fingerprint($group[0]);$same=$first!==null;
+            foreach($group as $row)if($fingerprint($row)!==$first)$same=false;
+            if(!$same){
+                foreach($group as $row){$d=fv_sales_local_day($row['paid'],$zone);$issues[$d]=($issues[$d]??0)+1;}
+                continue;
+            }
         }
         $r=$group[0];$d=fv_sales_local_day($r['paid'],$zone);
         $gross=fv_sales_cents($r['amount']??null);$cur=$r['currency']??null;
