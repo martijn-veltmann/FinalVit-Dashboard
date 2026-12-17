@@ -33,6 +33,10 @@ $bad=$active;$bad['rows'][6]=$fixture(6,'2026-12-16T07:00:00',['refunds'=>null])
 $s2=fv_sales_report($bad,$now);sales_check($s2['periods']['today']['state']==='partial'&&$s2['periods']['today']['unverified_records']===1,'Missing refund data is not zero');
 $dupe=$active;$dupe['rows'][6]=$fixture(6,'2026-12-16T07:00:00',['transaction_id'=>'fixture-1']);$dupe['count']++;
 $s3=fv_sales_report($dupe,$now);sales_check($s3['periods']['today']['state']==='partial'&&!isset($s3['periods']['today']['by_currency']['EUR']),'Ambiguous payment groups excluded, not double counted');
+$copies=$active;$copies['rows'][6]=$fixture(6,'2026-12-15T23:01:00',['transaction_id'=>'fixture-1','refunds'=>[['id'=>22,'total'=>'-10.00']]]);$copies['count']++;
+$s4=fv_sales_report($copies,$now);sales_check($s4['periods']['today']['orders']===2&&$s4['periods']['today']['by_currency']['EUR']['after_refunds']==='90.00','Identical financial payment copies counted once');
+$copies['rows'][6]['finance']['refunds']=2000;
+$s5=fv_sales_report($copies,$now);sales_check($s5['periods']['today']['state']==='partial'&&!isset($s5['periods']['today']['by_currency']['EUR']),'Conflicting refunds remain excluded');
 $old=$active;$old['schema']=4; sales_check(fv_sales_report($old,$now)['state']==='unavailable','Old schema not treated as financial cache');
 sales_check(fv_sales_report($active,$now->modify('+2 days'))['state']==='stale','Stale data visibly marked');
 sales_check(fv_sales_cents('2.1000')===210&&fv_sales_cents('2.101')===null&&fv_sales_cents('-0.01')===-1,'No silent rounding');
