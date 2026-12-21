@@ -242,7 +242,7 @@ rc.16 in ontwikkeling. Eén extra leespoging per Woo-ronde bij geselecteerde tij
 
 Staging Google Shopping 19103 EN en 19525 NL. Oorspronkelijke XML per taal 39 unieke ID’s, Butter Oil numeriek, smaken hergebruiken ouderfoto. AdTribes meldt ontbrekend land ondanks NL bij beide get-feed resultaten. Geen landwijziging. Alleen google_feed_image gewijzigd, alle twintig velden teruggelezen. Voorlopige selectie voor cod liver oil op basis van mediagegevens, nog visueel controleren.
 
-| SKU | Product-ID’s | Nieuwe media-ID | Vorige waarden in dezelfde volgorde |
+| SKU | Product-ID’s | Geselecteerde media-ID | Vorige waarden in dezelfde volgorde |
 |---|---|---:|---|
 | GPR-CBO-CAP-120 | 11851, 18280 | 20940 | leeg, 18285 |
 | GPR-FSLO-UNF-CAP-120 | 11853, 18225 | 20942 | 4513, 18226 |
@@ -255,4 +255,6 @@ Staging Google Shopping 19103 EN en 19525 NL. Oorspronkelijke XML per taal 39 un
 | GPR-FCLO-UNF-LIQ-176ML | 11834, 18649 | 11832 | afwezig, afwezig |
 | GPR-FCLO-UNF-CAP-120 | 17945, 18056 | 18777 | afwezig, afwezig |
 
-Beide feeds opnieuw aangevraagd. Alleen de betreffende adt_pfp_as_generate_product_feed_batch-taken verwerken, inclusief vervolgbatches. Geen algemene wachtrij starten op de kloon. Controleer vervolgens beide XML’s op aantallen, variantfoto’s, categorieën, eenheidsprijzen, prijzen, GTIN en voorraad. Bij terugdraaien vorige waarden herstellen, ontbrekende velden weer wegnemen en uitsluitend deze feeds regenereren. Geen productie- of Merchant Center-wijziging.
+Eindcontrole op staging. Voor de acht varianten geeft AdTribes een numerieke waarde letterlijk door. Deze zestien Shopping-velden bevatten daarom de volledige staging-URL van de vermelde bijlage. De twee eenvoudige producten gebruiken de media-ID. Bij livegang de URL uit de productieomgeving bepalen, geen staging-URL overnemen. Beide feeds opnieuw gegenereerd. XML-parser bevestigt per taal 39 unieke product-ID’s en 39 unieke HTTPS-afbeeldingslinks. De 38 aanwezige GTIN’s per taal hebben geldige controlecijfers. DUOPACK staat zonder GTIN met identifier_exists=no. Prijzen, beschikbaarheid, merken, categorieën, labels en eenheden gelijk na normalisatie van spaties. Alle tien geselecteerde bronbestanden geladen, visuele controle en Google-acceptatie nog open. Bij terugdraaien vorige waarden herstellen, ontbrekende velden weer wegnemen en uitsluitend deze feeds regenereren.
+
+Op staging liepen ook andere Action Scheduler-taken waaronder AffiliateWP en RewardsWP. Geen nieuwe uitbetalingen of SMTP-logregels aangetroffen bij de controle. Uitgaande koppelingen en mailisolatie afzonderlijk controleren. Geen live winkelwijziging. Portaal bleef bij hercontrole rc.15.
