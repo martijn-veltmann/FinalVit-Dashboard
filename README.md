@@ -228,3 +228,7 @@ Releasecontrole: het portaal toont v0.7.0-rc.10 in de zijbalk, dashboardfooter e
 ## v0.7.0-rc.15 — D04 payment copies and historical chart continuity
 
 Identical financial copies with matching private customer identity, paid timestamp, currency, status and financial components are counted once. Conflicting groups remain excluded. Historical complete snapshot years are shown as explicitly labelled different-definition series when the Woo cache cannot cover the full year; no mixing within a year or like-for-like growth claims. Live reconciliation and Mollie verification remain open.
+
+## v0.7.0-rc.16 · WooCommerce-herstel
+
+De dagelijkse en handmatig ingeplande FinalVit-collector probeert per ronde maximaal één mislukte leesstap opnieuw na twee seconden buiten de opslagvergrendeling. Alleen geselecteerde tijdelijke netwerkfouten en HTTP 408/502/503/504, binnen de eerste 130 seconden. Geen extra poging bij toegangsweigering, HTTP 429 of gegevensconflicten. Het rapport bevat retried en bij een mislukte historieverwerking een vaste foutcategorie zonder antwoordtekst of klantgegevens. Controleer na uitrol de Woo-bron en de peildatum in Dagelijkse data. Geen schemawijziging. Terugzetten via rc.15.
