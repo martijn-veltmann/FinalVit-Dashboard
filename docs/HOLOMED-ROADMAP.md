@@ -14,18 +14,18 @@ Holomed beheert de groothandel en ontwikkelt één meertalig bedrijfsportaal voo
 
 Verzamel gegevens automatisch bij de bron. Gebruik dezelfde definities en peildatum in alle schermen. Toon per kanaal de herkomst, actualiteit en ontbrekende gegevens. Behoud bij uitval de laatste bekende waarden met een waarschuwing. Het Actiecentrum koppelt analyses aan taken, besluiten en meetbare resultaten. AI-uitvoering volgt pas na validatie en passende toestemming.
 
-### Actuele stand op 17 december 2026
+### Actuele stand op 21 december 2026
 
 Deze samenvatting vervangt oudere statusmeldingen voor dezelfde onderdelen. De logregels blijven de historische onderbouwing.
 
-- **1A · Dagelijkse gegevens.** Ronde #159 bevestigde op 15 december dertien opgehaalde FinalVit-bronnen. Dat zegt nog niets over de juistheid van conversies of de laatste ronde op rc.14.
+- **1A · Dagelijkse gegevens.** FinalVit automatisch 19 en 20 december 13/13. Op 21 december mislukte Woo om 05.00 uur. Handmatig hersteld om 10.15 uur op rc.15. Detailstatus hieronder.
 - **1B · D04/T03.** [PR #30](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/30) gemerged, alle CI-jobs geslaagd, rc.15 live bevestigd door eigenaar. Historische lijnen 2023–2025 en actuele 2026-reeks elk 12/12 zichtbaar. Dagronde 05:00 als success zichtbaar; onafhankelijke Woo-databasecontrole van gisteren en vandaag op dezelfde peildatum sluit aan. Jaarbedrag blijft bekend deel; volledige reconciliatie, Mollie en persoonlijke opslagmelding open.
 - **1B · T01–T04 blijft prioriteit.** Laatst vastgelegd zijn GTM web v23 en server v5, met vier webconcepten en drie serverconcepten. Controleer eerst of dit nog klopt. Consent, ontdubbeling en aansluiting WooCommerce, GA4 en Ads blijven open. Laat concepten geparkeerd tot gecontroleerde tests en akkoord. Zie [trackingaudit](FINALVIT-TRACKING-AUDIT.md).
 - **1C, 2, 3.** SEO deels voorbereid. Bereid AI-analyse en Actiecentrum voor. Productieautomatisering en advertentiesturing op onbewezen cijfers blijven uit.
 
 ### Eerstvolgende controle en parallelle planning
 
-Controleer de eerste automatische rc.14-ronde na deployment, verwacht op 17 december vanaf 05.00 uur Nederlandse tijd. Noteer runnummer, tijd, status en peildatum. Vergelijk voor één afgesloten dag en dezelfde valuta de betaalde Woo-orders en geregistreerde retouren met de centrale cijfers. Controleer dashboard, grafieken, jaarringen, Cijfers & Statistieken, Bestellingen en Finance op hun eigen tijdschaal met dezelfde bron en periodegrenzen. Houd historische doelen apart. Een handmatige verversing bewijst de planning niet. Leg afwijkingen vast en laat de controle open zolang bewijs ontbreekt.
+Controleer na uitrol van rc.16 de eerstvolgende automatische Woo-ronde. Noteer runnummer, tijd, status en peildatum. Vergelijk voor één afgesloten dag en dezelfde valuta de betaalde Woo-orders en geregistreerde retouren met de centrale cijfers. Controleer dashboard, grafieken, jaarringen, Cijfers & Statistieken, Bestellingen en Finance op hun eigen tijdschaal met dezelfde bron en periodegrenzen. Houd historische doelen apart. Een handmatige verversing bewijst de planning niet. Leg afwijkingen vast en laat de controle open zolang bewijs ontbreekt.
 
 | Volgorde | Werkpakket | Eerstvolgend resultaat |
 | --- | --- | --- |
@@ -229,3 +229,9 @@ Voorstel voor Holomed: per verkoopbare eenheid één stabiele interne sleutel. L
 - 2026-12-17 · D04/T03 · FinalVit only: production read-only reconciliation identified repeated payment-reference groups being excluded entirely. Identical financial copies should count once; conflicting groups remain flagged. Historical complete snapshot years should be visible beside current Woo series, explicitly different definition. No raw live figures committed. Mollie reconciliation deferred. Shopping staging work parked pending feed/visual verification; no live shop edits. Holomed wholesale/Exact and Levertraan parked at owner request. rc.15 proposed; CI and deployment/live checks pending.
 
 - 2026-12-17 · D04/T03 · PR #30 gemerged; validate/auth/browser CI geslaagd. Eigenaar toont rc.15 live, historische lijnen volledig zichtbaar, automatische WooCommerce-run 05:00 success. Woo read-only dagcontrole 16 en 17 december sluit aan op dashboard bij gelijke peildatum. Persoonlijke opslagmelding, bekende-deel-status en volledige reconciliatie nog open. T01–T04 hervat; directe browserverbinding niet beschikbaar. Geen live wijzigingen of raw productiegegevens in repo.
+
+### 2026-12-21 · FinalVit D04/T03 en A03
+
+Productie rc.15. Automatisch #1014 en #1242 om 05.00 uur alle 13 bronnen bijgewerkt. #1466 om 05.00 uur 12/13, Woo-fout zonder historische foutcode. Peildatum bleef 20 december 05.00 uur. Handmatige #1529 om 10.15 uur Woo hersteld. Dashboard vandaag en gisteren sluit aan op Woo per betaaldatum. GA4-landen ontbraken in deze ronde, reguliere GA4 en e-commerce wel opgehaald. #1531 aangevraagd voor hercontrole. Geen bewijs voor een specifieke oorzaak van de oorspronkelijke fout. Geen trackinginstellingen gewijzigd.
+
+rc.16 in ontwikkeling. Eén extra leespoging per Woo-ronde bij geselecteerde tijdelijke fouten, vaste foutcategorie in het logboek en één dynamische melding in Actiecentrum voor FinalVit en Alle. Geen persistente taak of automatische commerciële actie. Controleer CI, merge, Cloud86-uitrol door eigenaar en daarna automatische ronde met peildatum, dagbedragen, foutstatus en verdwijnen van de melding. Volledige jaarreconciliatie en Mollie blijven open.
