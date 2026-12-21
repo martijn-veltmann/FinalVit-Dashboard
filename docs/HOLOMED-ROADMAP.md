@@ -268,3 +268,12 @@ Visuele controle van de tien gekoppelde beelden op staging. Negen passen bij hun
 AdTribes op staging controleert in includes/Classes/Abilities.php regel 1677 met empty($feed->country). De klasse in includes/Factories/Product_Feed.php leest country via __get (regel 377) zonder __isset. Dat verklaart de foutmelding bij gevulde NL-waarden. Controleer na een pluginupdate opnieuw. Geen leverancierscode of doelland gewijzigd. Merchant Center nog niet getest.
 
 Mollie, Sendcloud, FunnelKit Automations en WP Mail SMTP inactief. AffiliateWP en RewardsWP actief. Algemene blokkade van uitgaande mail en externe taken niet aangetoond. Geen wachtrij gestart bij deze vervolgcontrole. Vóór nieuwe generaties uitgaand verkeer verifiëren.
+
+
+### 21 december 2026 · vervanging neutrale levertraan op staging voltooid
+
+De eigenaar leverde media 20943 aan (2026/12/green-pasture-cod-liver-oil.webp, 1254 × 1254). Fles en doos tonen beide 176 ml. Deze bijlage vervangt 11832 in de tabel hierboven voor 11834 en 18649. Alleen google_feed_image per variant aangepast en teruggelezen. Voor volledig herstel blijft de oorspronkelijke waarde afwezig. De tussenversie met 180 ml niet publiceren. Vier ontbrekende Engelse alt-teksten toegevoegd en teruggelezen (18777, 20940, 20942, 20943). Bij herstel alleen de toegevoegde velden verwijderen indien nog ongewijzigd.
+
+Geen lopende of binnen drie minuten verschuldigde taken bij de voorcontrole. Alleen 19103 en 19525 met async=false aangevraagd. Geen algemene wachtrij gestart. Algemene mailisolatie blijft onbevestigd. Na status ready om 11.06.17 en 11.06.26 volgens AdTribes zijn beide XML-bestanden opnieuw uitgelezen. Per taal 39 unieke SKU’s en 39 unieke HTTPS-beeldlinks, inclusief 20943 bij GPR-FCLO-UNF-LIQ-176ML en zonder oude foto. De teller 224 in list-feeds geeft niet het werkelijke aantal XML-items weer. Prijs, beschikbaarheid, GTIN, merk, eenheidsmaat en Google-categorie gelijk per SKU na normalisatie van spaties.
+
+Alle 17 GPR-SKU’s hebben gelijke beeldlinks tussen talen (12 WebP, 5 JPG). Tien geselecteerde varianten visueel beoordeeld. Totaal EN 26 WebP, 7 JPG, 6 PNG en NL 27 WebP, 6 JPG, 6 PNG. Vergelijk vóór harmonisatie de verschillende beeldlinks van BIO-ALK-STRIP, BIO-ALK-S-POW-250GR, MED-LAU-MON-PEL-227GR en BIO-CAL-CRM-100ML. WebP-conversie blijft open. Geen live wijzigingen of inzending bij Google.
