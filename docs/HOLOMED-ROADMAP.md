@@ -235,3 +235,24 @@ Voorstel voor Holomed: per verkoopbare eenheid één stabiele interne sleutel. L
 Productie rc.15. Automatisch #1014 en #1242 om 05.00 uur alle 13 bronnen bijgewerkt. #1466 om 05.00 uur 12/13, Woo-fout zonder historische foutcode. Peildatum bleef 20 december 05.00 uur. Handmatige #1529 om 10.15 uur Woo hersteld. Dashboard vandaag en gisteren sluit aan op Woo per betaaldatum. GA4-landen ontbraken in deze ronde, reguliere GA4 en e-commerce wel opgehaald. #1531 aangevraagd voor hercontrole. Geen bewijs voor een specifieke oorzaak van de oorspronkelijke fout. Geen trackinginstellingen gewijzigd.
 
 rc.16 in ontwikkeling. Eén extra leespoging per Woo-ronde bij geselecteerde tijdelijke fouten, vaste foutcategorie in het logboek en één dynamische melding in Actiecentrum voor FinalVit en Alle. Geen persistente taak of automatische commerciële actie. Controleer CI, merge, Cloud86-uitrol door eigenaar en daarna automatische ronde met peildatum, dagbedragen, foutstatus en verdwijnen van de melding. Volledige jaarreconciliatie en Mollie blijven open.
+
+### 2026-12-21 · Productiecontrole D04 en Shopping op staging
+
+#1531 handmatig 10.20 Nederlandse tijd 13/13, GA4-landen bevestigd. Eigenaar meldt pull en deploy. Controle na herladen in twee vensters op mijn.finalvit.com toont nog rc.15 in zijbalk en serverfooter. Worker recent actief. Vergelijk Cloud86 Git-commit met ec81d6e en controleer doelmap. rc.16 en automatische herkansing nog niet live aangetoond.
+
+Staging Google Shopping 19103 EN en 19525 NL. Oorspronkelijke XML per taal 39 unieke ID’s, Butter Oil numeriek, smaken hergebruiken ouderfoto. AdTribes meldt ontbrekend land ondanks NL bij beide get-feed resultaten. Geen landwijziging. Alleen google_feed_image gewijzigd, alle twintig velden teruggelezen. Voorlopige selectie voor cod liver oil op basis van mediagegevens, nog visueel controleren.
+
+| SKU | Product-ID’s | Nieuwe media-ID | Vorige waarden in dezelfde volgorde |
+|---|---|---:|---|
+| GPR-CBO-CAP-120 | 11851, 18280 | 20940 | leeg, 18285 |
+| GPR-FSLO-UNF-CAP-120 | 11853, 18225 | 20942 | 4513, 18226 |
+| GPR-FCOB-CIN-GEL-188ML | 10740, 18459 | 16368 | afwezig, afwezig |
+| GPR-FCOB-CHO-GEL-188ML | 10739, 18458 | 16369 | afwezig, afwezig |
+| GPR-FCOB-UNF-GEL-188ML | 10741, 18460 | 16378 | afwezig, afwezig |
+| GPR-FCLO-ORA-LIQ-176ML | 11835, 18650 | 18789 | afwezig, afwezig |
+| GPR-FCLO-CIN-LIQ-176ML | 11833, 18648 | 18794 | afwezig, afwezig |
+| GPR-FCLO-ORA-CAP-120 | 17946, 18057 | 10613 | afwezig, afwezig |
+| GPR-FCLO-UNF-LIQ-176ML | 11834, 18649 | 11832 | afwezig, afwezig |
+| GPR-FCLO-UNF-CAP-120 | 17945, 18056 | 18777 | afwezig, afwezig |
+
+Beide feeds opnieuw aangevraagd. Alleen de betreffende adt_pfp_as_generate_product_feed_batch-taken verwerken, inclusief vervolgbatches. Geen algemene wachtrij starten op de kloon. Controleer vervolgens beide XML’s op aantallen, variantfoto’s, categorieën, eenheidsprijzen, prijzen, GTIN en voorraad. Bij terugdraaien vorige waarden herstellen, ontbrekende velden weer wegnemen en uitsluitend deze feeds regenereren. Geen productie- of Merchant Center-wijziging.
