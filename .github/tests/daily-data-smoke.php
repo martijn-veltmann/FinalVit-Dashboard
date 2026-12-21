@@ -196,3 +196,22 @@ $viewTag['signals']['ecommerce_flag']=true;
 ob_start();fv_daily_ui_view_item_check('nl',['tags'=>[$viewTag]],$viewGa);$warningHtml=ob_get_clean();
 daily_assert($warningHtml==='','No warning when ecommerce mapping is enabled');
 echo "Private transaction matching, coverage checks and supported GTM view_item warning OK\n";
+
+$retried=false;
+$calls=0;
+$read=static function()use(&$calls):array{
+    if(++$calls===1)throw new FVOrderException('private',-28);
+    return ['ok'=>true];
+};
+daily_assert(fv_daily_woo_step($read,time(),$retried)===['ok'=>true]&&$retried&&$calls===2,'Timeout recovery');
+foreach([[503,true,0],[403,false,0],[429,false,0],[0,false,0],[-28,false,150]] as [$code,$used,$age]){
+    $count=0;
+    try{
+        fv_daily_woo_step(static function()use(&$count,$code):array{++$count;throw new FVOrderException('private',$code);},time()-$age,$used);
+        throw new LogicException('Failure lost');
+    }catch(FVOrderException $e){
+        daily_assert($count===1&&!str_contains(fv_daily_woo_reason($e),'private'),'Bounded retry and sanitized reason');
+    }
+}
+daily_assert(fv_daily_woo_reason(new RuntimeException('private'))==='internal','Unknown errors stay private');
+echo "Woo recovery and retry limits OK\n";
