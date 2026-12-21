@@ -230,20 +230,44 @@ function fv_daily_woo_summary(array $history): array
         'cached_records'=>$history['cached_records']??null,'last_changes'=>$history['last_changes']??null];
 }
 
+// Retry one failed read step per run, after its private lock has been released.
+function fv_daily_woo_step(callable $read,int $started,bool &$retried):array
+{
+    try {return $read();}
+    catch(FVOrderException $e){
+        if($retried || time()-$started>=130 ||
+            !in_array($e->getCode(),[-6,-7,-28,-52,-55,-56,408,502,503,504],true)) throw $e;
+        $retried=true;
+        sleep(2);
+        return $read();
+    }
+}
+
+function fv_daily_woo_reason(Throwable $e):string
+{
+    if(!$e instanceof FVOrderException)return 'internal';
+    return match($e->getCode()){
+        -28=>'timeout', -6=>'dns', -7,-52,-55,-56=>'connection',
+        401,403=>'access',429=>'rate_limit',408,502,503,504=>'http_'.$e->getCode(),
+        default=>$e->getCode()<0?'transport':($e->getCode()>=400?'http':'order_or_storage')
+    };
+}
+
 function fv_daily_woo(string $dir,string $channel,int $started): array
 {
     if ($channel!=='finalvit') return fv_daily_result('skipped','WooCommerce is momenteel alleen voor FinalVit ingericht.',[],$started);
     $c=fv_woo_read($dir);
     if (!$c) return fv_daily_result('skipped','Nog niet gekoppeld.',[],$started);
-    $history=[];
+    $history=[];$retried=false;
     try {
         // Reuse incremental history and resume a larger rebuild on the next run.
         for ($i=0;$i<30;$i++) {
-            $history=fv_order_history_step($dir,$c,$i===0,null,['period'=>'28']);
+            $history=fv_daily_woo_step(static fn()=>fv_order_history_step($dir,$c,$i===0,null,['period'=>'28']),$started,$retried);
             if (empty($history['building'])||time()-$started>150) break;
         }
         $good=!empty($history['complete'])&&!empty($history['fresh'])&&empty($history['building']);
         $summary=fv_daily_woo_summary($history);
+        $summary['retried']=$retried;
         $summary['sales']=fv_sales_cached($dir,$c);
         if($good){
             try{
@@ -255,7 +279,7 @@ function fv_daily_woo(string $dir,string $channel,int $started): array
         return fv_daily_result($good?'success':'partial',$good?'Klantstatistieken bijgewerkt.':'Historie nog in opbouw; vorige complete gegevens behouden.',['report'=>$summary],$started);
     } catch (Throwable $e) {
         $history=fv_order_history_status(fv_order_private_read($dir,'history',$c),['period'=>'28']);
-        return fv_daily_result('error','Klantstatistieken niet vernieuwd.',['report'=>fv_daily_woo_summary($history)+['sales'=>fv_sales_cached($dir,$c)]],$started);
+        return fv_daily_result('error','Klantstatistieken niet vernieuwd. ['.fv_daily_woo_reason($e).']',['report'=>fv_daily_woo_summary($history)+['reason'=>fv_daily_woo_reason($e),'retried'=>$retried,'sales'=>fv_sales_cached($dir,$c)]],$started);
     }
 }
 
