@@ -1,0 +1,1545 @@
+{
+  "date": "2026-12-22",
+  "state": "draft",
+  "enabled": false,
+  "domain": "finalvit.com",
+  "exclude": [
+    "GLW-COL-HYD-POW-454GR-455",
+    "BIO-ALK-STRIP"
+  ],
+  "hold": [
+    "custom_label_0"
+  ],
+  "media": {
+    "GLW-COL-HYD-POW-454GR": {
+      "source": "2026/05/collageen-454gram-01.webp",
+      "target": "2026/05/collageen-454gram-01.webp",
+      "dimensions": [
+        750,
+        750
+      ],
+      "bytes": 39760,
+      "action": "verify"
+    },
+    "GPR-FCLO-ORA-CAP-120": {
+      "source": "2025/11/levertraan-120capsules-green-pasture-orange.webp",
+      "target": "2025/11/levertraan-120capsules-green-pasture-orange.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 386288,
+      "action": "verify"
+    },
+    "GPR-FCLO-UNF-CAP-120": {
+      "source": "2026/04/green-pasture-fermented-cod-liver-oil-unflavoured-120-capsules.webp",
+      "target": "2026/04/green-pasture-fermented-cod-liver-oil-unflavoured-120-capsules.webp",
+      "dimensions": [
+        1643,
+        1447
+      ],
+      "bytes": 100242,
+      "action": "transfer"
+    },
+    "GPR-CBO-UNF-LIQ-188ML": {
+      "source": "2025/11/butter-oil-188ml.webp",
+      "target": "2025/11/butter-oil-188ml-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 239618,
+      "action": "verify"
+    },
+    "ECO-PEC-C-CAP-270": {
+      "source": "2025/11/pectasol-270-caps.webp",
+      "target": "2025/11/pectasol-270-caps-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 58986,
+      "action": "verify"
+    },
+    "GPR-FCLO-ORA-LIQ-176ML": {
+      "source": "2025/11/green-pasture-fermented-cod-liver-oil-orange-176-ml.webp",
+      "target": "2025/11/green-pasture-fermented-cod-liver-oil-orange-176-ml.webp",
+      "dimensions": [
+        1600,
+        2000
+      ],
+      "bytes": 142896,
+      "action": "transfer"
+    },
+    "GPR-FCLO-UNF-LIQ-176ML": {
+      "source": "2026/12/green-pasture-cod-liver-oil.webp",
+      "target": "2026/12/green-pasture-cod-liver-oil.webp",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "bytes": 1125628,
+      "action": "transfer"
+    },
+    "GPR-FCLO-CIN-LIQ-176ML": {
+      "source": "2025/11/green-pasture-fermented-cod-liver-oil-cinnamon-176-ml.webp",
+      "target": "2025/11/green-pasture-fermented-cod-liver-oil-cinnamon-176-ml.webp",
+      "dimensions": [
+        2000,
+        2000
+      ],
+      "bytes": 150036,
+      "action": "transfer"
+    },
+    "GPR-FCOB-UNF-GEL-188ML": {
+      "source": "2025/10/green-pasture-levertraan-boterolie-neutraal-v2.webp",
+      "target": "2025/10/green-pasture-levertraan-boterolie-neutraal-v2.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 54464,
+      "action": "verify"
+    },
+    "GPR-FCOB-CIN-GEL-188ML": {
+      "source": "2025/10/green-pasture-levertraan-boterolie-kaneel.webp",
+      "target": "2025/10/green-pasture-levertraan-boterolie-kaneel.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 72222,
+      "action": "verify"
+    },
+    "GPR-FCOB-CHO-GEL-188ML": {
+      "source": "2025/10/green-pasture-levertraan-boterolie-chocolade.webp",
+      "target": "2025/10/green-pasture-levertraan-boterolie-chocolade.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 64260,
+      "action": "verify"
+    },
+    "BIO-PCH-LIQ-100ML": {
+      "source": "2025/08/biofrid-pleo-chelate-mouthwash-100-ml.webp",
+      "target": "2025/08/biofrid-pleo-chelate-mouthwash-100-ml.webp",
+      "dimensions": [
+        591,
+        443
+      ],
+      "bytes": 10108,
+      "action": "replace"
+    },
+    "GPR-BAR-LEM": {
+      "source": "2025/08/beauty-bar-lemon-green-pasture.webp",
+      "target": "2025/08/beauty-bar-lemon-green-pasture-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 23436,
+      "action": "verify"
+    },
+    "BIO-LIP-VIS-CAP-120": {
+      "source": "2025/08/lipiscor-omega-3-fish-oil-120-capsules.webp",
+      "target": "2025/08/lipiscor-omega-3-fish-oil-120-capsules-1024x1024.webp",
+      "dimensions": [
+        1200,
+        1200
+      ],
+      "bytes": 52984,
+      "action": "transfer"
+    },
+    "GPR-COC-OIL-LIQ-3790ML": {
+      "source": "2025/08/organic-virgin-coconut-oil-1.webp",
+      "target": "2025/08/organic-virgin-coconut-oil-1-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 117886,
+      "action": "verify"
+    },
+    "GPR-FSLO-ORA-LIQ-176ML": {
+      "source": "2026/11/green-pasture-fermented-skate-liver-oil-orange-176-ml.webp",
+      "target": "2026/11/green-pasture-fermented-skate-liver-oil-orange-176-ml-1024x1024.webp",
+      "dimensions": [
+        2000,
+        2000
+      ],
+      "bytes": 75096,
+      "action": "separate"
+    },
+    "HBC-COE-Q10-CAP-500": {
+      "source": "2025/08/hbc-q10-idebenone-500.webp",
+      "target": "2025/08/hbc-q10-idebenone-500-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 37152,
+      "action": "verify"
+    },
+    "MIT-JEL-CAP-30": {
+      "source": "2025/08/jellyfish-collageen-mito-life.webp",
+      "target": "2025/08/jellyfish-collageen-mito-life-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 24046,
+      "action": "verify"
+    },
+    "GPR-MUS-BAL-LIQ-59ML": {
+      "source": "2025/08/Muscle-Balm.webp",
+      "target": "2025/08/Muscle-Balm-1024x736.webp",
+      "dimensions": [
+        1745,
+        1254
+      ],
+      "bytes": 109948,
+      "action": "verify"
+    },
+    "GPR-HYD-BALM-59ML": {
+      "source": "2025/08/green-pasture-hydro-balm-59-ml.webp",
+      "target": "2025/08/green-pasture-hydro-balm-59-ml-1024x710.webp",
+      "dimensions": [
+        1783,
+        1237
+      ],
+      "bytes": 91744,
+      "action": "transfer"
+    },
+    "BIO-ZIN-CAP-100": {
+      "source": "2025/08/biofrid-zink-biotin-40-caps.webp",
+      "target": "2025/08/biofrid-zink-biotin-40-caps-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 92302,
+      "action": "verify"
+    },
+    "BIO-ALK-S-POW-250GR": {
+      "source": "2025/08/alkala-s.webp",
+      "target": "2025/08/alkala-s-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 114044,
+      "action": "verify"
+    },
+    "ECO-PEC-C-POW-454GR": {
+      "source": "2025/08/econugenics-pectasol-powder-454-g.webp",
+      "target": "2025/08/econugenics-pectasol-powder-454-g.webp",
+      "dimensions": [
+        600,
+        600
+      ],
+      "bytes": 15288,
+      "action": "transfer"
+    },
+    "ECO-PEC-CLR-CAP-180": {
+      "source": "2025/08/econugenics-pectaclear-180-capsules.webp",
+      "target": "2025/08/econugenics-pectaclear-180-capsules-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 43434,
+      "action": "transfer"
+    },
+    "BIO-MAP-CAP-100": {
+      "source": "2025/08/mapurit-100caps.webp",
+      "target": "2025/08/mapurit-100caps-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 99540,
+      "action": "verify"
+    },
+    "BIO-PRO-CRM-75ML": {
+      "source": "2025/08/biofrid-propolis-cream-75-ml.webp",
+      "target": "2025/08/biofrid-propolis-cream-75-ml-1024x1024.webp",
+      "dimensions": [
+        1200,
+        1200
+      ],
+      "bytes": 28848,
+      "action": "transfer"
+    },
+    "MED-LAU-MON-PEL-227GR": {
+      "source": "2025/08/lauricidin-monolaurin-227-g.webp",
+      "target": "2025/08/lauricidin-monolaurin-227-g.webp",
+      "dimensions": [
+        754,
+        750
+      ],
+      "bytes": 29998,
+      "action": "transfer"
+    },
+    "ESS-TEA-LIQ-300ML": {
+      "source": "2025/08/essiac-tea.webp",
+      "target": "2025/08/essiac-tea-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 131044,
+      "action": "verify"
+    },
+    "BIO-ARN-CRM-75ML": {
+      "source": "2025/08/biofrid-anica-creme.webp",
+      "target": "2025/08/biofrid-anica-creme-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 22900,
+      "action": "verify"
+    },
+    "BIO-CAL-CRM-100ML": {
+      "source": "2025/08/calendula-creme.webp",
+      "target": "2025/08/calendula-creme-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 20916,
+      "action": "verify"
+    },
+    "ORG-KAL-CAP-120": {
+      "source": "2025/08/kalawalla-120-capsules.webp",
+      "target": "2025/08/kalawalla-120-capsules-764x1024.webp",
+      "dimensions": [
+        1080,
+        1447
+      ],
+      "bytes": 78950,
+      "action": "transfer"
+    },
+    "GPR-FSLO-UNF-CAP-120": {
+      "source": "2026/12/green-pasture-skate-liver.webp",
+      "target": "2026/12/green-pasture-skate-liver-1024x1024.webp",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "bytes": 631936,
+      "action": "separate"
+    },
+    "GPR-CBO-CAP-120": {
+      "source": "2026/12/green-pasture-butter-oil-capsules.webp",
+      "target": "2026/12/green-pasture-butter-oil-capsules-1024x1024.webp",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "bytes": 848016,
+      "action": "verify"
+    },
+    "BIO-ALK-N-POW-ZNK-150GR": {
+      "source": "2025/08/alkala-n-poeder-met-zink.webp",
+      "target": "2025/08/alkala-n-poeder-met-zink-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 44198,
+      "action": "verify"
+    },
+    "GPR-FCOB-CAP-120": {
+      "source": "2025/08/fermented-cod-liver-oil-and-butter-oil-capsules.webp",
+      "target": "2025/08/fermented-cod-liver-oil-and-butter-oil-capsules-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 148310,
+      "action": "verify"
+    },
+    "HBC-COE-Q10-CAP-200": {
+      "source": "2025/08/co-enzym-q10-main-200mg.webp",
+      "target": "2025/08/co-enzym-q10-main-200mg-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 18664,
+      "action": "verify"
+    },
+    "GRP_COC-GHE-798ML": {
+      "source": "2025/08/virgin-coconut-ghee-green-pasture.webp",
+      "target": "2025/08/virgin-coconut-ghee-green-pasture-1024x1024.webp",
+      "dimensions": [
+        1080,
+        1080
+      ],
+      "bytes": 126902,
+      "action": "verify"
+    }
+  },
+  "feeds": {
+    "19103": {
+      "language": "en",
+      "changes": {
+        "GLW-COL-HYD-POW-454GR": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Collagen &amp; Bone Broth",
+            "Collagen & Bone Broth"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Great Lakes Wellness"
+          ]
+        },
+        "GPR-FCLO-ORA-CAP-120": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-oil-levertraan-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/11/levertraan-120capsules-green-pasture-orange.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCLO-UNF-CAP-120": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-oil-levertraan-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2026/04/green-pasture-fermented-cod-liver-oil-unflavoured-120-capsules.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-CBO-UNF-LIQ-188ML": {
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "ECO-PEC-C-CAP-270": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Gut Flora, Fibre &amp; Enzymes",
+            "Gut Flora, Fibre & Enzymes"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "EcoNugenics"
+          ]
+        },
+        "GPR-FCLO-ORA-LIQ-176ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1-1024x1024.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/11/green-pasture-fermented-cod-liver-oil-orange-176-ml.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_base_measure": [
+            "100ml",
+            "100 ml"
+          ]
+        },
+        "GPR-FCLO-UNF-LIQ-176ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1-1024x1024.jpg",
+            "https://finalvit.com/wp-content/uploads/2026/12/green-pasture-cod-liver-oil.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_base_measure": [
+            "100ml",
+            "100 ml"
+          ]
+        },
+        "GPR-FCLO-CIN-LIQ-176ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1-1024x1024.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/11/green-pasture-fermented-cod-liver-oil-cinnamon-176-ml.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_base_measure": [
+            "100ml",
+            "100 ml"
+          ]
+        },
+        "GPR-FCOB-UNF-GEL-188ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-v2-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-v2.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCOB-CIN-GEL-188ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-v2-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-kaneel.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCOB-CHO-GEL-188ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-v2-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-chocolade.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "BIO-PCH-LIQ-100ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/Pleo-Chelate-mondspoeling-100-ml.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/08/biofrid-pleo-chelate-mouthwash-100-ml.webp"
+          ],
+          "google_product_category": [
+            "525",
+            "3040"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "100 ml"
+          ],
+          "unit_pricing_base_measure": [
+            "100ml",
+            "100 ml"
+          ]
+        },
+        "GPR-BAR-LEM": {
+          "google_product_category": [
+            "525",
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "BIO-LIP-VIS-CAP-120": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/Lipiscor-visolie-1024x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/lipiscor-omega-3-fish-oil-120-capsules-1024x1024.webp"
+          ],
+          "product_type": [
+            "Omega 3, Fatty Acids &amp; Oils",
+            "Omega 3, Fatty Acids & Oils"
+          ],
+          "brand": [
+            "BioFrid",
+            "Lipiscor"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Lipiscor"
+          ]
+        },
+        "GPR-COC-OIL-LIQ-3790ML": {
+          "google_product_category": [
+            "525",
+            "2126"
+          ],
+          "product_type": [
+            "Omega 3, Fatty Acids &amp; Oils",
+            "Omega 3, Fatty Acids & Oils"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_base_measure": [
+            "100ml",
+            "100 ml"
+          ]
+        },
+        "GPR-FSLO-ORA-LIQ-176ML": {
+          "title": [
+            "Skate liver oil 176 ml - Green Pasture",
+            "Fermented skate liver oil 176 ml - Green Pasture (Orange)"
+          ],
+          "image_link": [
+            "17294",
+            "https://finalvit.com/wp-content/uploads/2026/11/green-pasture-fermented-skate-liver-oil-orange-176-ml-1024x1024.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            "176ml",
+            "176 ml"
+          ],
+          "unit_pricing_base_measure": [
+            "100ml",
+            "100 ml"
+          ]
+        },
+        "HBC-COE-Q10-CAP-500": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "HBC Protocols"
+          ]
+        },
+        "MIT-JEL-CAP-30": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Collagen &amp; Bone Broth",
+            "Collagen & Bone Broth"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "MitoLife"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "30 ct"
+          ]
+        },
+        "GPR-MUS-BAL-LIQ-59ML": {
+          "google_product_category": [
+            "525",
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            "100 ml",
+            "59 ml"
+          ]
+        },
+        "GPR-HYD-BALM-59ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/Hydro-balm-green-pasture-01-1024x710.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/08/green-pasture-hydro-balm-59-ml-1024x710.webp"
+          ],
+          "google_product_category": [
+            "525",
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "BIO-ZIN-CAP-100": {
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            "1 ct",
+            "100 ct"
+          ]
+        },
+        "BIO-ALK-S-POW-250GR": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/alkala-s-1-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/08/alkala-s-1024x1024.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "250 g"
+          ],
+          "unit_pricing_base_measure": [
+            "1 ct",
+            "100 g"
+          ]
+        },
+        "ECO-PEC-C-POW-454GR": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/pectasol1.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/econugenics-pectasol-powder-454-g.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Gut Flora, Fibre &amp; Enzymes",
+            "Gut Flora, Fibre & Enzymes"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "EcoNugenics"
+          ],
+          "unit_pricing_base_measure": [
+            "454 g",
+            "100 g"
+          ]
+        },
+        "ECO-PEC-CLR-CAP-180": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/pectaclear-1024x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/econugenics-pectaclear-180-capsules-1024x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Gut Flora, Fibre &amp; Enzymes",
+            "Gut Flora, Fibre & Enzymes"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "EcoNugenics"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "180 ct"
+          ]
+        },
+        "BIO-MAP-CAP-100": {
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "100 ct"
+          ]
+        },
+        "BIO-PRO-CRM-75ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/biofrid-propolis-creme-front-1024x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/biofrid-propolis-cream-75-ml-1024x1024.webp"
+          ],
+          "google_product_category": [
+            "525",
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "75 ml"
+          ],
+          "unit_pricing_base_measure": [
+            "75 ml",
+            "100 ml"
+          ]
+        },
+        "MED-LAU-MON-PEL-227GR": {
+          "image_link": [
+            "14865",
+            "https://finalvit.com/wp-content/uploads/2025/08/lauricidin-monolaurin-227-g.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Lauricidin"
+          ]
+        },
+        "ESS-TEA-LIQ-300ML": {
+          "product_type": [
+            "Herbs &amp; Extracts",
+            "Herbs & Extracts"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Essiac"
+          ],
+          "unit_pricing_measure": [
+            "100 ml",
+            "300 ml"
+          ]
+        },
+        "BIO-ARN-CRM-75ML": {
+          "google_product_category": [
+            "525",
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "75 ml"
+          ],
+          "unit_pricing_base_measure": [
+            "75 ml",
+            "100 ml"
+          ]
+        },
+        "BIO-CAL-CRM-100ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/calendula-creme-1-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/08/calendula-creme-1024x1024.webp"
+          ],
+          "google_product_category": [
+            "525",
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "75 ml"
+          ],
+          "unit_pricing_base_measure": [
+            "100ml",
+            "100 ml"
+          ]
+        },
+        "ORG-KAL-CAP-120": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/kalawalla-2-764x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/kalawalla-120-capsules-764x1024.webp"
+          ],
+          "product_type": [
+            "Herbs &amp; Extracts",
+            "Herbs & Extracts"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Kalawalla"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "120 ct"
+          ]
+        },
+        "GPR-FSLO-UNF-CAP-120": {
+          "image_link": [
+            "17301",
+            "https://finalvit.com/wp-content/uploads/2026/12/green-pasture-skate-liver-1024x1024.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "120 ct"
+          ]
+        },
+        "GPR-CBO-CAP-120": {
+          "image_link": [
+            "17259",
+            "https://finalvit.com/wp-content/uploads/2026/12/green-pasture-butter-oil-capsules-1024x1024.webp"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "120 ct"
+          ]
+        },
+        "BIO-ALK-N-POW-ZNK-150GR": {
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            "150 gr",
+            "150 g"
+          ],
+          "unit_pricing_base_measure": [
+            "150 gr",
+            "100 g"
+          ]
+        },
+        "GPR-FCOB-CAP-120": {
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "HBC-COE-Q10-CAP-200": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "HBC Protocols"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "60 ct"
+          ]
+        },
+        "GRP_COC-GHE-798ML": {
+          "google_product_category": [
+            "525",
+            "2126"
+          ],
+          "product_type": [
+            "Omega 3, Fatty Acids &amp; Oils",
+            "Omega 3, Fatty Acids & Oils"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        }
+      }
+    },
+    "19525": {
+      "language": "nl",
+      "changes": {
+        "GLW-COL-HYD-POW-454GR": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Collageen &amp; Bottenbouillon",
+            "Collageen & Bottenbouillon"
+          ],
+          "brand": [
+            null,
+            "Great Lakes Wellness"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Great Lakes Wellness"
+          ],
+          "identifier_exists": [
+            "no",
+            "yes"
+          ]
+        },
+        "GPR-FCLO-ORA-CAP-120": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-oil-levertraan-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/11/levertraan-120capsules-green-pasture-orange.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCLO-UNF-CAP-120": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-oil-levertraan-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2026/04/green-pasture-fermented-cod-liver-oil-unflavoured-120-capsules.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-CBO-UNF-LIQ-188ML": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "ECO-PEC-C-CAP-270": {
+          "title": [
+            "FinalVit PectaSol-C Gemodificeerde Citruspectine Capsules 270 Capsules",
+            "PectaSol-C gemodificeerde citruspectine 270 capsules - EcoNugenics"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Darmen, Vezels &amp; Enzymen",
+            "Darmen, Vezels & Enzymen"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "EcoNugenics"
+          ]
+        },
+        "GPR-FCLO-ORA-LIQ-176ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1-1024x1024.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/11/green-pasture-fermented-cod-liver-oil-orange-176-ml.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCLO-UNF-LIQ-176ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1-1024x1024.jpg",
+            "https://finalvit.com/wp-content/uploads/2026/12/green-pasture-cod-liver-oil.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCLO-CIN-LIQ-176ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1-1024x1024.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/11/green-pasture-fermented-cod-liver-oil-cinnamon-176-ml.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCOB-UNF-GEL-188ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-1-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-v2.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCOB-CIN-GEL-188ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-1-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-kaneel.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-FCOB-CHO-GEL-188ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-neutraal-1-1024x1024.webp",
+            "https://finalvit.com/wp-content/uploads/2025/10/green-pasture-levertraan-boterolie-chocolade.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "BIO-PCH-LIQ-100ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/Pleo-Chelate-mondspoeling-100-ml.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/08/biofrid-pleo-chelate-mouthwash-100-ml.webp"
+          ],
+          "google_product_category": [
+            null,
+            "3040"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ]
+        },
+        "GPR-BAR-LEM": {
+          "google_product_category": [
+            null,
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "GPR-COC-OIL-LIQ-3790ML": {
+          "google_product_category": [
+            null,
+            "2126"
+          ],
+          "product_type": [
+            "Omega 3, vetzuren &amp; oliën",
+            "Omega 3, vetzuren & oliën"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "BIO-LIP-VIS-CAP-120": {
+          "title": [
+            "Omega 3 visolie capsules EPA DHA 120 - Lipiscor | FinalVit",
+            "Omega 3 visolie met EPA en DHA 120 capsules - Lipiscor"
+          ],
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/Lipiscor-visolie-1024x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/lipiscor-omega-3-fish-oil-120-capsules-1024x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Omega 3, vetzuren &amp; oliën",
+            "Omega 3, vetzuren & oliën"
+          ],
+          "brand": [
+            "BioFrid",
+            "Lipiscor"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Lipiscor"
+          ]
+        },
+        "GPR-FSLO-ORA-LIQ-176ML": {
+          "title": [
+            "Skate liver oil 176 ml - Green Pasture",
+            "Gefermenteerde roggenleverolie met sinaasappelsmaak 176 ml - Green Pasture"
+          ],
+          "description": [
+            "Fermented skate liver oil in liquid form derived from skate liver. Naturally contains vitamin A, D and alkylglycerols (AKG’s). Easy to dose.",
+            "Vloeibare gefermenteerde roggenleverolie van Green Pasture met biologische sinaasappelolie. Inhoud 176 ml."
+          ],
+          "image_link": [
+            "18467",
+            "https://finalvit.com/wp-content/uploads/2026/11/green-pasture-fermented-skate-liver-oil-orange-176-ml-1024x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "HBC-COE-Q10-CAP-500": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "HBC Protocols"
+          ]
+        },
+        "MIT-JEL-CAP-30": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Collageen &amp; Bottenbouillon",
+            "Collageen & Bottenbouillon"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "MitoLife"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "30 ct"
+          ]
+        },
+        "GPR-MUS-BAL-LIQ-59ML": {
+          "google_product_category": [
+            null,
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "59 ml"
+          ]
+        },
+        "GPR-HYD-BALM-59ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/Hydro-balm-green-pasture-01-1024x710.jpg",
+            "https://finalvit.com/wp-content/uploads/2025/08/green-pasture-hydro-balm-59-ml-1024x710.webp"
+          ],
+          "google_product_category": [
+            null,
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        },
+        "BIO-ZIN-CAP-100": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            "1 ct",
+            "100 ct"
+          ]
+        },
+        "BIO-ALK-S-POW-250GR": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            "1 gr",
+            "250 g"
+          ],
+          "unit_pricing_base_measure": [
+            "100 gr",
+            "100 g"
+          ]
+        },
+        "ECO-PEC-C-POW-454GR": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/pectasol1.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/econugenics-pectasol-powder-454-g.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Darmen, Vezels &amp; Enzymen",
+            "Darmen, Vezels & Enzymen"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "EcoNugenics"
+          ],
+          "unit_pricing_base_measure": [
+            "454 g",
+            "100 g"
+          ]
+        },
+        "ECO-PEC-CLR-CAP-180": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/pectaclear-1024x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/econugenics-pectaclear-180-capsules-1024x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Darmen, Vezels &amp; Enzymen",
+            "Darmen, Vezels & Enzymen"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "EcoNugenics"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "180 ct"
+          ],
+          "unit_pricing_base_measure": [
+            null,
+            "1 ct"
+          ]
+        },
+        "BIO-MAP-CAP-100": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "100 ct"
+          ]
+        },
+        "BIO-PRO-CRM-75ML": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/biofrid-propolis-creme-front-1024x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/biofrid-propolis-cream-75-ml-1024x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_base_measure": [
+            "75 ml",
+            "100 ml"
+          ]
+        },
+        "MED-LAU-MON-PEL-227GR": {
+          "image_link": [
+            "18150",
+            "https://finalvit.com/wp-content/uploads/2025/08/lauricidin-monolaurin-227-g.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Lauricidin"
+          ]
+        },
+        "ORG-KAL-CAP-120": {
+          "image_link": [
+            "https://finalvit.com/wp-content/uploads/2025/08/kalawalla-2-764x1024.png",
+            "https://finalvit.com/wp-content/uploads/2025/08/kalawalla-120-capsules-764x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Kruiden &amp; Extracten",
+            "Kruiden & Extracten"
+          ],
+          "brand": [
+            "Kalawalla™",
+            "Kalawalla"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Kalawalla"
+          ],
+          "unit_pricing_measure": [
+            "1 ct",
+            "120 ct"
+          ]
+        },
+        "BIO-ARN-CRM-75ML": {
+          "google_product_category": [
+            null,
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_base_measure": [
+            "75 ml",
+            "100 ml"
+          ]
+        },
+        "ESS-TEA-LIQ-300ML": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "product_type": [
+            "Kruiden &amp; Extracten",
+            "Kruiden & Extracten"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Essiac"
+          ],
+          "unit_pricing_measure": [
+            "100 ml",
+            "300 ml"
+          ]
+        },
+        "BIO-CAL-CRM-100ML": {
+          "google_product_category": [
+            null,
+            "2915"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            "100 ml",
+            "75 ml"
+          ]
+        },
+        "HBC-COE-Q10-CAP-200": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "HBC Protocols"
+          ],
+          "unit_pricing_measure": [
+            "1 ct",
+            "60 ct"
+          ]
+        },
+        "GPR-FCOB-CAP-120": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            "1 ct",
+            "120 ct"
+          ]
+        },
+        "BIO-ALK-N-POW-ZNK-150GR": {
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "BioFrid"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "150 g"
+          ],
+          "unit_pricing_base_measure": [
+            null,
+            "100 g"
+          ]
+        },
+        "GPR-CBO-CAP-120": {
+          "image_link": [
+            "18285",
+            "https://finalvit.com/wp-content/uploads/2026/12/green-pasture-butter-oil-capsules-1024x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            null,
+            "120 ct"
+          ],
+          "unit_pricing_base_measure": [
+            null,
+            "1 ct"
+          ]
+        },
+        "GPR-FSLO-UNF-CAP-120": {
+          "title": [
+            "Skate liver oil capsules 120 capsules - Green Pasture",
+            "Gefermenteerde roggenleverolie 120 capsules - Green Pasture"
+          ],
+          "description": [
+            "Gefermenteerde skate liver olie in capsulevorm. Bevat van nature voorkomende vetzuren en vitamines A en D. Inhoud: 120 capsules.",
+            "Gefermenteerde roggenleverolie van Green Pasture in capsulevorm. De verpakking bevat 120 capsules."
+          ],
+          "image_link": [
+            "18229",
+            "https://finalvit.com/wp-content/uploads/2026/12/green-pasture-skate-liver-1024x1024.webp"
+          ],
+          "google_product_category": [
+            null,
+            "525"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ],
+          "unit_pricing_measure": [
+            "1 ct",
+            "120 ct"
+          ]
+        },
+        "GRP_COC-GHE-798ML": {
+          "google_product_category": [
+            null,
+            "2126"
+          ],
+          "product_type": [
+            "Omega 3, vetzuren &amp; oliën",
+            "Omega 3, vetzuren & oliën"
+          ],
+          "custom_label_0": [
+            "field_69e354d0dc9df",
+            "Green Pasture"
+          ]
+        }
+      }
+    }
+  }
+}
