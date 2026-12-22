@@ -102,12 +102,16 @@ async function setup(context,user,role="admin"){
    const groups={websites:[{id:"finalvit",name:"FinalVit",type:"sales"},{id:"levertraan",name:"Levertraan.nl",type:"sales"}],marketplaces:[{id:"bol",name:"bol.com",type:"sales"}],wholesale:[{id:"holomed",name:"Holomed Groothandel",type:"sales"}],other:[]};
    const rules=context.__inventoryRules||{},qty=context.__stockFixture??null,revision=context.__inventoryRev||"fixture-rev";
    const unit={id:"fixture-unit",product_id:"fixture-product",sku:"FIX-1",quantity:qty,attributes:[],provenance:{source:qty===null?"unknown":"manual",as_of:qty===null?null:"2026-12-22 11:00:00",revision},rule_revision:"fixture-rules",rules,history:[]};
+   const mapView=()=>({rows:context.__exactMappingRows||[],targets:[{id:"fixture-unit",product_id:"fixture-product",name:"Fixture product",sku:"FIX-1",gtin:"00123",attributes:[],quantity:qty}],counts:{linked:(context.__exactMappingRows||[]).filter(r=>r.status==="linked").length,pending:(context.__exactMappingRows||[]).filter(r=>r.status==="pending").length,review:0,ignored:0},revision:"fixture-mapping"});
+   if(u.searchParams.get("mapping")==="1")return role==="admin"?json({mapping:mapView()}):json({error:"admin_required"},403);
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"inventory-v1");
     if(role!=="admin")return json({error:"admin_required"},403);
     const q=route.request().postDataJSON();
     if(q.action==="save"){assert.equal(q.unit,"fixture-unit");assert.equal(q.revision,revision);assert.equal(q.rule_revision,"fixture-rules");context.__stockFixture=q.quantity;context.__inventoryRules=q.rules;context.__inventoryRev=revision+"x";return json({ok:true})}
-    if(q.action==="preview"){assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].quantity,"31");return json({preview:{as_of:"2026-12-22 12:00:00",rows:[{index:0,code:"FIX-1",quantity:31,unit:"fixture-unit",name:"Fixture product",sku:"FIX-1",current:qty,status:q.rows[0].skip?"excluded":"ready"}],ready:q.rows[0].skip?0:1,blocked:q.rows[0].skip?1:0,fingerprint:"fixture-preview"}})}
+    if(q.action==="mapping_register"){assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].unit_label,"stuk");assert(!("quantity" in q.rows[0]));context.__exactMappingRows=q.rows.map(({code,...metadata})=>({code,metadata,unit:null,status:"pending",ignored:false}));return json({mapping:mapView()})}
+    if(q.action==="mapping_save"){assert(q.confirmed);const ch=q.changes[0];assert.equal(ch.code,"FIX-1");assert.equal(ch.unit,"fixture-unit");context.__exactMappingRows[0].unit=ch.unit;context.__exactMappingRows[0].status="linked";return json({mapping:mapView()})}
+    if(q.action==="preview"){assert.equal(context.__exactMappingRows[0].status,"linked");assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].quantity,"31");return json({preview:{as_of:"2026-12-22 12:00:00",rows:[{index:0,code:"FIX-1",quantity:31,unit:"fixture-unit",name:"Fixture product",sku:"FIX-1",current:qty,status:q.rows[0].skip?"excluded":"ready"}],ready:q.rows[0].skip?0:1,blocked:q.rows[0].skip?1:0,fingerprint:"fixture-preview"}})}
     if(q.action==="apply"){assert(q.confirmed&&q.fingerprint==="fixture-preview");context.__stockFixture=31;context.__exactFixture=true;return json({result:{applied:1,skipped:0}})}
     return json({error:"invalid_action"},400)
    }
@@ -820,11 +824,22 @@ async function dailyWorkspaces(page,w,url){
    assert.equal(context.__textFixture["|nl"].fields.title,"AI testvoorstel");
    await withinViewport(page,w,"Catalogue translations "+w);
    await ready(page,url+"?report=inventory");
+   const exactCsv="Fixture BV;;;;;;\r\nVoorraadposities - Exact;;;;;;\r\nPeildatum:;22-12-2026 00:00:00;;;;;\r\nArtikelomschrijving;Artikel;Artikelgroep;Omschrijving;Status;Eenheid;Voorraad\r\nFixture product;FIX-1;26;Fixture group;Actief;stuk;31\r\nVoorraadwaarde : 123,00;;;;;;\r\n";
+   await page.getByRole("button",{name:"Artikelmapping",exact:true}).click();
+   const map=page.locator(".hi-mapping-dialog");await map.waitFor();
+   await map.locator('input[type=file]').setInputFiles({name:"fixture.csv",mimeType:"text/csv",buffer:Buffer.from(exactCsv)});
+   await map.getByRole("button",{name:"Artikelbestand vastleggen"}).waitFor();
+   page.once("dialog",x=>x.accept());await map.getByRole("button",{name:"Artikelbestand vastleggen"}).click();
+   await map.getByRole("combobox",{name:"FIX-1 Holomed-koppeling",exact:true}).selectOption("fixture-unit");
+   page.once("dialog",x=>x.accept());await map.getByRole("button",{name:/Koppelingen opslaan/}).click();
+   await map.getByText("Huidige koppeling: Fixture product · FIX-1 · 00123",{exact:true}).waitFor();
+   await map.locator(".hc-stock-close").click();
    await page.getByRole("button",{name:"Exact-bestand importeren"}).click();
    const imp=page.locator(".hi-import-dialog");await imp.waitFor();
-   await imp.locator('input[type=file]').setInputFiles({name:"fixture.csv",mimeType:"text/csv",buffer:Buffer.from("Artikel;Voorraad\r\nFIX-1;31\r\n")});
-   await imp.getByRole("combobox",{name:"Artikelcodekolom"}).selectOption("0");await imp.getByRole("combobox",{name:"Voorraadkolom"}).selectOption("1");
-   await imp.locator('input[type=datetime-local]').fill("2026-12-22T12:00");
+   await imp.locator('input[type=file]').setInputFiles({name:"fixture.csv",mimeType:"text/csv",buffer:Buffer.from(exactCsv)});
+   await page.waitForFunction(()=>document.querySelector(".hi-import-dialog")?.textContent.includes("Exact Voorraadposities herkend"));
+   assert.equal(await imp.getByRole("combobox",{name:"Artikelcodekolom"}).inputValue(),"1");assert.equal(await imp.getByRole("combobox",{name:"Voorraadkolom"}).inputValue(),"6");
+   assert((await imp.locator('input[type=datetime-local]').inputValue()).startsWith("2026-12-22T00:00"));
    await imp.getByRole("button",{name:"Verschillen controleren"}).click();
    await imp.getByText("1 gereed",{exact:true}).waitFor();assert(await imp.getByRole("button",{name:"Bevestigde rijen importeren"}).isDisabled());
    await imp.locator(".hi-import-confirm input").check();await imp.getByRole("button",{name:"Bevestigde rijen importeren"}).click();await imp.waitFor({state:"detached"});
