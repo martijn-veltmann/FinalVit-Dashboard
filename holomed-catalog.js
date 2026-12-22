@@ -293,7 +293,7 @@ async function openText(locale,channel){
  const feedback=tx("div",null,"hc-text-feedback");feedback.setAttribute("role","status");
  const fields=tx("div",null,"hc-editor-fields");const form=tx("form");form.noValidate=false;
  const inputs=new Map();
- const initial=JSON.stringify(ctx.fields);let dirty=false,aiUsed=false,saving=false;
+ const initial=JSON.stringify(ctx.fields);let dirty=false,saving=false;
  function attemptClose(){if(saving)return;if(!dirty||window.confirm(t("Niet-opgeslagen tekst verwerpen?","Discard unsaved text?","Ungespeicherten Text verwerfen?")))dialog.close()}
  dialog.addEventListener("cancel",e=>{e.preventDefault();attemptClose()});
  dialog.addEventListener("close",()=>{dialog.remove();if(textDialog===dialog)textDialog=null;redraw()});
@@ -302,7 +302,7 @@ async function openText(locale,channel){
   const input=tx(["title","seo_title"].includes(key)?"input":"textarea");input.value=ctx.fields[key]??"";
   input.dataset.textField=key;input.readOnly=!editable;input.required=key==="title"&&editable;
   if(input.tagName==="TEXTAREA")input.rows=key==="description"?7:["short_description","ingredients","usage","disclaimer"].includes(key)?4:2;
-  input.oninput=()=>{dirty=JSON.stringify(current())!==initial;review.checked=false};
+  input.oninput=()=>{dirty=JSON.stringify(current())!==initial;review.checked=false;refreshButtons()};
   inputs.set(key,input);
   const reference=ctx.basis_fields[key]||"";
   const comparison=node("details","hc-compare",tx("summary",t("Vergelijk met bron","Compare with source","Mit Quelle vergleichen")),tx("div",reference||"—","hc-value"));
@@ -325,7 +325,7 @@ async function openText(locale,channel){
     if(saving||!window.confirm(t("Producttekst naar OpenAI sturen? Dit kan API-kosten veroorzaken. Je huidige tekst wordt niet automatisch opgeslagen.","Send product text to OpenAI? API charges may apply. Your current text will not be saved automatically.","Produkttext an OpenAI senden? API-Kosten möglich. Der aktuelle Text wird nicht automatisch gespeichert.")))return;
     if(dirty&&!window.confirm(t("Niet-opgeslagen invoer vervangen door het voorstel?","Replace unsaved input with the suggestion?","Ungespeicherte Eingabe durch den Vorschlag ersetzen?")))return;
     lock(true);feedback.textContent=t("AI-voorstel voorbereiden…","Preparing AI suggestion…","KI-Vorschlag wird erstellt…");
-    try{const r=await request({action:"text_suggest",id,locale,channel,revision:ctx.revision,basis_hash:ctx.basis_hash,consent:true,instruction:instruction.value});for(const [k,input] of inputs)input.value=r.suggestion[k]??"";dirty=true;aiUsed=true;review.checked=false;feedback.textContent=t("AI-concept ontvangen. Controleer en bewerk dit voordat je opslaat.","AI draft received. Review and edit before saving.","KI-Entwurf erhalten. Vor dem Speichern prüfen und bearbeiten.")}
+    try{const r=await request({action:"text_suggest",id,locale,channel,revision:ctx.revision,basis_hash:ctx.basis_hash,consent:true,instruction:instruction.value});for(const [k,input] of inputs)input.value=r.suggestion[k]??"";dirty=true;review.checked=false;feedback.textContent=t("AI-concept ontvangen. Controleer en bewerk dit voordat je opslaat.","AI draft received. Review and edit before saving.","KI-Entwurf erhalten. Vor dem Speichern prüfen und bearbeiten.")}
     catch(e){feedback.textContent=textError(e)}finally{lock(false)}
    },"hc-tag");
    area.append(node("div","hc-ai-controls",instruction,generate),muted(t("Alleen een voorstel. Geen automatische publicatie. Gebruik geen vertrouwelijke gegevens in de stijlinstructie.","Suggestion only. No automatic publication. Do not enter confidential data in the style note.","Nur ein Vorschlag. Keine automatische Veröffentlichung. Keine vertraulichen Angaben in der Stilnotiz.")))

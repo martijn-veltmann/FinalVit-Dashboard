@@ -39,6 +39,7 @@ function test_catalog_content(PDO $db,array $actor):void{
     verify($context('de')['fields']===$de&&$context('de','amazon-de')['fields']===$override,'Override does not mutate central text');
     $previous=$context('de');$changed=$context('en')['fields'];$changed['title']='Fixture revised';$save('en','',$changed,'approved');
     verify($context('de')['stale']&&$context('de','amazon-de')['stale'],'Source changes flag dependent versions');
+    verify($context('nl')['stale']&&$context('nl','finalvit')['stale'],'Central source edit flags imported and inherited translations too');
     verify(fv_cat_content_list($db,fv_cat_list($db))[0]['name']==='Fixture revised','Approved central name visible');
     verify(fv_cat_detail($db,$id)['records'][0]['payload']===$en,'Source payload unchanged');
     $conflict=false;try{fv_cat_text_save($db,$actor,$id,'de','',['fields'=>$de,'state'=>'draft','revision'=>$previous['revision'],'basis_hash'=>$previous['basis_hash']],$registry);}catch(RuntimeException $e){$conflict=$e->getMessage()==='catalog_text_conflict';}

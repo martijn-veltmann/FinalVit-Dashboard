@@ -77,7 +77,14 @@ function fv_cat_text_context(array $detail,string $locale,string $channel,array 
         $status=$row['state']??($imported?'imported':'missing');
         $needsCentral=false;
     }
-    $stale=$row!==null&&!hash_equals($row['source_hash'],$basisHash);
+    // Imported translations have no historical source hash. At least detect a central source edit
+    // against the still-preserved import. Inherited channel copy must reflect central review needs.
+    $sourceImportHash=fv_cat_text_hash($sourceImported??$blank);
+    $canonicalHash=fv_cat_text_hash($sourceFields);
+    $centralBasisHash=$locale===$source?$sourceImportHash:$canonicalHash;
+    $legacyStale=$locale!==$source&&$imported!==null&&$sourceSaved!==null&&!hash_equals($sourceImportHash,$canonicalHash);
+    $centralStale=$central!==null?!hash_equals($central['source_hash'],$centralBasisHash):$legacyStale;
+    $stale=$channel===''?$centralStale:($centralStale||($row!==null&&!hash_equals($row['source_hash'],$basisHash)));
     return ['locale'=>$locale,'channel'=>$channel,'fields'=>$fields,'basis_fields'=>$basisFields,'basis_locale'=>$basisLocale,'source_locale'=>$source,'status'=>$status,'stale'=>$stale,'basis_hash'=>$basisHash,'revision'=>fv_cat_text_revision($row),'updated_at'=>$row['updated_at']??null,'needs_central'=>$needsCentral,'can_suggest'=>$source!=='und'&&$locale!=='und'&&!$needsCentral&&($channel!==''||$locale!==$source)&&trim((string)($basisFields['title']??''))!==''];
 }
 function fv_cat_content_overview(array $detail,array $registry):array{
