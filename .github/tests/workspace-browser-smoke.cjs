@@ -605,6 +605,7 @@ async function dailyWorkspaces(page,w,url){
  await page.locator("[data-daily-latest]").click();
  await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.selectedRun==="101");
  await page.locator(".daily-toolbar-tabs [data-daily-view=tracking]").click();
+ assert.equal(await page.locator("#workspaceScope").inputValue(),"finalvit","Contextual daily tab retains its explicit report scope");
  await page.locator(".daily-tracking-kpis").waitFor();
  assert(await page.locator(".daily-bar-row").first().isVisible());
  assert.equal(await page.locator(".daily-report-detail[open]").count(),0);

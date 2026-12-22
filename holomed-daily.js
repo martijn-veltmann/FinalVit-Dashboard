@@ -62,7 +62,7 @@ function renderDailyWorkspace(){
   e.preventDefault();
   if(target.hasAttribute("data-daily-view")){
    const p=target.dataset.dailyView==="tracking"?"Tracking & Analytics":"Dagelijkse data";
-   if(p!==page)selectPage(p);
+   if(p!==page)selectPage(p,true);
   }else if(target.hasAttribute("data-daily-scope")){
    setWorkspaceScope(target.dataset.dailyScope);render();
   }else if(target.hasAttribute("data-daily-run")){
