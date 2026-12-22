@@ -18,3 +18,23 @@ body[data-high-contrast=true] .hi-hover{background:var(--white);backdrop-filter:
 
 .hi-group-toggle{background:transparent!important;border:0!important;padding:4px 0!important;text-align:left;font-size:12px!important;font-weight:650;color:inherit;white-space:normal}
 .hi-child-rules[hidden]{display:none!important}.hi-group>.hi-rule-row{border-top:0}
+
+
+/* Exact mapping workspace: two clear columns, persistent review decisions. */
+.hi-import-buttons,.hi-map-filters,.hi-map-pages,.hi-map-confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hi-import-buttons{justify-content:flex-end}
+.hi-mapping-dialog{width:min(1120px,calc(100vw - 24px))}
+.hi-map-registration{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:12px}
+.hi-map-registration summary{font-weight:650;cursor:pointer;font-size:13px}
+.hi-map-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.hi-map-count{display:grid;gap:5px;text-align:left;background:var(--white);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px}
+.hi-map-count strong{font-size:20px;font-variant-numeric:tabular-nums}.hi-map-count span{font-size:12px;color:var(--muted)}
+.hi-map-filters{margin-bottom:10px}
+.hi-map-filters input{flex:1;min-width:170px}.hi-map-filters select{max-width:250px}
+.hi-map-row{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1.35fr);gap:10px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.hi-map-exact,.hi-map-target{display:grid;gap:5px;min-width:0;font-size:12px;overflow-wrap:anywhere}
+.hi-map-exact strong{font-size:13px}.hi-map-state{color:var(--muted);font-size:11px}.hi-map-arrow{text-align:center;color:var(--muted)}
+.hi-map-target select,.hi-map-target input{width:100%;font-size:12px}.hi-map-confirm{justify-content:space-between}
+.hi-map-pages{justify-content:center;margin:10px 0}
+.hi-map-pages button{min-width:32px;min-height:32px}
+@media(max-width:600px){.hi-map-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hi-map-filters input,.hi-map-filters select{width:100%;max-width:none}.hi-map-row{grid-template-columns:1fr;gap:4px;padding:14px 0}.hi-map-arrow{display:none}.hi-map-target{margin-left:8px}.hi-import-buttons{justify-content:flex-start}}

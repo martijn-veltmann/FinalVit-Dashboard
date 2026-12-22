@@ -13,6 +13,7 @@ try{
     $admin=$u['role']==='admin';$db=fv_db();fv_cat_schema($db);fv_cat_content_schema($db);fv_inv_schema($db);
     $groups=fv_inv_groups(fv_cat_channels(fv_private_dir()));
     if($method==='GET'){
+        if(($_GET['mapping']??'')==='1'){if(!$admin)fv_inv_reply(403,['error'=>'admin_required']);fv_inv_reply(200,['mapping'=>fv_exact_view($db)]);}
         $id=$_GET['id']??null;if($id!==null&&!fv_cat_id($id))throw new InvalidArgumentException('inventory_product');
         $view=fv_inv_view($db,$groups,$id);$view['can_edit']=$admin;fv_inv_reply(200,$view);
     }
@@ -23,10 +24,12 @@ try{
     $input=json_decode($raw,true,12,JSON_THROW_ON_ERROR);
     if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('inventory_request');
     switch($input['action']??''){
+        case 'mapping_register':fv_inv_reply(200,['mapping'=>fv_exact_register($db,$u,$input)]);
+        case 'mapping_save':fv_inv_reply(200,['mapping'=>fv_exact_save($db,$u,$input)]);
         case 'save':fv_inv_save($db,$u,$input,$groups);fv_inv_reply(200,['ok'=>true]);
         case 'preview':fv_inv_reply(200,['preview'=>fv_inv_import_preview($db,$input)]);
         case 'apply':fv_inv_reply(200,['result'=>fv_inv_import_apply($db,$u,$input)]);
         default:throw new InvalidArgumentException('inventory_action');
     }
 }catch(InvalidArgumentException|JsonException $e){fv_inv_reply(400,['error'=>'invalid_selection']);}
-catch(Throwable $e){if($e->getMessage()==='inventory_conflict')fv_inv_reply(409,['error'=>'inventory_conflict']);fv_inv_reply(503,['error'=>'inventory_unavailable']);}
+catch(Throwable $e){if(in_array($e->getMessage(),['inventory_conflict','inventory_mapping_duplicate'],true))fv_inv_reply(409,['error'=>$e->getMessage()]);fv_inv_reply(503,['error'=>'inventory_unavailable']);}
