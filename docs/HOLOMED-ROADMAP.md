@@ -368,3 +368,9 @@ Voor vrijgave in beide talen corrigeren en opnieuw toetsen:
 - Categorie 525 heroverwegen bij kokosolie en kokosghee. Mondspoeling specifieker indelen onder 3040. Beide feeds land NL, internationale dekking afzonderlijk toetsen.
 
 Google-bronnen [prijsbasis](https://support.google.com/merchants/answer/6324490), [multipack](https://support.google.com/merchants/answer/6324488), [productcodes](https://support.google.com/merchants/answer/160161). Alleen controle. Geen wijzigingen aan webshop of feeds. Google-acceptatie en overeenstemming met live landingspagina’s blijven open.
+
+### 22 december 2026 · Besluit over bundels en Shopping
+
+De eigenaar kiest voor tijdelijke uitsluiting van GLW-COL-HYD-POW-454GR-455 in Google Shopping. Het eerdere multipackvoorstel vervalt. Woo-producten en losse verpakking behouden. Holomed moet bundels later centraal samenstellen en per verkoopkanaal genereren. Geen automatische publicatie.
+
+Voorbereid voor staging 19103 en 19525 via adt_product_feed_xml_product. Acceptatie na goedkeuring en regeneratie vereist 37 identieke SKU’s, 37 WebP-links, behoud van prijs en voorraad, Propolis en Arnica 75 ml per 100 ml, uniforme basiseenheden, roggenleverolie vertaald, winkelnaam uit twee titels en XML-tekens één keer gecodeerd. Sinaasappelsmaak bevestigd via ingrediënten op staging. Mondspoeling 3040, kokosolie en de kokosolie-boteroliemix als bakolie 2126. Terugdraaien door het specifieke filter te deactiveren en beide feeds opnieuw te genereren. Nog niet uitgevoerd.
