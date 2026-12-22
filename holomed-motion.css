@@ -1,0 +1,67 @@
+/* Holomed Design System 2.0: Glass & Motion. Navigation only; preserve data surfaces. */
+:root{--hm-motion-ease:cubic-bezier(.22,.75,.22,1);--hm-glass-dark:linear-gradient(155deg,#253b4b,#182433 47%,#123b45);--hm-glass-shadow:0 12px 32px #12223422,inset 0 1px 0 #ffffff17}
+.hm-rail-emblem{display:none;width:30px;height:30px;border-radius:9px;object-fit:contain;flex:none}
+#workspaceSidebar{background:radial-gradient(ellipse at 12% 2%,#3b657352,transparent 42%),var(--hm-glass-dark);color:#e7eff8;border-color:#53697870;box-shadow:var(--hm-glass-shadow);overflow-x:hidden}
+#workspaceSidebar .holomed-brand{min-width:0}
+#workspaceSidebar .side-toggle{display:grid;place-items:center;min-width:34px;min-height:34px;border:1px solid #d5edf324;border-radius:10px;background:#ffffff0b}
+#workspaceSidebar .side-toggle:hover{background:#ffffff20}
+#workspaceSidebar .side-toggle[aria-expanded=false] svg{transform:scaleX(-1)}
+#workspaceSidebar .workspace-picker select{border-radius:9px;background:#122d3ded;border-color:#86a6b542}
+#workspaceSidebar .side-search{border-radius:10px;border-color:#a9cad72b;background:#ffffff08}
+#workspaceSidebar .side-search:hover{background:#ffffff15}
+#workspaceSidebar .nav button{position:relative;border-radius:9px}
+#workspaceSidebar .nav button:hover{background:#c9eff914;color:#fff}
+#workspaceSidebar .nav button[aria-current=page]{background:linear-gradient(100deg,#247d8070,#244654db);color:#f3ffff;box-shadow:inset 0 0 0 1px #8cd8d525,0 3px 12px #0e222422}
+#workspaceSidebar .nav button[aria-current=page]::before{content:"";position:absolute;inset-inline-start:0;top:24%;bottom:24%;width:3px;border-radius:4px;background:#8ce3df;box-shadow:0 0 9px #8ce3df66;pointer-events:none}
+#workspaceSidebar .nav .nav-sub[aria-current=page]{background:#32717850;color:#c5f8f2;box-shadow:none}
+#workspaceSidebar .nav-heading,#workspaceSidebar .favorites-heading>span,#workspaceSidebar .workspace-picker label,#workspaceSidebar .asidefoot{color:#abc0d0}
+#workspaceSidebar .nav-children{border-color:#a9cad733}
+.workspace-top{box-shadow:0 2px 10px #14223807}
+#workspaceDialog,.personal-options,#workspaceTools{border-radius:14px;box-shadow:0 12px 35px #0e24352b}
+#workspaceDialog::backdrop{background:#071b2b70}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+ #workspaceSidebar{background:radial-gradient(ellipse at 18% 0%,#4b7f8e38,transparent 44%),linear-gradient(155deg,rgba(37,59,75,.94),rgba(24,36,51,.97) 48%,rgba(18,59,69,.96));backdrop-filter:blur(12px) saturate(115%);-webkit-backdrop-filter:blur(12px) saturate(115%)}
+ .workspace-top{background:color-mix(in srgb,var(--white) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+ #workspaceDialog,.personal-options,#workspaceTools{background:color-mix(in srgb,var(--white) 96%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+}
+@media(min-width:1051px){
+ #workspaceSidebar{margin:8px 0 8px 8px;height:calc(100vh - 16px);height:calc(100dvh - 16px);top:8px;border:1px solid #7895a448;border-radius:18px}
+ #workspaceSidebar .desktop-nav>button .nav-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body[data-sidebar-collapsed=true] #workspaceSidebar{border-radius:15px}
+ body[data-sidebar-collapsed=true] #workspaceSidebar .holomed-brand{flex-direction:column;gap:8px}
+ body[data-sidebar-collapsed=true] #workspaceSidebar .hm-rail-emblem{display:block}
+}
+@media(min-width:761px) and (max-width:1050px){
+ #workspaceSidebar{margin:6px 0 6px 6px;height:calc(100vh - 12px);height:calc(100dvh - 12px);top:6px;border:1px solid #7895a448;border-radius:15px}
+ body:not([data-nav-drawer=true]) #workspaceSidebar .holomed-brand{flex-direction:column;gap:8px}
+ body:not([data-nav-drawer=true]) #workspaceSidebar .hm-rail-emblem{display:block}
+}
+@media(max-width:1050px){
+ body[data-nav-drawer=true] #workspaceSidebar{top:6px;left:6px;bottom:auto;margin:0;height:calc(100dvh - 12px);max-width:calc(100vw - 12px);border:1px solid #7895a448;border-radius:18px}
+ body[data-nav-drawer=true] #workspaceSidebar .hm-rail-emblem{display:none}
+}
+@media(max-width:760px){
+ body:not([data-nav-drawer=true]) #workspaceSidebar{box-shadow:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+ body[data-nav-drawer=true] #workspaceSidebar{height:calc(100dvh - 71px)}
+}
+@keyframes hm-drawer-arrive{from{transform:translateX(-12px);opacity:.82}to{transform:translateX(0);opacity:1}}
+@keyframes hm-dialog-arrive{from{transform:translateY(7px);opacity:.84}to{transform:translateY(0);opacity:1}}
+@keyframes hm-workspace-arrive{from{opacity:.9}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ @media(min-width:1051px){
+  body:not([data-reduce-motion=true]) #portalShell{transition:grid-template-columns 320ms var(--hm-motion-ease)}
+  body:not([data-reduce-motion=true]) #workspaceSidebar{transition:border-radius 320ms var(--hm-motion-ease),padding 240ms var(--hm-motion-ease)}
+  body:not([data-reduce-motion=true]) #workspaceSidebar .desktop-nav>button .nav-label{transition:opacity 180ms ease-out,transform 220ms var(--hm-motion-ease)}
+  @starting-style{body[data-sidebar-collapsed=false]:not([data-reduce-motion=true]) #workspaceSidebar .desktop-nav>button .nav-label{opacity:0;transform:translateX(-5px)}}
+ }
+ @media(max-width:1050px){body[data-nav-drawer=true]:not([data-reduce-motion=true]) #workspaceSidebar{animation:hm-drawer-arrive 230ms var(--hm-motion-ease)}}
+ body:not([data-reduce-motion=true]) #workspaceSidebar .side-toggle svg{transition:transform 240ms var(--hm-motion-ease)}
+ body:not([data-reduce-motion=true]) #workspaceSidebar .nav button{transition:background-color 140ms ease,color 140ms ease}
+ body:not([data-reduce-motion=true]) #workspaceDialog[open],body:not([data-reduce-motion=true]) #personalMenu[open] .personal-options,body:not([data-reduce-motion=true]) #workspaceTools[data-open=true]{animation:hm-dialog-arrive 170ms var(--hm-motion-ease)}
+ body:not([data-reduce-motion=true]) #portalShell:not([hidden]) .workspace-page{animation:hm-workspace-arrive 180ms ease-out}
+}
+body[data-high-contrast=true] #workspaceSidebar{background:#182433;border-color:#9bb2c3;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-high-contrast=true] #workspaceSidebar .nav button[aria-current=page]{background:#125664;color:#fff;box-shadow:none}
+body[data-high-contrast=true] :is(.workspace-top,#workspaceDialog,.personal-options,#workspaceTools){background:var(--white);backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(prefers-reduced-motion:reduce){#portalShell,#workspaceSidebar,#workspaceSidebar *,#workspaceDialog,.personal-options,#workspaceTools,.workspace-page{animation:none!important;transition:none!important}}
+body[data-reduce-motion=true] :is(#portalShell,#workspaceSidebar,#workspaceSidebar *,#workspaceDialog,.personal-options,#workspaceTools,.workspace-page){animation:none!important;transition:none!important}
