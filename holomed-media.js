@@ -21,7 +21,7 @@ function error(c,err){const t=c.t;return err?.message==="media_conflict"?t("Dit 
 function photo(asset,cls="hm-photo"){const wrap=el("div",null,cls);if(asset&&safeURL(asset.url)){const im=el("img");im.src=asset.url;im.loading="lazy";im.alt=asset.effective_alt||"";im.onerror=()=>{im.remove();wrap.classList.add("hm-photo-missing")};wrap.append(im)}else wrap.classList.add("hm-photo-missing");return wrap}
 function assetName(a){return a?.filename||"—"}
 function card(c,asset,title,sub){return node("div","hm-image-card",photo(asset),el("strong",title),muted(sub),asset?muted(assetName(asset)):null)}
-function origin(c,o){const t=c.t;return ({imported:t("Uit FinalVit","From FinalVit","Aus FinalVit"),override:t("Eigen keuze Holomed","Holomed override","Holomed-Auswahl"),website:t("∞ Volgt websitebeeld","∞ Follows website image","∞ Folgt Websitebild"),missing:t("Niet beschikbaar","Not available","Nicht verfügbar")})[o]||o}
+function origin(c,o){const t=c.t;return ({removed:t("Geen afbeelding gekozen","No image selected","Kein Bild ausgewählt"),imported:t("Uit FinalVit","From FinalVit","Aus FinalVit"),override:t("Eigen keuze Holomed","Holomed override","Holomed-Auswahl"),website:t("∞ Volgt websitebeeld","∞ Follows website image","∞ Folgt Websitebild"),missing:t("Niet beschikbaar","Not available","Nicht verfügbar")})[o]||o}
 function warning(c,w){const t=c.t;return ({source_google_unresolved:t("Een geïmporteerde Google-afbeelding is alleen als bijlage-ID bekend. Controleer het bronbeeld voordat je publiceert.","An imported Google image is known only by attachment ID. Check the source before publishing.","Importiertes Google-Bild nur als Anhang-ID bekannt. Vor Veröffentlichung prüfen."),source_gallery_unresolved:t("Een deel van de bron-galerij bestaat uit niet-opgeloste bijlage-ID’s. De bron blijft bewaard.","Some source gallery attachments could not be resolved. Original data is retained.","Einige Galerieanhänge sind nicht aufgelöst. Quelldaten bleiben erhalten."),saved_asset_missing:t("Een opgeslagen bronafbeelding is niet meer aanwezig in de actuele import.","A saved source image is missing from the current import.","Gespeichertes Quellbild fehlt im aktuellen Import."),duplicate_source_language:t("Meerdere bronrecords in dezelfde taal; controleer de afbeeldingen.","Multiple source records in one language; review images.","Mehrere Quelldatensätze je Sprache; Bilder prüfen.")})[w]||w}
 function modal(c,title){
  if(activeDialog?.open)return null;
@@ -131,30 +131,153 @@ function seoEditor(c,host,scope,v){
  },"primary");
  m.d.append(muted(t("Slugs wijzigen geen live URL en maken geen redirects. Controleer taal, feiten en productclaims voor publicatie.","Slugs do not change live URLs or create redirects. Review language, facts and claims before publication.","Slugs ändern keine Live-URL und erzeugen keine Weiterleitungen. Sprache, Fakten und Aussagen vor Veröffentlichung prüfen.")),node("div","hc-actions",save),m.feedback)
 }
+// Direct manipulation: every visible position is an editor, not just a preview.
+const iconPaths={plus:"M12 5v14M5 12h14",trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7",edit:"M4 20l5-1L20 8l-5-5L4 14zM13 5l5 5",link:"M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2",left:"m14 6-6 6 6 6",right:"m10 6 6 6-6 6",image:"M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01"};
+function glyph(name){
+ const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");
+ s.setAttribute("viewBox","0 0 24 24");s.setAttribute("width","17");s.setAttribute("height","17");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.7");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");p.setAttribute("d",iconPaths[name]);s.append(p);return s
+}
+function iconButton(name,label,fn,cls=""){const b=button("",fn,"hm-icon-button "+cls);b.append(glyph(name));b.setAttribute("aria-label",label);b.title=label;return b}
+function titleFor(c,field,index){return field==="main"?c.t("Hoofdafbeelding","Main image","Hauptbild"):field==="google"?"Google Shopping":index==null?c.t("Foto toevoegen","Add photo","Foto hinzufügen"):c.t("Extra afbeelding","Extra image","Zusatzbild")+" "+(index+1)}
+function ruleWith(v,field,index,choice){
+ const r={main:v.rule.main??null,google:v.rule.google??null,gallery:v.rule.gallery??null};
+ if(field!=="gallery"){r[field]=choice;return r}
+ const gallery=[...v.effective.gallery];
+ if(index==null){if(!choice||choice===v.effective.main||gallery.includes(choice)||gallery.length>=30)throw Error("duplicate_image");gallery.push(choice)}
+ else if(choice===null)gallery.splice(index,1);
+ else if(choice!==v.effective.main&&!gallery.includes(choice))gallery[index]=choice;
+ else if(choice!==gallery[index])throw Error("duplicate_image");
+ r.gallery=gallery;return r
+}
+async function commitRule(c,host,scope,v,rule,feedback=null){
+ if(host.dataset.hmBusy==="true")return false;
+ host.dataset.hmBusy="true";
+ try{await call(c,scope,{action:"images_save",revision:v.revision,rule});await c.changed?.();return true}
+ catch(err){if(feedback)feedback.textContent=error(c,err);else window.alert(error(c,err));return false}
+ finally{delete host.dataset.hmBusy}
+}
+function photoPicker(c,host,scope,v,field,index=null,dropped=null){
+ const t=c.t,m=modal(c,titleFor(c,field,index));if(!m)return;
+ const assets=new Map(v.assets.map(a=>[a.id,a]));
+ const currentId=field==="gallery"?(index==null?null:v.effective.gallery[index]):v.effective[field];
+ const current=assets.get(currentId);
+ let picked=null,uploadFile=dropped;
+ const status=muted(""),library=el("div",null,"hm-picker-library"),preview=el("div",null,"hm-picker-current");
+ const file=el("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.setAttribute("aria-label",t("Afbeeldingsbestand","Image file","Bilddatei"));
+ const filename=el("input");filename.setAttribute("aria-label",t("SEO-bestandsnaam","SEO filename","SEO-Dateiname"));filename.maxLength=150;
+ const uploadPanel=node("div","hm-upload-zone",glyph("plus"),el("strong",t("Upload een nieuwe foto","Upload a new photo","Neues Foto hochladen")),muted(t("Sleep hierheen of kies een bestand","Drop here or choose a file","Hier ablegen oder Datei wählen")),file,node("label","hm-field",el("span",t("Bestandsnaam (WebP)","Filename (WebP)","Dateiname (WebP)")),filename));
+ function useFile(f){uploadFile=f||null;picked=null;filename.value=f?defaultFilename(c,f,scope,v):"";status.textContent=f?f.name:"";drawLibrary();drawPreview()}
+ file.onchange=()=>useFile(file.files[0]);
+ uploadPanel.ondragover=e=>{e.preventDefault();uploadPanel.classList.add("hm-drop-active")};uploadPanel.ondragleave=()=>uploadPanel.classList.remove("hm-drop-active");
+ uploadPanel.ondrop=e=>{e.preventDefault();uploadPanel.classList.remove("hm-drop-active");useFile(e.dataTransfer?.files?.[0])};
+ function drawPreview(){preview.replaceChildren(photo(assets.get(picked)||current,"hm-picker-preview"),node("div","",el("strong",picked?assetName(assets.get(picked)):current?assetName(current):t("Nog geen afbeelding","No image yet","Noch kein Bild")),muted(picked?t("Nieuwe keuze","New selection","Neue Auswahl"):t("Huidige positie","Current position","Aktuelle Position"))))}
+ function drawLibrary(){library.replaceChildren();for(const a of v.assets){
+  const disabled=field==="gallery"&&(a.id===v.effective.main||v.effective.gallery.includes(a.id)&&a.id!==currentId);
+  const b=button("",()=>{picked=a.id;uploadFile=null;file.value="";filename.value="";status.textContent=assetName(a);drawLibrary();drawPreview()},"hm-picker-choice");
+  b.disabled=disabled;b.setAttribute("aria-label",t("Selecteer","Select","Auswählen")+" "+assetName(a));b.setAttribute("aria-pressed",String(picked===a.id));b.title=assetName(a);b.append(photo(a),el("span",assetName(a)));library.append(b)
+ }}
+ async function saveChoice(choice){
+  try{
+   const rule=ruleWith(v,field,index,choice);
+   m.lock(true);
+   const ok=await commitRule(c,host,scope,v,rule,m.feedback);
+   m.lock(false);if(ok)m.d.close()
+  }catch(err){m.lock(false);m.feedback.textContent=err.message==="duplicate_image"?t("Deze foto staat al in de galerij of is hoofdafbeelding.","This photo is already in the gallery or is the main image.","Dieses Foto ist bereits in Galerie oder Hauptbild."):error(c,err)}
+ }
+ const save=button(t("Afbeelding gebruiken","Use image","Bild verwenden"),async()=>{
+  if(!picked&&!uploadFile){m.feedback.textContent=t("Kies een bestaande foto of upload een nieuwe.","Choose an existing photo or upload a new one.","Bestehendes Foto wählen oder neues hochladen.");return}
+  if(uploadFile){m.lock(true);try{const data=await webp(uploadFile);const r=await call(c,scope,{action:"upload",filename:filename.value.trim().toLowerCase(),data});picked=r.asset.id;uploadFile=null;m.lock(false)}catch(err){m.lock(false);m.feedback.textContent=error(c,err);return}}
+  await saveChoice(picked)
+ },"primary");
+ const actions=node("div","hm-picker-actions");
+ if(current&&v.alt_locale!=="und")actions.append(button(t("Alt-tekst aanpassen","Edit alt text","Alt-Text bearbeiten"),()=>{if((picked||uploadFile)&&!window.confirm(t("Fotokeuze verwerpen?","Discard photo selection?","Fotoauswahl verwerfen?")))return;m.d.addEventListener("close",()=>altEditor(c,host,{...scope,unit:""},v,current),{once:true});m.d.close()},"hc-tag"));
+ if(field==="main"&&scope.unit)actions.append(button(t("∞ Volg hoofdproduct","∞ Follow parent product","∞ Hauptprodukt übernehmen"),()=>saveChoice("product"),"hc-tag"));
+ if(field==="google")actions.append(button(t("∞ Volg websitebeeld","∞ Follow website image","∞ Websitebild übernehmen"),()=>saveChoice("website"),"hc-tag"));
+ if(field==="main"||field==="google")actions.append(button(t("Bronkeuze herstellen","Restore source choice","Quellauswahl wiederherstellen"),()=>saveChoice(null),"hc-tag"));
+ if(currentId&&!(field==="google"&&v.effective.google_origin==="website")){
+  const remove=iconButton("trash",t("Uit positie verwijderen","Remove from position","Aus Position entfernen"),()=>{if(window.confirm(t("Afbeelding uit deze positie verwijderen? Het bronbestand blijft bewaard.","Remove this assignment? The source file is retained.","Bild aus Position entfernen? Quelldatei bleibt erhalten.")))void saveChoice(field==="main"?(scope.unit?"product":"none"):field==="google"?"website":null)},"hm-remove");
+  remove.append(el("span",t("Verwijderen","Remove","Entfernen")));actions.append(remove)
+ }
+ m.d.append(preview,actions,uploadPanel,status,el("h3",t("Kies uit bestaande foto's","Choose from existing photos","Vorhandene Fotos auswählen")),library,node("div","hc-actions",save),m.feedback);m.dirty(()=>!!picked||!!uploadFile);drawLibrary();drawPreview();if(dropped)useFile(dropped)
+}
+function mediaTile(c,host,scope,v,field,index,edit,assets){
+ const t=c.t,adding=field==="gallery"&&index===null,id=field==="gallery"?(adding?null:v.effective.gallery[index]):v.effective[field],asset=assets.get(id),title=titleFor(c,field,index);
+ const tile=node("div","hm-tile"+(field==="main"?" hm-main-tile":field==="google"?" hm-google-tile":"")+(asset?"":" hm-empty-tile"));
+ const aria=asset?t("Wijzig","Change","Ändern")+" "+title:t("Voeg toe","Add","Hinzufügen")+" "+title;
+ const picture=edit?button("",()=>photoPicker(c,host,scope,v,field,index),"hm-tile-photo"):el("div",null,"hm-tile-photo");
+ picture.setAttribute("aria-label",aria);picture.title=aria;
+ if(asset)picture.append(photo(asset));else picture.append(glyph("plus"),el("span",adding?t("Foto toevoegen","Add photo","Foto hinzufügen"):t("Kies foto","Choose photo","Foto wählen")));
+ tile.append(picture);
+ if(field==="google"&&v.effective.google_origin==="website")tile.append(node("span","hm-linked-tag",glyph("link"),"∞"));
+ if(field==="gallery"&&!adding&&asset)tile.append(el("span",String(index+1),"hm-tile-number"));
+ if(edit&&asset){
+  const controls=node("div","hm-tile-tools",iconButton("edit",aria,()=>photoPicker(c,host,scope,v,field,index)));
+  if(!(field==="google"&&v.effective.google_origin==="website"))controls.append(iconButton("trash",t("Verwijder","Remove","Entfernen")+" "+title,()=>{
+    if(!window.confirm(t("Afbeelding uit deze positie verwijderen? Het bestand blijft bewaard.","Remove image from this position? The file is retained.","Bild aus Position entfernen? Datei bleibt erhalten.")))return;
+    void commitRule(c,host,scope,v,ruleWith(v,field,index,field==="main"?(scope.unit?"product":"none"):field==="google"?"website":null))
+  },"hm-remove"));
+  if(field==="gallery"&&!adding){
+   const move=delta=>{const g=[...v.effective.gallery],j=index+delta;if(j<0||j>=g.length)return;[g[index],g[j]]=[g[j],g[index]];void commitRule(c,host,scope,v,{...v.rule,gallery:g})};
+   const left=iconButton("left",t("Foto naar links","Move photo left","Foto nach links"),()=>move(-1)),right=iconButton("right",t("Foto naar rechts","Move photo right","Foto nach rechts"),()=>move(1));left.disabled=index===0;right.disabled=index===v.effective.gallery.length-1;controls.append(left,right);
+   picture.draggable=true;picture.ondragstart=e=>{e.dataTransfer.setData("text/plain",scope.unit+"|"+index);e.dataTransfer.effectAllowed="move"};
+  }
+  tile.append(controls)
+ }
+ if(edit){
+  tile.ondragover=e=>{e.preventDefault();tile.classList.add("hm-drop-active")};tile.ondragleave=()=>tile.classList.remove("hm-drop-active");
+  tile.ondrop=e=>{
+   e.preventDefault();tile.classList.remove("hm-drop-active");
+   if(e.dataTransfer?.files?.length){photoPicker(c,host,scope,v,field,index,e.dataTransfer.files[0]);return}
+   if(field!=="gallery"||adding)return;
+   const data=e.dataTransfer?.getData("text/plain")||"",match=data.match(/^(.*)\|(\d+)$/);
+   if(!match||match[1]!==scope.unit)return;const from=Number(match[2]),g=[...v.effective.gallery];if(from<0||from>=g.length||from===index)return;
+   g.splice(index,0,g.splice(from,1)[0]);void commitRule(c,host,scope,v,{...v.rule,gallery:g})
+  }
+ }
+ return tile
+}
+function visualRow(c,host,scope,v,title,edit,assets){
+ const t=c.t,main=node("div","hm-main-column",el("span",t("Hoofdafbeelding","Main image","Hauptbild"),"hm-column-label"),mediaTile(c,host,scope,v,"main",null,edit,assets));
+ const gallery=node("div","hm-gallery-column",node("div","hm-gallery-label",el("span",t("Extra afbeeldingen / slider","Extra images / gallery","Zusatzbilder / Galerie"),"hm-column-label"),edit&&v.rule.gallery!==null?button(t("∞ Herstel galerij","∞ Restore gallery","∞ Galerie wiederherstellen"),()=>void commitRule(c,host,scope,v,{...v.rule,gallery:null}),"hc-tag"):null));
+ const grid=el("div",null,"hm-photo-grid");
+ v.effective.gallery.forEach((_,i)=>grid.append(mediaTile(c,host,scope,v,"gallery",i,edit,assets)));
+ if(edit&&v.effective.gallery.length<30){const count=Math.max(1,6-v.effective.gallery.length);for(let i=0;i<count;i++)grid.append(mediaTile(c,host,scope,v,"gallery",null,edit,assets))}
+ if(!edit&&!v.effective.gallery.length)grid.append(muted(t("Geen extra foto's","No additional photos","Keine Zusatzfotos")));
+ gallery.append(grid);
+ const google=node("div","hm-google-column",el("span","Google Shopping","hm-column-label"),mediaTile(c,host,scope,v,"google",null,edit,assets),muted(v.effective.google_origin==="website"?t("∞ Volgt website","∞ Follows website","∞ Folgt Website"):t("Eigen Google-beeld","Own Google image","Eigenes Google-Bild")));
+ return node("section","hm-visual-row"+(scope.unit?" hm-variant-row":""),node("div","hm-visual-title",el("strong",title),scope.unit?muted(t("Variant","Variant","Variante")):null),node("div","hm-visual-layout",main,gallery,google))
+}
 function showImages(host,c,scope,v,edit){
  const t=c.t,assets=new Map(v.assets.map(a=>[a.id,a])),a=v.effective;
- host.append(node("div","hm-section-heading",node("div","",el("h2",t("Productbeelden","Product images","Produktbilder")),muted(t("Effectieve beeldkeuze in deze context","Effective image selection in this context","Effektive Bildauswahl in diesem Kontext"))),edit?node("div","hm-inline",button(t("Beeldinstellingen aanpassen","Edit image settings","Bildeinstellungen bearbeiten"),()=>imagesEditor(c,host,scope,v),"hc-tag"),button(t("Afbeelding toevoegen","Add image","Bild hinzufügen"),()=>upload(c,host,scope,v),"primary")):null));
- host.append(node("div","hm-featured",card(c,assets.get(a.main),t("Website-hoofdafbeelding","Website main image","Website-Hauptbild"),origin(c,a.main_origin)),card(c,assets.get(a.google),"Google Shopping",origin(c,a.google_origin))));
- const gallery=el("div",null,"hm-gallery-grid");
- for(const [i,id] of a.gallery.entries()){const image=assets.get(id);gallery.append(node("div","hm-gallery-card",photo(image),muted((i+1)+" · "+assetName(image))))}
- host.append(el("h3",t("Extra afbeeldingen / productslider","Additional images / product gallery","Zusatzbilder / Produktgalerie")),a.gallery.length?gallery:muted(t("Geen extra afbeeldingen in deze context.","No extra images in this context.","Keine Zusatzbilder in diesem Kontext.")));
- if(a.warnings?.length){
-  const alert=node("div","hc-alert hc-warning",...a.warnings.map(x=>el("div",warning(c,x))));
-  if(edit&&a.warnings.some(x=>["source_gallery_unresolved","source_google_unresolved"].includes(x))){
+ host.append(node("div","hm-section-heading",node("div","",el("h2",t("Productafbeeldingen","Product images","Produktbilder")),muted(t("Klik op een foto om te wijzigen of sleep een bestand naar een vak.","Click a photo to edit, or drop a file on a tile.","Foto anklicken oder Datei auf ein Feld ziehen.")))));
+ host.append(visualRow(c,host,scope,v,t("Product algemeen","Product general","Produkt allgemein"),edit,assets));
+ if(v.variant_views?.length){
+  host.append(node("div","hm-section-heading",el("h2",t("Variantafbeeldingen","Variant images","Variantenbilder")),muted(v.variant_views.length+" "+t("varianten","variants","Varianten"))));
+  for(const item of v.variant_views){
+   const unit=v.units.find(x=>x.id===item.unit);
+   host.append(visualRow(c,host,{...scope,unit:item.unit},{...v,effective:item.effective,rule:item.rule},unit?labelUnit(unit):item.unit,edit,assets))
+  }
+ }
+ const warnings=[...new Set([...(a.warnings||[]),...(v.variant_views||[]).flatMap(x=>x.effective.warnings||[])])];
+ if(warnings.length){
+  const alert=node("details","hm-source-note",el("summary",t("Bronafbeeldingen controleren","Review source images","Quellbilder prüfen")));
+  alert.append(...warnings.map(x=>muted(warning(c,x))));
+  if(edit&&warnings.some(x=>["source_gallery_unresolved","source_google_unresolved"].includes(x))){
    const feedback=muted("");const refresh=button(t("Bronafbeeldingen ophalen","Fetch source images","Quellbilder abrufen"),async()=>{
     refresh.disabled=true;feedback.textContent=t("Brongegevens ophalen…","Fetching source data…","Quelldaten abrufen…");
-    try{const r=await call(c,scope,{action:"refresh_source"});if(r.source.resolved===0)feedback.textContent=t("Geen extra bronafbeeldingen gevonden.","No additional source images found.","Keine weiteren Quellbilder gefunden.");else update(c,host,scope)}
+    try{const r=await call(c,scope,{action:"refresh_source"});if(!r.source.resolved)feedback.textContent=t("Geen extra bronafbeeldingen gevonden.","No additional source images found.","Keine weiteren Quellbilder gefunden.");else update(c,host,scope)}
     catch(err){feedback.textContent=error(c,err)}finally{refresh.disabled=false}
    },"hc-tag");alert.append(refresh,feedback)
-  }host.append(alert)
+  }
+  host.append(alert)
  }
- host.append(node("div","hm-section-heading",node("div","",el("h3",t("Beschikbare afbeeldingen","Available images","Verfügbare Bilder")),muted(t("Alt-teksten · ","Alt texts · ","Alt-Texte · ")+c.language(v.alt_locale)))));
- const library=el("div",null,"hm-library");
- for(const image of v.assets){
-  library.append(node("div","hm-library-card",photo(image),el("strong",assetName(image)),muted(image.source==="holomed"?t("Holomed · WebP","Holomed · WebP","Holomed · WebP"):"FinalVit · "+t("bron","source","Quelle")),el("span",image.effective_alt||t("Geen alt-tekst","No alt text","Kein Alt-Text"),"hm-alt"),edit&&v.alt_locale!=="und"?button(t("Alt-tekst aanpassen","Edit alt text","Alt-Text bearbeiten"),()=>altEditor(c,host,scope,v,image),"hc-tag"):null))
- }
- host.append(v.assets.length?library:muted(t("Nog geen beschikbare afbeeldingen.","No available images yet.","Noch keine verfügbaren Bilder.")),muted(t("Bestaande bronbeelden worden nog niet automatisch gekopieerd of geconverteerd. Nieuwe uploads worden als WebP opgeslagen. Niets wordt gepubliceerd.","Existing source images are not automatically copied or converted yet. New uploads are stored as WebP. Nothing is published.","Quellbilder werden noch nicht automatisch kopiert oder konvertiert. Neue Uploads als WebP. Keine Veröffentlichung.")))
+ const library=node("details","hm-source-note",el("summary",t("Mediabibliotheek & alt-teksten","Media library & alt text","Medienbibliothek & Alt-Texte")+" · "+v.assets.length));
+ const grid=el("div",null,"hm-library");
+ for(const image of v.assets)grid.append(node("div","hm-library-card",photo(image),el("strong",assetName(image)),el("span",image.effective_alt||t("Geen alt-tekst","No alt text","Kein Alt-Text"),"hm-alt"),edit&&v.alt_locale!=="und"?button(t("Alt-tekst aanpassen","Edit alt text","Alt-Text bearbeiten"),()=>altEditor(c,host,scope,v,image),"hc-tag"):null));
+ library.append(muted(c.language(v.alt_locale)),edit?button(t("Losse afbeelding toevoegen","Add library image","Bibliotheksbild hinzufügen"),()=>upload(c,host,scope,v),"hc-tag"):null,grid);host.append(library);
+ host.append(muted(t("Verwijderen haalt alleen de fotokeuze weg. Bronbestanden blijven bewaard; niets wordt gepubliceerd.","Removing only changes the photo assignment. Source files are retained; nothing is published.","Entfernen ändert nur die Bildzuordnung. Quelldateien bleiben erhalten; keine Veröffentlichung.")))
 }
+
 function showSeo(host,c,scope,v,edit){
  const t=c.t,s=v.seo,channel=v.channels.find(x=>x.id===scope.channel),domain=channel?.domain;
  host.append(node("div","hm-section-heading",node("div","",el("h2",t("SEO & Google Shopping","SEO & Google Shopping","SEO & Google Shopping")),muted(t("Concepten per taal en verkoopkanaal","Drafts by language and sales channel","Entwürfe je Sprache und Vertriebskanal")))));
@@ -178,14 +301,18 @@ async function paint(host,c,scope){
   const variant=choose(t("Product / variant","Product / variant","Produkt / Variante"),[["",t("Product algemeen","Product general","Produkt allgemein")],...v.units.filter(u=>(u.attributes||[]).length||v.product.unit_count>1).map(u=>[u.id,labelUnit(u)])],scope.unit,x=>{scope.unit=x;store()});
   const channels=choose(t("Kanaal","Channel","Kanal"),[["",t("Centraal · alle kanalen","Central · all channels","Zentral · alle Kanäle")],...v.channels.map(x=>[x.id,x.name])],scope.channel,x=>{scope.channel=x;const ch=v.channels.find(y=>y.id===x);if(ch?.locales?.length&&scope.locale&&!ch.locales.includes(scope.locale))scope.locale=ch.locales[0];store()});
   const locales=choose(t("Taal","Language","Sprache"),[...(c.kind==="images"?[["",t("Alle talen · gedeeld beeld","All languages · shared image","Alle Sprachen · gemeinsames Bild")]]:[]),...languages.map(l=>[l,c.language(l)])],scope.locale,x=>{scope.locale=x;store()});
-  host.append(node("div","hm-context",variant,channels,locales));
-  if(c.kind==="images")showImages(host,c,scope,v,edit);else showSeo(host,c,scope,v,edit)
+  host.append(node("div","hm-context"+(c.kind==="images"?" hm-context-images":""),c.kind==="images"?null:variant,channels,locales));
+  if(c.kind==="images"){
+   showImages(host,c,scope,v,edit);
+   const id=c.detail.product.id;
+   if(edit&&v.unresolved_attachment_count>0&&!sourceAttempted.has(id)){sourceAttempted.add(id);void call(c,scope,{action:"refresh_source"}).then(r=>{if(r.source.resolved&&host.isConnected&&host.hmSeq===seq&&!activeDialog?.open)void paint(host,c,scope)}).catch(()=>{})}
+  }else showSeo(host,c,scope,v,edit)
  }catch(err){if(host.isConnected&&host.hmSeq===seq)host.replaceChildren(el("div",error(c,err),"hc-alert"),button(c.t("Opnieuw proberen","Retry","Erneut versuchen"),()=>void paint(host,c,scope)))}
 }
 function render(body,c){
  const key=c.detail.product.id+"|"+c.kind,source=c.detail.product.source_locale;
  const scope={...(contexts.get(key)||{unit:"",channel:"",locale:c.kind==="images"?"":source==="und"?"en":source})};
- if(scope.unit&&!c.detail.units.some(u=>u.id===scope.unit))scope.unit="";
+ if(c.kind==="images"||scope.unit&&!c.detail.units.some(u=>u.id===scope.unit))scope.unit="";
  if(scope.channel&&!c.detail.channels.includes(scope.channel))scope.channel="";
  const host=el("section",null,"hm-media");body.append(host);void paint(host,c,scope)
 }

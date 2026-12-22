@@ -134,11 +134,12 @@ async function setup(context,user,role="admin"){
     if(req.action==="seo_save")profile.seo[seoKey]=req.fields;
     profile.rev=(profile.rev||"fixture")+"x";
    }
-   const rule=profile.images[key]||{main:null,gallery:null,google:null},main=rule.main||A,google=rule.google==="website"||!rule.google?main:rule.google;
+   const rule=profile.images[key]||{main:null,gallery:null,google:null},main=rule.main==="none"?null:rule.main||A,google=rule.google==="website"||!rule.google?main:rule.google;
+   const vr=profile.images[["fixture-unit",scope.channel,scope.locale].join("|")]||{main:null,gallery:null,google:null};const vm=vr.main==="product"?main:vr.main||C;
    const asset=(id,filename)=>({id,filename,url:"media.php?product=fixture-product&asset="+id,source:"holomed",effective_alt:profile.alts[id+"|"+scope.channel+"|"+locale]||"",own_alt:profile.alts[id+"|"+scope.channel+"|"+locale]??null});
    const seoRule=profile.seo[seoKey]||{focus_keyword:null,slug:null,shopping_title:null,shopping_description:null};
    const fields={focus_keyword:"",slug:"fixture-product",shopping_title:"Fixture title",shopping_description:"Fixture description"};for(const [k,val] of Object.entries(seoRule))if(val!=null)fields[k]=val;
-   return json({can_edit:role==="admin",view:{assets:[asset(A,"main.webp"),asset(B,"gallery.webp"),asset(C,"variant.webp"),...(profile.uploaded?[asset(D,"uploaded.webp")]:[])],effective:{main,google,gallery:(rule.gallery??[B,C]).filter(x=>x!==main),main_origin:rule.main?"override":"imported",gallery_origin:rule.gallery?"override":"imported",google_origin:!rule.google||rule.google==="website"?"website":"override",warnings:[]},rule,revision:profile.rev,source_locale:"en",alt_locale:locale,locales:["en","nl","de"],channels:[{id:"finalvit",name:"FinalVit",domain:"finalvit.com",locales:["en","nl"]}],units:[{id:"fixture-unit",sku:"FIX-1",attributes:[]}],product:{id:"fixture-product",name:"Fixture product",unit_count:1},seo:{fields,meta:{seo_title:"Fixture SEO title",seo_description:"Fixture meta description"},status:"imported",stale:false,needs_central:false},seo_rule:seoRule,scope:{unit:scope.unit,channel:scope.channel,locale:scope.locale}}});
+   return json({can_edit:role==="admin",view:{assets:[asset(A,"main.webp"),asset(B,"gallery.webp"),asset(C,"variant.webp"),...(profile.uploaded?[asset(D,"uploaded.webp")]:[])],variant_views:scope.unit?[]:[{unit:"fixture-unit",rule:vr,effective:{main:vm,google:vr.google==="website"||!vr.google?vm:vr.google,gallery:vr.gallery??[B],main_origin:vr.main==="product"?"product":"imported",gallery_origin:"imported",google_origin:"website",warnings:[]}}],effective:{main,google,gallery:(rule.gallery??[B,C]).filter(x=>x!==main),main_origin:rule.main?"override":"imported",gallery_origin:rule.gallery?"override":"imported",google_origin:!rule.google||rule.google==="website"?"website":"override",warnings:[]},rule,revision:profile.rev,source_locale:"en",alt_locale:locale,locales:["en","nl","de"],channels:[{id:"finalvit",name:"FinalVit",domain:"finalvit.com",locales:["en","nl"]}],units:[{id:"fixture-unit",sku:"FIX-1",attributes:[]}],product:{id:"fixture-product",name:"Fixture product",unit_count:1},seo:{fields,meta:{seo_title:"Fixture SEO title",seo_description:"Fixture meta description"},status:"imported",stale:false,needs_central:false},seo_rule:seoRule,scope:{unit:scope.unit,channel:scope.channel,locale:scope.locale}}});
   }
   if(p==="catalog.php"){
    const blank=()=>Object.fromEntries(["title","short_description","description","ingredients","usage","allergens","dietary","disclaimer","seo_title","seo_description"].map(k=>[k,""]));
@@ -846,27 +847,42 @@ async function dailyWorkspaces(page,w,url){
    assert.equal(context.__textFixture["|nl"].fields.title,"AI testvoorstel");
    await withinViewport(page,w,"Catalogue translations "+w);
    await page.getByRole("tab",{name:"Afbeeldingen",exact:true}).click();
-   await page.getByRole("button",{name:"Beeldinstellingen aanpassen"}).click();
-   const media=page.locator(".hm-media-dialog");await media.waitFor();
-   await media.getByRole("combobox",{name:"Website-hoofdafbeelding",exact:true}).selectOption("u-"+"c".repeat(64));
-   await media.getByRole("combobox",{name:"Google Shopping-afbeelding",exact:true}).selectOption("website");
-   await media.getByRole("checkbox",{name:"∞ Volg de overgeërfde galerij",exact:true}).uncheck();
-   await media.getByRole("combobox",{name:"Afbeelding aan galerij toevoegen"}).selectOption("u-"+"a".repeat(64));
-   await media.getByRole("button",{name:"Toevoegen",exact:true}).click();
-   await media.getByRole("button",{name:"Omhoog",exact:true}).last().click();
-   await media.getByRole("button",{name:"Beeldinstellingen opslaan"}).click();await media.waitFor({state:"detached"});
-   await page.waitForFunction(()=>document.querySelector(".hm-featured")?.textContent.includes("Eigen keuze Holomed"));
-   assert.equal(context.__mediaProfile.images["||"].google,"website");assert.equal(context.__mediaProfile.images["||"].main,"u-"+"c".repeat(64));
-   assert.deepEqual(context.__mediaProfile.images["||"].gallery,["u-"+"b".repeat(64),"u-"+"a".repeat(64),"u-"+"c".repeat(64)]);
+   const mainRow=page.locator(".hm-visual-row").first(),variantRow=page.locator(".hm-variant-row").first();
+   await mainRow.waitFor();await variantRow.waitFor();
+   const media=page.locator(".hm-media-dialog");
+   assert.equal(await mainRow.locator(".hm-photo-grid .hm-tile").count(),6);
+   // Photo is wholly contained by a square, not a cropped horizontal banner.
+   await mainRow.locator(".hm-main-tile img").waitFor();
+   assert(await mainRow.locator(".hm-main-tile").evaluate(e=>{const r=e.getBoundingClientRect(),im=e.querySelector("img"),s=getComputedStyle(im),ir=im.getBoundingClientRect();return Math.abs(r.width-r.height)<3&&s.objectFit==="contain"&&ir.height<=r.height&&ir.width<=r.width}));
+   await mainRow.locator(".hm-main-tile .hm-tile-photo").click();await media.waitFor();
+   await media.getByRole("button",{name:"Selecteer variant.webp",exact:true}).click();await media.getByRole("button",{name:"Afbeelding gebruiken"}).click();await media.waitFor({state:"detached"});
+   await page.waitForFunction(()=>document.querySelector(".hm-visual-row .hm-main-tile img")?.src.includes("u-"+"c".repeat(64)));
+   assert.equal(context.__mediaProfile.images["||"].main,"u-"+"c".repeat(64));
+   assert(await mainRow.locator(".hm-google-tile .hm-linked-tag").isVisible());
+   await mainRow.locator(".hm-photo-grid .hm-empty-tile .hm-tile-photo").first().click();await media.waitFor();
+   await media.getByRole("button",{name:"Selecteer main.webp",exact:true}).click();await media.getByRole("button",{name:"Afbeelding gebruiken"}).click();await media.waitFor({state:"detached"});
+   await page.waitForFunction(()=>document.querySelector(".hm-visual-row")?.querySelectorAll(".hm-tile-number").length===2);
+   assert.deepEqual(context.__mediaProfile.images["||"].gallery,["u-"+"b".repeat(64),"u-"+"a".repeat(64)]);
+   await mainRow.locator(".hm-photo-grid .hm-tile").nth(1).hover();
+   await mainRow.locator(".hm-photo-grid .hm-tile").nth(1).getByRole("button",{name:"Foto naar links",exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector(".hm-visual-row .hm-photo-grid img")?.src.includes("u-"+"a".repeat(64)));
+   assert.deepEqual(context.__mediaProfile.images["||"].gallery,["u-"+"a".repeat(64),"u-"+"b".repeat(64)]);
+   await variantRow.locator(".hm-main-tile .hm-tile-photo").click();await media.waitFor();
+   await media.getByRole("button",{name:"∞ Volg hoofdproduct",exact:true}).click();await media.waitFor({state:"detached"});assert.equal(context.__mediaProfile.images["fixture-unit||"].main,"product");
+   await mainRow.locator(".hm-photo-grid .hm-tile").first().hover();
+   page.once("dialog",x=>x.accept());await mainRow.locator(".hm-photo-grid .hm-tile").first().getByRole("button",{name:"Verwijder Extra afbeelding 1",exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector(".hm-visual-row")?.querySelectorAll(".hm-tile-number").length===1);
+   assert.deepEqual(context.__mediaProfile.images["||"].gallery,["u-"+"b".repeat(64)]);
    await page.getByRole("combobox",{name:"Taal",exact:true}).selectOption("nl");
-   await page.getByRole("button",{name:"Alt-tekst aanpassen",exact:true}).first().click();await media.waitFor();
+   await mainRow.locator(".hm-main-tile .hm-tile-photo").click();await media.waitFor();
+   await media.getByRole("button",{name:"Alt-tekst aanpassen",exact:true}).click();await media.getByRole("checkbox",{name:"∞ Volg bestaande tekst voor deze taal"}).waitFor();
    await media.getByRole("checkbox",{name:"∞ Volg bestaande tekst voor deze taal"}).uncheck();await media.getByRole("textbox",{name:"Alt-tekst",exact:true}).fill("Nederlandse foto");
    await media.getByRole("button",{name:"Alt-tekst opslaan"}).click();await media.waitFor({state:"detached"});
-   await page.getByText("Nederlandse foto",{exact:true}).waitFor();
-   await page.getByRole("button",{name:"Afbeelding toevoegen",exact:true}).click();await media.waitFor();
+   await page.waitForFunction(()=>document.querySelector(".hm-visual-row .hm-main-tile img")?.alt==="Nederlandse foto");
+   await mainRow.locator(".hm-photo-grid .hm-empty-tile .hm-tile-photo").first().click();await media.waitFor();
    await media.locator('input[type=file]').setInputFiles({name:"fixture.webp",mimeType:"image/webp",buffer:Buffer.from("UklGRjIAAABXRUJQVlA4ICYAAABwAQCdASoQABAAAIAOJYwCdAF1AAD+/uWlCMNGv8b/Vr5MhwAAAA==","base64")});
-   await media.getByRole("button",{name:"Optimaliseren & opslaan"}).click();await media.waitFor({state:"detached"});
-   await page.getByText("uploaded.webp",{exact:true}).waitFor();
+   await media.getByRole("button",{name:"Afbeelding gebruiken"}).click();await media.waitFor({state:"detached"});
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll(".hm-visual-row .hm-photo-grid img")).some(im=>im.src.includes("u-"+"d".repeat(64))));
    await withinViewport(page,w,"Catalogue images "+w);
    await page.getByRole("tab",{name:"SEO & Shopping",exact:true}).click();
    await page.getByRole("button",{name:"SEO-tekst aanpassen",exact:true}).click();await page.locator(".hc-text-dialog").waitFor();
@@ -881,6 +897,8 @@ async function dailyWorkspaces(page,w,url){
    await page.getByText("Shopping concept",{exact:true}).waitFor();assert.equal(context.__mediaProfile.seo["||en"].slug,"fixture-seo");
    await withinViewport(page,w,"Catalogue SEO "+w);
    await ready(page,url+"?report=inventory");
+   assert.equal(await page.locator("#pageTitle").textContent(),"Assortiment");
+   assert.equal(await page.getByRole("button",{name:"Voorraad & Logistiek",exact:true}).count(),0);
    const exactCsv="Fixture BV;;;;;;\r\nVoorraadposities - Exact;;;;;;\r\nPeildatum:;22-12-2026 00:00:00;;;;;\r\nArtikelomschrijving;Artikel;Artikelgroep;Omschrijving;Status;Eenheid;Voorraad\r\nFixture product;FIX-1;26;Fixture group;Actief;stuk;31\r\nVoorraadwaarde : 123,00;;;;;;\r\n";
    await page.getByRole("button",{name:"Artikelmapping",exact:true}).click();
    const map=page.locator(".hi-mapping-dialog");await map.waitFor();
@@ -901,7 +919,7 @@ async function dailyWorkspaces(page,w,url){
    await imp.getByText("1 gereed",{exact:true}).waitFor();assert(await imp.getByRole("button",{name:"Bevestigde rijen importeren"}).isDisabled());
    await imp.locator(".hi-import-confirm input").check();await imp.getByRole("button",{name:"Bevestigde rijen importeren"}).click();await imp.waitFor({state:"detached"});
    await page.waitForFunction(()=>document.querySelector(".hc-stock-number")?.textContent==="31");
-   await page.waitForFunction(()=>document.querySelector(".hi-overview")?.textContent.includes("Laatste peildatum"));
+   await page.waitForFunction(()=>document.querySelector(".hi-overview")?.textContent.includes("laatste peildatum"));
    await withinViewport(page,w,"Inventory "+w);
    assert.deepEqual(await page.evaluate(()=>window.HolomedInventory.parseDelimited('\uFEFFCode;Aantal\r\n"001";"12"\r\n',';')),[["Code","Aantal"],["001","12"]]);
    if(w===1440){const parsed=await page.evaluate(async bytes=>{const file=new File([new Uint8Array(bytes)],"fixture.xlsx");const sheets=await window.HolomedInventory.xlsxSheets(file);return {name:sheets[0].name,rows:await sheets[0].read()}},fixtureXlsx());assert.deepEqual(parsed,{name:"Voorraad",rows:[["Artikel","Voorraad"],["00123","31"],["FIX-2","#UNSUPPORTED_CELL"]]});await page.evaluate(()=>selectPage("Actiecentrum"));await page.locator("#pageTitle").waitFor();assert(await page.locator("#pageScopeControl").isVisible());await page.locator("#workspaceScope").selectOption("finalvit");await page.evaluate(()=>selectPage("Bestellingen"));assert.equal(await page.locator("#workspaceScope").inputValue(),"all")}
