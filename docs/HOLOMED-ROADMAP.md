@@ -334,3 +334,9 @@ De eigenaar wil BIO-ALK-STRIP in beide talen definitief verwijderen. De beeldkeu
 - NL 18491 /nl/product/alkala-n-indicatorstrips/ → 18286 /nl/product/alkala-n-poeder-met-zink/
 
 ID’s en paden op staging bevestigd in WooCommerce en Shopping. Redirect aangevraagd, uitvoering en verwijdering nog open.
+
+### 22 december 2026 · Teststrips op staging verwijderd en feeds gecontroleerd
+
+Snippet 87 is ingesteld op 301. Voor en na de definitieve verwijdering van 18491 en 11666 leverden beide oude URL’s de juiste poederpagina in hun eigen taal op. De HTTP-status van de tussenstap is niet afzonderlijk gemeten. Beide poederproducten blijven gepubliceerd.
+
+Na regeneratie van 19103 en 19525 is alleen BIO-ALK-STRIP verdwenen. XML per taal 38 unieke SKU’s en 38 unieke hoofdafbeeldingen, waarvan 32 WebP. Alle 38 beeldlinks komen per SKU overeen tussen talen. Overige productvelden gelijk aan de vorige versie per taal na normalisatie van witruimte. Geen livewijziging of indiening bij Google.
