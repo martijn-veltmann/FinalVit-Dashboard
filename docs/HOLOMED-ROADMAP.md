@@ -374,3 +374,9 @@ Google-bronnen [prijsbasis](https://support.google.com/merchants/answer/6324490)
 De eigenaar kiest voor tijdelijke uitsluiting van GLW-COL-HYD-POW-454GR-455 in Google Shopping. Het eerdere multipackvoorstel vervalt. Woo-producten en losse verpakking behouden. Holomed moet bundels later centraal samenstellen en per verkoopkanaal genereren. Geen automatische publicatie.
 
 Voorbereid voor staging 19103 en 19525 via adt_product_feed_xml_product. Acceptatie na goedkeuring en regeneratie vereist 37 identieke SKU’s, 37 WebP-links, behoud van prijs en voorraad, Propolis en Arnica 75 ml per 100 ml, uniforme basiseenheden, roggenleverolie vertaald, winkelnaam uit twee titels en XML-tekens één keer gecodeerd. Sinaasappelsmaak bevestigd via ingrediënten op staging. Mondspoeling 3040, kokosolie en de kokosolie-boteroliemix als bakolie 2126. Terugdraaien door het specifieke filter te deactiveren en beide feeds opnieuw te genereren. Nog niet uitgevoerd.
+
+### 22 december 2026 · Eindcontrole Shopping-filter 89 op staging
+
+Na activering en hergeneratie van 19103 en 19525 is uitsluitend GLW-COL-HYD-POW-454GR-455 uit de XML verdwenen. Beide DUOPACK-producten en beide losse verpakkingen blijven gepubliceerd in WooCommerce. Per taal 37 unieke SKU’s, 37 unieke WebP-hoofdlinks en 37 unieke GTIN’s met geldige controlecijfers. Gelijk per SKU tussen talen voor GTIN, prijs, voorraadstatus, inhoud, prijsbasis, afbeelding, categorie en merk. Geen prijs- of voorraadwijzigingen ten opzichte van vóór de ingreep.
+
+Arnica en Propolis elk 75 ml voor € 9,75 met basis 100 ml. Vier EN-schrijfwijzen geharmoniseerd. Gecontroleerd in XML per taal 10 gecorrigeerde producttypen en 3 categorieën, plus EN één titel en NL vier titels en twee beschrijvingen. Filter 89 is beperkt tot staging en deze twee feeds. Geen productieaanpassing of verzending naar Merchant Center. Bij terugdraaien filter deactiveren en beide feeds regenereren.
