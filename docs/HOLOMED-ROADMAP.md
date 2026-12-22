@@ -315,3 +315,13 @@ Portaal rc.16 gecontroleerd. Automatische ronde #1696 om 05.00 uur werkte 12 van
 Woo rechtstreeks opnieuw uitgelezen over 16–21 december op lokale betaaldatum, positieve processing/completed. Acht van negen met lokale marker. Onderzoek de CPC-gelabelde uitzondering van 18 december eerst in GA4 op ID en datum. Geen bewijs voor gemiste Ads-conversie. Dagelijkse controle loopt t/m 29 december. Geen productieaanpassingen.
 
 Shopping opnieuw visueel beoordeeld. Drie gelijke beeldparen wachten op goedkeuring voor harmonisatie op staging. Alkala N blijft apart totdat de geleverde verpakking vaststaat.
+
+### 22 december 2026 · Drie Shopping-beeldparen bevestigd op staging
+
+Snippet 86 eenmaal aangevraagd. Zes google_feed_image-velden teruggelezen. Voor herstel per product de volgende oude media-ID’s gebruiken en de feeds opnieuw genereren.
+
+- Alkala S 11680 van 17723 naar 18402, 18399 bleef 18402.
+- Calendula 11820 van 19070 naar 19067, 18142 bleef 19067.
+- Lauricidin 11799 van 19047 en 18147 van 19046 naar WebP 20954.
+
+XML 19103 en 19525 opnieuw geparseerd. Beide 39 unieke SKU’s en 39 unieke hoofdlinks. EN 32 WebP, NL 33. Alleen BIO-ALK-STRIP verschilt nog per taal. Alleen de vier beoogde hoofdlinks veranderden bij vergelijking van productvelden met genormaliseerde witruimte. Stagingwachtrij toonde ook automatische Meta-feedtaken. Geen handmatige Meta-opdracht, livewijziging of indiening bij Google. Controleer de geleverde Alkala N-verpakking voor verdere harmonisatie.
