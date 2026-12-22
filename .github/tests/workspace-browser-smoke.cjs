@@ -98,6 +98,15 @@ async function setup(context,user,role="admin"){
   const u=new URL(route.request().url()),p=u.pathname.split("/").pop(),json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
   if(p==="auth-status.php")return json({authenticated:true,installed:true,name:user==="martijn"?"Martijn Test":"Willem Test",role});
   if(p==="sales-channels.php")return json({channels,csrf:"fixture"});
+  if(p==="catalog.php"){
+   if(route.request().method()==="POST"){
+    if(role!=="admin")return json({error:"admin_required"},403);
+    const q=route.request().postDataJSON();assert.equal(q.action,"stock");assert.equal(q.unit,"fixture-unit");assert.equal(route.request().headers()["x-holomed-request"],"catalog-v1");assert(q.quantity===null||Number.isSafeInteger(q.quantity)&&q.quantity>=0);context.__stockFixture=q.quantity;return json({ok:true});
+   }
+   const qty=context.__stockFixture??null,product={id:"fixture-product",name:"Fixture product",brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty};
+   if(u.searchParams.has("id"))return json({detail:{product,units:[{id:"fixture-unit",sku:"FIX-1",gtin:"",attributes:[],stock:qty,stock_updated_at:checkAt}],records:[],channels:["finalvit"],texts:[]}});
+   return json({status:{phase:"complete",expected:1,staged_products:1,staged_variations:0},products:[product],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_import:false});
+  }
   if(p==="preferences.php"){
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"preferences-v1");
@@ -709,6 +718,19 @@ async function dailyWorkspaces(page,w,url){
   await orders(page,w);
   await connections(page,w,url);
   await dailyWorkspaces(page,w,url);
+  if(w===1440||w===390){
+   await ready(page,url+"?report=catalog");
+   const stock=page.locator(".hc-stock-value").first();await stock.waitFor();
+   assert.equal(await stock.locator(".hc-stock-number").textContent(),"—");
+   await stock.locator(".hc-stock-pencil").click();const edit=page.locator(".hc-stock-dialog");await edit.waitFor();
+   await edit.locator("input").fill("0");await edit.locator("input").press("Enter");await edit.waitFor({state:"detached"});
+   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"0");
+   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("input").fill("17");await edit.locator(".hc-stock-confirm").click();await edit.waitFor({state:"detached"});
+   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"17");
+   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("input").fill("99");await edit.locator(".hc-stock-close").click();
+   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"17");
+   await withinViewport(page,w,"Catalogue stock "+w);
+  }
   assert.deepEqual(errors,[],"Page errors at "+w);
   await context.close();
  }
@@ -724,6 +746,7 @@ async function dailyWorkspaces(page,w,url){
  assert.equal(await memberPage.getByRole("button",{name:"Alle verbindingen testen"}).count(),0);
  assert.equal(await memberPage.locator(".connections").getByRole("link",{name:"Configureren"}).count(),0);
  assert.equal(await memberPage.locator(".connections").getByRole("button",{name:"Verbinding testen"}).count(),0);
+ await ready(memberPage,url+"?report=catalog");await memberPage.locator(".hc-stock-value").waitFor();assert.equal(await memberPage.locator(".hc-stock-pencil").count(),0);
  await member.close();
  console.log("Real Chrome: dashboard, GSC, orders and responsive list/detail at 320/390/820/1440; order history, pagination, search, filters, source coverage, favourites and account isolation OK");
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});

@@ -36,7 +36,7 @@ async function load(force=false){
  return state.load;
 }
 async function importProducts(){
- if(state.busy||!state.data?.can_import)return;
+ if(state.busy||stockPending||!state.data?.can_import)return;
  state.busy=true;state.error="";state.notice="";redraw();
  try{
   if(!inProgress(state.data.status.phase))state.data.status=(await request({action:"import_start"})).status;
@@ -69,6 +69,83 @@ function importHeader(){
  else if(options.admin){const a=tx("a",t("WooCommerce koppelen","Connect WooCommerce","WooCommerce verbinden"));a.href="woo-connect.php";top.append(a)}
  return top
 }
+// Quick correction of the local Holomed quantity, using the existing administrator-only endpoint.
+let stockPending=false,stockDialog=null;
+function stockValue(p,u=null){
+ const wrap=node("div","hc-stock-value",tx("span",dash(u?u.stock:p.stock),"hc-stock-number"));
+ if(!state.data.can_edit||(!u&&!p.unit_count))return wrap;
+ const title=t("Voorraad aanpassen","Edit stock","Bestand ändern");
+ const edit=button("",()=>void editStock(p,u),"hc-stock-pencil");
+ edit.setAttribute("aria-label",title+" · "+p.name+(u?" · "+(u.sku||u.id):""));edit.title=title;
+ edit.disabled=state.busy||stockPending;
+ // Small line icon, with a larger keyboard/touch hit area.
+ edit.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 12-12a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
+ wrap.append(edit);return wrap
+}
+function updateStockCache(detail){
+ const values=detail.units.map(u=>u.stock),total=values.length&&values.every(v=>Number.isSafeInteger(v)&&v>=0)?values.reduce((sum,v)=>sum+v,0):null;
+ const product=state.data.products.find(p=>p.id===detail.product.id);
+ if(product)product.stock=total;
+ if(state.detail?.product.id===detail.product.id){
+  for(const u of state.detail.units){const fresh=detail.units.find(x=>x.id===u.id);if(fresh){u.stock=fresh.stock;u.stock_updated_at=fresh.stock_updated_at}}
+ }
+ return total
+}
+async function editStock(product,unit=null){
+ if(!state.data.can_edit||state.busy||stockPending||stockDialog?.open)return;
+ // Fetch the current values before showing the editor. Never copy the Woo quantity.
+ stockPending=true;let detail;
+ const origin=root;
+ try{detail=(await request(null,"?id="+encodeURIComponent(product.id))).detail;updateStockCache(detail)}
+ catch(e){state.error=message(e);redraw();return}
+ finally{stockPending=false}
+ if(!origin?.isConnected||origin!==root||!detail)return;
+ const items=unit?detail.units.filter(u=>u.id===unit.id):detail.units;
+ if(!items.length){state.error=t("Geen actief artikel gevonden.","No active item found.","Kein aktiver Artikel gefunden.");redraw();return}
+ const dialog=tx("dialog",null,"hc-stock-dialog");stockDialog=dialog;
+ const heading=tx("h2",t("Voorraad aanpassen","Edit stock","Bestand ändern"));
+ heading.id="hc-stock-title";dialog.setAttribute("aria-labelledby",heading.id);
+ const close=button("×",()=>dialog.close(),"hc-stock-close");close.setAttribute("aria-label",t("Sluiten","Close","Schließen"));
+ const feedback=tx("div",null,"hc-stock-feedback");feedback.setAttribute("role","status");
+ const fields=tx("div",null,"hc-stock-fields");
+ dialog.append(node("div","hc-stock-heading",heading,close),tx("strong",detail.product.name),muted(t("Alleen Holomed · leeg = onbekend, 0 = niet op voorraad.","Holomed only · blank = unknown, 0 = out of stock.","Nur Holomed · leer = unbekannt, 0 = nicht auf Lager.")),fields,feedback);
+ function lock(v){stockPending=v;for(const e of dialog.querySelectorAll("button,input"))e.disabled=v}
+ dialog.addEventListener("cancel",e=>{if(stockPending)e.preventDefault()});
+ dialog.addEventListener("close",()=>{dialog.remove();if(stockDialog===dialog)stockDialog=null;redraw()});
+ for(const u of items){
+  const name=[(u.attributes||[]).map(a=>a.option).filter(Boolean).join(" / "),u.sku].filter(Boolean).join(" · ")||t("Standaard","Standard","Standard");
+  const input=tx("input");input.type="number";input.min="0";input.max="100000000";input.step="1";input.inputMode="numeric";input.value=u.stock===null||u.stock===undefined?"":String(u.stock);input.placeholder="—";input.setAttribute("aria-label",t("Aantal","Quantity","Anzahl")+" · "+name);
+  const submit=tx("button","✓","hc-stock-confirm");submit.type="submit";submit.title=t("Opslaan","Save","Speichern");submit.setAttribute("aria-label",submit.title+" · "+name);
+  const form=node("form","hc-stock-form",node("label","",tx("span",name),input),submit);
+  form.onsubmit=async e=>{
+   e.preventDefault();if(stockPending||!state.data.can_edit||!form.reportValidity())return;
+   const val=input.value.trim(),quantity=val===""?null:Number(val);
+   if(quantity!==null&&(!Number.isSafeInteger(quantity)||quantity<0||quantity>100000000))return;
+   if(quantity===u.stock){if(items.length===1)dialog.close();return}
+   lock(true);feedback.textContent="";
+   let saved=false;
+   try{
+    const reply=await request({action:"stock",unit:u.id,quantity});
+    if(reply.ok!==true)throw Error("catalog_unavailable");
+    saved=true;
+    // Confirmed write. Keep unknown separate from zero; recalculate only from actual article quantities.
+    u.stock=quantity;updateStockCache(detail);
+    try{
+     const fresh=(await request(null,"?id="+encodeURIComponent(product.id))).detail;
+     detail.units=fresh.units;updateStockCache(fresh);
+     for(const item of items){const current=fresh.units.find(x=>x.id===item.id);if(current)item.stock=current.stock}
+    }catch(_){feedback.textContent=t("Opgeslagen. Vernieuw voor de nieuwste aantallen.","Saved. Refresh for the latest quantities.","Gespeichert. Für aktuelle Mengen neu laden.")}
+    if(!feedback.textContent)feedback.textContent=t("Opgeslagen in Holomed.","Saved in Holomed.","In Holomed gespeichert.");
+    state.notice=feedback.textContent;
+   }catch(err){feedback.textContent=message(err)}
+   finally{lock(false)}
+   if(saved&&items.length===1&&dialog.open)dialog.close();
+  };
+  fields.append(form)
+ }
+ origin.append(dialog);dialog.showModal();fields.querySelector("input")?.focus();fields.querySelector("input")?.select();
+}
+
 function listProducts(body,onlyReview=false){
  const all=state.data.products;
  const f=tx("div",null,"hc-filters");
@@ -88,7 +165,7 @@ function listProducts(body,onlyReview=false){
   for(const p of items.slice((state.page-1)*size,state.page*size)){
    const r=tx("tr"), name=node("div","hc-product-name",tx("span",p.name),tx("small",[p.brand,p.languages?.map(language).join(" / ")].filter(Boolean).join(" · ")));
    const product=button("",()=>openProduct(p.id),"hc-product");product.append(thumb(p),name);cell(r,product);
-   cell(r,p.unit_count);cell(r,p.stock);
+   cell(r,p.unit_count);cell(r,stockValue(p));
    const choose=button(p.channels.length+" "+t("geselecteerd","selected","ausgewählt"),()=>openProduct(p.id,"channels"),"hc-tag");cell(r,choose);
    const text=p.flags?.length?t("Controle nodig","Review required","Prüfung erforderlich"):t("Geïmporteerd","Imported","Importiert");
    cell(r,tx("span",text,"hc-tag"+(p.flags?.length?" hc-warning":"")));a.body.append(r)
@@ -150,7 +227,7 @@ function detailView(body){
   const a=table([t("Artikel / variant","Item / variant","Artikel / Variante"),"SKU","EAN/GTIN",t("Holomed","Holomed","Holomed"),t("FinalVit prijs / voorraad","FinalVit price / stock","FinalVit Preis / Bestand")]);
   for(const u of d.units){
    const r=tx("tr"),related=active.filter(x=>x.unit_id===u.id);
-   cell(r,(u.attributes||[]).map(x=>x.option).filter(Boolean).join(" / ")||t("Standaard","Standard","Standard"));cell(r,u.sku);cell(r,u.gtin);cell(r,u.stock);
+   cell(r,(u.attributes||[]).map(x=>x.option).filter(Boolean).join(" / ")||t("Standaard","Standard","Standard"));cell(r,u.sku);cell(r,u.gtin);cell(r,stockValue(p,u));
    const source=tx("div");for(const v of related){source.append(muted(language(v.locale)+": "+dash(v.payload.price)+" / "+dash(v.payload.stock_quantity)))}cell(r,source);a.body.append(r)
   }
   body.append(muted(t("FinalVit toont bronwaarnemingen per taal, niet bij elkaar opgeteld. Werkelijke voorraad is nog niet gevalideerd.","FinalVit source observations are shown per language, not added together. Physical stock has not been validated.","FinalVit-Quellwerte je Sprache werden nicht summiert. Physischer Bestand ist noch nicht geprüft.")),a.wrap);return
@@ -172,6 +249,7 @@ function detailView(body){
 }
 function draw(){
  if(!root)return;
+ if(stockDialog?.open)return;
  root.replaceChildren();
  if(!state.data){
   root.append(node("div","hc-body",state.error?tx("div",state.error,"hc-alert"):muted(t("Catalogus laden…","Loading catalogue…","Katalog wird geladen…")),state.error?button(t("Opnieuw proberen","Retry","Erneut versuchen"),()=>load(true)):null));return
