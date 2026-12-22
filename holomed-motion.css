@@ -65,3 +65,74 @@ body[data-high-contrast=true] #workspaceSidebar .nav button[aria-current=page]{b
 body[data-high-contrast=true] :is(.workspace-top,#workspaceDialog,.personal-options,#workspaceTools){background:var(--white);backdrop-filter:none;-webkit-backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){#portalShell,#workspaceSidebar,#workspaceSidebar *,#workspaceDialog,.personal-options,#workspaceTools,.workspace-page{animation:none!important;transition:none!important}}
 body[data-reduce-motion=true] :is(#portalShell,#workspaceSidebar,#workspaceSidebar *,#workspaceDialog,.personal-options,#workspaceTools,.workspace-page){animation:none!important;transition:none!important}
+
+
+/* rc.19: a single brand zone; no legacy wordmark or app-tile sizing. */
+#workspaceSidebar .holomed-brand{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 0 18px;min-width:0;max-width:100%;overflow:visible}
+#workspaceSidebar #brandHome{display:flex;align-items:center;justify-content:center;width:112px;max-width:100%;margin:0;text-decoration:none}
+#workspaceSidebar #brandHome .hm-brand-logo{display:block;width:112px;height:86px;max-width:100%;object-fit:contain;flex:0 1 auto}
+#workspaceSidebar #brandHome .hm-rail-emblem{display:none;width:29px;height:26px;max-width:100%;border-radius:0;object-fit:contain}
+#workspaceSidebar #sidebarToggle{position:absolute;right:0;top:0;width:30px;height:30px;min-width:30px;min-height:30px;padding:5px;border-radius:50%;border:1px solid #e8f9ff24;background:#e1f3ff18;color:#f0fbff;box-shadow:0 3px 12px #07192835;z-index:2}
+#workspaceSidebar #sidebarToggle:hover{background:#e1f3ff2e}
+#workspaceSidebar #sidebarToggle svg{width:17px;height:17px;flex:none}
+#workspaceSidebar .workspace-picker{margin-bottom:20px}
+#workspaceSidebar .workspace-picker select{border-radius:12px;background:#d6eef80b;border:1px solid #bbd9e32c;color:#f1f8fb;box-shadow:inset 0 1px 0 #f6fdff0e;color-scheme:dark;min-height:40px}
+#workspaceSidebar .workspace-picker select optgroup,#workspaceSidebar .workspace-picker select option{background:#213747;color:#f3f8fb}
+#workspaceSidebar .workspace-picker select option:disabled{color:#a6bbc9}
+#workspaceSidebar .desktop-nav{gap:4px;overflow:visible}
+#workspaceSidebar #nav .nav-children,#workspaceSidebar #nav .nav-children.nested{margin:0 0 4px;padding:0;border:0;gap:2px;min-width:0}
+#workspaceSidebar #nav .nav-sub{padding:9px 10px 9px 31px;min-height:36px;border:0;border-radius:10px;font-weight:500;max-width:100%}
+#workspaceSidebar #nav .nested .nav-sub{padding-inline-start:44px}
+#workspaceSidebar .nav button{background:transparent;box-shadow:none;border:0}
+#workspaceSidebar .nav button:hover{background:#e6f4ff15;color:#fff;box-shadow:none}
+#workspaceSidebar .nav button[aria-current=page]{background:#e3f6ff14;color:#fff;box-shadow:none}
+#workspaceSidebar .nav button[aria-current=page]:hover{background:#e3f6ff22}
+#workspaceSidebar .nav button[aria-current=page]::before{content:none}
+#workspaceSidebar #nav button[aria-current=page]::before,#workspaceSidebar #nav>button[data-group-current=true][aria-expanded=false]::before{content:"";position:absolute;inset-inline-start:-12px;top:22%;bottom:22%;width:3px;border-radius:0 4px 4px 0;background:#87ddd2;box-shadow:0 0 8px #87ddd258;pointer-events:none}
+#workspaceSidebar #nav>button[data-group-current=true]{color:#e6fbfc}
+#workspaceSidebar #nav .nav-branch>.nav-sub{min-width:0}
+#workspaceSidebar .nav .nav-settings{margin-top:7px;padding-top:10px}
+#workspaceSidebar .asidefoot{border-top-color:#cfe7f41c}
+@media(min-width:1051px){
+ body[data-sidebar-collapsed=true] #workspaceSidebar .holomed-brand{padding:0 0 13px}
+ body[data-sidebar-collapsed=true] #workspaceSidebar #brandHome{display:flex;width:29px;max-width:100%}
+ body[data-sidebar-collapsed=true] #workspaceSidebar #brandHome .hm-brand-logo{display:none}
+ body[data-sidebar-collapsed=true] #workspaceSidebar #brandHome .hm-rail-emblem{display:block}
+ body[data-sidebar-collapsed=true] #workspaceSidebar #sidebarToggle{position:static;width:27px;height:27px;min-width:27px;min-height:27px}
+ body[data-sidebar-collapsed=true] #workspaceSidebar #nav>button[data-group-current=true]::before,body[data-sidebar-collapsed=true] #workspaceSidebar #nav>button[aria-current=page]::before{content:"";position:absolute;inset-inline-start:-7px;top:22%;bottom:22%;width:3px;border-radius:0 4px 4px 0;background:#87ddd2}
+}
+@media(min-width:761px) and (max-width:1050px){
+ body:not([data-nav-drawer=true]) #workspaceSidebar .holomed-brand{padding:0 0 13px}
+ body:not([data-nav-drawer=true]) #workspaceSidebar #brandHome{display:flex;width:29px;max-width:100%}
+ body:not([data-nav-drawer=true]) #workspaceSidebar #brandHome .hm-brand-logo{display:none}
+ body:not([data-nav-drawer=true]) #workspaceSidebar #brandHome .hm-rail-emblem{display:block}
+ body:not([data-nav-drawer=true]) #workspaceSidebar #sidebarToggle{position:static;width:27px;height:27px;min-width:27px;min-height:27px}
+ body:not([data-nav-drawer=true]) #workspaceSidebar #nav>button[data-group-current=true]::before,body:not([data-nav-drawer=true]) #workspaceSidebar #nav>button[aria-current=page]::before{content:"";position:absolute;inset-inline-start:-7px;top:22%;bottom:22%;width:3px;border-radius:0 4px 4px 0;background:#87ddd2}
+}
+@media(max-width:1050px){body[data-nav-drawer=true] #workspaceSidebar #brandHome{display:flex}}
+@keyframes hm-group-grow{0%{max-height:0;opacity:.5;overflow:clip;transform:translateY(-5px)}98%{overflow:clip}100%{max-height:var(--hm-group-height,700px);opacity:1;transform:translateY(0)}}
+@keyframes hm-bubble-in{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-reduce-motion=true]) #nav .nav-children[data-hm-enter=true]{animation:hm-group-grow 300ms var(--hm-motion-ease)}
+ body:not([data-reduce-motion=true]) #nav .nav-children[data-hm-enter=true]>:is(button,.nav-branch){animation:hm-bubble-in 250ms var(--hm-motion-ease) backwards}
+ body:not([data-reduce-motion=true]) #nav .nav-children[data-hm-enter=true]>:nth-child(2){animation-delay:14ms}
+ body:not([data-reduce-motion=true]) #nav .nav-children[data-hm-enter=true]>:nth-child(3){animation-delay:28ms}
+ body:not([data-reduce-motion=true]) #nav .nav-children[data-hm-enter=true]>:nth-child(4){animation-delay:42ms}
+ body:not([data-reduce-motion=true]) #nav .nav-children[data-hm-enter=true]>:nth-child(n+5){animation-delay:56ms}
+}
+body[data-high-contrast=true] #workspaceSidebar .nav button[aria-current=page]{background:#125664;color:#fff}
+body[data-high-contrast=true] #workspaceSidebar .workspace-picker select{background:#182433;border-color:#a6bdc9}
+.hm-channel-overview{margin:0 0 20px}
+.hm-channel-heading{margin-bottom:10px}
+.hm-channel-heading .caption{margin:4px 0 0}
+.hm-channel-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hm-channel-group{padding:15px 15px 5px;background:var(--white);border:1px solid var(--line);border-radius:10px;min-width:0}
+.hm-channel-group h3{margin:0 0 6px;font-size:13px;font-weight:650}
+.hm-channel-group .hm-channel-link{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;text-align:left;background:transparent;color:var(--ink);border:0;border-top:1px solid var(--line);padding:11px 0;border-radius:0}
+.hm-channel-link>span:first-child{min-width:0;overflow-wrap:anywhere}
+.hm-channel-link strong,.hm-channel-link small{display:block}
+.hm-channel-link strong{font-size:13px;font-weight:600}
+.hm-channel-link small{font-size:11px;line-height:1.45;color:var(--muted);font-weight:400;margin-top:3px}
+.hm-channel-group .hm-channel-link:hover{color:var(--green);background:var(--surface-soft)}
+.hm-type-heading th{background:var(--surface-soft);text-align:left;color:var(--muted);font-size:12px}
+@media(max-width:900px){.hm-channel-groups{grid-template-columns:1fr}}

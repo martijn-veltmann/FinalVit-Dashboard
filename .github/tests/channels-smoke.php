@@ -18,6 +18,8 @@ try{
     verify_channel(fv_channels_load($dir)===$rows,'Shared channel registry reload');
     $denied=false;try{fv_channels_add($dir,$admin,$fields);}catch(InvalidArgumentException $e){$denied=true;}verify_channel($denied,'Duplicate extra channel rejected');
     verify_channel(fv_channels_load($dir)===$rows,'No data loss');
+    $market=fv_channels_add($dir,$admin,['name'=>'Fixture Marketplace','domain'=>'market.example','type'=>'marketplace']);
+    verify_channel(count($market)===5&&$market[4]['type']==='marketplace'&&fv_channels_load($dir)===$market,'Marketplace is an explicit channel type; existing IDs unchanged');
     verify_channel((fileperms($dir.'/holomed-sales-channels.json')&0777)===0600,'Private registry permissions');
     echo "Channel registry smoke checks OK\n";
 }finally{foreach(glob($dir.'/*')?:[] as $f)unlink($f);rmdir($dir);}

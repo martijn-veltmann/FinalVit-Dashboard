@@ -289,16 +289,17 @@ function fv_cat_step(PDO $db,string $dir,array $credentials,?callable $http=null
 }
 // Candidate destinations: not a connection registry, not proof of selling rights or market eligibility.
 function fv_cat_channels(string $dir):array{
-    $groups=['own'=>[],'amazon_eu'=>[],'amazon_other'=>[],'marketplaces'=>[],'feeds'=>[]];
+    $groups=['own'=>[],'wholesale'=>[],'amazon_eu'=>[],'amazon_other'=>[],'marketplaces'=>[],'registered_marketplaces'=>[],'other'=>[],'feeds'=>[]];
     foreach(fv_channels_load($dir) as $c){
         $locales=match($c['id']){'holomed'=>['nl','en'],'finalvit'=>['en','nl'],'levertraan'=>['nl'],default=>[]};
-        $groups['own'][]=['id'=>$c['id'],'name'=>$c['name'],'domain'=>$c['domain'],'locales'=>$locales,'type'=>'sales'];
+        $group=match($c['type']){'wholesale'=>'wholesale','marketplace'=>'registered_marketplaces','woocommerce','own_shop'=>'own',default=>'other'};
+        $groups[$group][]=['id'=>$c['id'],'name'=>$c['id']==='holomed'?'Holomed Groothandel':$c['name'],'domain'=>$c['domain'],'locales'=>$locales,'type'=>'sales'];
     }
     $amazon=['amazon_eu'=>[['nl','amazon.nl',['nl']],['de','amazon.de',['de']],['be','amazon.com.be',['nl','fr']],['fr','amazon.fr',['fr']],['it','amazon.it',['it']],['es','amazon.es',['es']],['uk','amazon.co.uk',['en']],['ie','amazon.ie',['en']],['se','amazon.se',['sv']],['pl','amazon.pl',['pl']]],'amazon_other'=>[['tr','amazon.com.tr',['tr']],['ae','amazon.ae',['ar','en']],['sa','amazon.sa',['ar']],['eg','amazon.eg',['ar']],['in','amazon.in',['en','hi']],['sg','amazon.sg',['en']],['jp','amazon.co.jp',['ja']],['au','amazon.com.au',['en']]]];
     foreach($amazon as $g=>$items)foreach($items as [$code,$domain,$locales])$groups[$g][]=['id'=>'amazon-'.$code,'name'=>$domain,'domain'=>$domain,'locales'=>$locales,'type'=>'sales'];
     foreach([['bol','bol.com',['nl','fr']],['kaufland-de','Kaufland DE',['de']],['kaufland-cz','Kaufland CZ',['cs']],['kaufland-sk','Kaufland SK',['sk']],['kaufland-pl','Kaufland PL',['pl']],['kaufland-at','Kaufland AT',['de']],['allegro-pl','Allegro PL',['pl']],['allegro-cz','Allegro CZ',['cs']],['allegro-sk','Allegro SK',['sk']],['allegro-hu','Allegro HU',['hu']],['ebay','eBay',[]],['otto','OTTO',['de']],['cdiscount','Cdiscount',['fr']],['emag','eMAG',[]],['onbuy','OnBuy',['en']],['galaxus','Galaxus',[]]] as [$id,$name,$locales])$groups['marketplaces'][]=['id'=>$id,'name'=>$name,'domain'=>'','locales'=>$locales,'type'=>'sales'];
     foreach([['google-shopping','Google Shopping'],['meta-feed','Meta'],['microsoft-shopping','Microsoft Shopping'],['idealo','Idealo'],['beslist','Beslist']] as [$id,$name])$groups['feeds'][]=['id'=>$id,'name'=>$name,'domain'=>'','locales'=>[],'type'=>'feed'];
-    return $groups;
+    return array_filter($groups,static fn(array $g):bool=>count($g)>0);
 }
 function fv_cat_flat_channels(array $groups):array{$out=[];foreach($groups as $g)foreach($g as $c)$out[$c['id']]=$c;return $out;}
 function fv_cat_product_exists(PDO $db,string $id):bool{return fv_cat_id($id)&&(bool)fv_cat_query($db,'SELECT 1 FROM fv_catalog_master WHERE id=? AND active=1',[$id])->fetchColumn();}
