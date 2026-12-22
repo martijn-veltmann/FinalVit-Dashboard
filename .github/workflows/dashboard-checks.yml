@@ -37,6 +37,7 @@ jobs:
           node -e 'const fs=require("fs"); const s=fs.readFileSync("index.html","utf8"); const i=s.indexOf("<script>"), j=s.indexOf("</script>",i); if(i<0||j<0)throw Error("script missing"); new Function(s.slice(i+8,j)); console.log("JS syntax OK")'
           node --check holomed-connections.js
           node --check holomed-catalog.js
+          node --check holomed-inventory.js
       - name: Channel navigation and report scope
         run: |
           node .github/tests/channel-navigation-smoke.cjs
