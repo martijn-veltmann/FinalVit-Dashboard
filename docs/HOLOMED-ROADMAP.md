@@ -340,3 +340,18 @@ ID’s en paden op staging bevestigd in WooCommerce en Shopping. Redirect aangev
 Snippet 87 is ingesteld op 301. Voor en na de definitieve verwijdering van 18491 en 11666 leverden beide oude URL’s de juiste poederpagina in hun eigen taal op. De HTTP-status van de tussenstap is niet afzonderlijk gemeten. Beide poederproducten blijven gepubliceerd.
 
 Na regeneratie van 19103 en 19525 is alleen BIO-ALK-STRIP verdwenen. XML per taal 38 unieke SKU’s en 38 unieke hoofdafbeeldingen, waarvan 32 WebP. Alle 38 beeldlinks komen per SKU overeen tussen talen. Overige productvelden gelijk aan de vorige versie per taal na normalisatie van witruimte. Geen livewijziging of indiening bij Google.
+
+### 22 december 2026 · Alle 38 Shopping-hoofdlinks op staging in WebP
+
+Snippet 88, zes kopieën en twaalf google_feed_image-waarden teruggelezen. AdTribes 19103 en 19525 opnieuw gegenereerd. XML per taal 38 unieke SKU’s, 38 unieke WebP-hoofdlinks, alle 38 per SKU gelijk tussen talen. Alle zes nieuwe bestandsnamen kloppen inclusief verkleinde uitvoer. Geen andere veldverschillen ten opzichte van de vorige XML per taal na normalisatie van witruimte. Herstel via onderstaande oude media-ID’s per product en daarna feeds opnieuw genereren.
+
+| SKU | Product-ID → oude media-ID | Nieuwe media-ID |
+|---|---|---|
+| ECO-PEC-C-POW-454GR | 10719 → 4324, 18230 → 19506 | 20957 |
+| ECO-PEC-CLR-CAP-180 | 11679 → 13544, 18170 → 18172 | 20958 |
+| BIO-LIP-VIS-CAP-120 | 11750 → 4533, 18272 → 18273 | 20959 |
+| BIO-PCH-LIQ-100ML | 11777 → 4625, 18067 → 18069 | 20960 |
+| BIO-PRO-CRM-75ML | 11802 → 4239, 18153 → 18154 | 20961 |
+| ORG-KAL-CAP-120 | 11806 → 4232, 18203 → 18204 | 20962 |
+
+Bestaande aandachtspunten zijn de schrijfwijze 100ml versus 100 ml bij vier producten en de duoverpakking zonder GTIN met identifier_exists=no. Geen livewijziging of indiening bij Google. Merchant Center-acceptatie nog open.
