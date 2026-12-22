@@ -380,3 +380,7 @@ Voorbereid voor staging 19103 en 19525 via adt_product_feed_xml_product. Accepta
 Na activering en hergeneratie van 19103 en 19525 is uitsluitend GLW-COL-HYD-POW-454GR-455 uit de XML verdwenen. Beide DUOPACK-producten en beide losse verpakkingen blijven gepubliceerd in WooCommerce. Per taal 37 unieke SKU’s, 37 unieke WebP-hoofdlinks en 37 unieke GTIN’s met geldige controlecijfers. Gelijk per SKU tussen talen voor GTIN, prijs, voorraadstatus, inhoud, prijsbasis, afbeelding, categorie en merk. Geen prijs- of voorraadwijzigingen ten opzichte van vóór de ingreep.
 
 Arnica en Propolis elk 75 ml voor € 9,75 met basis 100 ml. Vier EN-schrijfwijzen geharmoniseerd. Gecontroleerd in XML per taal 10 gecorrigeerde producttypen en 3 categorieën, plus EN één titel en NL vier titels en twee beschrijvingen. Filter 89 is beperkt tot staging en deze twee feeds. Geen productieaanpassing of verzending naar Merchant Center. Bij terugdraaien filter deactiveren en beide feeds regenereren.
+
+### 22 december 2026 · Voorbereiding productie Shopping
+
+[Overgang, verschillen per SKU, Merchant Center-controle en terugvalplan](FINALVIT-SHOPPING-OVERGANG.md). Alleen uitlezen en lokale simulatie. Geen livewijziging. 39 → 37 per taal. Acht numerieke beeldvelden live. 14 van 37 doelbestanden ontbreken op het verwachte live mediapad. Pleo Chelate 591 × 443 vervangen. Controleer actuele Google-meldingen en Ads-filters vóór vrijgave. Laatste inhoudelijk beschikbare Merchant Center-export 17 december. Geen productieakkoord of Google-inzending.
