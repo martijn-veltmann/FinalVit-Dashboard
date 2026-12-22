@@ -17,6 +17,14 @@
 
 Beide XML-paden zijn na domeinvervanging gelijk. Geen wijziging van de bron-URL nodig indien Merchant Center dezelfde URL gebruikt. Alle 74 blijvende regels hebben gelijke prijzen, voorraadstatus, productlinks, checkoutlinks en GTIN na normalisatie van de host. Lokale simulatie op de bestaande XML-velden met uitsluitend de twee uitsluitingen en de gewijzigde velden geeft 37/37 en geen overige verschillen. Dit test geen productie-uitvoering of bereikbaarheid.
 
+## Merchant-nulmeting 22 december 2026 om 05.00 uur
+
+Holomed rc.21, Marketing & Markt → Google Ads & Shopping → FinalVit. API-controle geslaagd. GS-feed-en-FinalVit en GS-feed-NL-FinalVit zijn beide FILE. Per NL-bestemming (Shopping-advertenties en gratis vermeldingen afzonderlijk) 69 actief, 8 afgekeurd, 0 in behandeling en 0 verlopen binnenkort. Op 17 december was dit 68 actief en 9 afgekeurd. Geen effect van staging toeschrijven aan deze verandering.
+
+Per bestemming 8 meldingen over IP-adres in image_link, 2 Animal cruelty, 20 ontbrekende eenheidsmaten en 1 ontbrekend certificeringsattribuut. Alleen bij advertenties staan ook 3 te kleine afbeeldingen vermeld. Meldingen kunnen overlappen. De eerdere claimmelding staat niet meer in dit overzicht. Afhandeling blijft onbevestigd.
+
+**Nog geen vrijgave.** Vergelijk de 78 live XML-regels met de 77 getelde aanbiedingen per bestemming op taal, feedlabel en aanbod-ID. Controleer verwerking en eventuele uitsluitingen voordat je conclusies trekt. Koppel de 8 beeldmeldingen aan de 8 numerieke velden via diezelfde sleutels. Leg de twee beleidsmeldingen afzonderlijk vast. Controleer na de overgang de verwachte 74 feedregels opnieuw per bestemming en verklaar elk verschil. Het portaal toont geen detail-ID’s, ophaalschema of bron-URL in dit overzicht.
+
 ## Vrijgavevoorwaarden
 
 1. Controleer in Merchant Center onder Gegevensbronnen per taal de echte URL, taal, feedlabel, doellanden, ophaaltijd, laatste verwerking en problemen. Vergelijk met de twee AdTribes-bronnen. Laat Google nooit staging ophalen. Bewaar een gedateerde nulmeting per bestemming en product-ID buiten Git. Geen nieuwe bron toevoegen.
