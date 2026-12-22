@@ -43,6 +43,15 @@ Concept voor de leverancier, nog niet verzonden
 
 > Could you confirm the scientific names of all skate species used in the 176 ml orange Fermented Skate Liver Oil supplied to FinalVit? Please include the relevant lot numbers, catch area, fishing method and available traceability or conservation documentation linking those lots to the species and fishery.
 
+## Afzonderlijke behandeling roggenleverolie en voorbereiding overige producten
+
+Besluit 22 december. Splits de controle in 35 overige SKU’s en 2 roggenleverolie-SKU’s per taal. Dit is geen opdracht om deze producten te verwijderen, te verbergen of opnieuw te laten beoordelen. Behoud de volledige 37-regelige proefuitvoer. Houd beide roggenleverolie-SKU’s apart bij beoordeling en rapportage. Alleen de vloeibare variant heeft de aanvullende beleidsmelding. Een technisch herstelde afbeelding geldt niet als beleidsvrijgave. Wijzig bij een aanhoudende melding geen ID, naam of bestemming om de beoordeling te omzeilen.
+
+- Overige 35 per taal omvatten 23 bestaande en 12 nog over te dragen beeldpaden. Onder die 12 valt Pleo Chelate waarvoor een groter origineel nodig is. Controleer Lauricidin en Butter Oil capsules apart op de vier numerieke beeldvelden EN/NL. De overige vier numerieke velden horen bij beide roggenleverolieproducten. Hiervoor zijn twee afzonderlijke beeldpaden nodig.
+- Stagingcontrole op 22 december. Alle 16 smaaklinks uit de XML rechtstreeks geopend zonder winkelwagenactie. Het HTML-formulier selecteert telkens de gevraagde smaak. De WooCommerce-variant heeft dezelfde SKU, prijs, voorraadstatus en variant-ID als de feed en de checkoutlink. Alle varianten staan actief en bestelbaar. Per taal 2 capsulevarianten en 3 vloeibare levertraanvarianten à € 40,50 en 3 gelvarianten à € 44,50. Geen browserinteractie met de winkelwagen of bestelling getest.
+- WordPress gebruikt op beide sites Europe/Amsterdam. Het weergaveformaat van de AdTribes-tijd is nog niet zelfstandig bevestigd. Controleer vóór aanpassing of Google daadwerkelijk een oudere versie verwerkt. Vergelijk daarvoor de XML-versie en verwerking per taal.
+- Bij een afwijking alleen binnen de beleidscontrole blijven de technische tests van de overige artikelen bruikbaar. Geen gedeeltelijke publicatie zonder akkoord over de volledige feeduitvoer.
+
 ## Vrijgavevoorwaarden
 
 1. Controleer in Merchant Center onder Gegevensbronnen per taal de echte URL, taal, feedlabel, doellanden, ophaaltijd, laatste verwerking en problemen. Vergelijk met de twee AdTribes-bronnen. Laat Google nooit staging ophalen. Bewaar een gedateerde nulmeting per bestemming en product-ID buiten Git. Geen nieuwe bron toevoegen.
