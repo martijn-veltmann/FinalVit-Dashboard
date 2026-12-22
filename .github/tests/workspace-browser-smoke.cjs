@@ -627,7 +627,10 @@ async function dailyWorkspaces(page,w,url){
    assert.equal(await page.locator("#nav .nav-children").evaluate(el=>getComputedStyle(el).borderLeftWidth),"0px");
    assert.equal(await page.locator("#nav button[aria-current=page]").textContent(),"Bestellingen");
    await page.locator("#nav .nav-branch-toggle").click();
-   assert(await page.locator("#nav .nav-children.nested").isVisible());
+   await page.locator("#nav .nav-children.nested").waitFor({state:"visible"});
+   await page.waitForFunction(()=>{const el=document.querySelector("#nav .nav-children.nested");return el&&el.getBoundingClientRect().height>0&&el.getAnimations().every(a=>a.playState!=="running")});
+   assert.equal(await page.locator("#nav .nav-branch-toggle").getAttribute("aria-expanded"),"true");
+   assert.equal(await page.locator("#nav .nav-children.nested .nav-sub").count(),4);
    await page.evaluate(()=>selectPage("Dashboard"));
    assert.equal(await page.locator("#workspaceScope").inputValue(),"all");
    await page.emulateMedia({reducedMotion:"reduce"});
