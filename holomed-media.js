@@ -143,7 +143,7 @@ function ruleWith(v,field,index,choice){
  const r={main:v.rule.main??null,google:v.rule.google??null,gallery:v.rule.gallery??null};
  if(field!=="gallery"){r[field]=choice;return r}
  const gallery=[...v.effective.gallery];
- if(index==null){if(choice&&choice!==v.effective.main&&!gallery.includes(choice)&&gallery.length<30)gallery.push(choice)}
+ if(index==null){if(!choice||choice===v.effective.main||gallery.includes(choice)||gallery.length>=30)throw Error("duplicate_image");gallery.push(choice)}
  else if(choice===null)gallery.splice(index,1);
  else if(choice!==v.effective.main&&!gallery.includes(choice))gallery[index]=choice;
  else if(choice!==gallery[index])throw Error("duplicate_image");
@@ -190,12 +190,13 @@ function photoPicker(c,host,scope,v,field,index=null,dropped=null){
   await saveChoice(picked)
  },"primary");
  const actions=node("div","hm-picker-actions");
+ if(current&&v.alt_locale!=="und")actions.append(button(t("Alt-tekst aanpassen","Edit alt text","Alt-Text bearbeiten"),()=>{if((picked||uploadFile)&&!window.confirm(t("Fotokeuze verwerpen?","Discard photo selection?","Fotoauswahl verwerfen?")))return;m.d.addEventListener("close",()=>altEditor(c,host,{...scope,unit:""},v,current),{once:true});m.d.close()},"hc-tag"));
  if(field==="main"&&scope.unit)actions.append(button(t("∞ Volg hoofdproduct","∞ Follow parent product","∞ Hauptprodukt übernehmen"),()=>saveChoice("product"),"hc-tag"));
  if(field==="google")actions.append(button(t("∞ Volg websitebeeld","∞ Follow website image","∞ Websitebild übernehmen"),()=>saveChoice("website"),"hc-tag"));
  if(field==="main"||field==="google")actions.append(button(t("Bronkeuze herstellen","Restore source choice","Quellauswahl wiederherstellen"),()=>saveChoice(null),"hc-tag"));
  if(currentId&&!(field==="google"&&v.effective.google_origin==="website")){
   const remove=iconButton("trash",t("Uit positie verwijderen","Remove from position","Aus Position entfernen"),()=>{if(window.confirm(t("Afbeelding uit deze positie verwijderen? Het bronbestand blijft bewaard.","Remove this assignment? The source file is retained.","Bild aus Position entfernen? Quelldatei bleibt erhalten.")))void saveChoice(field==="main"?(scope.unit?"product":"none"):field==="google"?"website":null)},"hm-remove");
-  actions.append(remove)
+  remove.append(el("span",t("Verwijderen","Remove","Entfernen")));actions.append(remove)
  }
  m.d.append(preview,actions,uploadPanel,status,el("h3",t("Kies uit bestaande foto's","Choose from existing photos","Vorhandene Fotos auswählen")),library,node("div","hc-actions",save),m.feedback);m.dirty(()=>!!picked||!!uploadFile);drawLibrary();drawPreview();if(dropped)useFile(dropped)
 }
