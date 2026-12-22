@@ -798,3 +798,12 @@ body[data-portal-theme=dark] .connection-summary-tile[data-summary-status="requi
 
 /* D04 source selector and compact order KPI. */
 .sales-source-selector{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;max-width:100%}.sales-source-selector select{max-width:100%;min-width:0}.order-today #orderTodayInfo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+
+/* rc.21: organisation login; scope belongs to the current report, not the sidebar. */
+.page-scope-control{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.page-scope-control[hidden]{display:none!important}
+.page-scope-control select{max-width:230px;min-height:32px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px;background:var(--white);color:var(--ink)}
+#contextLabel{display:inline!important}
+.hi-overview-wrap{grid-column:1/-1;min-width:0}
+@media(max-width:760px){.page-scope-control select{max-width:180px;min-height:34px}}

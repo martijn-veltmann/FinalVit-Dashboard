@@ -98,6 +98,22 @@ async function setup(context,user,role="admin"){
   const u=new URL(route.request().url()),p=u.pathname.split("/").pop(),json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
   if(p==="auth-status.php")return json({authenticated:true,installed:true,name:user==="martijn"?"Martijn Test":"Willem Test",role});
   if(p==="sales-channels.php")return json({channels,csrf:"fixture"});
+  if(p==="inventory.php"){
+   const groups={websites:[{id:"finalvit",name:"FinalVit",type:"sales"},{id:"levertraan",name:"Levertraan.nl",type:"sales"}],marketplaces:[{id:"bol",name:"bol.com",type:"sales"}],wholesale:[{id:"holomed",name:"Holomed Groothandel",type:"sales"}],other:[]};
+   const rules=context.__inventoryRules||{},qty=context.__stockFixture??null,revision=context.__inventoryRev||"fixture-rev";
+   const unit={id:"fixture-unit",product_id:"fixture-product",sku:"FIX-1",quantity:qty,attributes:[],provenance:{source:qty===null?"unknown":"manual",as_of:qty===null?null:"2026-12-22 11:00:00",revision},rule_revision:"fixture-rules",rules,history:[]};
+   if(route.request().method()==="POST"){
+    assert.equal(route.request().headers()["x-holomed-request"],"inventory-v1");
+    if(role!=="admin")return json({error:"admin_required"},403);
+    const q=route.request().postDataJSON();
+    if(q.action==="save"){assert.equal(q.unit,"fixture-unit");assert.equal(q.revision,revision);assert.equal(q.rule_revision,"fixture-rules");context.__stockFixture=q.quantity;context.__inventoryRules=q.rules;context.__inventoryRev=revision+"x";return json({ok:true})}
+    if(q.action==="preview"){assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].quantity,"31");return json({preview:{as_of:"2026-12-22 12:00:00",rows:[{index:0,code:"FIX-1",quantity:31,unit:"fixture-unit",name:"Fixture product",sku:"FIX-1",current:qty,status:q.rows[0].skip?"excluded":"ready"}],ready:q.rows[0].skip?0:1,blocked:q.rows[0].skip?1:0,fingerprint:"fixture-preview"}})}
+    if(q.action==="apply"){assert(q.confirmed&&q.fingerprint==="fixture-preview");context.__stockFixture=31;context.__exactFixture=true;return json({result:{applied:1,skipped:0}})}
+    return json({error:"invalid_action"},400)
+   }
+   const data={groups,can_edit:role==="admin",alerts:qty!==null&&rules.central?.threshold>qty?[{name:"Fixture product",sku:"FIX-1",unit_id:"fixture-unit",product_id:"fixture-product",scope:"central",quantity:qty,threshold:rules.central.threshold}]:[],import_due:!context.__exactFixture,last_import:context.__exactFixture?{as_of:"2026-12-22 12:00:00",applied:1,skipped:0}:null,units:[{...unit,name:"Fixture product"}]};
+   if(u.searchParams.has("id"))data.product={id:"fixture-product",name:"Fixture product",channels:["finalvit"]};return json(data)
+  }
   if(p==="catalog.php"){
    const blank=()=>Object.fromEntries(["title","short_description","description","ingredients","usage","allergens","dietary","disclaimer","seo_title","seo_description"].map(k=>[k,""]));
    const records=context.__textFixture||(context.__textFixture={});
@@ -235,6 +251,26 @@ async function setup(context,user,role="admin"){
   return json({error:"Fixture endpoint not implemented"},404);
  });
 }
+
+function fixtureXlsx(){
+ const zlib=require("node:zlib");
+ const entries={
+  "xl/workbook.xml":'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Voorraad" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  "xl/sharedStrings.xml":'<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Artikel</t></si><si><t>Voorraad</t></si><si><t>00123</t></si></sst>',
+  "xl/worksheets/sheet1.xml":'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>31</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>FIX-2</t></is></c><c r="B3"><f>1+2</f><v>3</v></c></row></sheetData></worksheet>'
+ };
+ const local=[],central=[];let offset=0;
+ for(const [name,value] of Object.entries(entries)){
+  const filename=Buffer.from(name),raw=Buffer.from(value),compressed=zlib.deflateRawSync(raw);
+  let crc=0xffffffff;for(const byte of raw){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}crc=(crc^0xffffffff)>>>0;
+  const l=Buffer.alloc(30);l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(8,8);l.writeUInt32LE(crc,14);l.writeUInt32LE(compressed.length,18);l.writeUInt32LE(raw.length,22);l.writeUInt16LE(filename.length,26);
+  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(8,10);c.writeUInt32LE(crc,16);c.writeUInt32LE(compressed.length,20);c.writeUInt32LE(raw.length,24);c.writeUInt16LE(filename.length,28);c.writeUInt32LE(offset,42);
+  local.push(l,filename,compressed);central.push(c,filename);offset+=l.length+filename.length+compressed.length;
+ }
+ const directory=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(Object.keys(entries).length,8);end.writeUInt16LE(Object.keys(entries).length,10);end.writeUInt32LE(directory.length,12);end.writeUInt32LE(offset,16);return Array.from(Buffer.concat([...local,directory,end]));
+}
+
 async function ready(page,url){
  await page.goto(url);await page.locator("#portalShell").waitFor({state:"visible"});
  await page.waitForFunction(()=>document.getElementById("dataStatus").textContent.includes("FinalVit-server-snapshot"));
@@ -246,8 +282,7 @@ async function withinViewport(page,w,label){
  if(w<=760)assert(d.header<=82,label+" header wrapped too far");
 }
 async function gsc(page,w){
- const scope=w<=1050?"#compactScope":"#workspaceScope";
- await page.locator(scope).selectOption("finalvit");
+ const scope="#workspaceScope";
  if(w<=760){
   await page.locator("#mobile-nav button[aria-label='Marketing & Markt']").click();
   assert(await page.locator("#workspaceSidebar").isVisible());
@@ -257,6 +292,7 @@ async function gsc(page,w){
   await page.locator("#workspaceSearchInput").fill("Europese Google-posities");
   await page.locator("#workspaceSearchResults button").click();
  }
+ await page.locator(scope).selectOption("finalvit");
  await page.waitForFunction(()=>document.querySelector(".gsc-main-kpis")?.textContent.includes("204"));
  assert.equal(await page.locator("#gscFilterPanel").isVisible(),false);
  await page.locator("#gscFilterToggle").click();
@@ -432,7 +468,7 @@ async function connections(page,w,url){
  }
 }
 async function orders(page,w){
- const scope=w<=1050?"#compactScope":"#workspaceScope";
+ const scope="#workspaceScope";
  await page.locator("#topSearch").click();
  await page.locator("#workspaceSearchInput").fill("Bestellingen");
  await page.locator("#workspaceSearchResults button").click();
@@ -574,7 +610,7 @@ async function dailyWorkspaces(page,w,url){
  await page.locator('[data-daily-detail="tracking-ga4_detail"][open]').waitFor();
  await withinViewport(page,w,"Tracking detail "+w);
  await page.locator('[data-daily-detail="tracking-ga4_detail"] summary').first().click();
- const scope=w<=1050?"#compactScope":"#workspaceScope";
+ const scope="#workspaceScope";
  await page.locator(scope).selectOption("levertraan");
  await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.textContent.includes("Nog geen uitgebreide trackingdiagnose beschikbaar"));
  assert.equal(await page.locator(".daily-bar-row").count(),0);
@@ -622,7 +658,9 @@ async function dailyWorkspaces(page,w,url){
   await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
   await ready(page,url);
   assert.equal(await page.locator("#pageTitle").textContent(),"Holomed");
-  assert.equal(await page.locator(w<=1050?"#compactScope":"#workspaceScope").inputValue(),"all");
+  assert.equal(await page.locator("#workspaceScope").inputValue(),"all");
+  assert.equal(await page.locator("#workspaceSidebar #workspaceScope").count(),0);
+  assert(await page.locator("#pageScopeControl").isHidden());
   assert.equal(await page.locator("#navSearch").count(),0);
   assert.deepEqual(await page.locator("#workspaceScope optgroup").evaluateAll(xs=>xs.map(x=>x.label)),["Eigen websites","Marktplaatsen","Groothandel / B2B"]);
   await page.locator(".hm-channel-overview").waitFor();
@@ -735,12 +773,18 @@ async function dailyWorkspaces(page,w,url){
    await ready(page,url+"?report=catalog");
    const stock=page.locator(".hc-stock-value").first();await stock.waitFor();
    assert.equal(await stock.locator(".hc-stock-number").textContent(),"—");
-   await stock.locator(".hc-stock-pencil").click();const edit=page.locator(".hc-stock-dialog");await edit.waitFor();
-   await edit.locator("input").fill("0");await edit.locator("input").press("Enter");await edit.waitFor({state:"detached"});
-   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"0");
-   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("input").fill("17");await edit.locator(".hc-stock-confirm").click();await edit.waitFor({state:"detached"});
-   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"17");
-   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("input").fill("99");await edit.locator(".hc-stock-close").click();
+   if(w===1440){await stock.locator(".hc-stock-number").hover();await page.locator(".hi-hover").waitFor();await page.waitForFunction(()=>document.querySelector(".hi-hover")?.textContent.includes("Eigen websites"));await page.locator("#pageTitle").hover()}
+   await stock.locator(".hc-stock-pencil").click();const edit=page.locator(".hi-stock-dialog");await edit.waitFor();
+   await edit.locator("[data-inv-quantity]").fill("0");await edit.locator("[data-inv-quantity]").press("Enter");await edit.waitFor({state:"detached"});
+   await page.waitForFunction(()=>document.querySelector(".hc-stock-number")?.textContent==="0");
+   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("[data-inv-quantity]").fill("17");
+   await edit.getByRole("button",{name:"Eigen websites Voorraad koppelen of begrenzen",exact:true}).click();
+   await edit.getByRole("spinbutton",{name:"Eigen websites limiet",exact:true}).fill("9");
+   await edit.getByRole("spinbutton",{name:"Centrale melding onder",exact:true}).fill("20");
+   await edit.locator(".hi-save").click();await edit.waitFor({state:"detached"});
+   await page.waitForFunction(()=>document.querySelector(".hc-stock-number")?.textContent==="17");
+   assert.equal(context.__inventoryRules["group:websites"].ceiling,9);
+   await page.locator(".hc-stock-number").first().click();await edit.waitFor();await edit.locator("[data-inv-quantity]").fill("99");await edit.locator(".hc-stock-close").click();
    assert.equal(await page.locator(".hc-stock-number").first().textContent(),"17");
    await withinViewport(page,w,"Catalogue stock "+w);
    await page.locator(".hc-product").first().click();await page.getByRole("tab",{name:"Vertalingen",exact:true}).click();
@@ -770,6 +814,21 @@ async function dailyWorkspaces(page,w,url){
    assert.equal(context.__textFixture["finalvit|nl"].fields.title,"Kanaaltekst");
    assert.equal(context.__textFixture["|nl"].fields.title,"AI testvoorstel");
    await withinViewport(page,w,"Catalogue translations "+w);
+   await ready(page,url+"?report=inventory");
+   await page.getByRole("button",{name:"Exact-bestand importeren"}).click();
+   const imp=page.locator(".hi-import-dialog");await imp.waitFor();
+   await imp.locator('input[type=file]').setInputFiles({name:"fixture.csv",mimeType:"text/csv",buffer:Buffer.from("Artikel;Voorraad\r\nFIX-1;31\r\n")});
+   await imp.getByRole("combobox",{name:"Artikelcodekolom"}).selectOption("0");await imp.getByRole("combobox",{name:"Voorraadkolom"}).selectOption("1");
+   await imp.locator('input[type=datetime-local]').fill("2026-12-22T12:00");
+   await imp.getByRole("button",{name:"Verschillen controleren"}).click();
+   await imp.getByText("1 gereed",{exact:true}).waitFor();assert(await imp.getByRole("button",{name:"Bevestigde rijen importeren"}).isDisabled());
+   await imp.locator(".hi-import-confirm input").check();await imp.getByRole("button",{name:"Bevestigde rijen importeren"}).click();await imp.waitFor({state:"detached"});
+   await page.waitForFunction(()=>document.querySelector(".hc-stock-number")?.textContent==="31");
+   await page.waitForFunction(()=>document.querySelector(".hi-overview")?.textContent.includes("Laatste peildatum"));
+   await withinViewport(page,w,"Inventory "+w);
+   assert.deepEqual(await page.evaluate(()=>window.HolomedInventory.parseDelimited('\uFEFFCode;Aantal\r\n"001";"12"\r\n',';')),[["Code","Aantal"],["001","12"]]);
+   if(w===1440){const parsed=await page.evaluate(async bytes=>{const file=new File([new Uint8Array(bytes)],"fixture.xlsx");const sheets=await window.HolomedInventory.xlsxSheets(file);return {name:sheets[0].name,rows:await sheets[0].read()}},fixtureXlsx());assert.deepEqual(parsed,{name:"Voorraad",rows:[["Artikel","Voorraad"],["00123","31"],["FIX-2","#UNSUPPORTED_CELL"]]});await page.evaluate(()=>selectPage("Actiecentrum"));await page.locator("#pageTitle").waitFor();assert(await page.locator("#pageScopeControl").isVisible());await page.locator("#workspaceScope").selectOption("finalvit");await page.evaluate(()=>selectPage("Bestellingen"));assert.equal(await page.locator("#workspaceScope").inputValue(),"all")}
+
   }
   assert.deepEqual(errors,[],"Page errors at "+w);
   await context.close();

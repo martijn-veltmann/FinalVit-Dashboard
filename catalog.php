@@ -59,8 +59,8 @@ try{
     }
     if($action==='stock'){
         if(!is_string($input['unit']??null)||!array_key_exists('quantity',$input))throw new InvalidArgumentException('catalog_stock');
-        fv_cat_save_stock($db,$u,$input['unit'],$input['quantity']);
-        fv_cat_reply(200,['ok'=>true]);
+        // Stale rc.20 clients must reload; inventory writes now require revisions and audit history.
+        fv_cat_reply(409,['error'=>'inventory_conflict']);
     }
     throw new InvalidArgumentException('invalid_action');
 }catch(InvalidArgumentException|JsonException $e){fv_cat_reply(400,['error'=>'invalid_selection']);}
