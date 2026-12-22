@@ -325,3 +325,12 @@ Snippet 86 eenmaal aangevraagd. Zes google_feed_image-velden teruggelezen. Voor 
 - Lauricidin 11799 van 19047 en 18147 van 19046 naar WebP 20954.
 
 XML 19103 en 19525 opnieuw geparseerd. Beide 39 unieke SKU’s en 39 unieke hoofdlinks. EN 32 WebP, NL 33. Alleen BIO-ALK-STRIP verschilt nog per taal. Alleen de vier beoogde hoofdlinks veranderden bij vergelijking van productvelden met genormaliseerde witruimte. Stagingwachtrij toonde ook automatische Meta-feedtaken. Geen handmatige Meta-opdracht, livewijziging of indiening bij Google. Controleer de geleverde Alkala N-verpakking voor verdere harmonisatie.
+
+### 22 december 2026 · Besluit Alkala N
+
+De eigenaar wil BIO-ALK-STRIP in beide talen definitief verwijderen. De beeldkeuze vervalt. Eerst op staging de permanente 301 per taal testen en vervolgens alleen de twee stripproducten verwijderen. Controleer daarna beide feeds op 38 SKU’s met behoud van het poeder. Oude bestellingen en media behouden. Productie afzonderlijk behandelen.
+
+- EN 11666 /product/alkala-n-indicator-strips/ → 11849 /product/alkala-n-powder-with-zinc/
+- NL 18491 /nl/product/alkala-n-indicatorstrips/ → 18286 /nl/product/alkala-n-poeder-met-zink/
+
+ID’s en paden op staging bevestigd in WooCommerce en Shopping. Redirect aangevraagd, uitvoering en verwijdering nog open.
