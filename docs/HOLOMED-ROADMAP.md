@@ -235,3 +235,108 @@ Voorstel voor Holomed: per verkoopbare eenheid één stabiele interne sleutel. L
 Productie rc.15. Automatisch #1014 en #1242 om 05.00 uur alle 13 bronnen bijgewerkt. #1466 om 05.00 uur 12/13, Woo-fout zonder historische foutcode. Peildatum bleef 20 december 05.00 uur. Handmatige #1529 om 10.15 uur Woo hersteld. Dashboard vandaag en gisteren sluit aan op Woo per betaaldatum. GA4-landen ontbraken in deze ronde, reguliere GA4 en e-commerce wel opgehaald. #1531 aangevraagd voor hercontrole. Geen bewijs voor een specifieke oorzaak van de oorspronkelijke fout. Geen trackinginstellingen gewijzigd.
 
 rc.16 in ontwikkeling. Eén extra leespoging per Woo-ronde bij geselecteerde tijdelijke fouten, vaste foutcategorie in het logboek en één dynamische melding in Actiecentrum voor FinalVit en Alle. Geen persistente taak of automatische commerciële actie. Controleer CI, merge, Cloud86-uitrol door eigenaar en daarna automatische ronde met peildatum, dagbedragen, foutstatus en verdwijnen van de melding. Volledige jaarreconciliatie en Mollie blijven open.
+
+### 2026-12-21 · Productiecontrole D04 en Shopping op staging
+
+#1531 handmatig 10.20 Nederlandse tijd 13/13, GA4-landen bevestigd. Eigenaar meldt pull en deploy. Controle na herladen in twee vensters op mijn.finalvit.com toont nog rc.15 in zijbalk en serverfooter. Worker recent actief. Vergelijk Cloud86 Git-commit met ec81d6e en controleer doelmap. rc.16 en automatische herkansing nog niet live aangetoond.
+
+Staging Google Shopping 19103 EN en 19525 NL. Oorspronkelijke XML per taal 39 unieke ID’s, Butter Oil numeriek, smaken hergebruiken ouderfoto. AdTribes meldt ontbrekend land ondanks NL bij beide get-feed resultaten. Geen landwijziging. Alleen google_feed_image gewijzigd, alle twintig velden teruggelezen. Voorlopige selectie voor cod liver oil op basis van mediagegevens, nog visueel controleren.
+
+| SKU | Product-ID’s | Geselecteerde media-ID | Vorige waarden in dezelfde volgorde |
+|---|---|---:|---|
+| GPR-CBO-CAP-120 | 11851, 18280 | 20940 | leeg, 18285 |
+| GPR-FSLO-UNF-CAP-120 | 11853, 18225 | 20942 | 4513, 18226 |
+| GPR-FCOB-CIN-GEL-188ML | 10740, 18459 | 16368 | afwezig, afwezig |
+| GPR-FCOB-CHO-GEL-188ML | 10739, 18458 | 16369 | afwezig, afwezig |
+| GPR-FCOB-UNF-GEL-188ML | 10741, 18460 | 16378 | afwezig, afwezig |
+| GPR-FCLO-ORA-LIQ-176ML | 11835, 18650 | 18789 | afwezig, afwezig |
+| GPR-FCLO-CIN-LIQ-176ML | 11833, 18648 | 18794 | afwezig, afwezig |
+| GPR-FCLO-ORA-CAP-120 | 17946, 18057 | 10613 | afwezig, afwezig |
+| GPR-FCLO-UNF-LIQ-176ML | 11834, 18649 | 11832 | afwezig, afwezig |
+| GPR-FCLO-UNF-CAP-120 | 17945, 18056 | 18777 | afwezig, afwezig |
+
+Eindcontrole op staging. Voor de acht varianten geeft AdTribes een numerieke waarde letterlijk door. Deze zestien Shopping-velden bevatten daarom de volledige staging-URL van de vermelde bijlage. De twee eenvoudige producten gebruiken de media-ID. Bij livegang de URL uit de productieomgeving bepalen, geen staging-URL overnemen. Beide feeds opnieuw gegenereerd. XML-parser bevestigt per taal 39 unieke product-ID’s en 39 unieke HTTPS-afbeeldingslinks. De 38 aanwezige GTIN’s per taal hebben geldige controlecijfers. DUOPACK staat zonder GTIN met identifier_exists=no. Prijzen, beschikbaarheid, merken, categorieën, labels en eenheden gelijk na normalisatie van spaties. Alle tien geselecteerde bronbestanden geladen, visuele controle en Google-acceptatie nog open. Bij terugdraaien vorige waarden herstellen, ontbrekende velden weer wegnemen en uitsluitend deze feeds regenereren.
+
+Op staging liepen ook andere Action Scheduler-taken waaronder AffiliateWP en RewardsWP. Geen nieuwe uitbetalingen of SMTP-logregels aangetroffen bij de controle. Uitgaande koppelingen en mailisolatie afzonderlijk controleren. Geen live winkelwijziging. Portaal bleef bij hercontrole rc.15.
+
+### Vervolgcontrole 21 december 2026 · productie en Shopping
+
+Na de nieuwe deployment toont mijn.finalvit.com zowel in de navigatie als in de voettekst v0.7.0-rc.16. Dashboard en Actiecentrum laden. Laatste succesvolle Woo-run om 10.20 was handmatig en dateert van vóór deze verificatie. Automatisch herstel nog niet in productie waargenomen.
+
+Visuele controle van de tien gekoppelde beelden op staging. Negen passen bij hun variant, inclusief de drie gels van 188 ml, sinaasappel en kaneel van 176 ml en de vier capsulevarianten. **Blokkeer overname van foto 11832** voor GPR-FCLO-UNF-LIQ-176ML (11834 en 18649). De doos toont 180 ml ondanks de bestandsnaam met 176 ml. Onder de bekeken alternatieven geen geschikte losse, duidelijk leesbare 176 ml-foto. Controleer fysieke voorraad en gebruik een passende originele foto. Geen etiket of inhoud aanpassen op basis van de bestandsnaam. De stagingkoppeling staat nog op 11832. JPG-bronnen 18777, 18789 en 18794 meenemen in WebP- en naamcontrole.
+
+AdTribes op staging controleert in includes/Classes/Abilities.php regel 1677 met empty($feed->country). De klasse in includes/Factories/Product_Feed.php leest country via __get (regel 377) zonder __isset. Dat verklaart de foutmelding bij gevulde NL-waarden. Controleer na een pluginupdate opnieuw. Geen leverancierscode of doelland gewijzigd. Merchant Center nog niet getest.
+
+Mollie, Sendcloud, FunnelKit Automations en WP Mail SMTP inactief. AffiliateWP en RewardsWP actief. Algemene blokkade van uitgaande mail en externe taken niet aangetoond. Geen wachtrij gestart bij deze vervolgcontrole. Vóór nieuwe generaties uitgaand verkeer verifiëren.
+
+
+### 21 december 2026 · vervanging neutrale levertraan op staging voltooid
+
+De eigenaar leverde media 20943 aan (2026/12/green-pasture-cod-liver-oil.webp, 1254 × 1254). Fles en doos tonen beide 176 ml. Deze bijlage vervangt 11832 in de tabel hierboven voor 11834 en 18649. Alleen google_feed_image per variant aangepast en teruggelezen. Voor volledig herstel blijft de oorspronkelijke waarde afwezig. De tussenversie met 180 ml niet publiceren. Vier ontbrekende Engelse alt-teksten toegevoegd en teruggelezen (18777, 20940, 20942, 20943). Bij herstel alleen de toegevoegde velden verwijderen indien nog ongewijzigd.
+
+Geen lopende of binnen drie minuten verschuldigde taken bij de voorcontrole. Alleen 19103 en 19525 met async=false aangevraagd. Geen algemene wachtrij gestart. Algemene mailisolatie blijft onbevestigd. Na status ready om 11.06.17 en 11.06.26 volgens AdTribes zijn beide XML-bestanden opnieuw uitgelezen. Per taal 39 unieke SKU’s en 39 unieke HTTPS-beeldlinks, inclusief 20943 bij GPR-FCLO-UNF-LIQ-176ML en zonder oude foto. De teller 224 in list-feeds geeft niet het werkelijke aantal XML-items weer. Prijs, beschikbaarheid, GTIN, merk, eenheidsmaat en Google-categorie gelijk per SKU na normalisatie van spaties.
+
+Alle 17 GPR-SKU’s hebben gelijke beeldlinks tussen talen (12 WebP, 5 JPG). Tien geselecteerde varianten visueel beoordeeld. Totaal EN 26 WebP, 7 JPG, 6 PNG en NL 27 WebP, 6 JPG, 6 PNG. Vergelijk vóór harmonisatie de verschillende beeldlinks van BIO-ALK-STRIP, BIO-ALK-S-POW-250GR, MED-LAU-MON-PEL-227GR en BIO-CAL-CRM-100ML. WebP-conversie blijft open. Geen live wijzigingen of inzending bij Google.
+
+
+### 21 december 2026 · vier beeldparen en WebP-poging op staging
+
+Visuele vergelijking EN en NL. Alkala S 250 g, Lauricidin 227 g en Calendula 75 ml tonen per paar hetzelfde product en dezelfde compositie. De code BIO-CAL-CRM-100ML wijkt af van de tube, maar titel en eenheidsmaat zijn in beide XML-bestanden correct 75 ml. Geen SKU wijzigen. Alkala N toont verschillende verpakkingen met hetzelfde bereik pH 5,2–7,4. EN 2910 is 450 × 450 JPG, NL 18493 is 1080 × 1080 WebP. Voor gelijkstelling eerst bepalen welke verpakking wordt verzonden.
+
+Openstaande JPG-bronnen 18777, 18789, 18794, 20780 en 19030 (NL 19031 deelt hetzelfde bestand). EWWW gaf een ongeldige reactie bij Enkel WebP voor 18777. De optie ewww_image_optimizer_webp is teruggezet en leeg teruggelezen. Alternatieve eenmalige Code Snippets-opdracht 84 meldde uitvoering maar geen nieuwe bijlagen of status aangetroffen. Laatste media-ID 20943. Snippet inactief, scope single-use. Controleer op losse bestanden vóór een nieuwe poging. Geen feedlinks aangepast. Alleen geverifieerde WebP-kopieën gebruiken en daarna beide XML-bestanden opnieuw toetsen.
+
+### 22 december 2026 – Green Pasture WebP op staging bevestigd
+
+Snippet 85 eenmalig uitgevoerd en inactief. WebP-bestanden en beide gebruikte 1024-varianten gecontroleerd. De tien google_feed_image-waarden zijn teruggelezen. AdTribes-taken 238406–238409 voltooid. EN 19103 en NL 19525 opnieuw uit XML gecontroleerd, elk 39 unieke producten en 39 unieke hoofdlinks. Per taal 17/17 GPR-hoofdafbeeldingen WebP (was 12/17). Alleen de vijf beoogde image_link-velden per taal verschillen bij vergelijking van productvelden met genormaliseerde witruimte. Originele bestanden behouden. Geen livewijziging of indiening bij Google.
+
+Voor herstel de oude waarden per staging-product terugzetten en beide feeds opnieuw genereren.
+
+| Product-ID | SKU | Oude waarde | Nieuw media-ID |
+|---|---|---|---|
+| 11631 | GPR-FSLO-ORA-LIQ-176ML | 20780 | 20951 |
+| 11704 | GPR-HYD-BALM-59ML | 19030 | 20952 |
+| 11833 | GPR-FCLO-CIN-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1.jpg | 20950 |
+| 11835 | GPR-FCLO-ORA-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-orange.jpg | 20949 |
+| 17945 | GPR-FCLO-UNF-CAP-120 | https://staging.finalvit.com/wp-content/uploads/2026/04/flco_neutral.jpg | 20947 |
+| 18056 | GPR-FCLO-UNF-CAP-120 | https://staging.finalvit.com/wp-content/uploads/2026/04/flco_neutral.jpg | 20947 |
+| 18317 | GPR-HYD-BALM-59ML | 19031 | 20952 |
+| 18463 | GPR-FSLO-ORA-LIQ-176ML | 20780 | 20951 |
+| 18648 | GPR-FCLO-CIN-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1.jpg | 20950 |
+| 18650 | GPR-FCLO-ORA-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-orange.jpg | 20949 |
+
+De drie URL-koppelingen per taal gebruiken de volledige nieuwe WebP-URL. De overige twee gebruiken het media-ID. Bij de controle verwerkte de stagingwachtrij ook bestaande WooCommerce-, AffiliateWP-, RewardsWP- en taxonomietaken automatisch. Controleer de vier eerder gemelde afwijkingen afzonderlijk op beeldinhoud voor vrijgave.
+
+### 22 december 2026 · FinalVit T01–T04 en D04
+
+Portaal rc.16 gecontroleerd. Automatische ronde #1696 om 05.00 uur werkte 12 van 13 bronnen bij, inclusief Woo, Merchant Center en de trackingrapporten. Facebook Insights bleef op 21 december 10.20 uur. Oorzaak en automatische herkansing niet aangetoond. Merchant Center-status bewijst geen acceptatie van staging.
+
+24 november t/m 21 december, 74 betaalde Woo-orders tegenover 63 GA4-aankoopevents. 62 exacte ID-matches, 12 zonder match in het rapport, één ID met meerdere purchases en één afwijkende eventdatum. GA4 view_item heeft positieve somwaarde in dit gemengde tijdvak. Isoleer 16 december en later voor productvelden en aankoopcontrole. Ads PURCHASE apart beoordelen, geen causale ROAS. Controleer consent en deduplicatie zonder events opnieuw te sturen.
+
+Woo rechtstreeks opnieuw uitgelezen over 16–21 december op lokale betaaldatum, positieve processing/completed. Acht van negen met lokale marker. Onderzoek de CPC-gelabelde uitzondering van 18 december eerst in GA4 op ID en datum. Geen bewijs voor gemiste Ads-conversie. Dagelijkse controle loopt t/m 29 december. Geen productieaanpassingen.
+
+Shopping opnieuw visueel beoordeeld. Drie gelijke beeldparen wachten op goedkeuring voor harmonisatie op staging. Alkala N blijft apart totdat de geleverde verpakking vaststaat.
+
+### 22 december 2026 · Drie Shopping-beeldparen bevestigd op staging
+
+Snippet 86 eenmaal aangevraagd. Zes google_feed_image-velden teruggelezen. Voor herstel per product de volgende oude media-ID’s gebruiken en de feeds opnieuw genereren.
+
+- Alkala S 11680 van 17723 naar 18402, 18399 bleef 18402.
+- Calendula 11820 van 19070 naar 19067, 18142 bleef 19067.
+- Lauricidin 11799 van 19047 en 18147 van 19046 naar WebP 20954.
+
+XML 19103 en 19525 opnieuw geparseerd. Beide 39 unieke SKU’s en 39 unieke hoofdlinks. EN 32 WebP, NL 33. Alleen BIO-ALK-STRIP verschilt nog per taal. Alleen de vier beoogde hoofdlinks veranderden bij vergelijking van productvelden met genormaliseerde witruimte. Stagingwachtrij toonde ook automatische Meta-feedtaken. Geen handmatige Meta-opdracht, livewijziging of indiening bij Google. Controleer de geleverde Alkala N-verpakking voor verdere harmonisatie.
+
+### 22 december 2026 · Besluit Alkala N
+
+De eigenaar wil BIO-ALK-STRIP in beide talen definitief verwijderen. De beeldkeuze vervalt. Eerst op staging de permanente 301 per taal testen en vervolgens alleen de twee stripproducten verwijderen. Controleer daarna beide feeds op 38 SKU’s met behoud van het poeder. Oude bestellingen en media behouden. Productie afzonderlijk behandelen.
+
+- EN 11666 /product/alkala-n-indicator-strips/ → 11849 /product/alkala-n-powder-with-zinc/
+- NL 18491 /nl/product/alkala-n-indicatorstrips/ → 18286 /nl/product/alkala-n-poeder-met-zink/
+
+ID’s en paden op staging bevestigd in WooCommerce en Shopping. Redirect aangevraagd, uitvoering en verwijdering nog open.
+
+### 22 december 2026 · Teststrips op staging verwijderd en feeds gecontroleerd
+
+Snippet 87 is ingesteld op 301. Voor en na de definitieve verwijdering van 18491 en 11666 leverden beide oude URL’s de juiste poederpagina in hun eigen taal op. De HTTP-status van de tussenstap is niet afzonderlijk gemeten. Beide poederproducten blijven gepubliceerd.
+
+Na regeneratie van 19103 en 19525 is alleen BIO-ALK-STRIP verdwenen. XML per taal 38 unieke SKU’s en 38 unieke hoofdafbeeldingen, waarvan 32 WebP. Alle 38 beeldlinks komen per SKU overeen tussen talen. Overige productvelden gelijk aan de vorige versie per taal na normalisatie van witruimte. Geen livewijziging of indiening bij Google.
