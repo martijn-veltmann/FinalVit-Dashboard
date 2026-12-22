@@ -355,3 +355,16 @@ Snippet 88, zes kopieën en twaalf google_feed_image-waarden teruggelezen. AdTri
 | ORG-KAL-CAP-120 | 11806 → 4232, 18203 → 18204 | 20962 |
 
 Bestaande aandachtspunten zijn de schrijfwijze 100ml versus 100 ml bij vier producten en de duoverpakking zonder GTIN met identifier_exists=no. Geen livewijziging of indiening bij Google. Merchant Center-acceptatie nog open.
+
+### 22 december 2026 · Inhoudelijke Shopping-controle op staging
+
+XML 19103 en 19525 opnieuw gelezen. Beide hebben 38 unieke SKU’s, 38 unieke productlinks en dezelfde 38 WebP-hoofdlinks. Alle 76 checkout-ID’s komen overeen met gepubliceerde Woo-producten of varianten op SKU, WPML-taal, opgeslagen prijs en voorraadstatus. Per taal 37 unieke GTIN’s met geldige controlecijfers. Acht smaakvarianten verdeeld over drie groepen met afzonderlijke smaaklinks. Geen checkout uitgevoerd.
+
+Voor vrijgave in beide talen corrigeren en opnieuw toetsen:
+
+- Propolis en Arnica (11802, 18153, 11824, 18189) bevatten 75 ml. Alleen de prijsbasis naar 100 ml wijzigen, bij € 9,75 dus € 13,00 per 100 ml.
+- Great Lakes 19516 en 19517 hebben in Woo elk twee verplichte identieke componenten (19328 respectievelijk 19348). Nu is_bundle=yes en identifier_exists=no. Voor winkelmultipack multipack=2, GTIN van enkel artikel 322654002125, bundelmarkering en ontkenning verwijderen, totaal 908 g behouden. Titel 2 × 454 g, verkoopoproep uit beschrijving.
+- GPR-FSLO-ORA-LIQ-176ML heeft Engelse titel en beschrijving in NL. Controleer smaak vóór vermelding. Ook NL-capsuletitel verduidelijken. Verwijder winkelnaam uit de twee titels met FinalVit. Controleer product_type met dubbel gecodeerde ampersand in 11 regels per taal en schrijfwijze 100 ml bij vier producten.
+- Categorie 525 heroverwegen bij kokosolie en kokosghee. Mondspoeling specifieker indelen onder 3040. Beide feeds land NL, internationale dekking afzonderlijk toetsen.
+
+Google-bronnen [prijsbasis](https://support.google.com/merchants/answer/6324490), [multipack](https://support.google.com/merchants/answer/6324488), [productcodes](https://support.google.com/merchants/answer/160161). Alleen controle. Geen wijzigingen aan webshop of feeds. Google-acceptatie en overeenstemming met live landingspagina’s blijven open.
