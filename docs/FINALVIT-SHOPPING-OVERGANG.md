@@ -23,7 +23,13 @@ Holomed rc.21, Marketing & Markt → Google Ads & Shopping → FinalVit. API-con
 
 Per bestemming 8 meldingen over IP-adres in image_link, 2 Animal cruelty, 20 ontbrekende eenheidsmaten en 1 ontbrekend certificeringsattribuut. Alleen bij advertenties staan ook 3 te kleine afbeeldingen vermeld. Meldingen kunnen overlappen. De eerdere claimmelding staat niet meer in dit overzicht. Afhandeling blijft onbevestigd.
 
-**Nog geen vrijgave.** Vergelijk de 78 live XML-regels met de 77 getelde aanbiedingen per bestemming op taal, feedlabel en aanbod-ID. Controleer verwerking en eventuele uitsluitingen voordat je conclusies trekt. Koppel de 8 beeldmeldingen aan de 8 numerieke velden via diezelfde sleutels. Leg de twee beleidsmeldingen afzonderlijk vast. Controleer na de overgang de verwachte 74 feedregels opnieuw per bestemming en verklaar elk verschil. Het portaal toont geen detail-ID’s, ophaalschema of bron-URL in dit overzicht.
+### Rechtstreekse Merchant-controle op 22 december 2026
+
+**Nog geen vrijgave.** Alle 77 unieke combinaties van taal en aanbod-ID gecontroleerd. Beide URL-bronnen tonen 22 december 00.00 CET, Nederland, labels EN en NL. Engels telt 39, Nederlands 38 plus één gearchiveerd artikel. Het archief bevestigt GPR-COC-OIL-LIQ-3790ML (NL, kokosolie 3,79 l). Laat de archivering intact. De reden is onbekend. Beide uitgesloten artikelen staan nu in beide talen in Google. Na uitsluiting van teststrips en duopack verwachten we bij verder gelijkblijvende status 74 XML-regels en 73 niet-gearchiveerde vermeldingen (37 EN, 36 NL). Dit is geen voorspelling van het aantal goedkeuringen.
+
+Alle acht afgekeurde regels melden een IP-adres in image_link. Het gaat in EN en NL om MED-LAU-MON-PEL-227GR, GPR-CBO-CAP-120, GPR-FSLO-UNF-CAP-120 en GPR-FSLO-ORA-LIQ-176ML. Alleen de laatste SKU heeft in beide talen ook de melding Dierenmishandeling. Controleer die afzonderlijk met product- en herkomstbewijs. Geen herbeoordeling ingediend. Controleer na verwerking per ID of het beeldprobleem verdwijnt.
+
+Google toont een eerdere tijd dan de geregistreerde AdTribes-generaties. Verifieer tijdzones, exacte bron-URL’s en geplande ophaaltijden voordat een wijzigingsvenster wordt gekozen. Geen handmatige ophaling uitgevoerd.
 
 ## Vrijgavevoorwaarden
 
