@@ -284,3 +284,24 @@ Alle 17 GPR-SKU’s hebben gelijke beeldlinks tussen talen (12 WebP, 5 JPG). Tie
 Visuele vergelijking EN en NL. Alkala S 250 g, Lauricidin 227 g en Calendula 75 ml tonen per paar hetzelfde product en dezelfde compositie. De code BIO-CAL-CRM-100ML wijkt af van de tube, maar titel en eenheidsmaat zijn in beide XML-bestanden correct 75 ml. Geen SKU wijzigen. Alkala N toont verschillende verpakkingen met hetzelfde bereik pH 5,2–7,4. EN 2910 is 450 × 450 JPG, NL 18493 is 1080 × 1080 WebP. Voor gelijkstelling eerst bepalen welke verpakking wordt verzonden.
 
 Openstaande JPG-bronnen 18777, 18789, 18794, 20780 en 19030 (NL 19031 deelt hetzelfde bestand). EWWW gaf een ongeldige reactie bij Enkel WebP voor 18777. De optie ewww_image_optimizer_webp is teruggezet en leeg teruggelezen. Alternatieve eenmalige Code Snippets-opdracht 84 meldde uitvoering maar geen nieuwe bijlagen of status aangetroffen. Laatste media-ID 20943. Snippet inactief, scope single-use. Controleer op losse bestanden vóór een nieuwe poging. Geen feedlinks aangepast. Alleen geverifieerde WebP-kopieën gebruiken en daarna beide XML-bestanden opnieuw toetsen.
+
+### 22 december 2026 – Green Pasture WebP op staging bevestigd
+
+Snippet 85 eenmalig uitgevoerd en inactief. WebP-bestanden en beide gebruikte 1024-varianten gecontroleerd. De tien google_feed_image-waarden zijn teruggelezen. AdTribes-taken 238406–238409 voltooid. EN 19103 en NL 19525 opnieuw uit XML gecontroleerd, elk 39 unieke producten en 39 unieke hoofdlinks. Per taal 17/17 GPR-hoofdafbeeldingen WebP (was 12/17). Alleen de vijf beoogde image_link-velden per taal verschillen bij vergelijking van productvelden met genormaliseerde witruimte. Originele bestanden behouden. Geen livewijziging of indiening bij Google.
+
+Voor herstel de oude waarden per staging-product terugzetten en beide feeds opnieuw genereren.
+
+| Product-ID | SKU | Oude waarde | Nieuw media-ID |
+|---|---|---|---|
+| 11631 | GPR-FSLO-ORA-LIQ-176ML | 20780 | 20951 |
+| 11704 | GPR-HYD-BALM-59ML | 19030 | 20952 |
+| 11833 | GPR-FCLO-CIN-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1.jpg | 20950 |
+| 11835 | GPR-FCLO-ORA-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-orange.jpg | 20949 |
+| 17945 | GPR-FCLO-UNF-CAP-120 | https://staging.finalvit.com/wp-content/uploads/2026/04/flco_neutral.jpg | 20947 |
+| 18056 | GPR-FCLO-UNF-CAP-120 | https://staging.finalvit.com/wp-content/uploads/2026/04/flco_neutral.jpg | 20947 |
+| 18317 | GPR-HYD-BALM-59ML | 19031 | 20952 |
+| 18463 | GPR-FSLO-ORA-LIQ-176ML | 20780 | 20951 |
+| 18648 | GPR-FCLO-CIN-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-cinnamon-1.jpg | 20950 |
+| 18650 | GPR-FCLO-ORA-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-orange.jpg | 20949 |
+
+De drie URL-koppelingen per taal gebruiken de volledige nieuwe WebP-URL. De overige twee gebruiken het media-ID. Bij de controle verwerkte de stagingwachtrij ook bestaande WooCommerce-, AffiliateWP-, RewardsWP- en taxonomietaken automatisch. Controleer de vier eerder gemelde afwijkingen afzonderlijk op beeldinhoud voor vrijgave.
