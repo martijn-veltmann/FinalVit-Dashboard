@@ -179,9 +179,7 @@ Wijzigingslog:
 
 - 2026-12-16: T01/T02 vervolg: web GTM v23 / workspace 24 exact vier conceptitems (purchase event_id x2, officieel Complianz-template, consent-init-tag); browser Meta additional checks poging niet opgeslagen. Server v5 / workspace 6 exact drie conceptitems (x-ga-gcs Event Data, marketing storage trigger, Meta CAPI trigger aangepast), GA4 ongemoeid. Geen publicatie of runtime-consentbewijs. WordPress theme-edit beveiliging gerespecteerd. Voorstel: één native Complianz-loader en Stape als bestemming behouden; standaard Google scriptloader i.p.v. first-party proxy, expliciet eigenaarakkoord en gecontroleerde test/rollback noodzakelijk. Zie [FINALVIT-TRACKING-AUDIT.md](FINALVIT-TRACKING-AUDIT.md). Geen nieuwe dashboardrelease.
 
-
 - 2026-12-16: eigenaar geeft akkoord D04/T03 als parallelle bouwstroom naast geparkeerde trackingconcepten. Rc.13 bouwlaag: WooCommerce betaalde orderbedragen op betaaldatum, geregistreerde retouren, valuta en originele btw/verzend-/kortingscomponenten; schema-5 cache, dagelijkse archivering en nieuwe native overzichtssectie Dashboard/Business. Bestaande historische reeksen niet overschrijven. Status GEDEELTELIJK (code en CI, nog geen live bewijs); na gecontroleerde deployment schemaopbouw en vergelijking met werkelijke Woo-orders/retouren verifiëren. Boekhoudkundige netto-omzet, refundkasstroom, Mollie, marge en volledige reconciliatie blijven open. Geen GTM/Stape/WP-writes. Volgend parallel werkpakket na verificatie: H02 centrale productmaster voorbereiden met H01 broninventarisatie.
-
 
 - 2026-12-16: D04/T03 verduidelijkt door eigenaar: automatische dagelijkse actualisatie moet in bestaande commerciële schermen doorwerken, niet alleen in extra overzicht. Rc.14 sluit dashboard-KPI, maand-/jaargrafieken, jaarringen, kanaaloverzicht, Finance en Bestellingen-dagomzet op één Woo-cache aan; oude reeks/doelen blijven als expliciete historische bron, geen vermenging. Bestaande cron/worker behouden; gedeelde cache wordt in zichtbare portal opnieuw gelezen. Status GEDEELTELIJK tot deployment en aantoonbare automatische ronde met dezelfde werkelijke waarden over schermen. Geen nieuwe trackingwijziging.
 
@@ -269,7 +267,6 @@ AdTribes op staging controleert in includes/Classes/Abilities.php regel 1677 met
 
 Mollie, Sendcloud, FunnelKit Automations en WP Mail SMTP inactief. AffiliateWP en RewardsWP actief. Algemene blokkade van uitgaande mail en externe taken niet aangetoond. Geen wachtrij gestart bij deze vervolgcontrole. Vóór nieuwe generaties uitgaand verkeer verifiëren.
 
-
 ### 21 december 2026 · vervanging neutrale levertraan op staging voltooid
 
 De eigenaar leverde media 20943 aan (2026/12/green-pasture-cod-liver-oil.webp, 1254 × 1254). Fles en doos tonen beide 176 ml. Deze bijlage vervangt 11832 in de tabel hierboven voor 11834 en 18649. Alleen google_feed_image per variant aangepast en teruggelezen. Voor volledig herstel blijft de oorspronkelijke waarde afwezig. De tussenversie met 180 ml niet publiceren. Vier ontbrekende Engelse alt-teksten toegevoegd en teruggelezen (18777, 20940, 20942, 20943). Bij herstel alleen de toegevoegde velden verwijderen indien nog ongewijzigd.
@@ -277,7 +274,6 @@ De eigenaar leverde media 20943 aan (2026/12/green-pasture-cod-liver-oil.webp, 1
 Geen lopende of binnen drie minuten verschuldigde taken bij de voorcontrole. Alleen 19103 en 19525 met async=false aangevraagd. Geen algemene wachtrij gestart. Algemene mailisolatie blijft onbevestigd. Na status ready om 11.06.17 en 11.06.26 volgens AdTribes zijn beide XML-bestanden opnieuw uitgelezen. Per taal 39 unieke SKU’s en 39 unieke HTTPS-beeldlinks, inclusief 20943 bij GPR-FCLO-UNF-LIQ-176ML en zonder oude foto. De teller 224 in list-feeds geeft niet het werkelijke aantal XML-items weer. Prijs, beschikbaarheid, GTIN, merk, eenheidsmaat en Google-categorie gelijk per SKU na normalisatie van spaties.
 
 Alle 17 GPR-SKU’s hebben gelijke beeldlinks tussen talen (12 WebP, 5 JPG). Tien geselecteerde varianten visueel beoordeeld. Totaal EN 26 WebP, 7 JPG, 6 PNG en NL 27 WebP, 6 JPG, 6 PNG. Vergelijk vóór harmonisatie de verschillende beeldlinks van BIO-ALK-STRIP, BIO-ALK-S-POW-250GR, MED-LAU-MON-PEL-227GR en BIO-CAL-CRM-100ML. WebP-conversie blijft open. Geen live wijzigingen of inzending bij Google.
-
 
 ### 21 december 2026 · vier beeldparen en WebP-poging op staging
 
@@ -383,4 +379,4 @@ Arnica en Propolis elk 75 ml voor € 9,75 met basis 100 ml. Vier EN-schrijfwijz
 
 ### 22 december 2026 · Voorbereiding productie Shopping
 
-[Overgang, verschillen per SKU, Merchant Center-controle en terugvalplan](FINALVIT-SHOPPING-OVERGANG.md). Alleen uitlezen en lokale simulatie. Geen livewijziging. 39 → 37 per taal. Acht numerieke beeldvelden live. 14 van 37 doelbestanden ontbreken op het verwachte live mediapad. Pleo Chelate 591 × 443 vervangen. Controleer actuele Google-meldingen en Ads-filters vóór vrijgave. Laatste inhoudelijk beschikbare Merchant Center-export 17 december. Geen productieakkoord of Google-inzending.
+[Overgang, verschillen per SKU, Merchant Center-controle en terugvalplan](FINALVIT-SHOPPING-OVERGANG.md). Alleen uitlezen en lokale simulatie. Geen livewijziging. 39 → 37 per taal. Acht numerieke beeldvelden live. 14 van 37 doelbestanden ontbreken op het verwachte live mediapad. Pleo Chelate 591 × 443 vervangen. Controleer actuele Google-meldingen en Ads-filters vóór vrijgave. Merchant Center rechtstreeks gecontroleerd 22 december. 77 vermeldingen plus gearchiveerde NL-kokosolie. Acht afkeuringen gekoppeld aan vier producten. Roggenleverolie apart beoordelen, alleen de vloeibare variant heeft twee taalgebonden beleidsmeldingen. Overige 35 SKU’s per taal afzonderlijk gecontroleerd op beeldpaden. Alle 16 staging-smaaklinks, variant-ID’s, prijzen en voorraadstatussen kloppen met de feed. Geen productieakkoord of Google-inzending.
