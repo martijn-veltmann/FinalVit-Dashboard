@@ -118,6 +118,28 @@ async function setup(context,user,role="admin"){
    const data={groups,can_edit:role==="admin",alerts:qty!==null&&rules.central?.threshold>qty?[{name:"Fixture product",sku:"FIX-1",unit_id:"fixture-unit",product_id:"fixture-product",scope:"central",quantity:qty,threshold:rules.central.threshold}]:[],import_due:!context.__exactFixture,last_import:context.__exactFixture?{as_of:"2026-12-22 12:00:00",applied:1,skipped:0}:null,units:[{...unit,name:"Fixture product"}]};
    if(u.searchParams.has("id"))data.product={id:"fixture-product",name:"Fixture product",channels:["finalvit"]};return json(data)
   }
+  if(p==="media.php"){
+   const A="u-"+"a".repeat(64),B="u-"+"b".repeat(64),C="u-"+"c".repeat(64),D="u-"+"d".repeat(64),binary=Buffer.from("UklGRjIAAABXRUJQVlA4ICYAAABwAQCdASoQABAAAIAOJYwCdAF1AAD+/uWlCMNGv8b/Vr5MhwAAAA==","base64");
+   if(u.searchParams.has("asset"))return route.fulfill({status:200,contentType:"image/webp",body:binary});
+   const profile=context.__mediaProfile||(context.__mediaProfile={images:{},alts:{},seo:{},rev:null,uploaded:false});
+   const req=route.request().method()==="POST"?route.request().postDataJSON():null;
+   const scope=req||{unit:u.searchParams.get("unit")||"",channel:u.searchParams.get("channel")||"",locale:u.searchParams.get("locale")||""};
+   const locale=scope.locale||"en",key=[scope.unit,scope.channel,scope.locale].join("|"),seoKey=[scope.unit,scope.channel,locale].join("|");
+   if(req){
+    assert.equal(route.request().headers()["x-holomed-request"],"media-v1");if(role!=="admin")return json({error:"admin_required"},403);
+    if(req.action==="upload"){assert(req.filename.endsWith(".webp"));assert.equal(Buffer.from(req.data,"base64").subarray(0,4).toString(),"RIFF");profile.uploaded=true;return json({asset:{id:D,duplicate:false}})}
+    assert.equal(req.revision,profile.rev);
+    if(req.action==="images_save")profile.images[key]=req.rule;
+    if(req.action==="alt_save")profile.alts[req.asset+"|"+scope.channel+"|"+locale]=req.value;
+    if(req.action==="seo_save")profile.seo[seoKey]=req.fields;
+    profile.rev=(profile.rev||"fixture")+"x";
+   }
+   const rule=profile.images[key]||{main:null,gallery:null,google:null},main=rule.main||A,google=rule.google==="website"||!rule.google?main:rule.google;
+   const asset=(id,filename)=>({id,filename,url:"media.php?product=fixture-product&asset="+id,source:"holomed",effective_alt:profile.alts[id+"|"+scope.channel+"|"+locale]||"",own_alt:profile.alts[id+"|"+scope.channel+"|"+locale]??null});
+   const seoRule=profile.seo[seoKey]||{focus_keyword:null,slug:null,shopping_title:null,shopping_description:null};
+   const fields={focus_keyword:"",slug:"fixture-product",shopping_title:"Fixture title",shopping_description:"Fixture description"};for(const [k,val] of Object.entries(seoRule))if(val!=null)fields[k]=val;
+   return json({can_edit:role==="admin",view:{assets:[asset(A,"main.webp"),asset(B,"gallery.webp"),asset(C,"variant.webp"),...(profile.uploaded?[asset(D,"uploaded.webp")]:[])],effective:{main,google,gallery:(rule.gallery??[B,C]).filter(x=>x!==main),main_origin:rule.main?"override":"imported",gallery_origin:rule.gallery?"override":"imported",google_origin:!rule.google||rule.google==="website"?"website":"override",warnings:[]},rule,revision:profile.rev,source_locale:"en",alt_locale:locale,locales:["en","nl","de"],channels:[{id:"finalvit",name:"FinalVit",domain:"finalvit.com",locales:["en","nl"]}],units:[{id:"fixture-unit",sku:"FIX-1",attributes:[]}],product:{id:"fixture-product",name:"Fixture product",unit_count:1},seo:{fields,meta:{seo_title:"Fixture SEO title",seo_description:"Fixture meta description"},status:"imported",stale:false,needs_central:false},seo_rule:seoRule,scope:{unit:scope.unit,channel:scope.channel,locale:scope.locale}}});
+  }
   if(p==="catalog.php"){
    const blank=()=>Object.fromEntries(["title","short_description","description","ingredients","usage","allergens","dietary","disclaimer","seo_title","seo_description"].map(k=>[k,""]));
    const records=context.__textFixture||(context.__textFixture={});
@@ -823,6 +845,41 @@ async function dailyWorkspaces(page,w,url){
    assert.equal(context.__textFixture["finalvit|nl"].fields.title,"Kanaaltekst");
    assert.equal(context.__textFixture["|nl"].fields.title,"AI testvoorstel");
    await withinViewport(page,w,"Catalogue translations "+w);
+   await page.getByRole("tab",{name:"Afbeeldingen",exact:true}).click();
+   await page.getByRole("button",{name:"Beeldinstellingen aanpassen"}).click();
+   const media=page.locator(".hm-media-dialog");await media.waitFor();
+   await media.getByRole("combobox",{name:"Website-hoofdafbeelding",exact:true}).selectOption("u-"+"c".repeat(64));
+   await media.getByRole("combobox",{name:"Google Shopping-afbeelding",exact:true}).selectOption("website");
+   await media.getByRole("checkbox",{name:"∞ Volg de overgeërfde galerij",exact:true}).uncheck();
+   await media.getByRole("combobox",{name:"Afbeelding aan galerij toevoegen"}).selectOption("u-"+"a".repeat(64));
+   await media.getByRole("button",{name:"Toevoegen",exact:true}).click();
+   await media.getByRole("button",{name:"Omhoog",exact:true}).last().click();
+   await media.getByRole("button",{name:"Beeldinstellingen opslaan"}).click();await media.waitFor({state:"detached"});
+   await page.waitForFunction(()=>document.querySelector(".hm-featured")?.textContent.includes("Eigen keuze Holomed"));
+   assert.equal(context.__mediaProfile.images["||"].google,"website");assert.equal(context.__mediaProfile.images["||"].main,"u-"+"c".repeat(64));
+   assert.deepEqual(context.__mediaProfile.images["||"].gallery,["u-"+"b".repeat(64),"u-"+"a".repeat(64),"u-"+"c".repeat(64)]);
+   await page.getByRole("combobox",{name:"Taal",exact:true}).selectOption("nl");
+   await page.getByRole("button",{name:"Alt-tekst aanpassen",exact:true}).first().click();await media.waitFor();
+   await media.getByRole("checkbox",{name:"∞ Volg bestaande tekst voor deze taal"}).uncheck();await media.getByRole("textbox",{name:"Alt-tekst",exact:true}).fill("Nederlandse foto");
+   await media.getByRole("button",{name:"Alt-tekst opslaan"}).click();await media.waitFor({state:"detached"});
+   await page.getByText("Nederlandse foto",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"Afbeelding toevoegen",exact:true}).click();await media.waitFor();
+   await media.locator('input[type=file]').setInputFiles({name:"fixture.webp",mimeType:"image/webp",buffer:Buffer.from("UklGRjIAAABXRUJQVlA4ICYAAABwAQCdASoQABAAAIAOJYwCdAF1AAD+/uWlCMNGv8b/Vr5MhwAAAA==","base64")});
+   await media.getByRole("button",{name:"Optimaliseren & opslaan"}).click();await media.waitFor({state:"detached"});
+   await page.getByText("uploaded.webp",{exact:true}).waitFor();
+   await withinViewport(page,w,"Catalogue images "+w);
+   await page.getByRole("tab",{name:"SEO & Shopping",exact:true}).click();
+   await page.getByRole("button",{name:"SEO-tekst aanpassen",exact:true}).click();await page.locator(".hc-text-dialog").waitFor();
+   assert(await page.locator('.hc-text-dialog [data-text-field="seo_title"]').isVisible());
+   await page.locator(".hc-text-dialog .hc-stock-close").click();
+   await page.getByRole("button",{name:"Velden aanpassen",exact:true}).click();await media.waitFor();
+   await media.locator(".hm-seo-input").nth(1).locator('input[type=checkbox]').uncheck();
+   await media.getByRole("textbox",{name:"URL-slug (concept)",exact:true}).fill("fixture-seo");
+   await media.locator(".hm-seo-input").nth(2).locator('input[type=checkbox]').uncheck();
+   await media.getByRole("textbox",{name:"Shopping-titel",exact:true}).fill("Shopping concept");
+   await media.getByRole("button",{name:"Opslaan als concept"}).click();await media.waitFor({state:"detached"});
+   await page.getByText("Shopping concept",{exact:true}).waitFor();assert.equal(context.__mediaProfile.seo["||en"].slug,"fixture-seo");
+   await withinViewport(page,w,"Catalogue SEO "+w);
    await ready(page,url+"?report=inventory");
    const exactCsv="Fixture BV;;;;;;\r\nVoorraadposities - Exact;;;;;;\r\nPeildatum:;22-12-2026 00:00:00;;;;;\r\nArtikelomschrijving;Artikel;Artikelgroep;Omschrijving;Status;Eenheid;Voorraad\r\nFixture product;FIX-1;26;Fixture group;Actief;stuk;31\r\nVoorraadwaarde : 123,00;;;;;;\r\n";
    await page.getByRole("button",{name:"Artikelmapping",exact:true}).click();

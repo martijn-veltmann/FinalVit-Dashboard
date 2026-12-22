@@ -1,0 +1,42 @@
+/* Compact, responsive product media workspace. */
+.hm-media{display:grid;gap:14px;min-width:0}
+.hm-media h2,.hm-media h3,.hm-media-dialog h2,.hm-media-dialog h3{margin:0;font-size:16px;line-height:1.4}
+.hm-media h3,.hm-media-dialog h3{font-size:14px}
+.hm-context{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border:1px solid var(--line);border-radius:9px}
+.hm-field{display:flex;flex-direction:column;gap:5px;font-size:12px;min-width:0}
+.hm-field>span{font-weight:550;color:var(--muted)}
+.hm-field input,.hm-field select,.hm-field textarea,.hm-media-dialog select{width:100%;min-width:0;box-sizing:border-box;max-width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--ink);font:inherit}
+.hm-section-heading,.hm-inline,.hm-shopping-image{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hm-inline{justify-content:flex-start}
+.hm-featured{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hm-image-card,.hm-gallery-card,.hm-library-card{border:1px solid var(--line);border-radius:10px;min-width:0;padding:12px;display:grid;gap:7px;align-content:start;overflow-wrap:anywhere}
+.hm-photo,.hm-edit-preview,.hm-small-photo{display:grid;place-items:center;overflow:hidden;border-radius:7px;background:#fff;aspect-ratio:1/1}
+.hm-photo img,.hm-edit-preview img,.hm-small-photo img{width:100%;height:100%;object-fit:contain;display:block}
+.hm-image-card .hm-photo{height:170px;width:100%;aspect-ratio:auto}
+.hm-photo-missing{background:var(--surface-soft);border:1px dashed var(--line);min-height:44px}
+.hm-photo-missing::before{content:"—";color:var(--muted)}
+.hm-image-card strong,.hm-library-card strong{font-size:12px}
+.hm-gallery-grid,.hm-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.hm-library-card .hm-photo{height:96px;width:100%;aspect-ratio:auto}
+.hm-gallery-card .hm-photo{height:104px;width:100%;aspect-ratio:auto}
+.hm-alt{font-size:11px;line-height:1.4;color:var(--muted);max-height:70px;overflow:auto}
+.hm-media-dialog{box-sizing:border-box;width:min(760px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:89dvh;overflow:auto;border:1px solid var(--line);border-radius:13px;padding:18px;background:var(--white);color:var(--ink);box-shadow:0 12px 50px #102e4050}
+.hm-media-dialog::backdrop{background:#152c3a65}
+.hm-media-dialog .hc-muted{font-size:12px;line-height:1.5;margin:6px 0}
+.hm-image-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 16px}
+.hm-image-settings>div{min-width:0;display:grid;gap:8px}
+.hm-edit-preview{height:140px;width:100%;aspect-ratio:auto;margin:5px 0}
+.hm-small-photo{height:54px;width:54px;aspect-ratio:auto;flex:none}
+.hm-check{display:flex;align-items:center;gap:7px;font-size:12px;margin:10px 0}
+.hm-gallery-edit{display:grid;gap:5px;margin:9px 0}
+.hm-gallery-row{display:flex;align-items:center;gap:8px;padding:7px;border:1px solid var(--line);border-radius:7px;font-size:12px}
+.hm-gallery-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.hm-order-buttons{display:flex;gap:3px;flex:none}
+.hm-order-buttons button{padding:5px!important;min-width:26px}
+.hm-edit-fields,.hm-seo-input{display:grid;gap:12px;margin:12px 0}
+.hm-seo-input{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.hm-seo-preview{display:grid;gap:7px;border:1px solid var(--line);border-radius:9px;padding:15px;overflow-wrap:anywhere;font-size:13px}
+.hm-seo-preview strong{font-size:17px;color:#4485ca}
+.hm-seo-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hm-shopping-image{justify-content:flex-start;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:12px}
+@media(max-width:600px){.hm-context{grid-template-columns:1fr}.hm-image-card .hm-photo{height:118px}.hm-gallery-grid,.hm-library{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-media-dialog{padding:12px}.hm-edit-preview{height:105px}.hm-seo-fields{grid-template-columns:1fr}.hm-seo-input{grid-template-columns:1fr}.hm-image-card,.hm-library-card,.hm-gallery-card{padding:8px}}

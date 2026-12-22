@@ -38,6 +38,7 @@ jobs:
           node --check holomed-connections.js
           node --check holomed-catalog.js
           node --check holomed-inventory.js
+          node --check holomed-media.js
       - name: Channel navigation and report scope
         run: |
           node .github/tests/channel-navigation-smoke.cjs

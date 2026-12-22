@@ -14,7 +14,7 @@ function node(tag,cls,...children){const e=tx(tag,null,cls);e.append(...children
 function button(text,fn,cls=""){const e=tx("button",text,cls);e.type="button";e.onclick=fn;return e}
 const muted=s=>tx("div",s,"hc-muted");
 const dash=v=>v===null||v===undefined||v===""?"—":String(v);
-const thumb=p=>{const url=p.image;if(typeof url!=="string"||!/^https:\/\/finalvit\.com\/wp-content\/uploads\/[A-Za-z0-9_/%.\-]+\.(?:jpe?g|png|webp|avif|gif)$/i.test(url))return tx("span","", "hc-thumb");const im=tx("img",null,"hc-thumb");im.src=url;im.alt="";im.loading="lazy";return im};
+const thumb=p=>{const url=p.image;if(typeof url!=="string"||!(/^https:\/\/finalvit\.com\/wp-content\/uploads\/[A-Za-z0-9_/%.\-]+\.(?:jpe?g|png|webp|avif|gif)$/i.test(url)||/^media\.php\?product=[a-z0-9%:-]+&asset=u-[a-f0-9]{64}$/.test(url)))return tx("span","","hc-thumb");const im=tx("img",null,"hc-thumb");im.src=url;im.alt="";im.loading="lazy";return im};
 function table(headers){const head=tx("tr");headers.forEach(h=>head.append(tx("th",h)));const body=tx("tbody");const a=node("table","hc-table",node("thead","",head),body);return{body,wrap:node("div","hc-scroll",a)}}
 function cell(tr,value,cls=""){const e=tx("td",null,cls);e.append(value instanceof Node?value:document.createTextNode(dash(value)));tr.append(e);return e}
 function field(name,value){return node("div","hc-field",tx("strong",name),tx("div",dash(value),"hc-value"))}
@@ -175,7 +175,7 @@ function syncContentDetail(d){
  if(state.detail?.product.id===d.product.id){
   state.detail=d;
   const p=state.data.products.find(p=>p.id===d.product.id);
-  if(p)p.name=d.product.name;
+  if(p){p.name=d.product.name;p.image=d.product.image??p.image;}
  }
 }
 function contentOverview(body,translations){
@@ -226,7 +226,7 @@ function contentOverview(body,translations){
 function textError(err){
  return ({catalog_text_conflict:t("De tekst of bron is intussen gewijzigd. Sluit en open opnieuw; er is niets overschreven.","The text or source has changed. Close and reopen; nothing was overwritten.","Text oder Quelle wurde geändert. Erneut öffnen; nichts überschrieben."),catalog_ai_limit:t("De ingestelde AI-limiet is bereikt.","The configured AI limit has been reached.","Das eingestellte KI-Limit ist erreicht."),catalog_ai_not_configured:t("AI-koppeling nog niet ingesteld.","AI connection not configured yet.","KI-Verbindung noch nicht eingerichtet."),catalog_ai_source_long:t("Deze brontekst is te lang voor één AI-aanvraag. Bewerk de tekst handmatig.","This source text is too long for one AI request. Edit it manually.","Der Quelltext ist zu lang für eine KI-Anfrage. Manuell bearbeiten."),catalog_ai_incomplete:t("Geen volledig AI-voorstel ontvangen. Je tekst is niet gewijzigd.","No complete AI suggestion received. Your text was not changed.","Kein vollständiger KI-Vorschlag erhalten. Dein Text wurde nicht geändert."),catalog_ai_unavailable:t("AI-aanvraag niet voltooid. Je tekst is niet gewijzigd.","AI request did not complete. Your text was not changed.","KI-Anfrage nicht abgeschlossen. Dein Text wurde nicht geändert.")})[err?.message]||message(err)
 }
-async function openText(locale,channel){
+async function openText(locale,channel,focus=null){
  if(!locale||textPending||textDialog?.open||state.busy)return;
  const id=state.detail.product.id;
  textPending=true;let ctx;
@@ -297,11 +297,14 @@ async function openText(locale,channel){
   form.onsubmit=e=>{e.preventDefault();void save("draft")};
   form.append(reviewLabel,node("div","hc-actions",draftBtn,approvedBtn))
  }
- dialog.append(form,feedback);document.body.append(dialog);dialog.showModal();
+ dialog.append(form,feedback);document.body.append(dialog);dialog.showModal();if(focus)inputs.get(focus)?.focus();
 }
 
 function detailView(body){
  const d=state.detail,p=d.product;
+ if(["images","seo"].includes(state.detailTab)){
+  window.HolomedMedia.render(body,{request:options.request,t:options.t,language,detail:d,kind:state.detailTab,canEdit:state.data.can_edit,editMeta:(locale,channel)=>void openText(locale,channel,"seo_title"),changed:async()=>{if(state.detail?.product.id===p.id){try{syncContentDetail((await request(null,"?id="+encodeURIComponent(p.id))).detail)}catch(_){}}if(state.load)await state.load;await load(true);redraw()}});return
+ }
  if(state.detailTab==="channels"){
   body.append(muted(t("Kies één kanaal of een hele groep. Opslaan publiceert niets. De kandidaatmarkten vereisen nog account-, merk- en producttoelating.","Select one channel or an entire group. Saving publishes nothing. Candidate markets still require account, brand and product approval.","Wählen Sie einen Kanal oder eine Gruppe. Speichern veröffentlicht nichts. Kandidatenmärkte erfordern noch Freigaben.")));
   body.append(node("div","hc-actions",muted(state.draft.size+" "+t("geselecteerd","selected","ausgewählt"))));
@@ -340,7 +343,7 @@ function draw(){
   const p=state.detail.product;
   const back=button(t("‹ Terug naar assortiment","‹ Back to catalogue","‹ Zurück zum Sortiment"),()=>{if(hasChanges()&&!window.confirm(t("Niet-opgeslagen kanaalkeuze verwerpen?","Discard unsaved channel selection?","Nicht gespeicherte Kanalauswahl verwerfen?")))return;state.detail=null;state.draft=null;state.error="";state.notice="";redraw()},"hc-back");
   root.append(node("div","hc-top",node("div","",back,node("div","hc-title-line",thumb(p),node("div","",tx("h2",p.name),muted(p.brand))))));
-  root.append(tabs([["general",t("Algemeen","General","Allgemein")],["variants",t("Artikelen & varianten","Items & variants","Artikel & Varianten")],["content",t("Content","Content","Inhalte")],["translations",t("Vertalingen","Translations","Übersetzungen")],["channels",t("Verkoopkanalen","Sales channels","Vertriebskanäle")]],state.detailTab,detailTab))
+  root.append(tabs([["general",t("Algemeen","General","Allgemein")],["variants",t("Artikelen & varianten","Items & variants","Artikel & Varianten")],["content",t("Content","Content","Inhalte")],["images",t("Afbeeldingen","Images","Bilder")],["translations",t("Vertalingen","Translations","Übersetzungen")],["seo",t("SEO & Shopping","SEO & Shopping","SEO & Shopping")],["channels",t("Verkoopkanalen","Sales channels","Vertriebskanäle")]],state.detailTab,detailTab))
  }else{
   if(options.inventory)root.append(node("div","hc-top",node("div","",tx("h2",t("Voorraad Holomed","Holomed inventory","Holomed-Bestand")),muted(t("Klik op het voorraadgetal of potlood. Eén fysieke voorraad voor alle verkoopkanalen.","Click the stock quantity or pencil. One physical stock for all sales channels.","Menge oder Stift anklicken. Ein physischer Bestand für alle Vertriebskanäle.")))));else root.append(importHeader(),tabs([["products",t("Producten","Products","Produkte")],["channels",t("Verkoopkanalen","Sales channels","Vertriebskanäle")],["publications",t("Publicaties","Publications","Veröffentlichungen")]],state.tab,changeTab))
  }
