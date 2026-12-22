@@ -29,7 +29,19 @@ Per bestemming 8 meldingen over IP-adres in image_link, 2 Animal cruelty, 20 ont
 
 Alle acht afgekeurde regels melden een IP-adres in image_link. Het gaat in EN en NL om MED-LAU-MON-PEL-227GR, GPR-CBO-CAP-120, GPR-FSLO-UNF-CAP-120 en GPR-FSLO-ORA-LIQ-176ML. Alleen de laatste SKU heeft in beide talen ook de melding Dierenmishandeling. Controleer die afzonderlijk met product- en herkomstbewijs. Geen herbeoordeling ingediend. Controleer na verwerking per ID of het beeldprobleem verdwijnt.
 
-Google toont een eerdere tijd dan de geregistreerde AdTribes-generaties. Verifieer tijdzones, exacte bron-URL’s en geplande ophaaltijden voordat een wijzigingsvenster wordt gekozen. Geen handmatige ophaling uitgevoerd.
+### Eindcontrole 22 december, uitsluitend gelezen
+
+Beide URL’s in Merchant Center komen exact overeen met de twee live AdTribes-bestanden. Beide schema’s staan op dagelijks 00.00 uur. De laatste verwerking toont CET. AdTribes toont NL 00.16.12 en EN 00.18.04. Controleer de brontijdzone en vergelijk de gegenereerde versie met de werkelijk opgehaalde versie. Bij dezelfde tijdzone kan Google de vorige dagversie ophalen. Kies na akkoord een ophaalmoment na beide succesvolle generaties met voldoende marge. Behoud de oorspronkelijke tijd voor terugval. Geen schema gewijzigd of ophaling gestart.
+
+De opnieuw gelezen staging-XML van 13.56–13.57 bevat 37 unieke ID’s per taal. Alle 74 regels hebben merk, titel, beschrijving, GTIN, inhoud en prijsbasis. GTIN-controlecijfers kloppen. Prijs, beschikbaarheid, GTIN, product- en checkoutlink komen na hostnormalisatie overeen met de blijvende live regels. Beide talen gebruiken per ID dezelfde WebP. Van de 37 paden zijn 37 in stagingmetadata en 23 in livemetadata teruggevonden. Pleo Chelate meet 591 × 443. Deze meting bewijst geen HTTP-bereikbaarheid. Test vóór vrijgave de uiteindelijke URL’s met een openbare GET, correcte MIME en decodeerbare afmetingen. Koppel de drie Google-beeldwaarschuwingen pas na controle van hun ID’s.
+
+### Onderzoek roggenleverolie
+
+Google toont voor de vloeibare sinaasappelvariant twee algemene criteria, geweld tegen dieren en producten van bedreigde of uitgestorven soorten. Het detailvenster specificeert geen soort of concrete overtreding. [Google-beleid](https://support.google.com/merchants/answer/6149990?hl=en-GB). [Green Pasture](https://greenpasture.org/product/fermented-skate-liver-oil-liquid/) vermeldt Alaskan Leader, Beringzee bij de Aleoeten en lijnvangst. Geen wetenschappelijke soortnaam of batchkoppeling gevonden. Vraag voor de verkochte partijen om de soortnamen, vangstgebied, visserijdocumentatie en koppeling aan lotnummers. Controleer daarna de soortstatus en de twee taalversies. Behandel de beeldfout apart. Geen bezwaar ingediend.
+
+Concept voor de leverancier, nog niet verzonden
+
+> Could you confirm the scientific names of all skate species used in the 176 ml orange Fermented Skate Liver Oil supplied to FinalVit? Please include the relevant lot numbers, catch area, fishing method and available traceability or conservation documentation linking those lots to the species and fishery.
 
 ## Vrijgavevoorwaarden
 
