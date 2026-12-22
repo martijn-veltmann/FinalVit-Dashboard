@@ -10,6 +10,10 @@ if(!chrome)throw Error("Chrome executable missing");
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".woff2":"font/woff2",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".js":"application/javascript"};
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+ if(pathname==="/__login_motion_test"){
+  const content=execFileSync("php",[path.join(root,".github/tests/login-motion-fixture.php")],{encoding:"utf8"});
+  res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});res.end(content);return
+ }
  // Browser regression for the actual form's referrer/Origin contract.
  if(pathname==="/__woo_form_origin_test"){
   if(req.method==="POST"){res.writeHead(200,{"Content-Type":"text/plain; charset=utf-8"});res.end(req.headers.origin||"missing");return}
@@ -576,10 +580,48 @@ async function dailyWorkspaces(page,w,url){
  await Promise.all([formPage.waitForNavigation(),formPage.getByRole("button",{name:"Submit fixture"}).click()]);
  assert.equal((await formPage.locator("body").innerText()).trim(),new URL(url).origin,"Same-origin Woo form sends actual Origin, not null");
  await formContext.close();console.log("WooCommerce native form Origin regression OK");
+ for(const w of [1440,390,320]){
+  const context=await browser.newContext({viewport:{width:w,height:900},reducedMotion:"no-preference"});
+  const p=await context.newPage();await p.goto(url+"__login_motion_test");
+  assert(await p.locator(".brand-emblem").isVisible());
+  assert(await p.locator(".brand-waves svg").isVisible());
+  assert.equal(await p.locator(".login-card").evaluate(el=>getComputedStyle(el).animationName),"hm-login-form");
+  await p.locator('input[name=email]').fill("fixture@example.test");
+  await p.locator('input[name=password]').fill("fixture-only");
+  await p.locator("[data-password-toggle]").click();
+  assert.equal(await p.locator('input[name=password]').getAttribute("type"),"text");
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+  await p.screenshot({path:"browser-qa/login-glass-"+w+".png",animations:"disabled"});
+  await p.emulateMedia({reducedMotion:"reduce"});assert.equal(await p.locator(".brand-emblem").evaluate(el=>getComputedStyle(el).animationName),"none");
+  await context.close();
+ }
  for(const w of [1440,820,390,320]){
   const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1});
   await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
   await ready(page,url);
+  if(w===1440){
+   const sidebar=page.locator("#sidebarToggle");
+   assert.equal(await sidebar.getAttribute("aria-expanded"),"true");
+   assert((await page.locator("#portalShell").evaluate(el=>getComputedStyle(el).transitionProperty)).includes("grid-template-columns"));
+   await sidebar.click();
+   await page.waitForFunction(()=>getComputedStyle(document.getElementById("portalShell")).gridTemplateColumns.split(" ")[0]==="64px");
+   assert.equal(await sidebar.getAttribute("aria-expanded"),"false");
+   assert(await page.locator(".hm-rail-emblem").isVisible());
+   await page.screenshot({path:"browser-qa/glass-rail-1440.png",animations:"disabled"});
+   await sidebar.click();
+   await page.waitForFunction(()=>getComputedStyle(document.getElementById("portalShell")).gridTemplateColumns.split(" ")[0]==="240px");
+   assert.equal(await sidebar.getAttribute("aria-expanded"),"true");
+   await page.waitForFunction(()=>document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));
+   await page.emulateMedia({reducedMotion:"reduce"});
+   assert.equal(await page.locator("#portalShell").evaluate(el=>getComputedStyle(el).transitionProperty),"none");
+   await page.emulateMedia({reducedMotion:"no-preference"});
+   assert(await page.evaluate(()=>{document.body.dataset.reduceMotion="true";const disabled=getComputedStyle(document.getElementById("portalShell")).transitionProperty==="none";document.body.dataset.reduceMotion="false";return disabled}));
+  }else if(w===820){
+   await page.locator("#sidebarToggle").click();
+   assert.equal(await page.locator("#sidebarToggle").getAttribute("aria-expanded"),"true");
+   await page.locator("#sidebarToggle").click();
+   assert.equal(await page.locator("#sidebarToggle").getAttribute("aria-expanded"),"false");
+  }
   await page.waitForSelector("[data-woo-sales] .paid-sales-kpis");
   assert.equal(await page.locator("[data-woo-sales] .paid-sales-kpis .metric").count(),4);
   assert((await page.locator("[data-woo-sales] .paid-sales-kpis").innerText()).includes("115,50"));
