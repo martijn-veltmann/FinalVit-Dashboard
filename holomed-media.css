@@ -40,3 +40,44 @@
 .hm-seo-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .hm-shopping-image{justify-content:flex-start;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:12px}
 @media(max-width:600px){.hm-context{grid-template-columns:1fr}.hm-image-card .hm-photo{height:118px}.hm-gallery-grid,.hm-library{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-media-dialog{padding:12px}.hm-edit-preview{height:105px}.hm-seo-fields{grid-template-columns:1fr}.hm-seo-input{grid-template-columns:1fr}.hm-image-card,.hm-library-card,.hm-gallery-card{padding:8px}}
+
+
+/* Visual photo slots: no clipped, full-width banners. */
+.hm-context-images{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px;padding:8px 10px}
+.hm-visual-row{border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0;display:grid;gap:12px}
+.hm-visual-title{display:flex;align-items:center;gap:9px;font-size:14px}
+.hm-visual-layout{display:grid;grid-template-columns:minmax(108px,182px) minmax(0,1fr) minmax(96px,138px);align-items:start;gap:16px;max-width:850px}
+.hm-main-column,.hm-gallery-column,.hm-google-column{display:grid;gap:7px;min-width:0}
+.hm-column-label{font-size:11px;font-weight:650;color:var(--muted)}
+.hm-gallery-label{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hm-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:330px}
+.hm-tile{position:relative;min-width:0;aspect-ratio:1/1;border:1px solid var(--line);border-radius:9px;background:var(--white);overflow:hidden}
+.hm-tile-photo{display:flex!important;position:absolute!important;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:6px;border:0!important;padding:0!important;border-radius:8px!important;width:100%!important;height:100%!important;min-width:0;min-height:0;background:transparent!important;color:var(--muted);font:inherit;text-align:center;overflow:hidden}
+.hm-tile-photo>span{font-size:11px;padding:0 4px;line-height:1.2}
+.hm-tile-photo .hm-photo{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;min-width:0;min-height:0;display:block;padding:7px;box-sizing:border-box}
+.hm-tile-photo .hm-photo img,.hm-picker-choice .hm-photo img,.hm-picker-preview img,.hm-library-card .hm-photo img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;min-height:0!important;min-width:0!important;display:block}
+.hm-empty-tile{border:1px dashed var(--line);background:var(--surface-soft,var(--white))}
+.hm-tile:hover,.hm-tile:focus-within,.hm-drop-active{border-color:var(--accent,#2b8a8e)!important;box-shadow:0 0 0 1px var(--accent,#2b8a8e)}
+.hm-tile-tools{position:absolute;top:4px;right:4px;display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 8px);opacity:0;transition:opacity .15s}
+.hm-tile:hover .hm-tile-tools,.hm-tile:focus-within .hm-tile-tools{opacity:1}
+.hm-icon-button{display:inline-grid!important;place-items:center;min-width:25px!important;min-height:25px!important;padding:3px!important;border-radius:6px!important;background:var(--white)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.hm-icon-button svg{width:14px;height:14px}.hm-remove:hover{color:#bb4146!important}.hm-icon-button:disabled{opacity:.35}
+.hm-linked-tag,.hm-tile-number{position:absolute;bottom:5px;left:5px;padding:3px 6px;border-radius:6px;background:var(--white);border:1px solid var(--line);color:var(--ink);font-size:11px;display:flex;align-items:center;gap:3px;pointer-events:none}
+.hm-linked-tag svg{width:12px;height:12px}
+.hm-variant-row .hm-visual-layout{grid-template-columns:minmax(90px,130px) minmax(0,1fr) minmax(82px,110px);max-width:710px}
+.hm-variant-row .hm-photo-grid{max-width:250px}
+.hm-source-note{border-top:1px solid var(--line);padding:10px 0;font-size:12px;min-width:0}.hm-source-note summary{cursor:pointer;font-weight:600}.hm-source-note .hm-library{margin-top:10px}
+.hm-picker-current{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere;margin:10px 0;font-size:12px}
+.hm-picker-preview{position:relative;width:104px;height:104px;flex:none;display:block;background:white;border-radius:8px;border:1px solid var(--line);overflow:hidden}
+.hm-picker-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.hm-upload-zone{border:1px dashed var(--line);border-radius:10px;padding:12px;display:grid;justify-items:center;gap:5px;margin:12px 0}
+.hm-upload-zone .hm-field{width:100%;max-width:430px}.hm-upload-zone input[type=file]{font-size:12px;max-width:100%}
+.hm-picker-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-height:310px;overflow:auto;margin:8px 0}
+.hm-picker-choice{display:grid!important;grid-template-rows:88px auto;gap:5px;padding:6px!important;border:1px solid var(--line)!important;background:var(--white)!important;min-width:0;font-size:11px;text-align:left;overflow-wrap:anywhere}
+.hm-picker-choice[aria-pressed=true]{border:2px solid var(--accent,#2b8a8e)!important;background:var(--surface-soft,var(--white))!important}
+.hm-picker-choice .hm-photo{width:100%;height:88px;aspect-ratio:auto;min-width:0;min-height:0;display:block}
+.hm-picker-choice:disabled{opacity:.45}
+.hm-media-dialog .hm-picker-current .hm-photo{width:104px;height:104px}
+@media(hover:none){.hm-tile-tools{opacity:1}}
+@media(max-width:600px){.hm-context-images{grid-template-columns:1fr}.hm-visual-row{padding:9px;gap:9px}.hm-visual-layout,.hm-variant-row .hm-visual-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.hm-main-column{grid-column:1;grid-row:1}.hm-google-column{grid-column:2;grid-row:1}.hm-gallery-column{grid-column:1/-1;grid-row:2}.hm-photo-grid,.hm-variant-row .hm-photo-grid{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr))}.hm-tile-tools{opacity:1}.hm-tile-photo .hm-photo{padding:4px}.hm-icon-button{min-width:23px!important;min-height:23px!important}.hm-picker-library{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.hm-tile-tools{transition:none}}

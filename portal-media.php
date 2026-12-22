@@ -132,7 +132,7 @@ function fv_media_source(array $detail,array $cached=[]):array{
         $byUnit[$unit][$loc]=['main'=>$main,'gallery'=>$gallery,'google'=>$google[0]??null,'google_unresolved'=>$badGoogle||count($google)>1,'payload'=>$p];
         if($bad||$badOne||$badExtra||$badIds)$warnings[]='source_gallery_unresolved';
     }
-    return ['assets'=>$assets,'records'=>$byUnit,'warnings'=>array_values(array_unique($warnings))];
+    return ['assets'=>$assets,'records'=>$byUnit,'attachment_ids'=>array_keys($attachments),'warnings'=>array_values(array_unique($warnings))];
 }
 function fv_media_uploads(PDO $db,string $id):array{
     $out=[];
@@ -152,27 +152,30 @@ function fv_media_resolve(array $source,array $profile,array $assets,string $uni
     $out=['main'=>null,'gallery'=>[],'google'=>null,'main_origin'=>'missing','gallery_origin'=>'missing','google_origin'=>'website'];
     foreach(['main','gallery','google'] as $field){
         $found=false;
-        foreach($levels as $u){
+        foreach($field==='google'&&$unit!==''?[$unit]:$levels as $u){
             foreach(fv_media_scopes($channel,$locale) as $key){
                 $rule=$profile['images'][$u.'|'.$key]??[];
                 if(!array_key_exists($field,$rule)||$rule[$field]===null)continue;
                 $v=$rule[$field];
+                if($field==='main'&&$v==='none'){$out['main_origin']='removed';$found=true;break 2;}
+                if($field==='main'&&$v==='product'&&$u!=='')continue 2;
                 if($field==='google'&&$v==='website'){$out['google_origin']='website';$found=true;break 2;}
                 if($field==='gallery'){
                     $valid=array_values(array_filter($v,static fn($id)=>isset($assets[$id])));
                     if(count($valid)!==count($v))$warnings[]='saved_asset_missing';
-                    $out[$field]=$valid;$out[$field.'_origin']='override';$found=true;break 2;
+                    $out[$field]=$valid;$out[$field.'_origin']=($unit!==''&&$u==='')?'product':'override';$found=true;break 2;
                 }
                 if(!isset($assets[$v])){$warnings[]='saved_asset_missing';continue;}
-                $out[$field]=$v;$out[$field.'_origin']='override';$found=true;break 2;
+                $out[$field]=$v;$out[$field.'_origin']=($unit!==''&&$u==='')?'product':'override';$found=true;break 2;
             }
             $records=$source['records'][$u]??[];
             foreach(array_values(array_unique([$local,$canonical,...array_keys($records)])) as $lang){
                 $r=$records[$lang]??[];
                 if($field==='google'&&($r['google_unresolved']??false))$warnings[]='source_google_unresolved';
                 $v=$r[$field]??null;
-                if($field==='gallery'&&is_array($v)&&count($v)>0){$out[$field]=$v;$out[$field.'_origin']='imported';$found=true;break 2;}
-                if($field!=='gallery'&&is_string($v)&&isset($assets[$v])){$out[$field]=$v;$out[$field.'_origin']='imported';$found=true;break 2;}
+                if($field==='google'&&is_string($v)&&$v===($r['main']??null)){$out['google_origin']='website';$found=true;break 2;}
+                if($field==='gallery'&&is_array($v)&&count($v)>0){$out[$field]=$v;$out[$field.'_origin']=($unit!==''&&$u==='')?'product':'imported';$found=true;break 2;}
+                if($field!=='gallery'&&is_string($v)&&isset($assets[$v])){$out[$field]=$v;$out[$field.'_origin']=($unit!==''&&$u==='')?'product':'imported';$found=true;break 2;}
             }
         }
         if($field==='google'&&(!$found||$out['google']===null))$out['google']=$out['main'];
@@ -220,11 +223,12 @@ function fv_media_view(PDO $db,array $detail,array $registry,string $unit='',str
     $key=fv_media_key($unit,$channel,$locale);$seoLocale=$locale?:$detail['product']['source_locale'];
     $required=$channel!==''?($registry[$channel]['locales']??[]):[];if($required&&!in_array($seoLocale,$required,true))$seoLocale=$required[0];
     $actual=fv_media_resolve($source,$profile,$assets,$unit,$channel,$locale,$detail['product']['source_locale']);
+    $variants=[];if($unit===''&&($detail['product']['type']??'')==='variable')foreach($detail['units'] as $u){$uid=$u['id'];$variants[]=['unit'=>$uid,'effective'=>fv_media_resolve($source,$profile,$assets,$uid,$channel,$locale,$detail['product']['source_locale']),'rule'=>$profile['images'][fv_media_key($uid,$channel,$locale)]??['main'=>null,'gallery'=>null,'google'=>null]];}
     $seo=fv_media_seo($detail,$source,$profile,$unit,$channel,$seoLocale,$registry);
     foreach($assets as &$a){$a['effective_alt']=fv_media_alt($a,$profile,$channel,$seoLocale);$a['own_alt']=$profile['alts'][$a['id'].'|'.$channel.'|'.$seoLocale]??null;}unset($a);
     $overview=fv_cat_content_overview($detail,$registry);
     $channels=[];foreach($detail['channels'] as $c)if(isset($registry[$c])&&($registry[$c]['type']??'sales')==='sales')$channels[]=$registry[$c];
-    return ['assets'=>array_values($assets),'effective'=>$actual,'rule'=>$profile['images'][$key]??['main'=>null,'gallery'=>null,'google'=>null],'seo'=>$seo,'seo_rule'=>$profile['seo'][fv_media_key($unit,$channel,$seoLocale)]??array_fill_keys(array_keys(fv_media_seo_limits()),null),'revision'=>$saved['revision'],'source_locale'=>$detail['product']['source_locale'],'alt_locale'=>$seoLocale,'locales'=>$overview['available_locales'],'channels'=>$channels,'units'=>$detail['units'],'product'=>$detail['product'],'scope'=>['unit'=>$unit,'channel'=>$channel,'locale'=>$locale]];
+    return ['assets'=>array_values($assets),'unresolved_attachment_count'=>count(array_diff(fv_media_detail_ids($detail),$source['attachment_ids'])),'variant_views'=>$variants,'effective'=>$actual,'rule'=>$profile['images'][$key]??['main'=>null,'gallery'=>null,'google'=>null],'seo'=>$seo,'seo_rule'=>$profile['seo'][fv_media_key($unit,$channel,$seoLocale)]??array_fill_keys(array_keys(fv_media_seo_limits()),null),'revision'=>$saved['revision'],'source_locale'=>$detail['product']['source_locale'],'alt_locale'=>$seoLocale,'locales'=>$overview['available_locales'],'channels'=>$channels,'units'=>$detail['units'],'product'=>$detail['product'],'scope'=>['unit'=>$unit,'channel'=>$channel,'locale'=>$locale]];
 }
 function fv_media_string(mixed $v,int $limit):bool{return $v===null||is_string($v)&&strlen($v)<=$limit&&preg_match('//u',$v)===1&&!str_contains($v,"\0");}
 function fv_media_save(PDO $db,array $actor,array $input,array $registry):array{
@@ -241,7 +245,7 @@ function fv_media_save(PDO $db,array $actor,array $input,array $registry):array{
         $exists=static fn($v)=>fv_media_id($v)&&isset($assets[$v]);
         if($action==='images_save'){
             $r=$input['rule']??null;if(!is_array($r)||count($r)!==3||!array_key_exists('main',$r)||!array_key_exists('gallery',$r)||!array_key_exists('google',$r))throw new InvalidArgumentException('media_rule');
-            if($r['main']!==null&&!$exists($r['main'])||$r['google']!==null&&$r['google']!=='website'&&!$exists($r['google']))throw new InvalidArgumentException('media_asset');
+            if($r['main']!==null&&$r['main']!=='none'&&!($unit!==''&&$r['main']==='product')&&!$exists($r['main'])||$r['google']!==null&&$r['google']!=='website'&&!$exists($r['google']))throw new InvalidArgumentException('media_asset');
             if($r['gallery']!==null&&(!is_array($r['gallery'])||!array_is_list($r['gallery'])||count($r['gallery'])>30||count(array_filter($r['gallery'],$exists))!==count($r['gallery'])||count(array_unique($r['gallery']))!==count($r['gallery'])))throw new InvalidArgumentException('media_gallery');
             if($r['main']===null&&$r['gallery']===null&&$r['google']===null)unset($profile['images'][$key]);else $profile['images'][$key]=$r;
         }elseif($action==='alt_save'){
@@ -291,7 +295,7 @@ function fv_media_thumbnail(PDO $db,array $p,?array $saved=null):array{
     if(!isset($saved['profile']['images'][$key]['main']))return $p;
     $source=fv_media_source_for($db,fv_cat_detail($db,$p['id']));$assets=$source['assets']+fv_media_uploads($db,$p['id']);
     $id=$saved['profile']['images'][$key]['main'];
-    if(isset($assets[$id]))$p['image']=$assets[$id]['url'];
+    if($id==='none')$p['image']=null;elseif(isset($assets[$id]))$p['image']=$assets[$id]['url'];
     return $p;
 }
 

@@ -273,13 +273,14 @@ async function mappingDialog(config,overview){
  const fileInfo=muted("");let sheets=[],observations=[],drafts=new Map(),page=0;
  const registration=n("details","hi-map-registration",e("summary",t("Exact-artikelbestand inlezen","Read Exact article file","Exact-Artikeldatei einlesen")));
  registration.open=v.rows.length===0;
+ if(!v.rows.length)registration.prepend(e("p",t("1. Lees het Exact-bestand in. 2. Koppel de juiste artikelen. 3. Importeer daarna de voorraad.","1. Read the Exact file. 2. Match items. 3. Import stock afterwards.","1. Exact-Datei einlesen. 2. Artikel zuordnen. 3. Bestand importieren."),"hi-map-intro"));
  const register=btn(t("Artikelbestand vastleggen","Register article file","Artikeldatei erfassen"),async()=>{
   if(pending||!observations.length)return;
   try{
    if(drafts.size)throw Error("mapping_unsaved");
    const as_of=snapshotDate(date.value);if(!window.confirm(t("Exact-artikelinformatie vastleggen? Dit wijzigt geen voorraad.","Register Exact article information? This does not change stock.","Exact-Artikeldaten erfassen? Bestand bleibt unverändert.")))return;
    lock(d,true);const res=await request({action:"mapping_register",revision:v.revision,as_of,rows:observations.map(({quantity,...m})=>m)});
-   v=res.mapping;page=0;feedback.textContent=t("Artikelbestand opgeslagen. Controleer en koppel de gewenste artikelen.","Article file registered. Review and link the required items.","Artikeldatei gespeichert. Gewünschte Artikel prüfen und zuordnen.");
+   v=res.mapping;page=0;config.changed?.(null);feedback.textContent=t("Artikelbestand opgeslagen. Controleer en koppel de gewenste artikelen.","Article file registered. Review and link the required items.","Artikeldatei gespeichert. Gewünschte Artikel prüfen und zuordnen.");
    registration.open=false;lock(d,false);draw();
   }catch(err){if(pending)lock(d,false);feedback.textContent=err.message==="mapping_unsaved"?t("Sla eerst de openstaande koppelingen op.","Save pending mappings first.","Offene Zuordnungen zuerst speichern."):errorText(err)}
  },"primary");register.disabled=true;
@@ -309,7 +310,7 @@ async function mappingDialog(config,overview){
  const save=btn(t("Koppelingen opslaan","Save mappings","Zuordnungen speichern"),async()=>{
   if(pending||!drafts.size)return;
   if(!window.confirm(t("Bevestig de gekozen koppelingen en uitsluitingen. Eerdere voorraadwaarden worden niet automatisch verplaatst of aangepast.","Confirm selected mappings and exclusions. Existing stock values will not be moved or changed automatically.","Gewählte Zuordnungen und Ausschlüsse bestätigen. Bestehende Bestände werden nicht automatisch verschoben oder geändert.")))return;
-  lock(d,true);try{const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:[...drafts.values()]});v=res.mapping;drafts.clear();feedback.textContent=t("Koppelingen opgeslagen. Je kunt nu het wekelijkse voorraadbestand importeren.","Mappings saved. You can now import the weekly stock file.","Zuordnungen gespeichert. Wöchentliche Bestandsdatei kann importiert werden.");lock(d,false);draw()}
+  lock(d,true);try{const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:[...drafts.values()]});v=res.mapping;drafts.clear();config.changed?.(null);feedback.textContent=t("Koppelingen opgeslagen. Je kunt nu het wekelijkse voorraadbestand importeren.","Mappings saved. You can now import the weekly stock file.","Zuordnungen gespeichert. Wöchentliche Bestandsdatei kann importiert werden.");lock(d,false);draw()}
   catch(err){lock(d,false);feedback.textContent=errorText(err)}
  },"primary");
  function setDraft(row,decision,unit=null){drafts.set(row.code,{code:row.code,decision,unit});updateSave()}
@@ -422,6 +423,13 @@ async function mountOverview(container,config,kind="stock"){
  let v;try{v=await request()}catch{if(host.isConnected)host.replaceChildren(muted(t("Voorraadstatus niet beschikbaar.","Inventory status unavailable.","Bestandsstatus nicht verfügbar.")));return}
  if(!host.isConnected)return;
  host.replaceChildren();
+ if(kind==="catalog"){
+  const known=v.units.filter(u=>u.quantity!==null).length,exact=v.units.filter(u=>u.quantity!==null&&u.provenance?.source==="exact").length;
+  const summary=n("div","hi-catalog-summary",e("strong",t("Voorraad Holomed","Holomed stock","Holomed-Bestand")),muted(known+" / "+v.units.length+" "+t("artikelen met voorraadgegevens","items with stock data","Artikel mit Bestandsdaten")+" · "+exact+" "+t("uit Exact","from Exact","aus Exact")),muted(v.last_import?t("Exact · laatste peildatum: ","Exact · last snapshot: ","Exact · letzter Stichtag: ")+dateLabel(v.last_import.as_of):t("Exact · nog geen import","Exact · not imported yet","Exact · noch kein Import")));
+  const actions=n("div","hi-import-buttons");const mapping=btn(t("Artikelmapping","Article mapping","Artikelzuordnung"),()=>void mappingDialog(config,v),"hi-mapping-button");mapping.setAttribute("aria-label",t("Artikelmapping","Article mapping","Artikelzuordnung"));
+  if(v.can_edit){actions.append(mapping,btn(t("Exact-bestand importeren","Import Exact file","Exact-Datei importieren"),()=>void importDialog(config,v),"primary"));void request(null,null,true).then(r=>{if(!host.isConnected)return;const counts=r.mapping.counts;mapping.textContent=t("Artikelmapping","Article mapping","Artikelzuordnung")+(counts.linked?" · "+counts.linked+" "+t("gekoppeld","linked","verknüpft"):" · "+t("start","start","Start"));if(!counts.linked)mapping.classList.add("hi-map-first");summary.append(muted(counts.linked+counts.pending+counts.review+counts.ignored===0?t("Lees eerst het Exact-bestand in","Read the Exact file first","Zuerst Exact-Datei einlesen"):(counts.pending+counts.review)+" "+t("te controleren / koppelen","to review / match","zu prüfen / zuordnen")))}).catch(()=>{})}
+  host.classList.add("hi-catalog-overview");host.append(summary,actions);return;
+ }
  if(kind==="stock"){
   host.append(n("div","hi-overview-head",n("div","",e("h2",t("Exact-voorraadimport","Exact stock import","Exact-Bestandsimport")),muted(v.last_import?t("Laatste peildatum: ","Last snapshot: ","Letzter Stichtag: ")+dateLabel(v.last_import.as_of)+(v.last_import.actor_name?" · "+v.last_import.actor_name:"")+" · "+v.last_import.applied+" "+t("artikelen","items","Artikel")+(Number(v.last_import.skipped)>0?" · "+v.last_import.skipped+" "+t("overgeslagen","skipped","übersprungen"):""):t("Nog geen Exact-bestandsimport uitgevoerd.","No Exact file imported yet.","Noch kein Exact-Import durchgeführt."))),v.can_edit?n("div","hi-import-buttons",btn(t("Artikelmapping","Article mapping","Artikelzuordnung"),()=>void mappingDialog(config,v),"hc-tag"),btn(t("Exact-bestand importeren","Import Exact file","Exact-Datei importieren"),()=>void importDialog(config,v),"primary")):null));
  }
@@ -431,7 +439,7 @@ async function mountOverview(container,config,kind="stock"){
   for(const a of v.alerts.slice(0,30)){const row=n("div","hi-alert-row",n("div","",e("strong",a.name),muted([a.sku,scopeName(a.scope,v.groups)].filter(Boolean).join(" · "))),e("span",dash(a.quantity)+" / "+a.threshold,"hi-warning"));
    if(kind==="stock")row.append(btn(t("Beheren","Manage","Verwalten"),()=>void open(config,{id:a.product_id,name:a.name},{id:a.unit_id}),"hc-tag"));alert.append(row)}
   if(v.alerts.length>30)alert.append(muted("+"+(v.alerts.length-30)+" "+t("overige waarschuwingen","more alerts","weitere Warnungen")));
-  if(kind==="actions")alert.append(btn(t("Naar Voorraad & Logistiek","Open stock & logistics","Bestand & Logistik öffnen"),config.navigate,"hc-tag"));host.append(alert)
+  if(kind==="actions")alert.append(btn(t("Naar Assortiment","Open catalogue","Sortiment öffnen"),config.navigate,"hc-tag"));host.append(alert)
  }else if(kind==="actions")host.remove();
 }
 window.addEventListener("resize",hideHover);window.addEventListener("scroll",hideHover,true);

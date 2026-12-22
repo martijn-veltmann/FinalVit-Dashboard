@@ -51,6 +51,15 @@ function test_media(PDO $db,array $actor):void{
     $bad=false;try{fv_media_upload($db,$actor,['id'=>$id,'data'=>base64_encode('<svg onload="alert(1)"/>'),'filename'=>'fixture-product.webp']);}catch(InvalidArgumentException $e){$bad=true;}verify($bad,'Non-WebP rejected');
     $bad=false;try{fv_media_upload($db,array_replace($actor,['role'=>'member']),['id'=>$id,'data'=>$encoded,'filename'=>'fixture-product.webp']);}catch(RuntimeException $e){$bad=true;}verify($bad,'Member cannot upload');
     verify(fv_cat_detail($db,$id)['records'][0]['payload']===$en,'Media and SEO did not alter source payload');
-    verify((int)$db->query('SELECT COUNT(*) FROM fv_media_versions')->fetchColumn()===4,'Profile edits have append-only history');
+    verify(count($view()['variant_views'])===2,'All variant media appear in one response');
+    $r=$save('images_save',['rule'=>['main'=>'product','gallery'=>[],'google'=>'website']],$variant);
+    verify($r['effective']['main']===$bid&&$r['effective']['main_origin']==='product'&&$r['effective']['google']===$bid,'Variant removal follows product without removing source asset');
+    $r=$save('images_save',['rule'=>['main'=>'none','gallery'=>[$aid,$cid],'google'=>'website']]);
+    verify($r['effective']['main']===null&&$r['effective']['google']===null,'Explicit central removal suppresses imported main');
+    verify(fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))[0]['image']===null,'Removed central image not shown in list');
+    verify(isset(array_column($r['assets'],null,'id')[$aid]),'Unassigned original photo remains in library');
+    $r=$save('images_save',['rule'=>['main'=>null,'gallery'=>null,'google'=>null]]);
+    verify($r['effective']['main']===$aid,'Source choice restored');
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_media_versions')->fetchColumn()===7,'Profile edits have append-only history');
     echo "Media database: source images, inheritance, variant gallery, alt, SEO, WebP, permissions and revisions OK\n";
 }
