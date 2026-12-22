@@ -237,30 +237,103 @@ function exactRows(rows,layout){
 }
 function snapshotDate(value){const d=new Date(value);if(!value||Number.isNaN(d.valueOf()))throw Error("invalid_selection");return d.toISOString()}
 function targetLabel(x){return [x.name,(x.attributes||[]).map(a=>a.option).filter(Boolean).join(" / "),x.sku,x.gtin].filter(Boolean).join(" · ")}
-function mappingStatus(s){return({linked:t("Gekoppeld","Linked","Verknüpft"),pending:t("Nog koppelen","Needs mapping","Noch zuordnen"),ignored:t("Genegeerd","Ignored","Ignoriert"),review:t("Controleren","Review","Prüfen")})[s]||s}
+// Suggestions are read-only UI hints. A mapping is persisted only on an explicit row checkmark.
+function mappingStatus(s){return({linked:t("Gekoppeld","Linked","Verknüpft"),proposed:t("Te bevestigen","To confirm","Zu bestätigen"),unmatched:t("Geen match","No match","Keine Zuordnung"),ignored:t("Genegeerd","Ignored","Ignoriert")})[s]||s}
+const mapStates=["linked","proposed","unmatched","ignored"];
+function mappingLamp(s){return n("span","hi-map-lamp-label",e("span",null,"hi-map-lamp hi-map-"+s),e("span",mappingStatus(s)))}
 function normalizedMatch(s){
  return String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
+ .replace(/(\d)([a-z])/g,"$1 $2")
  .replace(/\bblue\s*ice\s*royal\b/g,"cod liver oil butter oil")
  .replace(/\bx[\s-]*factor(?: gold)?\b/g,"concentrated")
- .replace(/\bclo\b/g,"cod liver oil")
- .replace(/\b(?:regular|unflavoured|unflavored|unflavoured|unflav|neutraal)\b/g,"neutral")
- .replace(/\b(?:cinn|kaneel)\b/g,"cinnamon").replace(/\bchocolade\b/g,"chocolate").replace(/\bsinaasappel\b/g,"orange")
- .replace(/\b(?:caps?|kaps(?:ules)?|capsules?)\b/g,"capsules").replace(/\b(?:gr|gram|grams)\b/g,"g")
- .replace(/(\d)([a-z])/g,"$1 $2").replace(/[^a-z0-9]+/g," ").trim();
+ .replace(/\b(?:clo|levertraan)\b/g,"cod liver oil").replace(/\bboterolie\b/g,"butter oil")
+ .replace(/\b(?:regular|unflavoured|unflavored|unflav|neutraal)\b/g,"neutral")
+ .replace(/\b(?:cinn|kaneel|zimt)\b/g,"cinnamon").replace(/\b(?:chocolade|schokolade|choc)\b/g,"chocolate").replace(/\b(?:sinaasappel|oranje)\b/g,"orange")
+ .replace(/\b(?:caps?|kaps(?:ules|eln)?|capsules?)\b/g,"capsules").replace(/\b(?:gr|gram|grams)\b/g,"g")
+ .replace(/\b(?:tabletten|tablets?)\b/g,"tablets").replace(/\b(?:milliliter|millilitres?|milliliters?)\b/g,"ml")
+ .replace(/(\d),(\d)/g,"$1.$2").replace(/[^a-z0-9.]+/g," ").trim();
 }
-function candidates(row,targets){
- const source=normalizedMatch(row.metadata.description+" "+row.code),tokens=new Set(source.split(" ").filter(Boolean));
- const quantities=[...tokens].filter(x=>/^\d+$/.test(x)),flavors=["cinnamon","chocolate","orange","neutral"];
- return targets.map(x=>{
-  if(x.sku&&x.sku===row.code)return {x,score:1000,reason:"SKU"};
-  const dest=normalizedMatch(targetLabel(x)),d=new Set(dest.split(" ").filter(Boolean));
-  const common=[...tokens].filter(k=>d.has(k));let score=common.reduce((a,k)=>a+(/^\d+$/.test(k)?2:["oil","capsules","ml","g","tea","liver","fermented"].includes(k)?0.4:2),0);
-  if(quantities.length&&[...d].some(k=>/^\d+$/.test(k))&&!quantities.some(k=>d.has(k)))score-=6;
-  if(flavors.some(k=>tokens.has(k))&&!flavors.some(k=>tokens.has(k)&&d.has(k)))score-=10;
-  if(row.metadata.group_name&&x.brand&&normalizedMatch(row.metadata.group_name).includes(normalizedMatch(x.brand)))score+=3;
-  return {x,score,reason:"name"};
- }).filter(x=>x.score>=4).sort((a,b)=>b.score-a.score||targetLabel(a.x).localeCompare(targetLabel(b.x))).slice(0,3)
+function matchSignature(value){
+ const text=normalizedMatch(value),words=new Set(text.split(/\s+/).filter(x=>/^[a-z]{2,}$/.test(x)&&!["the","and","with","for","van","met","voor","een","und","mit","fur","per","ml","mg","g","kg","stuks","stuk"].includes(x)));
+ const measures=new Map();
+ function addMeasure(number,rawUnit){
+  const unit=rawUnit==="l"?"ml":rawUnit==="kg"||rawUnit==="mg"?"g":rawUnit,amount=Number(number)*(rawUnit==="l"||rawUnit==="kg"?1000:rawUnit==="mg"?0.001:1);
+  if(!Number.isFinite(amount))return;
+  if(!measures.has(unit))measures.set(unit,new Set());measures.get(unit).add(Number(amount.toFixed(5)))
+ }
+ for(const m of text.matchAll(/\b(\d+(?:\.\d+)?)\s*(ml|mg|kg|g|capsules|tablets|l)\b/g))addMeasure(m[1],m[2]);
+ // Shop titles often put the count after the form, e.g. "Butter Oil Capsules 120".
+ for(const m of text.matchAll(/\b(capsules|tablets)\s+(\d+)\b(?!\s*(?:mg|g|ml|kg|l)\b)/g))addMeasure(m[2],m[1]);
+ return {text,words,measures,flavors:["cinnamon","chocolate","orange","neutral","lemon","mint","peppermint","strawberry"].filter(x=>words.has(x))}
 }
+function compatibleMatch(a,b){
+ if(a.flavors.length&&b.flavors.length&&!a.flavors.some(x=>b.flavors.includes(x)))return false;
+ for(const [unit,values] of a.measures)if(b.measures.has(unit)&&![...values].some(x=>b.measures.get(unit).has(x)))return false;
+ const aCount=a.words.has("capsules")||a.words.has("tablets"),bCount=b.words.has("capsules")||b.words.has("tablets");
+ if(aCount&&b.measures.has("ml")&&!bCount||bCount&&a.measures.has("ml")&&!aCount)return false;
+ if(a.words.has("capsules")&&b.words.has("tablets")||a.words.has("tablets")&&b.words.has("capsules"))return false;
+ return true
+}
+function pieceForMapping(row){return ["stuk","stuks","pcs","pc","piece","pieces","st"].includes(String(row.metadata?.unit_label??"").trim().toLowerCase())}
+function matchingSuggestions(rows,targets){
+ const byId=new Map(targets.map(x=>[x.id,x])),occupied=new Map(rows.filter(r=>r.unit).map(r=>[r.unit,r.code]));
+ const prepared=targets.map(x=>({x,signature:matchSignature([x.name,...(x.attributes||[]).map(a=>a.option)].filter(Boolean).join(" ")),brand:matchSignature(x.brand).words}));
+ const generic=new Set(["oil","capsules","tablets","tea","gel","cream","powder","liquid","fermented","concentrated","product","supplement","natural"]);
+ const result=new Map(),claimed=new Map();
+ for(const row of rows){
+  const r={candidate:null,alternatives:[],reason:"none"};
+  result.set(row.code,r);
+  if(row.status==="linked"||row.status==="ignored")continue;
+  if(row.status==="review"&&row.ignored){r.reason="review_ignore";continue}
+  if(!pieceForMapping(row)){r.reason="unit";continue}
+  if(row.status==="review"&&byId.has(row.unit)){r.candidate=row.unit;r.reason="review";continue}
+  const a=matchSignature(row.metadata?.description),group=matchSignature(row.metadata?.group_name),available=prepared.filter(z=>!occupied.has(z.x.id)||occupied.get(z.x.id)===row.code);
+  const skuMatches=prepared.filter(z=>String(z.x.sku??"").trim()!==""&&String(z.x.sku).trim().toLowerCase()===String(row.code).trim().toLowerCase());
+  if(skuMatches.length){
+   const choices=skuMatches.filter(z=>available.includes(z)&&compatibleMatch(a,z.signature));
+   r.alternatives=choices.map(z=>({id:z.x.id,reason:"sku",score:1000}));
+   if(skuMatches.length===1&&choices.length===1){r.candidate=choices[0].x.id;r.reason="sku"}
+   else r.reason=choices.length?"ambiguous":skuMatches.some(z=>occupied.has(z.x.id)&&occupied.get(z.x.id)!==row.code)?"occupied":"mismatch"
+  }else{
+   const rank=z=>{
+    if(!compatibleMatch(a,z.signature))return null;
+    const aw=[...a.words].filter(k=>!z.brand.has(k)),bw=[...z.signature.words].filter(k=>!z.brand.has(k));
+    const common=aw.filter(k=>bw.includes(k)),distinct=common.filter(k=>!generic.has(k));
+    const coverage=common.length/Math.max(1,aw.length,bw.length),shortCoverage=common.length/Math.max(1,Math.min(aw.length,bw.length));
+    const measures=[...a.measures].filter(([unit,v])=>z.signature.measures.has(unit)&&[...v].some(x=>z.signature.measures.get(unit).has(x))).length;
+    const flavor=a.flavors.some(x=>z.signature.flavors.includes(x));
+    if(!distinct.length||common.length<2&&!(coverage===1||measures>0)||coverage<.45||shortCoverage<.6)return null;
+    const brand=z.brand.size>0&&[...z.brand].every(k=>group.words.has(k)||a.words.has(k));
+    const score=distinct.length*2+(common.length-distinct.length)*.5+coverage*5+shortCoverage*2+measures*3+(flavor?3:0)+(brand?1.5:0);
+    return {id:z.x.id,reason:"name",score}
+   };
+   const ranked=available.map(rank).filter(Boolean).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+   r.alternatives=ranked.slice(0,3);
+   if(ranked.length&&(!ranked[1]||ranked[0].score-ranked[1].score>=1.5)){r.candidate=ranked[0].id;r.reason="name"}
+   else if(ranked.length)r.reason="ambiguous"
+  }
+  if(r.candidate){if(!claimed.has(r.candidate))claimed.set(r.candidate,[]);claimed.get(r.candidate).push(r)}
+ }
+ // Two unconfirmed Exact rows must not both appear to have the same safe default.
+ // A unique exact SKU takes precedence over fuzzy proposals. Otherwise both need review.
+ for(const list of claimed.values())if(list.length>1){
+  const sku=list.filter(r=>r.reason==="sku");
+  for(const r of list)if(sku.length!==1||r!==sku[0]){r.candidate=null;r.reason="contested"}
+ }
+ return result
+}
+function mappingReason(reason){return({
+ sku:t("Artikelcode komt overeen","Matching item code","Artikelcode stimmt überein"),
+ name:t("Voorstel op naam, variant en maat","Suggested by name, variant and size","Vorschlag nach Name, Variante und Größe"),
+ review:t("Controleer de bestaande koppeling opnieuw","Review the existing mapping again","Bestehende Zuordnung erneut prüfen"),
+ review_ignore:t("Controleer de eerdere uitsluiting opnieuw","Review previous exclusion","Früheren Ausschluss erneut prüfen"),
+ ambiguous:t("Meerdere mogelijke matches · kies zelf","Multiple possible matches · choose manually","Mehrere mögliche Treffer · selbst wählen"),
+ contested:t("Meerdere Exact-artikelen passen bij dezelfde keuze","Several Exact items match the same target","Mehrere Exact-Artikel passen zum selben Ziel"),
+ occupied:t("Passend artikel is al gekoppeld","Matching item already linked","Passender Artikel bereits verknüpft"),
+ unit:t("Eenheid controleren · geen automatische suggestie","Check unit · no automatic suggestion","Einheit prüfen · kein automatischer Vorschlag"),
+ mismatch:t("Artikelcode gevonden, maar variant of maat wijkt af","Item code found, but variant or size differs","Artikelcode gefunden, Variante oder Größe weicht ab"),
+ none:t("Geen betrouwbare match gevonden","No reliable match found","Keine zuverlässige Zuordnung gefunden")
+})[reason]||""}
 async function mappingDialog(config,overview){
  options=config;if(dialog?.open||pending||!overview.can_edit)return;
  pending=true;let v;try{v=(await request(null,null,true)).mapping}catch(err){config.notify?.(errorText(err));return}finally{pending=false}
@@ -270,19 +343,19 @@ async function mappingDialog(config,overview){
  const delim=e("select");delim.setAttribute("aria-label",t("CSV-scheidingsteken","CSV delimiter","CSV-Trennzeichen"));for(const val of [";",",","\t"]){const o=e("option",val==="\t"?"Tab":val);o.value=val;delim.append(o)}
  const date=e("input");date.type="datetime-local";date.step="1";date.setAttribute("aria-label",t("Peildatum en tijd","Snapshot date and time","Stichtag und Uhrzeit"));
  const sheet=e("select");sheet.hidden=true;sheet.setAttribute("aria-label",t("Werkblad","Worksheet","Tabellenblatt"));
- const fileInfo=muted("");let sheets=[],observations=[],drafts=new Map(),page=0;
+ const fileInfo=muted("");let sheets=[],observations=[],choices=new Map(),page=0,changed=false,proposals=matchingSuggestions(v.rows,v.targets);
  const registration=n("details","hi-map-registration",e("summary",t("Exact-artikelbestand inlezen","Read Exact article file","Exact-Artikeldatei einlesen")));
  registration.open=v.rows.length===0;
  if(!v.rows.length)registration.prepend(e("p",t("1. Lees het Exact-bestand in. 2. Koppel de juiste artikelen. 3. Importeer daarna de voorraad.","1. Read the Exact file. 2. Match items. 3. Import stock afterwards.","1. Exact-Datei einlesen. 2. Artikel zuordnen. 3. Bestand importieren."),"hi-map-intro"));
  const register=btn(t("Artikelbestand vastleggen","Register article file","Artikeldatei erfassen"),async()=>{
   if(pending||!observations.length)return;
   try{
-   if(drafts.size)throw Error("mapping_unsaved");
+   if(choices.size&&!window.confirm(t("Niet-bevestigde keuzes verwerpen en nieuw bestand inlezen?","Discard unconfirmed selections and read a new file?","Unbestätigte Auswahl verwerfen und neue Datei einlesen?")))return;
    const as_of=snapshotDate(date.value);if(!window.confirm(t("Exact-artikelinformatie vastleggen? Dit wijzigt geen voorraad.","Register Exact article information? This does not change stock.","Exact-Artikeldaten erfassen? Bestand bleibt unverändert.")))return;
    lock(d,true);const res=await request({action:"mapping_register",revision:v.revision,as_of,rows:observations.map(({quantity,...m})=>m)});
-   v=res.mapping;page=0;config.changed?.(null);feedback.textContent=t("Artikelbestand opgeslagen. Controleer en koppel de gewenste artikelen.","Article file registered. Review and link the required items.","Artikeldatei gespeichert. Gewünschte Artikel prüfen und zuordnen.");
+   v=res.mapping;page=0;choices.clear();changed=true;proposals=matchingSuggestions(v.rows,v.targets);feedback.textContent=t("Artikelbestand opgeslagen. Controleer en koppel de gewenste artikelen.","Article file registered. Review and link the required items.","Artikeldatei gespeichert. Gewünschte Artikel prüfen und zuordnen.");
    registration.open=false;lock(d,false);draw();
-  }catch(err){if(pending)lock(d,false);feedback.textContent=err.message==="mapping_unsaved"?t("Sla eerst de openstaande koppelingen op.","Save pending mappings first.","Offene Zuordnungen zuerst speichern."):errorText(err)}
+  }catch(err){if(pending)lock(d,false);feedback.textContent=errorText(err)}
  },"primary");register.disabled=true;
  function parseSheet(rows){
   const layout=exactLayout(rows);observations=[];register.disabled=true;
@@ -304,57 +377,101 @@ async function mappingDialog(config,overview){
  file.onchange=loadFile;delim.onchange=()=>{if(file.files[0]&&!/\.xlsx$/i.test(file.files[0].name))void loadFile()};sheet.onchange=async()=>{if(pending)return;lock(d,true);try{parseSheet(await sheets[Number(sheet.value)].read())}catch{fileInfo.textContent=errorText(Error("invalid_selection"))}finally{lock(d,false);register.disabled=!observations.length}};
  registration.append(n("div","hi-import-fields",n("label","",e("span",t("Bestand","File","Datei")),file),n("label","",e("span",t("CSV-scheidingsteken","CSV delimiter","CSV-Trennzeichen")),delim),n("label","",e("span",t("Peildatum (lokale tijd)","Snapshot (local time)","Stichtag (Ortszeit)")),date),sheet),fileInfo,n("div","hc-actions",register));
  const search=e("input");search.type="search";search.placeholder=t("Zoek artikel, code of merk","Search item, code or brand","Artikel, Code oder Marke suchen");search.setAttribute("aria-label",search.placeholder);
- const status=e("select");status.setAttribute("aria-label",t("Mappingstatus","Mapping status","Zuordnungsstatus"));for(const s of ["all","pending","review","linked","ignored"]){const o=e("option",s==="all"?t("Alle statussen","All statuses","Alle Status"):mappingStatus(s));o.value=s;status.append(o)}
+ const status=e("select");status.setAttribute("aria-label",t("Mappingstatus","Mapping status","Zuordnungsstatus"));for(const s of ["all","proposed","unmatched","linked","ignored"]){const o=e("option",s==="all"?t("Alle statussen","All statuses","Alle Status"):mappingStatus(s));o.value=s;status.append(o)}
  const group=e("select");group.setAttribute("aria-label",t("Artikelgroep","Article group","Artikelgruppe"));
  const stats=e("div",null,"hi-map-stats"),list=e("div",null,"hi-map-list"),pages=e("div",null,"hi-map-pages");
- const save=btn(t("Koppelingen opslaan","Save mappings","Zuordnungen speichern"),async()=>{
-  if(pending||!drafts.size)return;
-  if(!window.confirm(t("Bevestig de gekozen koppelingen en uitsluitingen. Eerdere voorraadwaarden worden niet automatisch verplaatst of aangepast.","Confirm selected mappings and exclusions. Existing stock values will not be moved or changed automatically.","Gewählte Zuordnungen und Ausschlüsse bestätigen. Bestehende Bestände werden nicht automatisch verschoben oder geändert.")))return;
-  lock(d,true);try{const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:[...drafts.values()]});v=res.mapping;drafts.clear();config.changed?.(null);feedback.textContent=t("Koppelingen opgeslagen. Je kunt nu het wekelijkse voorraadbestand importeren.","Mappings saved. You can now import the weekly stock file.","Zuordnungen gespeichert. Wöchentliche Bestandsdatei kann importiert werden.");lock(d,false);draw()}
-  catch(err){lock(d,false);feedback.textContent=errorText(err)}
- },"primary");
- function setDraft(row,decision,unit=null){drafts.set(row.code,{code:row.code,decision,unit});updateSave()}
- function updateSave(){save.disabled=!drafts.size||pending;save.textContent=t("Koppelingen opslaan","Save mappings","Zuordnungen speichern")+(drafts.size?" ("+drafts.size+")":"")}
+ function ownerMap(){return new Map(v.rows.filter(r=>r.unit).map(r=>[r.unit,r.code]))}
+ function baseline(r){
+  const p=proposals.get(r.code);
+  if(r.status==="linked")return r.unit||"";
+  if(r.status==="ignored"||p?.reason==="review_ignore")return "ignore";
+  return p?.candidate||""
+ }
+ function selected(r){return choices.has(r.code)?choices.get(r.code):baseline(r)}
+ function canLink(r,value,owners){return value&&value!=="ignore"&&value!=="__clear__"&&pieceForMapping(r)&&v.targets.some(x=>x.id===value)&&(!owners.has(value)||owners.get(value)===r.code)}
+ function rowState(r,owners){
+  const value=selected(r);
+  if(r.status==="linked"&&value===r.unit)return "linked";
+  if(r.status==="ignored"&&value==="ignore")return "ignored";
+  if(value==="ignore"||value==="__clear__"||canLink(r,value,owners)||!value&&choices.has(r.code)&&(r.unit||r.ignored))return "proposed";
+  return "unmatched"
+ }
+ function setChoice(r,value){if(value===baseline(r))choices.delete(r.code);else choices.set(r.code,value)}
+ async function saveDecision(r,value,action){
+  if(pending)return;
+  const decision=value==="ignore"?"ignore":value&&value!=="__clear__"?"link":"clear";
+  if(decision==="link"&&!canLink(r,value,ownerMap()))return;
+  lock(d,true);feedback.textContent=t("Koppeling opslaan…","Saving mapping…","Zuordnung speichern…");
+  try{
+   const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:[{code:r.code,decision,unit:decision==="link"?value:null}]});
+   v=res.mapping;choices.delete(r.code);changed=true;proposals=matchingSuggestions(v.rows,v.targets);
+   feedback.textContent=r.code+" · "+t("Opgeslagen","Saved","Gespeichert");
+   lock(d,false);draw();
+  }catch(err){
+   lock(d,false);action.focus();feedback.textContent=r.code+" · "+errorText(err);
+  }
+ }
+ function renderStats(){
+  const owners=ownerMap(),counts=Object.fromEntries(mapStates.map(s=>[s,0]));
+  for(const r of v.rows)counts[rowState(r,owners)]++;
+  stats.replaceChildren(...mapStates.map(s=>{const b=btn("",()=>{status.value=status.value===s?"all":s;page=0;draw()},"hi-map-count");b.setAttribute("aria-pressed",String(status.value===s));b.append(e("strong",counts[s]),mappingLamp(s));return b}))
+ }
  function updateGroups(){const value=group.value;group.replaceChildren();const all=e("option",t("Alle artikelgroepen","All article groups","Alle Artikelgruppen"));all.value="";group.append(all);const groups=new Map(v.rows.map(r=>[r.metadata.group_code,r.metadata.group_name]));for(const [code,name] of [...groups].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}))){if(!code)continue;const o=e("option",code+" · "+name);o.value=code;group.append(o)}group.value=[...group.options].some(o=>o.value===value)?value:""}
  function draw(){
-  updateGroups();stats.replaceChildren(...["linked","pending","review","ignored"].map(s=>n("button","hi-map-count",e("strong",v.counts[s]??0),e("span",mappingStatus(s)))));[...stats.children].forEach((b,i)=>{b.type="button";b.onclick=()=>{status.value=["linked","pending","review","ignored"][i];page=0;draw()}});
-  const q=search.value.toLowerCase().trim(),targets=new Map(v.targets.map(x=>[x.id,x]));
-  const filtered=v.rows.filter(r=>(status.value==="all"||r.status===status.value)&&(!group.value||r.metadata.group_code===group.value)&&(!q||[r.code,r.metadata.description,r.metadata.group_name,targets.get(r.unit)?targetLabel(targets.get(r.unit)):""].join(" ").toLowerCase().includes(q)));
+  updateGroups();renderStats();
+  const q=search.value.toLowerCase().trim(),targets=new Map(v.targets.map(x=>[x.id,x])),owners=ownerMap();
+  const filtered=v.rows.filter(r=>(status.value==="all"||rowState(r,owners)===status.value)&&(!group.value||r.metadata.group_code===group.value)&&(!q||[r.code,r.metadata.description,r.metadata.group_name,targets.get(selected(r))?targetLabel(targets.get(selected(r))):""].join(" ").toLowerCase().includes(q)));
   const last=Math.max(0,Math.ceil(filtered.length/25)-1);page=Math.min(page,last);list.replaceChildren();
   for(const r of filtered.slice(page*25,page*25+25)){
-   const current=targets.get(r.unit),draft=drafts.get(r.code);
-   const lhs=n("div","hi-map-exact",e("strong",r.metadata.description||r.code),muted(r.code),muted([r.metadata.group_code,r.metadata.group_name,r.metadata.unit_label,r.metadata.source_status].filter(Boolean).join(" · ")),e("span",mappingStatus(r.status),"hi-map-state "+(r.status==="review"?"hi-warning":"")));
-   const targetSearch=e("input");targetSearch.type="search";targetSearch.placeholder=t("Zoek Holomed-artikel","Search Holomed item","Holomed-Artikel suchen");targetSearch.setAttribute("aria-label",r.code+" "+targetSearch.placeholder);
+   const current=targets.get(r.unit),proposal=proposals.get(r.code)||{alternatives:[],reason:"none"};
+   const lhs=n("div","hi-map-exact",e("strong",r.metadata.description||r.code),muted(r.code),muted([r.metadata.group_code,r.metadata.group_name,r.metadata.unit_label,r.metadata.source_status].filter(Boolean).join(" · ")));
+   const targetSearch=e("input");targetSearch.type="search";targetSearch.placeholder=t("Zoek ander Holomed-artikel","Find another Holomed item","Anderen Holomed-Artikel suchen");targetSearch.setAttribute("aria-label",r.code+" "+targetSearch.placeholder);
    const select=e("select");select.setAttribute("aria-label",r.code+" "+t("Holomed-koppeling","Holomed mapping","Holomed-Zuordnung"));
-   const suggestions=candidates(r,v.targets),suggested=new Set(suggestions.map(x=>x.x.id));
+   const suggestions=proposal.alternatives||[],suggested=new Set(suggestions.map(x=>x.id));
    function fill(){
-    const before=select.value|| (draft?.decision==="link"?draft.unit:draft?.decision==="ignore"?"ignore":draft?.decision==="clear"?"":r.ignored?"ignore":r.unit||"");
-    select.replaceChildren();for(const [val,txt] of [["",t("Nog niet gekoppeld","Not linked yet","Noch nicht zugeordnet")],["ignore",t("Permanent negeren","Ignore persistently","Dauerhaft ignorieren")]]){const o=e("option",txt);o.value=val;select.append(o)}
+    const before=selected(r);select.replaceChildren();
+    for(const [val,txt] of [["",t("Nog niet gekoppeld","Not linked yet","Noch nicht zugeordnet")],["ignore",t("Permanent negeren","Ignore persistently","Dauerhaft ignorieren")]]){const o=e("option",txt);o.value=val;select.append(o)}
+    if(r.unit||r.ignored){const clear=e("option",t("Koppeling / uitsluiting verwijderen","Remove mapping / exclusion","Zuordnung / Ausschluss entfernen"));clear.value="__clear__";select.append(clear)}
     const query=targetSearch.value.toLowerCase().trim();
-    if(suggestions.length&&!query){const g=e("optgroup");g.label=t("Suggesties · controleer variant en maat","Suggestions · verify variant and size","Vorschläge · Variante und Größe prüfen");for(const c of suggestions){const o=e("option",targetLabel(c.x)+(c.reason==="SKU"?" · SKU":""));o.value=c.x.id;g.append(o)}select.append(g)}
+    function targetOption(x){const o=e("option",targetLabel(x));o.value=x.id;if(!canLink(r,x.id,owners)){o.disabled=true;o.textContent+=" · "+(owners.has(x.id)&&owners.get(x.id)!==r.code?t("al gekoppeld","already linked","bereits verknüpft"):t("eenheid controleren","check unit","Einheit prüfen"))}return o}
+    if(suggestions.length&&!query){
+     const g=e("optgroup");g.label=t("Suggesties · controleer variant en maat","Suggestions · verify variant and size","Vorschläge · Variante und Größe prüfen");
+     for(const c of suggestions){const x=targets.get(c.id);if(x)g.append(targetOption(x))}select.append(g)
+    }
     const rest=e("optgroup");rest.label=t("Holomed-artikelen","Holomed items","Holomed-Artikel");
-    for(const x of v.targets.filter(x=>(query?targetLabel(x).toLowerCase().includes(query)||x.id===before:!suggested.has(x.id)))){const o=e("option",targetLabel(x));o.value=x.id;rest.append(o)}select.append(rest);
+    for(const x of v.targets.filter(x=>(query?targetLabel(x).toLowerCase().includes(query)||x.id===before:!suggested.has(x.id))))rest.append(targetOption(x));
+    select.append(rest);
     select.value=before;if(select.value!==before)select.value="";
    }
-   fill();targetSearch.oninput=fill;
-   const action=btn(t("Bevestigen","Confirm","Bestätigen"),()=>{
-    if(select.value==="ignore")setDraft(r,"ignore");else if(select.value==="")setDraft(r,"clear");else setDraft(r,"link",select.value);
-    marker.textContent=t("Klaar om op te slaan","Ready to save","Zum Speichern bereit");
-   },"hc-tag");
-   const marker=muted(draft?t("Klaar om op te slaan","Ready to save","Zum Speichern bereit"):"");
-   select.onchange=()=>{action.click()};
+   const marker=e("div",null,"hi-map-marker");
+   const action=btn("✓",()=>void saveDecision(r,select.value,action),"hi-map-check");action.setAttribute("aria-label",r.code+" "+t("Koppeling bevestigen","Confirm mapping","Zuordnung bestätigen"));
    const existing=current?muted(t("Huidige koppeling: ","Current mapping: ","Aktuelle Zuordnung: ")+targetLabel(current)):r.unit?muted(t("Gekoppeld artikel niet meer actief.","Linked item is no longer active.","Verknüpfter Artikel nicht mehr aktiv.")):null;
-   const rhs=n("div","hi-map-target",existing,targetSearch,select,n("div","hi-map-confirm",marker,action));
-   list.append(n("div","hi-map-row",lhs,n("div","hi-map-arrow",e("span","→")),rhs))
+   const hint=muted("");
+   function refresh(){
+    const s=rowState(r,owners),value=selected(r);marker.replaceChildren(mappingLamp(s));marker.dataset.status=s;
+    action.disabled=s==="linked"||s==="ignored"||s==="unmatched";action.title=action.disabled?mappingStatus(s):t("Bevestig en sla direct op","Confirm and save now","Bestätigen und direkt speichern");
+    if(s==="linked")hint.textContent=t("Opgeslagen · wijzig de keuze om opnieuw te koppelen","Saved · change selection to remap","Gespeichert · Auswahl zum Ändern wechseln");
+    else if(s==="ignored")hint.textContent=t("Uitgesloten van de voorraadimport","Excluded from stock import","Vom Bestandsimport ausgeschlossen");
+    else if(choices.has(r.code)&&s==="proposed")hint.textContent=value==="ignore"?t("Uitsluiting bevestigen","Confirm exclusion","Ausschluss bestätigen"):value&&value!=="__clear__"?t("Nieuwe keuze · bevestig met het vinkje","New selection · confirm with checkmark","Neue Auswahl · mit Häkchen bestätigen"):t("Ontkoppelen · bevestig met het vinkje","Unlink · confirm with checkmark","Lösen · mit Häkchen bestätigen");
+    else if(choices.has(r.code)&&value&&s==="unmatched")hint.textContent=t("Deze keuze is niet beschikbaar. Kies opnieuw.","This selection is unavailable. Choose again.","Diese Auswahl ist nicht verfügbar. Erneut wählen.");
+    else if(choices.has(r.code)&&!value)hint.textContent=t("Geen koppeling gekozen","No mapping selected","Keine Zuordnung gewählt");
+    else hint.textContent=mappingReason(proposal.reason);
+   }
+   fill();refresh();targetSearch.oninput=fill;
+   select.onchange=()=>{setChoice(r,select.value);refresh();renderStats()};
+   const rhs=n("div","hi-map-target",existing,targetSearch,n("div","hi-map-select-line",select,marker,action),hint);
+   const line=n("div","hi-map-row",lhs,n("div","hi-map-arrow",e("span","→")),rhs);line.dataset.exactCode=r.code;list.append(line)
   }
   if(!filtered.length)list.append(muted(t("Geen artikelen in deze selectie.","No items in this selection.","Keine Artikel in dieser Auswahl.")));
   pages.replaceChildren(btn("‹",()=>{if(page>0){page--;draw()}}),muted((filtered.length?Math.min(page*25+1,filtered.length):0)+"–"+Math.min((page+1)*25,filtered.length)+" / "+filtered.length),btn("›",()=>{if(page<last){page++;draw()}}));
-  pages.firstChild.disabled=page===0;pages.lastChild.disabled=page===last;updateSave()
+  pages.firstChild.disabled=page===0;pages.lastChild.disabled=page===last
  }
  search.oninput=()=>{page=0;draw()};status.onchange=()=>{page=0;draw()};group.onchange=()=>{page=0;draw()};
- d.querySelector(".hc-stock-close").onclick=()=>{if(!pending&&(!drafts.size||window.confirm(t("Niet-opgeslagen koppelingen verwerpen?","Discard unsaved mappings?","Ungespeicherte Zuordnungen verwerfen?"))))d.close()};
- d.addEventListener("cancel",ev=>{if(drafts.size&&!window.confirm(t("Niet-opgeslagen koppelingen verwerpen?","Discard unsaved mappings?","Ungespeicherte Zuordnungen verwerfen?")))ev.preventDefault()});
- d.append(muted(t("Eenmalig Exact-artikelcodes aan Holomed-artikelen of varianten koppelen. Negeren blijft bewaard. Suggesties zijn geen automatische koppelingen. Geen nieuwe producten of voorraadwijzigingen.","Link Exact codes to Holomed items or variants once. Ignored decisions persist. Suggestions are not automatic mappings. No product creation or stock changes.","Exact-Codes einmalig Artikeln oder Varianten zuordnen. Ignorierte Entscheidungen bleiben erhalten. Vorschläge sind keine automatischen Zuordnungen. Keine neuen Produkte oder Bestandsänderungen.")),registration,stats,n("div","hi-map-filters",search,status,group),list,pages,n("div","hc-actions",save),feedback);draw()
+ const mayClose=()=>!choices.size||window.confirm(t("Niet-bevestigde keuzes verwerpen?","Discard unconfirmed choices?","Unbestätigte Auswahl verwerfen?"));
+ d.querySelector(".hc-stock-close").onclick=()=>{if(!pending&&mayClose())d.close()};
+ d.addEventListener("cancel",ev=>{if(!pending&&!mayClose())ev.preventDefault()});
+ d.addEventListener("close",()=>{if(changed)void config.changed?.(null)});
+ d.append(muted(t("Controleer het voorgestelde Holomed-artikel en klik op ✓. Groen is opgeslagen, oranje moet nog bevestigd worden, rood vraagt een eigen keuze. Geen voorraadwijzigingen bij koppelen.","Review the suggested Holomed item and click ✓. Green is saved, orange needs confirmation, red needs a manual selection. Mapping does not change stock.","Vorgeschlagenen Holomed-Artikel prüfen und ✓ anklicken. Grün ist gespeichert, Orange muss bestätigt werden, Rot erfordert eine Auswahl. Zuordnung ändert keinen Bestand.")),registration,stats,n("div","hi-map-filters",search,status,group),feedback,list,pages);draw()
 }
 
 function importStatus(s){return({ignored:t("Genegeerd","Ignored","Ignoriert"),unit_review:t("Eenheid controleren","Check unit","Einheit prüfen"),source_changed:t("Artikelgegevens gewijzigd · mapping controleren","Item data changed · review mapping","Artikeldaten geändert · Zuordnung prüfen"),excluded:t("Overgeslagen","Skipped","Übersprungen"),ready:t("Gereed","Ready","Bereit"),invalid:t("Ongeldige rij","Invalid row","Ungültige Zeile"),mapping_conflict:t("Koppeling controleren","Check mapping","Zuordnung prüfen"),ambiguous:t("Dubbele artikelcode","Ambiguous code","Mehrdeutiger Artikelcode"),unmatched:t("Niet gekoppeld","Unmatched","Nicht zugeordnet"),duplicate:t("Dubbele rij / artikel","Duplicate row / item","Doppelte Zeile / Artikel"),newer_local:t("Nieuwere Holomed-invoer","Newer Holomed entry","Neuerer Holomed-Eintrag"),same_date_conflict:t("Afwijking op dezelfde peildatum","Same-date conflict","Abweichung am selben Stichtag"),already_imported:t("Al geïmporteerd","Already imported","Bereits importiert")})[s]||s}
@@ -443,5 +560,5 @@ async function mountOverview(container,config,kind="stock"){
  }else if(kind==="actions")host.remove();
 }
 window.addEventListener("resize",hideHover);window.addEventListener("scroll",hideHover,true);
-window.HolomedInventory={attach,open,mountOverview,parseDelimited,xlsxSheets,exactLayout,exactRows,clearHover:hideHover};
+window.HolomedInventory={attach,open,mountOverview,parseDelimited,xlsxSheets,exactLayout,exactRows,matchingSuggestions,clearHover:hideHover};
 })();
