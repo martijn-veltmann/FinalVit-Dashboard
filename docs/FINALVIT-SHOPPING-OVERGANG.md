@@ -52,6 +52,12 @@ Besluit 22 december. Splits de controle in 35 overige SKU’s en 2 roggenleverol
 - WordPress gebruikt op beide sites Europe/Amsterdam. Het weergaveformaat van de AdTribes-tijd is nog niet zelfstandig bevestigd. Controleer vóór aanpassing of Google daadwerkelijk een oudere versie verwerkt. Vergelijk daarvoor de XML-versie en verwerking per taal.
 - Bij een afwijking alleen binnen de beleidscontrole blijven de technische tests van de overige artikelen bruikbaar. Geen gedeeltelijke publicatie zonder akkoord over de volledige feeduitvoer.
 
+## Advertentiefilters en vervangend beeld
+
+Controle 22 december 2026 in Google Ads, FinalVit. De vijf zichtbare campagnes bevatten twee gepauzeerde Shopping-campagnes. NL- Shopping-Core-NL-FinalVit gebruikt feedlabel NL en NL - Shopping - EN - FinalVit gebruikt EN. Beide hebben geen campagneproductfilter. De twee zichtbare productgroepen gebruiken Alle producten zonder onderverdeling. Geen afhankelijkheid van custom_label_0 aangetroffen binnen deze selectie. De rapportageperiode was 1 augustus t/m 21 oktober. Controleer de actuele selectie bij vrijgave opnieuw. Behoud de blokkering van labelwijzigingen tot die controle. Geen campagne gewijzigd.
+
+Pleo Chelate 100 ml, EAN 4040341785019. De [fabrikant](https://www.biofrid.de/de/onlineshop/kosmetik-und-mundspuelungen/pleo-chelate-mundspuelung.html) levert online maximaal 591 × 443. [Agrarking](https://agrarking.de/pleo-chelate-mundspulung-100ml-reinigende-spulung-zur-mundhygiene) toont dezelfde EAN met een gecontroleerde PNG van 1000 × 1000, paarse doos en fles. Alleen als referentie gebruiken. Geen gebruikstoestemming vastgesteld. Vraag een vrijgegeven origineel aan Biofrid of maak een eigen foto van de actuele verpakking. Geen externe afbeelding gekoppeld. [Google](https://support.google.com/merchants/answer/6324350) noemt 500 × 500 als minimum vanaf 31 januari 2027.
+
 ## Vrijgavevoorwaarden
 
 1. Controleer in Merchant Center onder Gegevensbronnen per taal de echte URL, taal, feedlabel, doellanden, ophaaltijd, laatste verwerking en problemen. Vergelijk met de twee AdTribes-bronnen. Laat Google nooit staging ophalen. Bewaar een gedateerde nulmeting per bestemming en product-ID buiten Git. Geen nieuwe bron toevoegen.
