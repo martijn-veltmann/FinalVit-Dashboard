@@ -599,7 +599,17 @@ async function dailyWorkspaces(page,w,url){
   const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1});
   await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
   await ready(page,url);
+  assert.equal(await page.locator("#pageTitle").textContent(),"Holomed");
+  assert.equal(await page.locator(w<=1050?"#compactScope":"#workspaceScope").inputValue(),"all");
+  assert.equal(await page.locator("#navSearch").count(),0);
+  assert.deepEqual(await page.locator("#workspaceScope optgroup").evaluateAll(xs=>xs.map(x=>x.label)),["Eigen websites","Marktplaatsen","Groothandel / B2B"]);
+  await page.locator(".hm-channel-overview").waitFor();
+  assert.equal(await page.locator(".hm-channel-group").count(),3);
+  assert(await page.locator("[data-hm-plans]").textContent().then(s=>s.includes("nog geen live koppeling")));
   if(w===1440){
+   assert(await page.locator("#brandHome .hm-brand-logo").isVisible());
+   assert.equal(await page.locator("#brandHome strong").count(),0);
+   assert(await page.locator("#brandHome .hm-brand-logo").evaluate(img=>img.complete&&img.naturalWidth>0));
    const sidebar=page.locator("#sidebarToggle");
    assert.equal(await sidebar.getAttribute("aria-expanded"),"true");
    assert((await page.locator("#portalShell").evaluate(el=>getComputedStyle(el).transitionProperty)).includes("grid-template-columns"));
@@ -612,6 +622,17 @@ async function dailyWorkspaces(page,w,url){
    await page.waitForFunction(()=>getComputedStyle(document.getElementById("portalShell")).gridTemplateColumns.split(" ")[0]==="240px");
    assert.equal(await sidebar.getAttribute("aria-expanded"),"true");
    await page.waitForFunction(()=>document.getElementById("preferenceStatus").textContent.includes("Opgeslagen"));
+   await page.evaluate(()=>selectPage("Bestellingen"));
+   assert.equal(await page.locator("#nav button[aria-current=page]").count(),1);
+   assert.equal(await page.locator("#nav .nav-children").evaluate(el=>getComputedStyle(el).borderLeftWidth),"0px");
+   assert.equal(await page.locator("#nav button[aria-current=page]").textContent(),"Bestellingen");
+   await page.locator("#nav .nav-branch-toggle").click();
+   await page.locator("#nav .nav-children.nested").waitFor({state:"visible"});
+   await page.waitForFunction(()=>{const el=document.querySelector("#nav .nav-children.nested");return el&&el.getBoundingClientRect().height>0&&el.getAnimations().every(a=>a.playState!=="running")});
+   assert.equal(await page.locator("#nav .nav-branch-toggle").getAttribute("aria-expanded"),"true");
+   assert.equal(await page.locator("#nav .nav-children.nested .nav-sub").count(),4);
+   await page.evaluate(()=>selectPage("Dashboard"));
+   assert.equal(await page.locator("#workspaceScope").inputValue(),"all");
    await page.emulateMedia({reducedMotion:"reduce"});
    assert.equal(await page.locator("#portalShell").evaluate(el=>getComputedStyle(el).transitionProperty),"none");
    await page.emulateMedia({reducedMotion:"no-preference"});

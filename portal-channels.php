@@ -12,7 +12,7 @@ function fv_channel_record(string $name,string $domain,string $type):array{
     $name=trim($name);$domain=strtolower(trim($domain));
     if($name===''||strlen($name)>60||!preg_match('//u',$name)||preg_match('/[\x00-\x1f\x7f]/',$name))throw new InvalidArgumentException('Vul een geldige naam in (maximaal 60 bytes).');
     if(!preg_match('/\A(?=.{1,253}\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\z/D',$domain))throw new InvalidArgumentException('Vul alleen de domeinnaam in, zonder https:// of pad.');
-    if(!in_array($type,['woocommerce','own_shop','other'],true))throw new InvalidArgumentException('Ongeldig type verkoopkanaal.');
+    if(!in_array($type,['woocommerce','own_shop','marketplace','other'],true))throw new InvalidArgumentException('Ongeldig type verkoopkanaal.');
     return ['id'=>'shop-'.substr(hash('sha256',$domain),0,16),'name'=>$name,'domain'=>$domain,'type'=>$type];
 }
 function fv_channels_load(string $dir):array{
