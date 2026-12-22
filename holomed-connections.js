@@ -307,10 +307,10 @@ function renderConnectionCards(scope, reportPage = "") {
  if (!reportView && admin) {
   const dailyLink=document.createElement("a");
   dailyLink.className="connection-download";
-  dailyLink.href="./?settings=daily&scope="+encodeURIComponent(scope);dailyLink.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();selectPage("Dagelijkse data")};
+  dailyLink.href="./?settings=daily&scope="+encodeURIComponent(scope);dailyLink.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setWorkspaceScope(scope,false);selectPage("Dagelijkse data",true)};
   dailyLink.textContent=loc("Dagelijkse data & logboek","Daily data & log","Tägliche Daten & Protokoll");
   toolbar.append(dailyLink);
-  const trackingLink=document.createElement("a");trackingLink.className="connection-download";trackingLink.href="./?settings=tracking&scope="+encodeURIComponent(scope);trackingLink.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();selectPage("Tracking & Analytics")};trackingLink.textContent=loc("Tracking & Analytics","Tracking & Analytics","Tracking & Analyse");toolbar.append(trackingLink);
+  const trackingLink=document.createElement("a");trackingLink.className="connection-download";trackingLink.href="./?settings=tracking&scope="+encodeURIComponent(scope);trackingLink.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setWorkspaceScope(scope,false);selectPage("Tracking & Analytics",true)};trackingLink.textContent=loc("Tracking & Analytics","Tracking & Analytics","Tracking & Analyse");toolbar.append(trackingLink);
  }
  if (!all) toolbar.append(analysisDownload);
  root.append(toolbar);
