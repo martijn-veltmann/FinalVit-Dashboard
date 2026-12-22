@@ -9,3 +9,51 @@
 .hc-groups{display:grid;gap:9px}.hc-group{border:1px solid var(--line);border-radius:7px;overflow:hidden}.hc-grouphead{display:flex;align-items:center;gap:10px;padding:12px 14px}.hc-grouphead button{flex:1;display:flex;justify-content:space-between;gap:10px;text-align:left;color:inherit;border:0;background:transparent;padding:0}.hc-grouphead button span:first-child{font-weight:650}.hc-channel{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}.hc-channel label{display:flex;align-items:center;gap:10px;flex:1}.hc-channel .hc-muted{margin-left:auto}.hc-catalog input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:#43815a}
 .hc-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}.hc-alert{padding:12px 14px;border:1px solid var(--line);border-radius:7px;margin:12px 0;font-size:12px;line-height:1.55}.hc-empty{padding:32px 12px;text-align:center}.hc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.hc-field{min-width:0;overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding-bottom:10px}.hc-field strong{display:block;font-size:12px}.hc-value{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:13px;max-height:250px;overflow:auto}.hc-detail-block{border:1px solid var(--line);border-radius:7px;padding:14px;margin:12px 0}.hc-detail-block summary{cursor:pointer;font-weight:650}.hc-detail-block summary+div{margin-top:12px}.hc-progress{width:100%;height:6px;margin-top:7px}.hc-stock{width:90px}.hc-back{background:transparent;border:0;padding:0;color:inherit;text-align:left;font-size:12px}.hc-title-line{display:flex;align-items:center;gap:12px}.hc-title-line h2{margin:0}.hc-catalog button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(max-width:700px){.hc-top,.hc-body{padding:14px}.hc-tabs{padding:0 14px;gap:14px}.hc-fields{grid-template-columns:1fr}.hc-table td,.hc-table th{padding:9px}.hc-hide-mobile{display:none}.hc-channel{flex-wrap:wrap}.hc-channel .hc-muted{margin-left:27px}.hc-thumb{width:32px;height:40px}}
+
+
+/* Compact quantity editor. No permanent extra controls or external writes. */
+.hc-stock-value{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hc-catalog .hc-stock-pencil{display:inline-flex;align-items:center;justify-content:center;min-height:28px;min-width:28px;padding:4px;border:0;border-radius:6px;color:var(--muted);background:transparent}
+.hc-catalog .hc-stock-pencil:hover{background:var(--line);color:inherit}
+.hc-stock-dialog{color:inherit;background:var(--white);border:1px solid var(--line);border-radius:13px;width:min(410px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:85dvh;padding:18px;box-shadow:0 12px 45px #142b3840;overflow:auto}
+.hc-stock-dialog::backdrop{background:#152c3a55}
+.hc-stock-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hc-stock-heading h2{margin:0;font-size:17px}
+.hc-stock-dialog .hc-muted{margin-top:5px}
+.hc-stock-fields{margin-top:12px}
+.hc-stock-form{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding:10px 0}
+.hc-stock-form label{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}
+.hc-stock-form label span{overflow-wrap:anywhere;min-width:0}
+.hc-stock-form input{width:88px;flex:none;font-variant-numeric:tabular-nums;padding:7px!important}
+.hc-stock-confirm,.hc-stock-close{min-width:34px;min-height:34px}
+.hc-stock-confirm{font-weight:650}
+.hc-stock-feedback{font-size:12px;line-height:1.5;min-height:18px;color:var(--muted)}
+
+
+/* Compact language table and local text editor. Plain text only; source HTML remains archived. */
+.hc-content-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.hc-content-toolbar h2{margin-bottom:3px}
+.hc-content-toolbar+ .hc-muted{margin-bottom:12px}
+.hc-add-language{justify-content:flex-start;margin:12px 0 0}
+.hc-text-open{background:transparent;color:inherit;white-space:nowrap}
+.hc-source-images{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.hc-source-images .hc-thumb{width:64px;height:76px}
+.hc-text-dialog{width:min(780px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:88dvh;overflow:auto;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--white);color:var(--ink);box-shadow:0 16px 70px #112c4055}
+.hc-text-dialog::backdrop{background:#152c3a70}
+.hc-text-dialog h2{margin:0;font-size:18px}
+.hc-editor-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hc-editor-fields{display:grid;grid-template-columns:1fr;gap:6px;margin-top:16px}
+.hc-editor-field{display:flex;flex-direction:column;gap:6px;font-size:13px;margin-top:10px;min-width:0}
+.hc-text-dialog input:not([type=checkbox]),.hc-text-dialog textarea{display:block;width:100%;box-sizing:border-box;min-width:0;border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:var(--white);color:inherit;font:inherit;line-height:1.55}
+.hc-text-dialog textarea{resize:vertical;min-height:44px}
+.hc-compare{border:0;padding:0 0 5px;color:var(--muted);font-size:11px}
+.hc-compare summary{cursor:pointer}
+.hc-compare .hc-value{padding:10px 0;color:var(--ink)}
+.hc-review{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.5;margin:18px 0 8px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.hc-review input{flex:none;margin-top:3px;accent-color:#43815a}
+.hc-text-feedback{margin-top:10px;min-height:16px;color:var(--muted);font-size:12px;line-height:1.5}
+.hc-ai-box{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.hc-ai-box summary{cursor:pointer;font-size:13px;font-weight:650}
+.hc-ai-controls{display:flex;align-items:center;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
+.hc-ai-controls input{flex:1;min-width:150px!important}
+@media(max-width:600px){.hc-text-dialog{padding:14px}.hc-content-toolbar{align-items:flex-start}.hc-ai-controls{align-items:stretch;flex-direction:column}.hc-text-dialog .hc-actions>button{flex:1}}

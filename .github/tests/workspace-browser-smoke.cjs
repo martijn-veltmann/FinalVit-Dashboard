@@ -98,6 +98,28 @@ async function setup(context,user,role="admin"){
   const u=new URL(route.request().url()),p=u.pathname.split("/").pop(),json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
   if(p==="auth-status.php")return json({authenticated:true,installed:true,name:user==="martijn"?"Martijn Test":"Willem Test",role});
   if(p==="sales-channels.php")return json({channels,csrf:"fixture"});
+  if(p==="catalog.php"){
+   const blank=()=>Object.fromEntries(["title","short_description","description","ingredients","usage","allergens","dietary","disclaimer","seo_title","seo_description"].map(k=>[k,""]));
+   const records=context.__textFixture||(context.__textFixture={});
+   const qty=context.__stockFixture??null,source={...blank(),title:"Fixture product",description:"Fixture description",usage:"One capsule"};
+   const central=records["|en"],product={id:"fixture-product",name:central?.state==="approved"?central.fields.title:source.title,brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty};
+   const row=(l,c="")=>({locale:l,status:records[c+"|"+l]?.state||(c?(l==="en"||records["|"+l]?"inherited":"missing"):l==="en"?"imported":"missing"),stale:false,required_by:["finalvit"],needs_central:!!c&&l!=="en"&&!records["|"+l]});
+   const detail=()=>({product:{...product,name:records["|en"]?.state==="approved"?records["|en"].fields.title:source.title},units:[{id:"fixture-unit",sku:"FIX-1",gtin:"",attributes:[],stock:qty,stock_updated_at:checkAt}],records:[],channels:["finalvit"],texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}});
+   if(route.request().method()==="POST"){
+    if(role!=="admin")return json({error:"admin_required"},403);
+    const q=route.request().postDataJSON();assert.equal(route.request().headers()["x-holomed-request"],"catalog-v1");
+    if(q.action==="stock"){assert.equal(q.unit,"fixture-unit");assert(q.quantity===null||Number.isSafeInteger(q.quantity)&&q.quantity>=0);context.__stockFixture=q.quantity;return json({ok:true})}
+    if(q.action==="text_save"){assert.equal(q.id,"fixture-product");assert(q.state==="draft"||q.reviewed===true);records[q.channel+"|"+q.locale]={fields:q.fields,state:q.state};return json({detail:detail()})}
+    if(q.action==="text_suggest"){assert(q.consent===true);context.__aiFixtureCalls=(context.__aiFixtureCalls||0)+1;return json({suggestion:{...blank(),title:"AI testvoorstel",description:"Voorbeeldtekst",usage:"Een capsule"}})}
+    return json({error:"invalid_action"},400);
+   }
+   if(u.searchParams.has("locale")){
+    const l=u.searchParams.get("locale"),c=u.searchParams.get("channel")||"",s=records[c+"|"+l],r=row(l,c);
+    return json({editor:{locale:l,channel:c,status:r.status,stale:false,revision:s?"fixture-version":null,basis_hash:"fixture-basis",fields:s?.fields||(l==="en"?source:records["|"+l]?.fields||blank()),basis_fields:source,basis_locale:"en",source_locale:"en",needs_central:r.needs_central,can_suggest:l!=="en",ai_ready:role==="admin"}});
+   }
+   if(u.searchParams.has("id"))return json({detail:detail()});
+   return json({status:{phase:"complete",expected:1,staged_products:1,staged_variations:0},products:[product],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_import:false});
+  }
   if(p==="preferences.php"){
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"preferences-v1");
@@ -709,6 +731,46 @@ async function dailyWorkspaces(page,w,url){
   await orders(page,w);
   await connections(page,w,url);
   await dailyWorkspaces(page,w,url);
+  if(w===1440||w===390){
+   await ready(page,url+"?report=catalog");
+   const stock=page.locator(".hc-stock-value").first();await stock.waitFor();
+   assert.equal(await stock.locator(".hc-stock-number").textContent(),"—");
+   await stock.locator(".hc-stock-pencil").click();const edit=page.locator(".hc-stock-dialog");await edit.waitFor();
+   await edit.locator("input").fill("0");await edit.locator("input").press("Enter");await edit.waitFor({state:"detached"});
+   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"0");
+   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("input").fill("17");await edit.locator(".hc-stock-confirm").click();await edit.waitFor({state:"detached"});
+   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"17");
+   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("input").fill("99");await edit.locator(".hc-stock-close").click();
+   assert.equal(await page.locator(".hc-stock-number").first().textContent(),"17");
+   await withinViewport(page,w,"Catalogue stock "+w);
+   await page.locator(".hc-product").first().click();await page.getByRole("tab",{name:"Vertalingen",exact:true}).click();
+   await page.locator(".hc-text-open").first().click();
+   const textEdit=page.locator(".hc-text-dialog");await textEdit.waitFor({state:"visible"});
+   assert.equal(await textEdit.locator('[data-text-field="title"]').inputValue(),"Fixture product");
+   await textEdit.locator('[data-text-field="title"]').fill("Fixture approved");
+   assert(await textEdit.getByRole("button",{name:"Goedkeuren & opslaan"}).isDisabled());
+   await textEdit.locator(".hc-review input").check();
+   await textEdit.getByRole("button",{name:"Goedkeuren & opslaan"}).click();
+   await textEdit.waitFor({state:"detached"});
+   assert((await page.locator(".hc-title-line h2").textContent()).includes("Fixture approved"));
+   await page.locator(".hc-text-open").nth(1).click();await textEdit.waitFor({state:"visible"});
+   await textEdit.locator(".hc-ai-box summary").click();
+   page.once("dialog",d=>d.accept());
+   await textEdit.getByRole("button",{name:"Genereer voorstel"}).click();
+   await page.waitForFunction(()=>document.querySelector('.hc-text-dialog [data-text-field="title"]')?.value==="AI testvoorstel");
+   assert.equal(context.__aiFixtureCalls,1);assert(!context.__textFixture["|nl"],"AI proposal is not saved automatically");
+   await textEdit.getByRole("button",{name:"Concept opslaan"}).click();await textEdit.waitFor({state:"detached"});
+   assert.equal(context.__textFixture["|nl"].state,"draft");
+   await page.locator('.hc-content-toolbar select').first().selectOption("finalvit");
+   assert(await page.locator(".hc-text-open").count()===2);
+   await page.locator(".hc-text-open").nth(1).click();await textEdit.waitFor({state:"visible"});
+   assert.equal(await textEdit.locator('[data-text-field="title"]').inputValue(),"AI testvoorstel");
+   await textEdit.locator('[data-text-field="title"]').fill("Kanaaltekst");
+   await textEdit.getByRole("button",{name:"Concept opslaan"}).click();await textEdit.waitFor({state:"detached"});
+   assert.equal(context.__textFixture["finalvit|nl"].fields.title,"Kanaaltekst");
+   assert.equal(context.__textFixture["|nl"].fields.title,"AI testvoorstel");
+   await withinViewport(page,w,"Catalogue translations "+w);
+  }
   assert.deepEqual(errors,[],"Page errors at "+w);
   await context.close();
  }
@@ -724,6 +786,7 @@ async function dailyWorkspaces(page,w,url){
  assert.equal(await memberPage.getByRole("button",{name:"Alle verbindingen testen"}).count(),0);
  assert.equal(await memberPage.locator(".connections").getByRole("link",{name:"Configureren"}).count(),0);
  assert.equal(await memberPage.locator(".connections").getByRole("button",{name:"Verbinding testen"}).count(),0);
+ await ready(memberPage,url+"?report=catalog");await memberPage.locator(".hc-stock-value").waitFor();assert.equal(await memberPage.locator(".hc-stock-pencil").count(),0);
  await member.close();
  console.log("Real Chrome: dashboard, GSC, orders and responsive list/detail at 320/390/820/1440; order history, pagination, search, filters, source coverage, favourites and account isolation OK");
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});
