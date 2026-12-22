@@ -305,3 +305,13 @@ Voor herstel de oude waarden per staging-product terugzetten en beide feeds opni
 | 18650 | GPR-FCLO-ORA-LIQ-176ML | https://staging.finalvit.com/wp-content/uploads/2025/11/cod-liver-176ml-orange.jpg | 20949 |
 
 De drie URL-koppelingen per taal gebruiken de volledige nieuwe WebP-URL. De overige twee gebruiken het media-ID. Bij de controle verwerkte de stagingwachtrij ook bestaande WooCommerce-, AffiliateWP-, RewardsWP- en taxonomietaken automatisch. Controleer de vier eerder gemelde afwijkingen afzonderlijk op beeldinhoud voor vrijgave.
+
+### 22 december 2026 · FinalVit T01–T04 en D04
+
+Portaal rc.16 gecontroleerd. Automatische ronde #1696 om 05.00 uur werkte 12 van 13 bronnen bij, inclusief Woo, Merchant Center en de trackingrapporten. Facebook Insights bleef op 21 december 10.20 uur. Oorzaak en automatische herkansing niet aangetoond. Merchant Center-status bewijst geen acceptatie van staging.
+
+24 november t/m 21 december, 74 betaalde Woo-orders tegenover 63 GA4-aankoopevents. 62 exacte ID-matches, 12 zonder match in het rapport, één ID met meerdere purchases en één afwijkende eventdatum. GA4 view_item heeft positieve somwaarde in dit gemengde tijdvak. Isoleer 16 december en later voor productvelden en aankoopcontrole. Ads PURCHASE apart beoordelen, geen causale ROAS. Controleer consent en deduplicatie zonder events opnieuw te sturen.
+
+Woo rechtstreeks opnieuw uitgelezen over 16–21 december op lokale betaaldatum, positieve processing/completed. Acht van negen met lokale marker. Onderzoek de CPC-gelabelde uitzondering van 18 december eerst in GA4 op ID en datum. Geen bewijs voor gemiste Ads-conversie. Dagelijkse controle loopt t/m 29 december. Geen productieaanpassingen.
+
+Shopping opnieuw visueel beoordeeld. Drie gelijke beeldparen wachten op goedkeuring voor harmonisatie op staging. Alkala N blijft apart totdat de geleverde verpakking vaststaat.
