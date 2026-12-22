@@ -129,7 +129,7 @@ async function editStock(product,unit=null){
     if(reply.ok!==true)throw Error("catalog_unavailable");
     saved=true;
     // Confirmed write. Keep unknown separate from zero; recalculate only from actual article quantities.
-    u.stock=quantity;updateStockCache(detail);
+    u.stock=quantity;const stored=detail.units.find(x=>x.id===u.id);if(stored)stored.stock=quantity;updateStockCache(detail);
     try{
      const fresh=(await request(null,"?id="+encodeURIComponent(product.id))).detail;
      detail.units=fresh.units;updateStockCache(fresh);
@@ -249,7 +249,8 @@ function detailView(body){
 }
 function draw(){
  if(!root)return;
- if(stockDialog?.open)return;
+ if(stockDialog?.open&&stockDialog.isConnected)return;
+ if(stockDialog&&!stockDialog.isConnected)stockDialog=null;
  root.replaceChildren();
  if(!state.data){
   root.append(node("div","hc-body",state.error?tx("div",state.error,"hc-alert"):muted(t("Catalogus laden…","Loading catalogue…","Katalog wird geladen…")),state.error?button(t("Opnieuw proberen","Retry","Erneut versuchen"),()=>load(true)):null));return
@@ -272,5 +273,5 @@ function draw(){
  if(!state.data.products.length){body.append(node("div","hc-empty",tx("h2",t("Nog geen producten geïmporteerd","No products imported yet","Noch keine Produkte importiert")),muted(t("Start de alleen-lezen import vanuit FinalVit. Er worden geen fictieve producten getoond.","Start the read-only import from FinalVit. No fictional products are displayed.","Starten Sie den schreibgeschützten Import aus FinalVit. Es werden keine fiktiven Produkte angezeigt."))));return}
  listProducts(body,state.tab==="publications")
 }
-window.HolomedCatalog={render(container,config){options=config;root=tx("section",null,"panel holomed-workspace hc-catalog");container.replaceChildren(root);draw();void load()}};
+window.HolomedCatalog={render(container,config){options=config;if(root?.parentNode===container&&stockDialog?.open&&stockDialog.isConnected)return;root=tx("section",null,"panel holomed-workspace hc-catalog");container.replaceChildren(root);draw();void load()}};
 })();
