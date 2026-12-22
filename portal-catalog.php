@@ -1,0 +1,337 @@
+<?php
+declare(strict_types=1);
+// H02: central catalogue, independent of external shop writes. All data stay in the management DB.
+require_once __DIR__.'/portal-orders.php';
+require_once __DIR__.'/portal-channels.php';
+require_once __DIR__.'/gsc-catalog.php';
+
+function fv_cat_schema(PDO $db):void{
+    $ddl=[
+        "CREATE TABLE IF NOT EXISTS fv_catalog_master (id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, summary LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, updated_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_units (id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, summary LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, INDEX(product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_records (source_id BIGINT UNSIGNED PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, unit_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NULL, locale VARCHAR(12) CHARACTER SET ascii NOT NULL, kind VARCHAR(12) CHARACTER SET ascii NOT NULL, payload LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, observed_at DATETIME NOT NULL, INDEX(product_id,active), INDEX(unit_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_plans (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, channels LONGTEXT NOT NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_stock (unit_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, quantity INT UNSIGNED NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_texts (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, channel_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, locale VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, fields LONGTEXT NOT NULL, state VARCHAR(20) CHARACTER SET ascii NOT NULL, source_hash CHAR(64) CHARACTER SET ascii NOT NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL, PRIMARY KEY(product_id,channel_id,locale)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_import (id TINYINT UNSIGNED PRIMARY KEY, phase VARCHAR(20) CHARACTER SET ascii NOT NULL, page INT UNSIGNED NOT NULL, expected INT UNSIGNED NULL, parent_cursor BIGINT UNSIGNED NOT NULL DEFAULT 0, started_at DATETIME NOT NULL, finished_at DATETIME NULL, error_code VARCHAR(60) CHARACTER SET ascii NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_stage (source_id BIGINT UNSIGNED PRIMARY KEY, kind VARCHAR(12) CHARACTER SET ascii NOT NULL, payload LONGTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    ];
+    foreach($ddl as $sql)$db->exec($sql);
+}
+function fv_cat_json(mixed $v):string{return json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_SLASHES);}
+function fv_cat_decode(string $v):array{$a=json_decode($v,true,40,JSON_THROW_ON_ERROR);if(!is_array($a))throw new RuntimeException('catalog_data');return $a;}
+function fv_cat_now():string{return gmdate('Y-m-d H:i:s');}
+function fv_cat_query(PDO $db,string $sql,array $args=[]):PDOStatement{$q=$db->prepare($sql);$q->execute($args);return $q;}
+function fv_cat_id(mixed $v):bool{return is_string($v)&&preg_match('/^[a-z0-9:-]{1,80}$/D',$v)===1;}
+function fv_cat_locale(mixed $v):bool{return is_string($v)&&preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/D',$v)===1;}
+function fv_cat_admin(array $u):void{if(($u['role']??'')!=='admin'||(int)($u['must_change']??1)!==0||(int)($u['id']??0)<1)throw new RuntimeException('catalog_admin');}
+// Keep original business data and extensions, not plugin internals, vectors, credentials, protected downloads or unrelated user data.
+function fv_cat_fields():array{
+    return explode(',','id,name,slug,permalink,date_created_gmt,date_modified_gmt,type,status,featured,catalog_visibility,description,short_description,sku,global_unique_id,mpn,price,regular_price,sale_price,date_on_sale_from_gmt,date_on_sale_to_gmt,on_sale,purchasable,virtual,downloadable,download_limit,download_expiry,external_url,button_text,tax_status,tax_class,manage_stock,stock_quantity,stock_status,backorders,backorders_allowed,backordered,low_stock_amount,sold_individually,weight,dimensions,shipping_required,shipping_taxable,shipping_class,shipping_class_id,reviews_allowed,upsell_ids,cross_sell_ids,parent_id,categories,brands,tags,images,attributes,default_attributes,variations,grouped_products,menu_order,purchase_note,customs_commodity_code,customs_country_of_origin,customs_description,bundled_by,bundle_stock_status,bundle_availability,bundle_stock_quantity,bundle_virtual,bundle_layout,bundle_add_to_cart_form_location,bundle_editable_in_cart,bundle_sold_individually_context,bundle_item_grouping,bundle_min_size,bundle_max_size,bundle_price,bundled_items,bundle_sell_ids,bundle_sells_title,bundle_sells_discount,gallery_images,yoast_head_json,image,gallery_image_ids,meta_data');
+}
+function fv_cat_meta_business(string $k):bool{
+    if(in_array($k,['_alg_ean','_wcml_duplicate_of_variation','attr_label_translations','referenced_media_ids','copied_media_ids','wpseo_global_identifier_values','wpseo_variation_global_identifiers_values','_iconic_woothumbs','disable_woothumbs','_google_eenheidsprijs'],true))return true;
+    if(preg_match('/^_yoast_wpseo_(title|metadesc|focuskw|focuskeywords|keywordsynonyms|primary_product_brand|primary_product_cat|canonical|meta-robots.*)$/D',$k))return true;
+    if(preg_match('/^_woosea_[a-z0-9_]+$/D',$k))return true;
+    return preg_match('/^_?(?:gebruik|dieet_beperkingen|allergenen|disclaimer|ingredienten|ingrediententabel|volledige_ingredientenlijst|key_ingredients(?:_[0-9]+_(?:ki_afbeelding|ki_tekst|ki_titel))?|product_kenmerken(?:_[0-9]+_pk_item)?|faq_items_product(?:_[0-9]+_faq_(?:question|answer))?|trust_(?:blok|tekst|title|items(?:_[0-9]+_ti[-_](?:icon|label|note))?)|staffelkorting_(?:actief|[0-9]+(?:_[0-9]+|_plus)?)|aantal_capsules|volume_ml|dagdoseringen|hoeveelheid_weergave|hoeveelheid_per_eenheid|unit_pricing_(?:base_)?measure|feed_title|feed_description|google_feed_(?:image|brand)|sc_(?:hs_code|country_of_origin|ean_code)|attribute_[a-z0-9_]+)$/D',$k)===1;
+}
+function fv_cat_normalize(array $r,string $kind,?int $parent=null):array{
+    if(!is_int($r['id']??null)||$r['id']<1||($r['status']??null)!=='publish')throw new RuntimeException('invalid_source_record');
+    if($kind==='variation'&&((int)($r['parent_id']??0)!==$parent||!$parent))throw new RuntimeException('invalid_variant_parent');
+    if($kind==='product'&&(!is_string($r['name']??null)||!is_string($r['type']??null)||$r['type']==='variation'))throw new RuntimeException('invalid_product');
+    $p=[];
+    foreach(fv_cat_fields() as $key){
+        if(!array_key_exists($key,$r)||$key==='meta_data')continue;
+        if($key==='yoast_head_json'){
+            $a=$r[$key];
+            $p[$key]=is_array($a)?array_intersect_key($a,array_flip(['title','description','robots','canonical','og_title','og_description','og_image','twitter_card','twitter_title','twitter_description'])):[];
+        }else $p[$key]=$r[$key];
+    }
+    // GTIN is a string; never convert it to an integer, even if the supplier omitted leading zeroes.
+    foreach(['sku','global_unique_id','mpn'] as $k)$p[$k]=is_string($r[$k]??null)?trim($r[$k]):'';
+    $p['business_meta']=[];$unmapped=[];
+    foreach(is_array($r['meta_data']??null)?$r['meta_data']:[] as $m){
+        if(!is_array($m)||!is_string($m['key']??null)||strlen($m['key'])>180||!array_key_exists('value',$m))continue;
+        $k=$m['key'];
+        if(fv_cat_meta_business($k))$p['business_meta'][$k][]=$m['value'];
+        else $unmapped[$k]=true;
+    }
+    $p['unmapped_meta_keys']=array_keys($unmapped);
+    if(strlen(fv_cat_json($p))>1000000)throw new RuntimeException('record_too_large');
+    return $p;
+}
+function fv_cat_meta(array $r,string $k):mixed{return $r['business_meta'][$k][0]??null;}
+function fv_cat_codes(array $r):array{return ['sku'=>trim((string)($r['sku']??'')),'gtin'=>trim((string)($r['global_unique_id']??''))];}
+function fv_cat_code_key(string $kind,string $v):string{
+    $v=trim($v);
+    if($kind==='gtin'&&preg_match('/^\d{8,14}$/D',$v))return str_pad($v,14,'0',STR_PAD_LEFT);
+    return strtolower($v);
+}
+function fv_cat_codes_disagree(array $a,array $b):bool{
+    foreach(fv_cat_codes($a) as $k=>$v){$other=fv_cat_codes($b)[$k];if($v!==''&&$other!==''&&fv_cat_code_key($k,$v)!==fv_cat_code_key($k,$other))return true;}
+    return false;
+}
+function fv_cat_url_locale(array $p):string{
+    $u=parse_url((string)($p['permalink']??''));
+    if(!is_array($u)||($u['scheme']??'')!=='https'||($u['host']??'')!=='finalvit.com')return 'und';
+    $path=$u['path']??'';
+    if(str_starts_with($path,'/nl/product/'))return 'nl';
+    if(str_starts_with($path,'/product/'))return 'en';
+    return 'und';
+}
+function fv_cat_thumbnail(array $p):?string{
+    $v=$p['images'][0]['src']??$p['image']['src']??null;
+    return fv_order_thumbnail($v);
+}
+function fv_cat_brands(array $p):array{
+    $names=[];foreach(is_array($p['brands']??null)?$p['brands']:[] as $b)if(is_array($b)&&is_string($b['name']??null)&&trim($b['name'])!=='')$names[]=$b['name'];
+    return array_values(array_unique($names));
+}
+function fv_cat_preferred(array $records):array{
+    usort($records,static fn($a,$b)=>[($a['locale']==='en'?0:($a['locale']==='nl'?1:2)),$a['payload']['id']]<=>[($b['locale']==='en'?0:($b['locale']==='nl'?1:2)),$b['payload']['id']]);
+    return $records[0];
+}
+function fv_cat_flag(array &$flags,string $id,string $flag):void{$flags[$id][$flag]=true;}
+/**
+ * Group only verified WPML relationships from the existing dated product map or explicit variation links.
+ * Unknown source IDs and conflicting IDs are never silently merged by SKU/EAN.
+ * Existing source mappings win on later imports to retain Holomed identity and user edits.
+ */
+function fv_cat_build(array $rows,array $known,array $previous=[]):array{
+    $map=[];foreach($known as $k)if(is_array($k)&&is_int($k['id']??null)&&is_int($k['translation_group']??null))$map[$k['id']]=$k;
+    $products=[];$variants=[];$groups=[];$records=[];$flags=[];$units=[];
+    foreach($rows as $row){
+        $p=$row['payload'];$id=$p['id'];
+        if(isset($products[$id])||isset($variants[$id]))throw new RuntimeException('duplicate_source_id');
+        if($row['kind']==='product')$products[$id]=$p;
+        elseif($row['kind']==='variation')$variants[$id]=$p;
+        else throw new RuntimeException('invalid_source_kind');
+    }
+    ksort($products);ksort($variants);
+    foreach($products as $id=>$p){
+        $k=$map[$id]??null;$knownType=$k&&($k['type']??null)===($p['type']??null);
+        $locale=$knownType&&in_array($k['language']??null,['en','nl'],true)?$k['language']:fv_cat_url_locale($p);
+        $key=$knownType?'wpml-'.$k['translation_group']:'woo-p-'.$id;
+        if(isset($previous[$id])&&fv_cat_id($previous[$id]['product_id']??null)){
+            $old=$previous[$id]['product_id'];if($old!==$key)fv_cat_flag($flags,$old,'identity_mapping_changed');$key=$old;
+        }else{
+            // A contradictory known translation is kept separate pending review.
+            foreach($groups[$key]??[] as $other){
+                if($other['locale']===$locale||fv_cat_codes_disagree($p,$other['payload'])||($other['payload']['type']??null)!==($p['type']??null)){
+                    fv_cat_flag($flags,$key,'translation_identity_conflict');$key='woo-p-'.$id;fv_cat_flag($flags,$key,'translation_identity_conflict');break;
+                }
+            }
+        }
+        if(!$knownType)fv_cat_flag($flags,$key,'unverified_wpml_identity');
+        if($locale==='und')fv_cat_flag($flags,$key,'unknown_language');
+        $unit=($p['type']??'')==='variable'?null:$key.':unit';
+        if(isset($previous[$id]['unit_id'])&&fv_cat_id($previous[$id]['unit_id']))$unit=$previous[$id]['unit_id'];
+        $rec=['product_id'=>$key,'unit_id'=>$unit,'locale'=>$locale,'kind'=>'product','payload'=>$p];
+        $records[$id]=$rec;$groups[$key][]=$rec;
+        if($unit!==null)$units[$unit][]=$rec;
+    }
+    // Explicit WPML variation links, accepted only within a confirmed parent group and with compatible codes.
+    $links=[];
+    foreach($variants as $id=>$p){
+        $parent=(int)($p['parent_id']??0);if(!isset($records[$parent]))throw new RuntimeException('missing_variant_parent');
+        $link=fv_cat_meta($p,'_wcml_duplicate_of_variation');
+        $other=(is_string($link)&&ctype_digit($link))||(is_int($link)&&$link>0)?(int)$link:0;
+        if($other>0&&$other!==$id&&isset($variants[$other])){
+            $q=$variants[$other];$qParent=(int)$q['parent_id'];
+            if(isset($records[$qParent])&&$records[$qParent]['product_id']===$records[$parent]['product_id']&&$records[$qParent]['locale']!==$records[$parent]['locale']&&!fv_cat_codes_disagree($p,$q)){
+                $links[$id][$other]=true;$links[$other][$id]=true;
+            }else fv_cat_flag($flags,$records[$parent]['product_id'],'variant_identity_conflict');
+        }
+    }
+    foreach($variants as $id=>$p){
+        $parent=$records[(int)$p['parent_id']];$key=$parent['product_id'];$locale=$parent['locale'];$others=array_keys($links[$id]??[]);
+        $unit='woo-v-'.$id;
+        if(count($others)===1&&count($links[$others[0]]??[])===1)$unit='woo-v-'.min($id,$others[0]);
+        elseif(count($groups[$key])>1)fv_cat_flag($flags,$key,'unverified_variant_translation');
+        if(isset($previous[$id])&&fv_cat_id($previous[$id]['unit_id']??null)){
+            if($previous[$id]['product_id']!==$key||$previous[$id]['unit_id']!==$unit)fv_cat_flag($flags,$key,'identity_mapping_changed');
+            $unit=$previous[$id]['unit_id'];
+            if($previous[$id]['product_id']!==$key)throw new RuntimeException('existing_parent_mapping_conflict');
+        }elseif(count($others)===1&&isset($previous[$others[0]])&&$previous[$others[0]]['product_id']===$key&&fv_cat_id($previous[$others[0]]['unit_id']??null))$unit=$previous[$others[0]]['unit_id'];
+        $rec=['product_id'=>$key,'unit_id'=>$unit,'locale'=>$locale,'kind'=>'variation','payload'=>$p];
+        $records[$id]=$rec;$units[$unit][]=$rec;
+    }
+    $unitRows=[];$codeIndex=[];$unitCount=[];
+    foreach($units as $id=>$members){
+        $p=fv_cat_preferred($members);$key=$p['product_id'];$codes=fv_cat_codes($p['payload']);
+        $locales=[];$seenLocale=[];
+        foreach($members as $m){
+            if($m['product_id']!==$key)throw new RuntimeException('unit_parent_conflict');
+            if(isset($seenLocale[$m['locale']]))fv_cat_flag($flags,$key,'unit_language_conflict');
+            $seenLocale[$m['locale']]=true;$locales[]=$m['locale'];
+            if(fv_cat_codes_disagree($p['payload'],$m['payload']))fv_cat_flag($flags,$key,'unit_code_conflict');
+            foreach(fv_cat_codes($m['payload']) as $kind=>$v){
+                if($v==='')continue;
+                if($codes[$kind]==='')$codes[$kind]=$v;
+                $codeIndex[$kind.':'.fv_cat_code_key($kind,$v)][$id]=$key;
+            }
+        }
+        if($codes['sku']===''||$codes['gtin']==='')fv_cat_flag($flags,$key,'missing_unit_identifier');
+        $unitRows[$id]=['id'=>$id,'product_id'=>$key,...$codes,'attributes'=>$p['payload']['attributes']??[],'source_ids'=>array_map(static fn($m)=>$m['payload']['id'],$members),'languages'=>array_values(array_unique($locales))];
+        $unitCount[$key]=($unitCount[$key]??0)+1;
+    }
+    foreach($codeIndex as $index=>$ids)if(count($ids)>1)foreach($ids as $key)fv_cat_flag($flags,$key,str_starts_with($index,'sku:')?'duplicate_sku':'duplicate_gtin');
+    $masters=[];
+    foreach($groups as $key=>$members){
+        $r=fv_cat_preferred($members);$p=$r['payload'];$langs=[];$brands=[];
+        foreach($members as $m){$langs[]=$m['locale'];$brands=array_merge($brands,fv_cat_brands($m['payload']));}
+        $masters[$key]=['id'=>$key,'name'=>(string)$p['name'],'brand'=>implode(' · ',array_values(array_unique($brands))),'type'=>$p['type'],'image'=>fv_cat_thumbnail($p),'languages'=>array_values(array_unique($langs)),'source_ids'=>array_map(static fn($m)=>$m['payload']['id'],$members),'source_locale'=>$r['locale'],'source_visibility'=>$p['catalog_visibility']??null,'unit_count'=>$unitCount[$key]??0,'flags'=>array_keys($flags[$key]??[])];
+    }
+    return ['masters'=>$masters,'units'=>$unitRows,'records'=>$records];
+}
+const FV_CAT_PAGE=10;
+function fv_cat_http(array $credentials,?int $parent,int $page):array{
+    $keys=fv_woo_keys($credentials['key'],$credentials['secret']);
+    if($page<1||$page>1000||($parent!==null&&$parent<1))throw new RuntimeException('invalid_import_cursor');
+    $url='https://finalvit.com/wp-json/wc/v3/products'.($parent===null?'':'/'.$parent.'/variations');
+    $query=['context'=>'view','lang'=>'all','status'=>'publish','orderby'=>'id','order'=>'asc','page'=>$page,'per_page'=>$parent===null?FV_CAT_PAGE:100,'_fields'=>implode(',',fv_cat_fields())];
+    $url.='?'.http_build_query($query,'','&',PHP_QUERY_RFC3986);
+    $out='';$headers=[];$c=curl_init($url);
+    curl_setopt_array($c,[CURLOPT_HTTPGET=>true,CURLOPT_HTTPAUTH=>CURLAUTH_BASIC,CURLOPT_USERPWD=>$keys['key'].':'.$keys['secret'],CURLOPT_HTTPHEADER=>['Accept: application/json'],CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_ENCODING=>'',CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$out){if(strlen($out)+strlen($chunk)>15000000)return 0;$out.=$chunk;return strlen($chunk);},CURLOPT_HEADERFUNCTION=>static function($ch,$line)use(&$headers){if(preg_match('/^HTTP\/[0-9.]+\s+\d{3}/i',$line))$headers=[];if(preg_match('/^(x-wp-total|x-wp-totalpages):\s*(\d{1,8})\s*$/i',$line,$m))$headers[strtolower($m[1])]=(int)$m[2];return strlen($line);}]);
+    $ok=curl_exec($c);$status=(int)curl_getinfo($c,CURLINFO_RESPONSE_CODE);curl_close($c);
+    if($ok===false)throw new RuntimeException('woo_network');
+    if($status!==200)throw new RuntimeException('woo_http_'.$status);
+    $a=json_decode($out,true,40,JSON_THROW_ON_ERROR);
+    if(!is_array($a)||!array_is_list($a)||!isset($headers['x-wp-total'],$headers['x-wp-totalpages']))throw new RuntimeException('woo_incomplete_response');
+    return ['rows'=>$a,'total'=>$headers['x-wp-total'],'pages'=>$headers['x-wp-totalpages']];
+}
+function fv_cat_lock(string $dir,callable $fn):mixed{
+    $path=$dir.'/holomed-catalog-import.lock';if(is_link($path))throw new RuntimeException('catalog_lock');
+    $h=fopen($path,'c+');if(!$h)throw new RuntimeException('catalog_lock');
+    try{if(!chmod($path,0600)||!flock($h,LOCK_EX|LOCK_NB))throw new RuntimeException('catalog_busy');return $fn();}
+    finally{fclose($h);}
+}
+function fv_cat_status(PDO $db):array{
+    $r=$db->query('SELECT * FROM fv_catalog_import WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+    $counts=$db->query("SELECT kind,COUNT(*) n FROM fv_catalog_stage GROUP BY kind")->fetchAll(PDO::FETCH_KEY_PAIR);
+    return ['phase'=>$r['phase']??'not_started','expected'=>isset($r['expected'])?(int)$r['expected']:null,'staged_products'=>(int)($counts['product']??0),'staged_variations'=>(int)($counts['variation']??0),'started_at'=>$r['started_at']??null,'finished_at'=>$r['finished_at']??null,'error_code'=>$r['error_code']??null,'active_products'=>(int)$db->query('SELECT COUNT(*) FROM fv_catalog_master WHERE active=1')->fetchColumn()];
+}
+function fv_cat_start(PDO $db,string $dir):array{
+    return fv_cat_lock($dir,static function()use($db){
+        $existing=fv_cat_status($db);if(in_array($existing['phase'],['products','variations','commit'],true))return $existing;
+        $db->beginTransaction();try{
+            $db->exec('DELETE FROM fv_catalog_stage');
+            fv_cat_query($db,"INSERT INTO fv_catalog_import(id,phase,page,expected,parent_cursor,started_at,finished_at,error_code) VALUES(1,'products',1,NULL,0,?,NULL,NULL) ON DUPLICATE KEY UPDATE phase='products',page=1,expected=NULL,parent_cursor=0,started_at=VALUES(started_at),finished_at=NULL,error_code=NULL",[fv_cat_now()]);
+            $db->commit();
+        }catch(Throwable $e){$db->rollBack();throw $e;}
+        return fv_cat_status($db);
+    });
+}
+function fv_cat_commit(PDO $db):void{
+    $rows=[];foreach($db->query('SELECT kind,payload FROM fv_catalog_stage ORDER BY source_id') as $r)$rows[]=['kind'=>$r['kind'],'payload'=>fv_cat_decode($r['payload'])];
+    $previous=[];foreach($db->query('SELECT source_id,product_id,unit_id FROM fv_catalog_records') as $r)$previous[(int)$r['source_id']]=$r;
+    $built=fv_cat_build($rows,fv_gsc_product_catalog()['products'],$previous);$now=fv_cat_now();
+    // Never delete source mappings, approved text, channel selections or physical stock on a reimport.
+    $db->beginTransaction();try{
+        foreach(['fv_catalog_master','fv_catalog_units','fv_catalog_records'] as $table)$db->exec("UPDATE $table SET active=0 WHERE active=1");
+        foreach($built['masters'] as $key=>$m)fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1,updated_at=VALUES(updated_at)',[$key,fv_cat_json($m),$now]);
+        foreach($built['units'] as $key=>$m)fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1',[$key,$m['product_id'],fv_cat_json($m)]);
+        foreach($built['records'] as $id=>$r)fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE unit_id=VALUES(unit_id),locale=VALUES(locale),kind=VALUES(kind),payload=VALUES(payload),active=1,observed_at=VALUES(observed_at)',[$id,$r['product_id'],$r['unit_id'],$r['locale'],$r['kind'],fv_cat_json($r['payload']),$now]);
+        fv_cat_query($db,"UPDATE fv_catalog_import SET phase='complete',finished_at=?,error_code=NULL WHERE id=1",[$now]);$db->commit();
+    }catch(Throwable $e){$db->rollBack();throw $e;}
+}
+function fv_cat_step(PDO $db,string $dir,array $credentials,?callable $http=null):array{
+    $fetch=$http??'fv_cat_http';
+    return fv_cat_lock($dir,static function()use($db,$credentials,$fetch){
+        $r=$db->query('SELECT * FROM fv_catalog_import WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+        if(!$r||!in_array($r['phase'],['products','variations','commit'],true))return fv_cat_status($db);
+        try{
+            if($r['phase']==='commit'){fv_cat_commit($db);return fv_cat_status($db);}
+            if($r['phase']==='products'){
+                $page=(int)$r['page'];$result=$fetch($credentials,null,$page);$total=$result['total']??-1;$pages=$result['pages']??-1;$raw=$result['rows']??null;
+                if(!is_int($total)||$total<1||$total>10000||!is_int($pages)||$pages!==(int)ceil($total/FV_CAT_PAGE)||!is_array($raw)||count($raw)!==min(FV_CAT_PAGE,$total-($page-1)*FV_CAT_PAGE)||($r['expected']!==null&&(int)$r['expected']!==$total))throw new RuntimeException('source_count_changed');
+                $items=[];foreach($raw as $p)$items[]=fv_cat_normalize($p,'product');
+                $db->beginTransaction();try{
+                    foreach($items as $p)fv_cat_query($db,"INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,'product',?)",[$p['id'],fv_cat_json($p)]);
+                    fv_cat_query($db,"UPDATE fv_catalog_import SET expected=?,page=?,phase=? WHERE id=1",[$total,$page+1,$page===$pages?'variations':'products']);
+                    $db->commit();
+                }catch(Throwable $e){$db->rollBack();throw $e;}
+            }else{
+                $parents=fv_cat_query($db,"SELECT source_id,payload FROM fv_catalog_stage WHERE kind='product' AND source_id>? ORDER BY source_id",[(int)$r['parent_cursor']]);
+                $parent=null;$last=(int)$r['parent_cursor'];$expected=[];
+                while($row=$parents->fetch(PDO::FETCH_ASSOC)){
+                    $last=(int)$row['source_id'];$p=fv_cat_decode($row['payload']);
+                    if(!empty($p['variations'])){
+                        if(!is_array($p['variations']))throw new RuntimeException('invalid_variant_list');
+                        $expected=$p['variations'];foreach($expected as $id)if(!is_int($id)||$id<1)throw new RuntimeException('invalid_variant_list');
+                        $parent=$last;break;
+                    }
+                }
+                $parents->closeCursor();
+                if($parent===null){
+                    $count=(int)$db->query("SELECT COUNT(*) FROM fv_catalog_stage WHERE kind='product'")->fetchColumn();
+                    if($count!==(int)$r['expected'])throw new RuntimeException('source_count_changed');
+                    $db->exec("UPDATE fv_catalog_import SET phase='commit' WHERE id=1");
+                }else{
+                    $result=$fetch($credentials,$parent,1);$raw=$result['rows']??null;
+                    if(!is_array($raw)||($result['pages']??null)!==1||($result['total']??null)!==count($expected))throw new RuntimeException('incomplete_variation_list');
+                    $items=[];$actual=[];foreach($raw as $p){$p=fv_cat_normalize($p,'variation',$parent);$actual[]=$p['id'];$items[]=$p;}
+                    sort($expected,SORT_NUMERIC);sort($actual,SORT_NUMERIC);if($expected!==$actual||count(array_unique($actual))!==count($actual))throw new RuntimeException('incomplete_variation_list');
+                    $db->beginTransaction();try{
+                        foreach($items as $p)fv_cat_query($db,"INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,'variation',?)",[$p['id'],fv_cat_json($p)]);
+                        fv_cat_query($db,'UPDATE fv_catalog_import SET parent_cursor=? WHERE id=1',[$last]);$db->commit();
+                    }catch(Throwable $e){$db->rollBack();throw $e;}
+                }
+            }
+        }catch(Throwable $e){
+            // Do not surface remote response bodies or SQL details.
+            $code=$e instanceof PDOException?'catalog_storage':$e->getMessage();
+            if(!preg_match('/^[a-z0-9_]{1,60}$/D',$code))$code='import_failed';
+            fv_cat_query($db,"UPDATE fv_catalog_import SET phase='failed',finished_at=?,error_code=? WHERE id=1",[fv_cat_now(),$code]);
+        }
+        return fv_cat_status($db);
+    });
+}
+// Candidate destinations: not a connection registry, not proof of selling rights or market eligibility.
+function fv_cat_channels(string $dir):array{
+    $groups=['own'=>[],'amazon_eu'=>[],'amazon_other'=>[],'marketplaces'=>[],'feeds'=>[]];
+    foreach(fv_channels_load($dir) as $c){
+        $locales=match($c['id']){'holomed'=>['nl','en'],'finalvit'=>['en','nl'],'levertraan'=>['nl'],default=>[]};
+        $groups['own'][]=['id'=>$c['id'],'name'=>$c['name'],'domain'=>$c['domain'],'locales'=>$locales,'type'=>'sales'];
+    }
+    $amazon=['amazon_eu'=>[['nl','amazon.nl',['nl']],['de','amazon.de',['de']],['be','amazon.com.be',['nl','fr']],['fr','amazon.fr',['fr']],['it','amazon.it',['it']],['es','amazon.es',['es']],['uk','amazon.co.uk',['en']],['ie','amazon.ie',['en']],['se','amazon.se',['sv']],['pl','amazon.pl',['pl']]],'amazon_other'=>[['tr','amazon.com.tr',['tr']],['ae','amazon.ae',['ar','en']],['sa','amazon.sa',['ar']],['eg','amazon.eg',['ar']],['in','amazon.in',['en','hi']],['sg','amazon.sg',['en']],['jp','amazon.co.jp',['ja']],['au','amazon.com.au',['en']]]];
+    foreach($amazon as $g=>$items)foreach($items as [$code,$domain,$locales])$groups[$g][]=['id'=>'amazon-'.$code,'name'=>$domain,'domain'=>$domain,'locales'=>$locales,'type'=>'sales'];
+    foreach([['bol','bol.com',['nl','fr']],['kaufland-de','Kaufland DE',['de']],['kaufland-cz','Kaufland CZ',['cs']],['kaufland-sk','Kaufland SK',['sk']],['kaufland-pl','Kaufland PL',['pl']],['kaufland-at','Kaufland AT',['de']],['allegro-pl','Allegro PL',['pl']],['allegro-cz','Allegro CZ',['cs']],['allegro-sk','Allegro SK',['sk']],['allegro-hu','Allegro HU',['hu']],['ebay','eBay',[]],['otto','OTTO',['de']],['cdiscount','Cdiscount',['fr']],['emag','eMAG',[]],['onbuy','OnBuy',['en']],['galaxus','Galaxus',[]]] as [$id,$name,$locales])$groups['marketplaces'][]=['id'=>$id,'name'=>$name,'domain'=>'','locales'=>$locales,'type'=>'sales'];
+    foreach([['google-shopping','Google Shopping'],['meta-feed','Meta'],['microsoft-shopping','Microsoft Shopping'],['idealo','Idealo'],['beslist','Beslist']] as [$id,$name])$groups['feeds'][]=['id'=>$id,'name'=>$name,'domain'=>'','locales'=>[],'type'=>'feed'];
+    return $groups;
+}
+function fv_cat_flat_channels(array $groups):array{$out=[];foreach($groups as $g)foreach($g as $c)$out[$c['id']]=$c;return $out;}
+function fv_cat_product_exists(PDO $db,string $id):bool{return fv_cat_id($id)&&(bool)fv_cat_query($db,'SELECT 1 FROM fv_catalog_master WHERE id=? AND active=1',[$id])->fetchColumn();}
+function fv_cat_plans(PDO $db,string $id):array{
+    $r=fv_cat_query($db,'SELECT channels FROM fv_catalog_plans WHERE product_id=?',[$id])->fetchColumn();
+    return is_string($r)?fv_cat_decode($r):['finalvit'];
+}
+function fv_cat_save_plan(PDO $db,array $u,string $id,array $channels,array $registry):void{
+    fv_cat_admin($u);if(!fv_cat_product_exists($db,$id)||!array_is_list($channels)||count($channels)>200)throw new InvalidArgumentException('catalog_selection');
+    foreach($channels as $c)if(!is_string($c)||!isset($registry[$c]))throw new InvalidArgumentException('catalog_channel');
+    $channels=array_values(array_unique($channels));sort($channels,SORT_STRING);
+    fv_cat_query($db,'INSERT INTO fv_catalog_plans(product_id,channels,updated_at,updated_by) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE channels=VALUES(channels),updated_at=VALUES(updated_at),updated_by=VALUES(updated_by)',[$id,fv_cat_json($channels),fv_cat_now(),(int)$u['id']]);
+}
+function fv_cat_save_stock(PDO $db,array $u,string $unit,mixed $quantity):void{
+    fv_cat_admin($u);if(!fv_cat_id($unit)||!fv_cat_query($db,'SELECT 1 FROM fv_catalog_units WHERE id=? AND active=1',[$unit])->fetchColumn()||($quantity!==null&&(!is_int($quantity)||$quantity<0||$quantity>100000000)))throw new InvalidArgumentException('catalog_stock');
+    fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity),updated_at=VALUES(updated_at),updated_by=VALUES(updated_by)',[$unit,$quantity,fv_cat_now(),(int)$u['id']]);
+}
+function fv_cat_list(PDO $db):array{
+    $plans=[];foreach($db->query('SELECT product_id,channels FROM fv_catalog_plans') as $r)$plans[$r['product_id']]=fv_cat_decode($r['channels']);
+    $stock=[];foreach($db->query('SELECT u.product_id,COUNT(*) n,COUNT(s.quantity) known,SUM(s.quantity) qty FROM fv_catalog_units u LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id WHERE u.active=1 GROUP BY u.product_id') as $r)$stock[$r['product_id']]=((int)$r['known']===(int)$r['n'])?(int)$r['qty']:null;
+    $out=[];foreach($db->query('SELECT id,summary,updated_at FROM fv_catalog_master WHERE active=1 ORDER BY id') as $r){
+        $m=fv_cat_decode($r['summary']);$m['channels']=$plans[$r['id']]??['finalvit'];$m['stock']=$stock[$r['id']]??null;$m['observed_at']=$r['updated_at'];$out[]=$m;
+    }
+    return $out;
+}
+function fv_cat_detail(PDO $db,string $id):array{
+    if(!fv_cat_id($id))throw new InvalidArgumentException('catalog_product');
+    $r=fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=? AND active=1',[$id])->fetchColumn();
+    if(!is_string($r))throw new InvalidArgumentException('catalog_product');
+    $units=[];foreach(fv_cat_query($db,'SELECT u.id,u.summary,s.quantity,s.updated_at FROM fv_catalog_units u LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id WHERE u.product_id=? AND u.active=1 ORDER BY u.id',[$id]) as $u){
+        $m=fv_cat_decode($u['summary']);$m['stock']=$u['quantity']===null?null:(int)$u['quantity'];$m['stock_updated_at']=$u['updated_at'];$units[]=$m;
+    }
+    $records=[];foreach(fv_cat_query($db,'SELECT source_id,unit_id,locale,kind,payload,active,observed_at FROM fv_catalog_records WHERE product_id=? ORDER BY kind,source_id',[$id]) as $p){$p['payload']=fv_cat_decode($p['payload']);$p['source_id']=(int)$p['source_id'];$p['active']=(bool)$p['active'];$records[]=$p;}
+    $texts=[];foreach(fv_cat_query($db,'SELECT channel_id,locale,fields,state,source_hash,updated_at FROM fv_catalog_texts WHERE product_id=?',[$id]) as $t){$t['fields']=fv_cat_decode($t['fields']);$texts[]=$t;}
+    return ['product'=>fv_cat_decode($r),'units'=>$units,'records'=>$records,'channels'=>fv_cat_plans($db,$id),'texts'=>$texts];
+}
