@@ -74,6 +74,19 @@ Bij onleesbare XML, verkeerde producten, verkeerde prijzen, onbereikbare beelden
 
 ## Beeldoverdracht
 
+[Concept voor beeldoverdracht en veldwijzigingen](FINALVIT-SHOPPING-CONCEPT.json) · 22 december 2026 · Alleen documentatie, geen uitvoerbare configuratie. De XML is met een onafhankelijke XML-parser gelezen. Proefvergelijking na normalisatie van de host en uitsluiting van twee SKU’s per taal geeft 37/37 overeenkomende vermeldingen per taal. De terugtest van 116 EN- en 134 NL-veldwijzigingen herstelde alle oorspronkelijke veldwaarden in het geheugen. Geen herstel op WordPress getest.
+
+De veldparen bevatten de oude en voorgestelde waarde in die volgorde, na XML-decodering. Lees per feed-ID en SKU. Breek bij onverwachte bronwaarden of gewijzigde selectie af en vergelijk opnieuw. Gebruik actuele productieprijzen en voorraad. De volledige vergelijking bevat ook custom_label_0. Houd die 74 wijzigingen tegen tot de advertentiefilters zijn gecontroleerd. Behandel deze bewuste afwijking apart in de proefuitvoer.
+
+De velden source en target zijn relatief aan de uploadmap. dimensions en bytes komen uit WordPress-metadata van het bronbestand. Controleer bij overdracht de werkelijke bestanden, vergelijk de SHA-256 van origineel en kopie en controleer doelafmetingen en visuele inhoud van afgeleiden apart. Overschrijf geen bestaande bestanden.
+
+- verify — 23 bestaande bronpaden controleren.
+- transfer — 11 originelen, samen 1.860.048 bytes volgens metadata. Na akkoord in een aparte stap overbrengen zonder feedkoppelingen aan te passen.
+- replace — Pleo Chelate blokkeren tot er een geschikt origineel is.
+- separate — twee roggenleveroliebeelden apart houden.
+
+Geen automatische toepassing van dit bestand. Houd de bestaande feeds beschikbaar tot alle technische controles en het productieakkoord rond zijn.
+
 Onderstaande paden ontbraken in de live WordPress-mediaregistratie. De overige 23 bronpaden hebben dezelfde dimensies in de metadata. De afgeleide bestanden zijn nog niet op productie getest.
 
 - 2026/12/green-pasture-skate-liver.webp
