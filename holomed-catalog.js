@@ -27,7 +27,7 @@ async function request(action=null,query=""){
  let d;try{d=await res.json()}catch{throw Error("catalog_unavailable")}
  if(!res.ok)throw Error(d.error||"catalog_unavailable");return d;
 }
-function message(e){const code=e?.message||"";return({catalog_busy:t("Er loopt al een importstap. Probeer opnieuw.","An import step is running. Try again.","Ein Importschritt läuft. Erneut versuchen."),woo_not_connected:t("Koppel eerst WooCommerce met leesrechten.","Connect WooCommerce read access first.","WooCommerce zuerst mit Lesezugriff verbinden."),catalog_unavailable:t("Catalogus tijdelijk niet bereikbaar.","Catalogue temporarily unavailable.","Katalog vorübergehend nicht verfügbar."),admin_required:t("Alleen beheerders kunnen wijzigen.","Only administrators can edit.","Nur Administratoren können Änderungen vornehmen.")})[code]||t("Actie niet uitgevoerd. Probeer opnieuw.","Action not completed. Try again.","Aktion nicht ausgeführt. Erneut versuchen.")}
+function message(e){const code=e?.message||"";return({invalid_selection:t("Controleer de ingevoerde velden.","Check the entered fields.","Eingabefelder prüfen."),catalog_busy:t("Er loopt al een importstap. Probeer opnieuw.","An import step is running. Try again.","Ein Importschritt läuft. Erneut versuchen."),woo_not_connected:t("Koppel eerst WooCommerce met leesrechten.","Connect WooCommerce read access first.","WooCommerce zuerst mit Lesezugriff verbinden."),catalog_unavailable:t("Catalogus tijdelijk niet bereikbaar.","Catalogue temporarily unavailable.","Katalog vorübergehend nicht verfügbar."),admin_required:t("Alleen beheerders kunnen wijzigen.","Only administrators can edit.","Nur Administratoren können Änderungen vornehmen.")})[code]||t("Actie niet uitgevoerd. Probeer opnieuw.","Action not completed. Try again.","Aktion nicht ausgeführt. Erneut versuchen.")}
 function redraw(){if(root?.isConnected)draw()}
 async function load(force=false){
  if(state.load)return state.load;
@@ -54,7 +54,7 @@ function changeTab(tab){state.tab=tab;state.detail=null;state.draft=null;state.o
 function detailTab(tab){state.detailTab=tab;redraw()}
 async function openProduct(id,tab="general"){
  if(state.busy)return;state.busy=true;state.error="";state.notice="";
- try{state.detail=(await request(null,"?id="+encodeURIComponent(id))).detail;state.detailTab=tab;state.draft=new Set(state.detail.channels);state.open=new Set(["own"]);}catch(e){state.error=message(e)}finally{state.busy=false;redraw()}
+ try{state.detail=(await request(null,"?id="+encodeURIComponent(id))).detail;state.detailTab=tab;textScope="";extraLocale="";state.draft=new Set(state.detail.channels);state.open=new Set(["own"]);}catch(e){state.error=message(e)}finally{state.busy=false;redraw()}
 }
 function tabs(items,selected,fn){const nav=tx("nav",null,"hc-tabs");nav.setAttribute("role","tablist");items.forEach(([id,txt])=>{const b=button(txt,()=>fn(id));b.setAttribute("role","tab");b.setAttribute("aria-selected",String(id===selected));nav.append(b)});return nav}
 function importHeader(){
@@ -201,10 +201,157 @@ function drawGroups(body,editing){
 async function savePlan(){
  if(!state.detail||!state.data.can_edit||state.busy)return;
  state.busy=true;state.error="";redraw();
- try{const id=state.detail.product.id;const d=await request({action:"plan",id,channels:[...state.draft]});state.detail.channels=d.channels;state.draft=new Set(d.channels);const p=state.data.products.find(p=>p.id===id);if(p)p.channels=d.channels;state.notice=t("Kanaalkeuze opgeslagen in Holomed. Niets gepubliceerd.","Channel selection saved in Holomed. Nothing published.","Kanalauswahl in Holomed gespeichert. Nichts veröffentlicht.")}
+ try{const id=state.detail.product.id;const d=await request({action:"plan",id,channels:[...state.draft]});state.detail.channels=d.channels;state.draft=new Set(d.channels);try{const fresh=(await request(null,"?id="+encodeURIComponent(id))).detail;syncContentDetail(fresh)}catch(_){};const p=state.data.products.find(p=>p.id===id);if(p)p.channels=d.channels;state.notice=t("Kanaalkeuze opgeslagen in Holomed. Niets gepubliceerd.","Channel selection saved in Holomed. Nothing published.","Kanalauswahl in Holomed gespeichert. Nichts veröffentlicht.")}
  catch(e){state.error=message(e)}finally{state.busy=false;redraw()}
 }
 function hasChanges(){const a=state.detail?.channels||[],b=[...(state.draft||[])];return a.length!==b.length||a.some(x=>!state.draft.has(x))}
+
+let textScope="",extraLocale="",textDialog=null,textPending=false;
+const textFields=()=>[
+ ["title",t("Producttitel","Product title","Produkttitel")],
+ ["short_description",t("Korte beschrijving","Short description","Kurzbeschreibung")],
+ ["description",t("Uitgebreide beschrijving","Full description","Ausführliche Beschreibung")],
+ ["ingredients",t("Ingrediënten","Ingredients","Zutaten")],
+ ["usage",t("Gebruik & dosering","Use & dosage","Anwendung & Dosierung")],
+ ["allergens",t("Allergenen","Allergens","Allergene")],
+ ["dietary",t("Dieet & beperkingen","Diet & restrictions","Ernährung & Einschränkungen")],
+ ["disclaimer",t("Waarschuwingen & disclaimer","Warnings & disclaimer","Warnhinweise & Haftungsausschluss")],
+ ["seo_title",t("SEO-titel","SEO title","SEO-Titel")],
+ ["seo_description",t("SEO-beschrijving","SEO description","SEO-Beschreibung")]
+];
+function contentStatus(status,stale){
+ const label=({missing:t("Nog niet aanwezig","Not available yet","Noch nicht vorhanden"),imported:t("Uit FinalVit","From FinalVit","Aus FinalVit"),inherited:t("Centraal overgenomen","Inherited centrally","Zentral übernommen"),draft:t("Concept","Draft","Entwurf"),approved:t("Goedgekeurd","Approved","Freigegeben")})[status]||status;
+ return label+(stale?" · "+t("Bron gewijzigd","Source changed","Quelle geändert"):"");
+}
+function syncContentDetail(d){
+ if(state.detail?.product.id===d.product.id){
+  state.detail=d;
+  const p=state.data.products.find(p=>p.id===d.product.id);
+  if(p)p.name=d.product.name;
+ }
+}
+function contentOverview(body,translations){
+ const d=state.detail,overview=d.content_overview;
+ if(!overview){body.append(muted(t("Taalgegevens niet beschikbaar. Open het product opnieuw.","Language data unavailable. Reopen this product.","Sprachdaten nicht verfügbar. Produkt erneut öffnen.")));return}
+ const source=overview.source_locale,scopes=overview.scopes;
+ if(!scopes.some(x=>x.channel===textScope))textScope="";
+ const scope=scopes.find(x=>x.channel===textScope)||scopes[0];
+ const filter=tx("select");filter.setAttribute("aria-label",t("Tekst voor","Content for","Text für"));
+ for(const sc of scopes){const opt=tx("option",sc.channel?label(sc.channel):t("Centraal · alle kanalen","Central · all channels","Zentral · alle Kanäle"));opt.value=sc.channel;filter.append(opt)}
+ filter.value=scope.channel;filter.onchange=()=>{textScope=filter.value;extraLocale="";redraw()};
+ body.append(node("div","hc-content-toolbar",node("div","",tx("h2",translations?t("Vertaalbeheer","Translation management","Übersetzungsverwaltung"):t("Productteksten","Product content","Produkttexte")),muted(t("Brontaal: ","Source language: ","Quellsprache: ")+language(source))),filter));
+ body.append(muted(scope.channel?t("Een kanaaltekst wijkt alleen af voor dit kanaal. Maak eerst de centrale taalversie.","Channel copy overrides this channel only. Create the central language version first.","Kanaltext gilt nur für diesen Kanal. Zuerst zentrale Sprachversion anlegen."):t("Eén tekst per taal, herbruikbaar op alle kanalen. Brongegevens uit FinalVit blijven intact.","One text per language, reusable across channels. FinalVit source data remains intact.","Ein Text pro Sprache, für alle Kanäle nutzbar. FinalVit-Quelldaten bleiben erhalten.")));
+ const a=table([t("Taal","Language","Sprache"),t("Status","Status","Status"),t("Verkoopkanalen","Sales channels","Vertriebskanäle"),""]);
+ for(const row of scope.rows){
+  const r=tx("tr");cell(r,language(row.locale)+(scope.channel===""&&row.locale===source?" · "+t("Bron","Source","Quelle"):""));
+  cell(r,tx("span",contentStatus(row.status,row.stale),"hc-tag"+(row.stale?" hc-warning":"")));
+  cell(r,scope.channel?label(scope.channel):row.required_by.map(label).join(", ")||"—");
+  const b=button(state.data.can_edit?t("Bewerken","Edit","Bearbeiten"):t("Bekijken","View","Ansehen"),()=>void openText(row.locale,scope.channel),"hc-tag hc-text-open");
+  b.disabled=textPending||row.locale==="und";cell(r,b);a.body.append(r)
+ }
+ body.append(a.wrap);
+ if(state.data.can_edit&&scope.channel===""){
+  const remaining=overview.available_locales.filter(l=>!scope.rows.some(r=>r.locale===l));
+  if(remaining.length){
+   const select=tx("select");select.setAttribute("aria-label",t("Extra taal","Additional language","Weitere Sprache"));
+   const empty=tx("option",t("Kies een extra taal","Choose an additional language","Weitere Sprache wählen"));empty.value="";select.append(empty);
+   for(const l of remaining){const o=tx("option",language(l));o.value=l;select.append(o)}
+   select.value=remaining.includes(extraLocale)?extraLocale:"";
+   const add=button(t("Taal toevoegen","Add language","Sprache hinzufügen"),()=>void openText(select.value,""),"hc-tag");add.disabled=!select.value||textPending;
+   select.onchange=()=>{extraLocale=select.value;add.disabled=!select.value};
+   body.append(node("div","hc-content-toolbar hc-add-language",select,add))
+  }
+ }
+ if(!translations){
+  const rawDetails=node("details","hc-detail-block",tx("summary",t("Oorspronkelijke productinformatie & afbeeldingen","Original product data & images","Ursprüngliche Produktdaten & Bilder")));
+  const original=tx("div");
+  for(const rec of d.records.filter(r=>r.active&&r.kind==="product")){
+   const p=rec.payload,block=node("details","hc-detail-block",tx("summary",language(rec.locale)+" · "+p.name));
+   const photos=tx("div",null,"hc-source-images");
+   for(const im of p.images||[]){const img=thumb({image:im.src});if(img.tagName==="IMG")photos.append(img)}
+   if(photos.childNodes.length)block.append(photos);
+   block.append(tx("pre",JSON.stringify(p,null,2),"hc-value"));original.append(block)
+  }
+  rawDetails.append(original);body.append(rawDetails)
+ }
+}
+function textError(err){
+ return ({catalog_text_conflict:t("De tekst of bron is intussen gewijzigd. Sluit en open opnieuw; er is niets overschreven.","The text or source has changed. Close and reopen; nothing was overwritten.","Text oder Quelle wurde geändert. Erneut öffnen; nichts überschrieben."),catalog_ai_limit:t("De ingestelde AI-limiet is bereikt.","The configured AI limit has been reached.","Das eingestellte KI-Limit ist erreicht."),catalog_ai_not_configured:t("AI-koppeling nog niet ingesteld.","AI connection not configured yet.","KI-Verbindung noch nicht eingerichtet."),catalog_ai_source_long:t("Deze brontekst is te lang voor één AI-aanvraag. Bewerk de tekst handmatig.","This source text is too long for one AI request. Edit it manually.","Der Quelltext ist zu lang für eine KI-Anfrage. Manuell bearbeiten."),catalog_ai_incomplete:t("Geen volledig AI-voorstel ontvangen. Je tekst is niet gewijzigd.","No complete AI suggestion received. Your text was not changed.","Kein vollständiger KI-Vorschlag erhalten. Dein Text wurde nicht geändert."),catalog_ai_unavailable:t("AI-aanvraag niet voltooid. Je tekst is niet gewijzigd.","AI request did not complete. Your text was not changed.","KI-Anfrage nicht abgeschlossen. Dein Text wurde nicht geändert.")})[err?.message]||message(err)
+}
+async function openText(locale,channel){
+ if(!locale||textPending||textDialog?.open||state.busy)return;
+ const id=state.detail.product.id;
+ textPending=true;let ctx;
+ try{ctx=(await request(null,"?id="+encodeURIComponent(id)+"&locale="+encodeURIComponent(locale)+"&channel="+encodeURIComponent(channel))).editor}
+ catch(e){state.error=textError(e);redraw();return}
+ finally{textPending=false}
+ if(!root?.isConnected||state.detail?.product.id!==id)return;
+ const dialog=tx("dialog",null,"hc-text-dialog");textDialog=dialog;
+ const head=tx("h2",language(locale)+" · "+(channel?label(channel):t("Centrale producttekst","Central product text","Zentraler Produkttext")));head.id="hc-text-title";dialog.setAttribute("aria-labelledby",head.id);
+ const close=button("×",()=>attemptClose(),"hc-stock-close");close.setAttribute("aria-label",t("Sluiten","Close","Schließen"));
+ const editable=state.data.can_edit&&!ctx.needs_central;
+ const feedback=tx("div",null,"hc-text-feedback");feedback.setAttribute("role","status");
+ const fields=tx("div",null,"hc-editor-fields");const form=tx("form");form.noValidate=false;
+ const inputs=new Map();
+ const initial=JSON.stringify(ctx.fields);let dirty=false,aiUsed=false,saving=false;
+ function attemptClose(){if(saving)return;if(!dirty||window.confirm(t("Niet-opgeslagen tekst verwerpen?","Discard unsaved text?","Ungespeicherten Text verwerfen?")))dialog.close()}
+ dialog.addEventListener("cancel",e=>{e.preventDefault();attemptClose()});
+ dialog.addEventListener("close",()=>{dialog.remove();if(textDialog===dialog)textDialog=null;redraw()});
+ function current(){return Object.fromEntries([...inputs].map(([key,input])=>[key,input.value]))}
+ for(const [key,name] of textFields()){
+  const input=tx(["title","seo_title"].includes(key)?"input":"textarea");input.value=ctx.fields[key]??"";
+  input.dataset.textField=key;input.readOnly=!editable;input.required=key==="title"&&editable;
+  if(input.tagName==="TEXTAREA")input.rows=key==="description"?7:["short_description","ingredients","usage","disclaimer"].includes(key)?4:2;
+  input.oninput=()=>{dirty=JSON.stringify(current())!==initial;review.checked=false};
+  inputs.set(key,input);
+  const reference=ctx.basis_fields[key]||"";
+  const comparison=node("details","hc-compare",tx("summary",t("Vergelijk met bron","Compare with source","Mit Quelle vergleichen")),tx("div",reference||"—","hc-value"));
+  fields.append(node("label","hc-editor-field",tx("strong",name),input),comparison)
+ }
+ const review=tx("input");review.type="checkbox";
+ const reviewLabel=node("label","hc-review",review,tx("span",t("Ik heb de tekst gecontroleerd, inclusief ingrediënten, dosering, allergenen en gezondheidsclaims.","I checked the text, including ingredients, dosage, allergens and health claims.","Ich habe Text, Zutaten, Dosierung, Allergene und Gesundheitsangaben geprüft.")));
+ const status=node("div","hc-editor-status",tx("span",contentStatus(ctx.status,ctx.stale),"hc-tag"+(ctx.stale?" hc-warning":"")),muted(t("Vergelijkingsbron: ","Comparison source: ","Vergleichsquelle: ")+language(ctx.basis_locale)));
+ const intro=muted(ctx.needs_central?t("Maak eerst de centrale versie voor deze taal.","Create the central version for this language first.","Zuerst die zentrale Version dieser Sprache erstellen."):t("Wijzigingen blijven in Holomed. De oorspronkelijke opmaak en brongegevens worden apart bewaard. Niets wordt gepubliceerd.","Changes stay in Holomed. Original formatting and source data are retained separately. Nothing is published.","Änderungen bleiben in Holomed. Originalformatierung und Quelldaten bleiben separat erhalten. Nichts wird veröffentlicht."));
+ dialog.append(node("div","hc-stock-heading",head,close),status,intro);
+ function lock(v){saving=v;for(const e of dialog.querySelectorAll("button,input,textarea"))e.disabled=v;refreshButtons()}
+ let draftBtn=null,approvedBtn=null;
+ function refreshButtons(){if(approvedBtn)approvedBtn.disabled=saving||!review.checked;if(draftBtn)draftBtn.disabled=saving}
+ if(editable&&ctx.can_suggest){
+  const area=tx("details",null,"hc-ai-box");
+  area.append(tx("summary",t("AI-voorstel","AI suggestion","KI-Vorschlag")));
+  if(ctx.ai_ready){
+   const instruction=tx("input");instruction.type="text";instruction.maxLength=400;instruction.placeholder=t("Optioneel: stijl of toon","Optional: style or tone","Optional: Stil oder Ton");instruction.setAttribute("aria-label",instruction.placeholder);
+   const generate=button(t("Genereer voorstel","Generate suggestion","Vorschlag erstellen"),async()=>{
+    if(saving||!window.confirm(t("Producttekst naar OpenAI sturen? Dit kan API-kosten veroorzaken. Je huidige tekst wordt niet automatisch opgeslagen.","Send product text to OpenAI? API charges may apply. Your current text will not be saved automatically.","Produkttext an OpenAI senden? API-Kosten möglich. Der aktuelle Text wird nicht automatisch gespeichert.")))return;
+    if(dirty&&!window.confirm(t("Niet-opgeslagen invoer vervangen door het voorstel?","Replace unsaved input with the suggestion?","Ungespeicherte Eingabe durch den Vorschlag ersetzen?")))return;
+    lock(true);feedback.textContent=t("AI-voorstel voorbereiden…","Preparing AI suggestion…","KI-Vorschlag wird erstellt…");
+    try{const r=await request({action:"text_suggest",id,locale,channel,revision:ctx.revision,basis_hash:ctx.basis_hash,consent:true,instruction:instruction.value});for(const [k,input] of inputs)input.value=r.suggestion[k]??"";dirty=true;aiUsed=true;review.checked=false;feedback.textContent=t("AI-concept ontvangen. Controleer en bewerk dit voordat je opslaat.","AI draft received. Review and edit before saving.","KI-Entwurf erhalten. Vor dem Speichern prüfen und bearbeiten.")}
+    catch(e){feedback.textContent=textError(e)}finally{lock(false)}
+   },"hc-tag");
+   area.append(node("div","hc-ai-controls",instruction,generate),muted(t("Alleen een voorstel. Geen automatische publicatie. Gebruik geen vertrouwelijke gegevens in de stijlinstructie.","Suggestion only. No automatic publication. Do not enter confidential data in the style note.","Nur ein Vorschlag. Keine automatische Veröffentlichung. Keine vertraulichen Angaben in der Stilnotiz.")))
+  }else area.append(muted(t("AI-koppeling nog niet ingesteld. Handmatige redactie is beschikbaar.","AI connection not configured yet. Manual editing is available.","KI-Verbindung noch nicht eingerichtet. Manuelle Bearbeitung ist möglich.")));
+  dialog.append(area)
+ }
+ form.append(fields);
+ if(editable){
+  const save=async(status)=>{
+   if(saving||!form.reportValidity()||status==="approved"&&!review.checked)return;
+   if(ctx.status==="approved"&&!window.confirm(t("Een nieuwe versie van de goedgekeurde tekst opslaan? De vorige versie blijft bewaard.","Save a new version of approved content? The previous version is retained.","Neue Version eines freigegebenen Textes speichern? Die vorige Version bleibt erhalten.")))return;
+   lock(true);feedback.textContent="";
+   let done=false;
+   try{const r=await request({action:"text_save",id,locale,channel,revision:ctx.revision,basis_hash:ctx.basis_hash,state:status,reviewed:review.checked,fields:current()});syncContentDetail(r.detail);dirty=false;done=true;state.notice=t("Tekstversie opgeslagen in Holomed. Niets gepubliceerd.","Text version saved in Holomed. Nothing published.","Textversion in Holomed gespeichert. Nichts veröffentlicht.")}
+   catch(e){feedback.textContent=textError(e)}finally{lock(false)}
+   if(done)dialog.close()
+  };
+  draftBtn=button(t("Concept opslaan","Save draft","Entwurf speichern"),()=>void save("draft"));
+  approvedBtn=button(t("Goedkeuren & opslaan","Approve & save","Freigeben & speichern"),()=>void save("approved"),"primary");
+  review.onchange=refreshButtons;refreshButtons();
+  form.onsubmit=e=>{e.preventDefault();void save("draft")};
+  form.append(reviewLabel,node("div","hc-actions",draftBtn,approvedBtn))
+ }
+ dialog.append(form,feedback);document.body.append(dialog);dialog.showModal();
+}
+
 function detailView(body){
  const d=state.detail,p=d.product;
  if(state.detailTab==="channels"){
@@ -232,21 +379,9 @@ function detailView(body){
   }
   body.append(muted(t("FinalVit toont bronwaarnemingen per taal, niet bij elkaar opgeteld. Werkelijke voorraad is nog niet gevalideerd.","FinalVit source observations are shown per language, not added together. Physical stock has not been validated.","FinalVit-Quellwerte je Sprache werden nicht summiert. Physischer Bestand ist noch nicht geprüft.")),a.wrap);return
  }
- const required=new Set(d.channels.flatMap(id=>channels().find(c=>c.id===id)?.locales||[]));
- if(state.detailTab==="translations"){
-  const locales=[...new Set([...p.languages,...required])];
-  const a=table([t("Taal","Language","Sprache"),t("Status","Status","Status"),t("Nodig voor","Required for","Benötigt für")]);
-  for(const locale of locales){const r=tx("tr"),has=p.languages.includes(locale);cell(r,language(locale));cell(r,locale===p.source_locale?t("Brontaal","Source language","Quellsprache"):has?t("Bestaande vertaling","Existing translation","Vorhandene Übersetzung"):t("Nog niet aanwezig","Not available yet","Noch nicht vorhanden"));cell(r,d.channels.filter(id=>channels().find(c=>c.id===id)?.locales?.includes(locale)).map(label).join(", ")||"—");a.body.append(r)}
-  body.append(a.wrap,muted(t("In deze eerste versie worden taalbehoeften en bestaande WPML-teksten getoond. AI-concepten, redactie, versiecontrole en goedkeuring volgen afzonderlijk.","This first version shows required languages and existing WPML content. AI drafts, editing, version control and approval are separate next steps.","Diese erste Version zeigt benötigte Sprachen und vorhandene WPML-Texte. KI-Entwürfe, Bearbeitung, Versionierung und Freigabe folgen.")));return
- }
- // Original content per source locale, rendered as text, never active source HTML.
- for(const rec of productRecords){
-  const v=rec.payload, block=node("details","hc-detail-block",tx("summary",language(rec.locale)+" · "+v.name));
-  const fields=node("div","hc-fields",field(t("Titel","Title","Titel"),v.name),field(t("Korte beschrijving","Short description","Kurzbeschreibung"),textValue(v.short_description)),field(t("Beschrijving","Description","Beschreibung"),textValue(v.description)));
-  block.append(fields);
-  const rawDetails=node("details","hc-detail-block",tx("summary",t("Alle geïmporteerde bronvelden","All imported source fields","Alle importierten Quellfelder")),tx("pre",JSON.stringify(v,null,2),"hc-value"));block.append(rawDetails);body.append(block)
- }
+ contentOverview(body,state.detailTab==="translations");
 }
+
 function draw(){
  if(!root)return;
  if(stockDialog?.open&&stockDialog.isConnected)return;
