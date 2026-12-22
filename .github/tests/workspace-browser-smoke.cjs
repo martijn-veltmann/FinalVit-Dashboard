@@ -429,6 +429,8 @@ async function connections(page,w,url){
   await page.locator("#topSearch").click();
   await page.locator("#workspaceSearchInput").fill("Google Ads & Shopping");
   await page.locator("#workspaceSearchResults button").click();
+  assert.equal(await page.locator("#workspaceScope").inputValue(),"all");
+  await page.locator("#workspaceScope").selectOption("finalvit");
   await card("ads").locator(".connection-ads-metrics").waitFor();
   await card("merchant").getByRole("button",{name:"Verbinding testen"}).click();
   await badge("merchant").and(page.locator('[data-state="success"]')).waitFor();
@@ -450,6 +452,8 @@ async function connections(page,w,url){
   await page.locator("#topSearch").click();
   await page.locator("#workspaceSearchInput").fill("Meta & Social Media");
   await page.locator("#workspaceSearchResults button").click();
+  assert.equal(await page.locator("#workspaceScope").inputValue(),"all");
+  await page.locator("#workspaceScope").selectOption("finalvit");
   await card("meta").locator(".connection-ads-metrics").waitFor();
   assert.deepEqual(await card("facebook").locator(".connection-ads-metrics dd").allTextContents(),["425","240","—","85"]);
   assert(await card("instagram").locator(".connection-ads-metrics").isVisible());
