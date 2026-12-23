@@ -40,3 +40,13 @@ De bestaande `catalog.php`-authenticatie en Origin/headercontroles blijven van t
 
 **Nog noodzakelijk vóór release:** eigen herstelbare conceptbewerking met revisie-/conflictcontrole, organisatie-/connector-scope, meertalig feitenmodel, volledige import-/rollback- en historische compatibiliteitstests, een echte keuze voor veldverantwoordelijkheden, medewerkerbediening op desktop/tablet/mobiel, readback en versiebeheer. Een demo-flow bewijst geen gereed assortiment.
 
+
+## Conceptwijzigingen en revisiebewijs
+
+De native kern bewaart het **oorspronkelijke verzoekhash** onafhankelijk van de bewerkbare revisie. Dat betekent dat opnieuw verzenden van dezelfde oorspronkelijke `request_id` ook na een latere naamwijziging dezelfde product-/unitidentiteiten teruggeeft, zonder de geaccepteerde wijziging terug te draaien. Bij hetzelfde aanvraag-ID met een andere initiële payload volgt een conflict.
+
+De eerste beheeractie `native_draft_rename` beperkt zich bewust tot de gedeelde **interne conceptnaam**. De variantassen, opties, unit-IDs, externe IDs en operationele gegevens worden daarbij niet gewijzigd. De server verlangt de exacte verwachte conceptrevisie, vergrendelt de relevante draft/masterregels en bewaart de oude en nieuwe specificatie met bewerker in `fv_catalog_native_history`. Een verouderde revisie geeft HTTP 409, geen stille overschrijving.
+
+De productdetail-API levert voor native records een afzonderlijke conceptrevisie; de invoerinterface kan deze naam onder hetzelfde product bewerken. Dit is niet het eindontwerp: volgende stappen zijn herstelbare bewerking van bewezen kenmerken, gecontroleerd toevoegen/verwijderen van echte varianten met historische identiteit, organisatierechten, revisiecontrole voor alle wijzigingen en medewerkersacceptatie.
+
+**Geen release- of productiebewijs:** deze code is voorlopig uitsluitend een concept-PR. De actuele browser-/MariaDB-CI moet op de definitieve head worden beoordeeld.
