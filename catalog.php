@@ -25,6 +25,7 @@ try{
                 $ctx['ai_ready']=$admin&&fv_cat_ai_config()!==null;
                 fv_cat_reply(200,['editor'=>$ctx]);
             }
+            $nativeDraft=fv_cat_native_draft_read($db,$id);if($nativeDraft!==null)$detail['native_draft']=$nativeDraft;
             $detail=fv_cat_content_apply_title($detail);$detail['product']=fv_media_thumbnail($db,$detail['product']);
             $detail['content_overview']=fv_cat_content_overview($detail,$registry);
             if(!$admin)foreach($detail['records'] as &$record){unset($record['payload']['business_meta']['_woosea_cost_of_good_sold']);}unset($record);
@@ -44,6 +45,10 @@ try{
         // Local concept only; no source write, publication, price, inventory or channel selection.
         if(!is_array($input['product']??null)||array_is_list($input['product']))throw new InvalidArgumentException('native_payload');
         fv_cat_reply(201,['native_draft'=>fv_cat_native_draft_create($db,$u,$input['product'])]);
+    }
+    if($action==='native_draft_rename'){
+        if(!is_string($input['id']??null)||!is_string($input['name']??null)||!is_string($input['revision']??null))throw new InvalidArgumentException('native_update_fields');
+        fv_cat_reply(200,['native_draft'=>fv_cat_native_draft_rename($db,$u,$input['id'],$input['name'],$input['revision'])]);
     }
     if(in_array($action,['availability','trash','restore'],true))fv_cat_reply(200,['lifecycle'=>fv_cat_lifecycle_change($db,$u,$input)]);
     if(in_array($action,['import_start','import_step'],true)){
@@ -74,7 +79,7 @@ try{
 }catch(InvalidArgumentException|JsonException $e){fv_cat_reply(400,['error'=>'invalid_selection']);}
 catch(Throwable $e){
     $code=$e->getMessage();
-    if(in_array($code,['catalog_busy','catalog_text_conflict','catalog_lifecycle_conflict','catalog_source_missing','catalog_product_trashed','catalog_redirect_invalid','catalog_redirect_in_use','catalog_redirect_scope'],true))fv_cat_reply(409,['error'=>$code]);
+    if(in_array($code,['catalog_busy','catalog_native_conflict','catalog_text_conflict','catalog_lifecycle_conflict','catalog_source_missing','catalog_product_trashed','catalog_redirect_invalid','catalog_redirect_in_use','catalog_redirect_scope'],true))fv_cat_reply(409,['error'=>$code]);
     if($code==='catalog_ai_limit')fv_cat_reply(429,['error'=>$code]);
     if(in_array($code,['catalog_ai_not_configured','catalog_ai_source_long','catalog_ai_incomplete','catalog_ai_unavailable'],true))fv_cat_reply(503,['error'=>$code]);
     fv_cat_reply(503,['error'=>'catalog_unavailable']);
