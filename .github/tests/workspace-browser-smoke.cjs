@@ -888,8 +888,22 @@ async function catalogLifecycle(url,w){
  await trashDialog.getByRole("button",{name:"Naar prullenbak",exact:true}).click();await trashDialog.waitFor({state:"detached"});
  assert.equal(await row().count(),0);assert.equal(context.__catalogLifecycle["fixture-product"].state,"trashed");
  await page.getByRole("tab",{name:"Prullenbak",exact:true}).click();await row().waitFor();
- assert.equal(await row().locator(".hc-product,.hc-stock-number,.hc-availability").count(),0,"Trash provides no hidden edit route");
  const restore=row().getByRole("button",{name:"Terugzetten · Fixture product",exact:true});assert(await restore.isEnabled());
+ assert.equal(await row().getByRole("button").count(),1,"Restore is the only action in a trash row");
+ assert.equal(await row().getByRole("link").count(),0,"Trash has no link to an editable detail");
+ assert.equal(await row().locator("input,select,textarea,[contenteditable=true]").count(),0,"Trash has no editable fields");
+ const identity=row().locator("td").first();
+ assert.equal(await identity.locator('button,a[href],[tabindex],[role="button"],[role="link"]').count(),0,"Trash product identity is not a keyboard action");
+ await page.getByRole("searchbox",{name:"Zoek in prullenbak",exact:true}).focus();await page.keyboard.press("Tab");
+ assert(await restore.evaluate(el=>el===document.activeElement),"Keyboard focus skips the read-only identity and reaches restore");
+ const identityRequests=[],observeIdentityRequest=req=>{if(new URL(req.url()).pathname.endsWith("/catalog.php"))identityRequests.push(req.method())};
+ page.on("request",observeIdentityRequest);
+ try{
+  await identity.click();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await page.getByRole("tab",{name:"Prullenbak",exact:true}).getAttribute("aria-selected"),"true");
+  assert.equal(await page.locator(".hc-title-line").count(),0,"Clicking a trash identity does not open product detail");
+  assert.deepEqual(identityRequests,[],"Clicking a trash identity does not request or mutate catalogue data");
+ }finally{page.off("request",observeIdentityRequest)}
  assert(await page.getByRole("button",{name:"Terugzetten · Missing source fixture",exact:true}).isDisabled());
  await withinViewport(page,w,"Catalogue trash "+w);await page.screenshot({path:"browser-qa/catalog-trash-"+w+".png"});
  context.__lifecycleError="catalog_lifecycle_conflict";await restore.click();
