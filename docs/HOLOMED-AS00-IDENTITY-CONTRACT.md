@@ -88,6 +88,21 @@ Bij P01 Maca staat `gebruik` (112 bytes) en een **lege** `dieet_beperkingen`-waa
 
 **AS-00 vervolg:** ACF-veldtype, repeaterstructuur, echte betekenis, getoetste inhoudelijke eigenaar en relevante variant-uitzonderingen onderzoeken vóór consolidatie. Deze deelproef bevestigt uitsluitend veldpresentie en byte-lengtes.
 
+## 4d. Gecontroleerde ACF-veldtypes en betekenisrisico
+
+Aanvullende `acf-field`-definities uit `wp_posts` zijn gericht read-only gecontroleerd:
+
+| Veld | ACF-type | Relevante betekenis en migratiegrens |
+|---|---|---|
+| `gebruik` | `wysiwyg` | Rijke gebruikstekst; niet zonder inhoudelijke review naar een gestructureerde dosering transformeren. |
+| `dieet_beperkingen` | `checkbox`, **14 keuzes** | Label 'Allergenen of beperkingen', maar aantoonbare keuzes omvatten 'Glutenvrij', 'Graanvrij', 'Zuivelvrij', 'Sojavrij', 'Notenvrij', 'Keto-vriendelijk', 'Paleo-vriendelijk'. Dit mengt afwezigheidsclaims, dieetgeschiktheid en marketing-/productieclaims; **niet** omzetten naar een binaire lijst 'bevat allergenen'. Elke gekozen claim vraagt eigen broncontrole. |
+| `key_ingredients` | `repeater` | Byte-lengte 1 op het parentproduct vertegenwoordigt geen bewezen ingrediëntenlijst. Subvelden en echte rijen afzonderlijk lezen; '0 rijen' is geen bevestiging van ingrediëntenloosheid. |
+| `faq_items_product` | `repeater` | Vraag-/antwoordrijen met eigen taal- en publicatiescope; geen enkel tekstveld. |
+
+Geen van de vier velddefinities is als verplicht geconfigureerd (`required=0`). Dat betekent niet dat ontbrekende productetiket- of marketplaceinformatie optioneel is. De actuele WPML-veldinstellingen zijn slechts deels bekeken; vertaal-/kopiegedrag nog per subveld vaststellen.
+
+**Gevolg voor B02/B03:** behoud de originele ACF-gegevens ongewijzigd als bronlaag; normaliseer claims, ingrediënten en gebruik pas na expliciete betekenis- en bewijsregels. Kanaalmapping mag geen commercieel/medisch feit afleiden uit de aanwezigheid van een checkbox.
+
 ## 5. Open technische keuzes (met voorlopige voorkeur)
 
 - **B01:** eenvoudige producten en echte varianten als eerste native *concept*-scope; bestaande bundels intact en alleen lezen zolang P03 niet is bewezen.
