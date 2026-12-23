@@ -929,6 +929,10 @@ async function dailyWorkspaces(page,w,url){
    await map.getByLabel("Exact-export voor mapping",{exact:true}).setInputFiles({name:"fixture.csv",mimeType:"text/csv",buffer:Buffer.from(mapCsv)});
    await map.getByRole("button",{name:"Artikelbestand vastleggen"}).waitFor();
    page.once("dialog",x=>x.accept());await map.getByRole("button",{name:"Artikelbestand vastleggen"}).click();
+   await map.locator('[data-woo-unit="fixture-unit"] .hi-map-marker[data-status="proposed"]').waitFor();
+   assert.equal(await map.locator("[data-woo-unit]").count(),2);
+   assert.equal(await map.locator("[data-exact-code]").count(),0);
+   await map.getByLabel("Artikelbestand",{exact:true}).selectOption("latest");
    const row=map.locator('[data-exact-code="FIX-1"]'),unknown=map.locator('[data-exact-code="UNKNOWN"]'),gallon=map.locator('[data-exact-code="GALLON"]');
    await row.waitFor();await unknown.waitFor();await gallon.waitFor();
    const select=row.getByRole("combobox",{name:"FIX-1 Holomed-koppeling",exact:true});
@@ -973,6 +977,7 @@ async function dailyWorkspaces(page,w,url){
    await map.locator(".hi-map-registration summary").first().click();
    await map.getByLabel("Exact-export voor mapping",{exact:true}).setInputFiles({name:"free.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:freeXlsx});
    page.once("dialog",x=>x.accept());await map.getByRole("button",{name:"Artikelbestand vastleggen"}).click();
+   await map.getByLabel("Artikelbestand",{exact:true}).selectOption("latest");
    const newRow=map.locator('[data-exact-code="NEW-OLD"]'),outside=map.locator('[data-exact-code="OUTSIDE"]');try{await newRow.waitFor();await outside.waitFor()}catch(err){console.log("Reduced Exact fixture",await map.innerText(),JSON.stringify(context.__exactMappingRows));throw err}
    assert.equal(await row.locator(".hi-map-marker").getAttribute("data-status"),"linked");
    const hh=["Exact-code","Exact-omschrijving","Woo-ID(s)","Webshop-SKU","EAN/GTIN webshop","Toelichting"];

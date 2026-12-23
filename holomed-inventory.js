@@ -374,6 +374,28 @@ function mappingReason(reason){return({
  mismatch:t("Artikelcode gevonden, maar variant of maat wijkt af","Item code found, but variant or size differs","Artikelcode gefunden, Variante oder Größe weicht ab"),
  none:t("Geen betrouwbare match gevonden","No reliable match found","Keine zuverlässige Zuordnung gefunden")
 })[reason]||""}
+function wooMapping(v){
+ const targets=v.targets.filter(x=>x.source_ids?.length);
+ const current=v.rows.filter(r=>r.in_latest!==false);
+ const owners=new Map(v.rows.filter(r=>r.unit).map(r=>[r.unit,r]));
+ const suggestions=matchingSuggestions(v.rows.filter(r=>r.in_latest!==false||r.unit),targets);
+ const candidates=new Map(),reviews=new Map();
+ for(const r of current){
+  if(r.unit||r.ignored)continue;
+  const p=suggestions.get(r.code);
+  if(p?.candidate)candidates.set(p.candidate,r);
+  else if(p?.reason==="dossier_review"&&p.alternatives.length===1){
+   const id=p.alternatives[0].id;
+   reviews.set(id,reviews.has(id)?null:r)
+  }
+ }
+ return targets.map(x=>{
+  const owner=owners.get(x.id),missing=owner?.in_latest===false;
+  const row=owner||candidates.get(x.id)||reviews.get(x.id);
+  const state=missing?"unmatched":owner?.status==="linked"?"linked":row?"proposed":"unmatched";
+  return {x,row,state,missing}
+ })
+}
 async function mappingDialog(config,overview){
  options=config;if(dialog?.open||pending||!overview.can_edit)return;
  pending=true;let v;try{v=(await request(null,null,true)).mapping}catch(err){config.notify?.(errorText(err));return}finally{pending=false}
@@ -419,7 +441,7 @@ async function mappingDialog(config,overview){
 
  const pieces=e("input");pieces.type="checkbox";
  const piecesLabel=n("label","hi-import-confirm hi-piece-confirm",pieces,e("span",t("Ik heb gecontroleerd dat de artikelen zonder eenheid die ik nu koppel in stuks worden aangeleverd.","I checked that items without a unit that I link now are supplied in pieces.","Ich habe geprüft, dass Artikel ohne Einheit, die ich jetzt zuordne, in Stück geliefert werden.")));
- pieces.onchange=()=>draw();
+ pieces.onchange=()=>{if(selection.value==="woo")list.querySelectorAll("select").forEach(x=>x.onchange());else draw()};
  const dossierFile=e("input");dossierFile.type="file";dossierFile.accept=".xlsx";dossierFile.setAttribute("aria-label",t("Mapping- en controledossier","Mapping and review workbook","Zuordnungs- und Prüfdossier"));
  const dossierInfo=muted("");
  const dossierButton=btn(t("Voorstellen inlezen","Load proposals","Vorschläge einlesen"),async()=>{
@@ -442,7 +464,7 @@ async function mappingDialog(config,overview){
  const status=e("select");status.setAttribute("aria-label",t("Mappingstatus","Mapping status","Zuordnungsstatus"));for(const s of ["all","proposed","unmatched","linked","ignored"]){const o=e("option",s==="all"?t("Alle statussen","All statuses","Alle Status"):mappingStatus(s));o.value=s;status.append(o)}
  const group=e("select");group.setAttribute("aria-label",t("Artikelgroep","Article group","Artikelgruppe"));
  const selection=e("select");selection.setAttribute("aria-label",t("Artikelbestand","Article file","Artikeldatei"));
- for(const [key,label] of [["latest",t("Laatste artikelbestand","Latest article file","Letzte Artikeldatei")],["all",t("Alle bekende Exact-artikelen","All known Exact items","Alle bekannten Exact-Artikel")],["outside",t("Buiten online selectie","Outside online selection","Außerhalb Online-Auswahl")]]){const o=e("option",label);o.value=key;selection.append(o)}
+ for(const [key,label] of [["woo","WooCommerce · FinalVit"],["latest",t("Beheer · laatste Exact-bestand","Manage · latest Exact file","Verwaltung · letzte Exact-Datei")],["all",t("Alle bekende Exact-artikelen","All known Exact items","Alle bekannten Exact-Artikel")],["outside",t("Buiten online selectie","Outside online selection","Außerhalb Online-Auswahl")]]){const o=e("option",label);o.value=key;selection.append(o)}
  const visibleRows=()=>v.rows.filter(r=>selection.value==="all"||(r.in_latest!==false&&(selection.value!=="outside"||r.hint?.kind==="outside")));
  const outsideRows=()=>v.rows.filter(r=>r.in_latest!==false&&r.hint?.kind==="outside"&&!r.unit&&!r.ignored&&!choices.has(r.code));
  const ignoreOutside=btn("",async()=>{
@@ -492,7 +514,61 @@ async function mappingDialog(config,overview){
   stats.replaceChildren(...mapStates.map(s=>{const b=btn("",()=>{status.value=status.value===s?"all":s;page=0;draw()},"hi-map-count");b.setAttribute("aria-pressed",String(status.value===s));b.append(e("strong",counts[s]),mappingLamp(s));return b}))
  }
  function updateGroups(){const value=group.value;group.replaceChildren();const all=e("option",t("Alle artikelgroepen","All article groups","Alle Artikelgruppen"));all.value="";group.append(all);const groups=new Map(v.rows.map(r=>[String(r.metadata.group_code??""),String(r.metadata.group_name??"")]).filter(([code])=>code));for(const [code,name] of [...groups].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}))){if(!code)continue;const o=e("option",code+" · "+name);o.value=code;group.append(o)}group.value=[...group.options].some(o=>o.value===value)?value:""}
+ function drawWoo(){
+  const items=wooMapping(v),owners=ownerMap(),q=search.value.toLowerCase().trim();
+  const available=v.rows.filter(r=>r.in_latest!==false&&!r.ignored&&!r.unit&&possibleUnit(r));
+  group.hidden=ignoreOutside.hidden=true;
+  piecesLabel.hidden=!v.rows.some(r=>r.in_latest!==false&&missingUnit(r)&&!r.ignored);
+  dossierButton.disabled=!v.rows.length;
+  stats.replaceChildren(...["linked","proposed","unmatched"].map(s=>{
+   const b=btn("",()=>{status.value=status.value===s?"all":s;page=0;draw()},"hi-map-count");
+   b.setAttribute("aria-pressed",String(status.value===s));b.append(e("strong",items.filter(i=>i.state===s).length),mappingLamp(s));return b
+  }));
+  const filtered=items.filter(({x,row,state})=>(status.value==="all"||state===status.value)&&[targetLabel(x),x.brand,row?.code,row?.metadata.description].join(" ").toLowerCase().includes(q));
+  const last=Math.max(0,Math.ceil(filtered.length/25)-1);page=Math.min(page,last);list.replaceChildren();
+  for(const {x,row,state,missing} of filtered.slice(page*25,page*25+25)){
+   const lhs=n("div","hi-map-exact",e("strong",targetLabel(x)),muted(x.brand||""));
+   const select=e("select"),find=e("input"),hint=muted(""),marker=e("span",null,"hi-map-marker");
+   select.setAttribute("aria-label",targetLabel(x)+" · Exact");
+   find.type="search";find.placeholder=t("Zoek Exact-code of omschrijving","Search Exact code or description","Exact-Code oder Beschreibung suchen");
+   find.setAttribute("aria-label",find.placeholder+" · "+x.name);
+   const clear=btn("×",()=>{if(row?.unit&&window.confirm(t("Koppeling verwijderen?","Unlink item?","Zuordnung lösen?")+" "+row.code))return saveDecision(row,"__clear__",clear)});
+   clear.title=t("Koppeling verwijderen","Unlink","Zuordnung lösen");clear.setAttribute("aria-label",clear.title+" · "+x.name);
+   clear.hidden=!row?.unit;
+   const check=btn("✓",()=>{const r=optionsByCode.get(select.value);if(r)saveDecision(r,x.id,check)});
+   check.setAttribute("aria-label",x.name+" · "+t("Bevestigen","Confirm","Bestätigen"));
+   const optionsByCode=new Map();
+   function refresh(){
+    const r=optionsByCode.get(select.value);
+    const s=r?(r===row?state:"proposed"):"unmatched";
+    marker.replaceChildren(mappingLamp(s));marker.dataset.status=s;
+    check.disabled=!r||missing||s==="linked"||!canLink(r,x.id,owners)||(missingUnit(r)&&!pieces.checked);
+    hint.textContent=missing?t("Code ontbreekt in laatste bestand. Koppeling blijft bewaard.","Code missing from latest file. Link retained.","Code fehlt in letzter Datei. Zuordnung bleibt erhalten."):r?.hint?.note||""
+   }
+   function fill(){
+    const query=find.value.trim().toLowerCase();optionsByCode.clear();select.replaceChildren();
+    const empty=e("option",t("Geen match","No match","Kein Treffer"));empty.value="";select.append(empty);
+    const add=r=>{const label=r.code+" · "+r.metadata.description;
+     if(query&&!label.toLowerCase().includes(query))return;
+     optionsByCode.set(r.code,r);const o=e("option",label);o.value=r.code;select.append(o)};
+    if(row)add(row);
+    if(query&&!row?.unit)for(const r of available)if(r!==row)add(r);
+    select.value=!query&&row?row.code:"";refresh()
+   }
+   find.hidden=select.disabled=!!row?.unit;find.oninput=fill;select.onchange=refresh;fill();
+   const rhs=n("div","hi-map-target",find,n("div","hi-map-select-line",select,marker,check,clear),hint);
+   const line=n("div","hi-map-row",lhs,n("div","hi-map-arrow",e("span","→")),rhs);line.dataset.wooUnit=x.id;list.append(line)
+  }
+  if(!filtered.length)list.append(muted(t("Geen WooCommerce-artikelen in deze selectie.","No WooCommerce items in this selection.","Keine WooCommerce-Artikel in dieser Auswahl.")));
+  pages.replaceChildren(btn("‹",()=>{if(page>0){page--;draw()}}),muted((filtered.length?Math.min(page*25+1,filtered.length):0)+"–"+Math.min((page+1)*25,filtered.length)+" / "+filtered.length),btn("›",()=>{if(page<last){page++;draw()}}));
+  pages.firstChild.disabled=page===0;pages.lastChild.disabled=page===last
+ }
  function draw(){
+  const woo=selection.value==="woo";
+  status.querySelector('option[value="ignored"]').hidden=woo;
+  group.hidden=woo;
+  if(woo)return drawWoo();
+
   updateGroups();renderStats();piecesLabel.hidden=!visibleRows().some(r=>missingUnit(r)&&r.status!=="ignored");dossierButton.disabled=!v.rows.length;ignoreOutside.hidden=!outsideRows().length;ignoreOutside.textContent=t("Buiten online selectie negeren","Ignore outside online selection","Außerhalb Online-Auswahl ignorieren")+" ("+outsideRows().length+")";
   const q=search.value.toLowerCase().trim(),targets=new Map(v.targets.map(x=>[x.id,x])),owners=ownerMap();
   const filtered=visibleRows().filter(r=>(status.value==="all"||rowState(r,owners)===status.value)&&(!group.value||r.metadata.group_code===group.value)&&(!q||[r.code,r.metadata.description,r.metadata.group_name,targets.get(selected(r))?targetLabel(targets.get(selected(r))):""].join(" ").toLowerCase().includes(q)));
@@ -541,12 +617,12 @@ async function mappingDialog(config,overview){
   pages.replaceChildren(btn("‹",()=>{if(page>0){page--;draw()}}),muted((filtered.length?Math.min(page*25+1,filtered.length):0)+"–"+Math.min((page+1)*25,filtered.length)+" / "+filtered.length),btn("›",()=>{if(page<last){page++;draw()}}));
   pages.firstChild.disabled=page===0;pages.lastChild.disabled=page===last
  }
- search.oninput=()=>{page=0;draw()};status.onchange=()=>{page=0;draw()};group.onchange=()=>{page=0;draw()};selection.onchange=()=>{page=0;draw()};
+ search.oninput=()=>{page=0;draw()};status.onchange=()=>{page=0;draw()};group.onchange=()=>{page=0;draw()};selection.onchange=()=>{page=0;status.value="all";group.value="";search.value="";draw()};
  const mayClose=()=>!choices.size||window.confirm(t("Niet-bevestigde keuzes verwerpen?","Discard unconfirmed choices?","Unbestätigte Auswahl verwerfen?"));
  d.querySelector(".hc-stock-close").onclick=()=>{if(!pending&&mayClose())d.close()};
  d.addEventListener("cancel",ev=>{if(!pending&&!mayClose())ev.preventDefault()});
  d.addEventListener("close",()=>{if(changed)void config.changed?.(null)});
- d.append(muted(t("Controleer het voorgestelde Holomed-artikel en klik op ✓. Groen is opgeslagen, oranje moet nog bevestigd worden, rood vraagt een eigen keuze. Geen voorraadwijzigingen bij koppelen.","Review the suggested Holomed item and click ✓. Green is saved, orange needs confirmation, red needs a manual selection. Mapping does not change stock.","Vorgeschlagenen Holomed-Artikel prüfen und ✓ anklicken. Grün ist gespeichert, Orange muss bestätigt werden, Rot erfordert eine Auswahl. Zuordnung ändert keinen Bestand.")),registration,dossier,piecesLabel,stats,n("div","hi-map-filters",search,selection,status,group),ignoreOutside,feedback,list,pages);draw()
+ d.append(muted(t("Controleer per WooCommerce-artikel de Exact-code. Bevestig met ✓. Importeer daarna wekelijks de originele Excel via Exact-bestand importeren.","Check the Exact code for each WooCommerce item. Confirm with ✓. Then use Import Exact file for the original weekly workbook.","Exact-Code je WooCommerce-Artikel prüfen und mit ✓ bestätigen. Danach die Originaldatei wöchentlich über Exact-Datei importieren einlesen.")),registration,dossier,piecesLabel,stats,n("div","hi-map-filters",search,selection,status,group),ignoreOutside,feedback,list,pages);draw()
 }
 
 function importStatus(s){return({ignored:t("Genegeerd","Ignored","Ignoriert"),unit_review:t("Eenheid controleren","Check unit","Einheit prüfen"),source_changed:t("Artikelgegevens gewijzigd · mapping controleren","Item data changed · review mapping","Artikeldaten geändert · Zuordnung prüfen"),excluded:t("Overgeslagen","Skipped","Übersprungen"),ready:t("Gereed","Ready","Bereit"),invalid:t("Ongeldige rij","Invalid row","Ungültige Zeile"),mapping_conflict:t("Koppeling controleren","Check mapping","Zuordnung prüfen"),ambiguous:t("Dubbele artikelcode","Ambiguous code","Mehrdeutiger Artikelcode"),unmatched:t("Niet gekoppeld","Unmatched","Nicht zugeordnet"),duplicate:t("Dubbele rij / artikel","Duplicate row / item","Doppelte Zeile / Artikel"),newer_local:t("Nieuwere Holomed-invoer","Newer Holomed entry","Neuerer Holomed-Eintrag"),same_date_conflict:t("Afwijking op dezelfde peildatum","Same-date conflict","Abweichung am selben Stichtag"),already_imported:t("Al geïmporteerd","Already imported","Bereits importiert")})[s]||s}
@@ -601,6 +677,7 @@ async function importDialog(config,overview){
    const table=n("table","hc-table",n("thead","",n("tr","",...["", "Exact",t("Holomed-artikel","Holomed item","Holomed-Artikel"),layout?.kind==="free"?t("Vrij huidig","Current free","Frei aktuell"):t("Huidig","Current","Aktuell"),layout?.kind==="free"?t("Vrij nieuw","New free","Frei neu"):t("Nieuw","New","Neu"),t("Status","Status","Status")].map(x=>e("th",x)))));
    const tbody=e("tbody");table.append(tbody);
    for(const r of res.rows){
+    if(input.kind==="free"&&!r.unit&&r.status!=="ready")continue;
     let target=e("span",r.name?[r.name,r.sku].filter(Boolean).join(" · "):"—");
     const include=e("input");include.type="checkbox";include.setAttribute("aria-label",r.code+" "+t("importeren","import","importieren"));include.checked=r.status==="ready";include.disabled=!["ready","excluded"].includes(r.status);include.onchange=()=>{excluded[r.index]=!include.checked;invalidate();feedback.textContent=t("Controleer de verschillen opnieuw.","Preview the differences again.","Unterschiede erneut prüfen.")};
     tbody.append(n("tr","",n("td","",include),n("td","",e("strong",r.code),r.description?muted(r.description):null),n("td","",target),e("td",dash(r.current)),e("td",dash(r.quantity)),e("td",importStatus(r.status),r.status==="ready"?"":"hi-warning")))
@@ -637,5 +714,5 @@ async function mountOverview(container,config,kind="stock"){
  }else if(kind==="actions")host.remove();
 }
 window.addEventListener("resize",hideHover);window.addEventListener("scroll",hideHover,true);
-window.HolomedInventory={attach,open,mountOverview,parseDelimited,xlsxSheets,exactLayout,exactRows,dossierRows,matchingSuggestions,clearHover:hideHover};
+window.HolomedInventory={attach,open,mountOverview,parseDelimited,xlsxSheets,exactLayout,exactRows,dossierRows,wooMapping,matchingSuggestions,clearHover:hideHover};
 })();
