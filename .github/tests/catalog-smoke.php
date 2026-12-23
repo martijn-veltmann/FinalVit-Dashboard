@@ -36,3 +36,5 @@ cat_check(count($groups['amazon_eu'])===10&&count($groups['amazon_other'])===8,'
 cat_check($flat['finalvit']['locales']===['en','nl']&&$flat['amazon-de']['locales']===['de'],'Language needs');
 cat_check($flat['google-shopping']['type']==='feed','Feeds distinct from sales channels');
 echo "Catalogue normalization, conflicts, stable identity, business metadata and channel groups OK\n";
+
+require __DIR__.'/catalog-mapping-smoke.php';
