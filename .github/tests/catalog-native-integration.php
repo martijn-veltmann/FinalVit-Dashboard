@@ -33,8 +33,20 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
         verify(fv_cat_import_owner($db,'unit',$unitId)==='native','Each native unit has explicit ownership');
         verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_stock WHERE unit_id=?',[$unitId])->fetchColumn()===0,'No manufactured physical stock');
     }
+
+    $beforeRevision=$variable['revision'];
+    $renamed=fv_cat_native_draft_rename($db,$actor,$variable['product_id'],'Fixture gel revised',$beforeRevision);
+    verify($renamed['revision']!==$beforeRevision,'Renaming changes draft revision');
+    $read=fv_cat_native_draft_read($db,$variable['product_id']);
+    verify($read['spec']['name']==='Fixture gel revised','Updated native name persisted');
+    $afterRetry=fv_cat_native_draft_create($db,$actor,$gel);
+    verify($afterRetry['product_id']===$variable['product_id']&&$afterRetry['revision']===$renamed['revision'],'Original request remains idempotent after accepted edit');
+    try{fv_cat_native_draft_rename($db,$actor,$variable['product_id'],'Stale overwrite',$beforeRevision);throw new LogicException('Stale edit accepted');}
+    catch(RuntimeException $e){verify($e->getMessage()==='catalog_native_conflict','Stale edit must be rejected');}
+    verify(fv_cat_native_draft_read($db,$variable['product_id'])['spec']['name']==='Fixture gel revised','Conflict never overwrites accepted edit');
+    verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_native_history WHERE product_id=?',[$variable['product_id']])->fetchColumn()===1,'Accepted draft change has one history record');
     $stored=fv_cat_query($db,'SELECT spec,revision FROM fv_catalog_native_drafts WHERE product_id=?',[$variable['product_id']])->fetch(PDO::FETCH_ASSOC);
-    verify(is_array($stored)&&hash_equals($stored['revision'],$variable['revision']),'Draft revision retained');
+    verify(is_array($stored)&&hash_equals($stored['revision'],$renamed['revision']),'Draft revision retained');
     verify(count(fv_cat_decode($stored['spec'])['selectors'])===3,'Typed variant selectors retained');
     $unexpected=$gel;$unexpected['sku']='MUST-NOT-DROP';
     try{fv_cat_native_spec($unexpected);throw new LogicException('Unsupported input silently accepted');}
