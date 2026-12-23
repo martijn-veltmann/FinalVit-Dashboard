@@ -3,6 +3,7 @@ declare(strict_types=1);
 ini_set('display_errors','0');
 require_once __DIR__.'/portal-auth.php';
 require_once __DIR__.'/portal-inventory.php';
+require_once __DIR__.'/portal-guided-import.php';
 fv_headers();header('Content-Type: application/json; charset=utf-8');
 function fv_inv_reply(int $status,array $body):never{http_response_code($status);echo fv_cat_json($body);exit;}
 if(!fv_https())fv_inv_reply(403,['error'=>'https_required']);
@@ -28,6 +29,8 @@ try{
         case 'mapping_hints':fv_inv_reply(200,fv_exact_save_hints($db,$u,$input));
         case 'mapping_save':fv_inv_reply(200,['mapping'=>fv_exact_save($db,$u,$input)]);
         case 'save':fv_inv_save($db,$u,$input,$groups);fv_inv_reply(200,['ok'=>true]);
+        case 'guided_preview':fv_inv_reply(200,fv_guided_preview($db,$input));
+        case 'guided_confirm':fv_inv_reply(200,fv_guided_confirm($db,$u,$input));
         case 'preview':fv_inv_reply(200,['preview'=>fv_inv_import_preview($db,$input)]);
         case 'apply':fv_inv_reply(200,['result'=>fv_inv_import_apply($db,$u,$input)]);
         default:throw new InvalidArgumentException('inventory_action');

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 require_once __DIR__.'/../../portal-inventory.php';
+require_once __DIR__.'/../../portal-guided-import.php';
 function test_inventory(PDO $db,array $actor):void{
     fv_inv_schema($db);
     $groups=['websites'=>[['id'=>'finalvit','name'=>'FinalVit','type'=>'sales']],'marketplaces'=>[['id'=>'amazon-de','name'=>'Amazon DE','type'=>'sales']],'wholesale'=>[],'other'=>[]];
@@ -85,5 +86,33 @@ function test_inventory(PDO $db,array $actor):void{
     $correct=fv_exact_save($db,$actor,['revision'=>$mapped['revision'],'confirmed'=>true,'changes'=>[['code'=>'reduced-new','decision'=>'clear']]]);
     verify(fv_inv_free_read($db)[$b]['quantity']===null&&fv_inv_free_read($db)[$b]['status']==='review','Remapping invalidates free observation');
     verify(fv_inv_view($db,$groups)['last_free_import']!==null,'Separate import history visible');
-    echo "Inventory database: stock, reviewed Exact import, dossier and independent free stock OK\n";
+    // The first guided import compares before registering anything.
+    $stamp=gmdate('Y-m-d H:i:s',time()-300);
+    foreach([1901=>[$a,'en',12],1902=>[$a,'nl',12],1903=>[$b,'en',7],1904=>[$b,'nl',8]] as $sourceId=>[$uid,$lang,$q]){
+        $payload=['id'=>$sourceId,'name'=>'Fixture supplement','manage_stock'=>true,'stock_quantity'=>$q,'stock_status'=>'instock'];
+        fv_cat_query($db,"INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,'variation',?,1,?)",[$sourceId,$id,$uid,$lang,fv_cat_json($payload),$stamp]);
+    }
+    $guided=['kind'=>'free','as_of'=>gmdate('Y-m-d\TH:i:s\Z',time()-200),'rows'=>[['code'=>'guided-a','description'=>'New A code','quantity'=>'8'],['code'=>'guided-b','description'=>'New B code','quantity'=>'6'],['code'=>'guided-gallon','description'=>'Liquid','unit_label'=>'GALLO','quantity'=>'9']]];
+    $before=fv_exact_records($db);$beforeStock=fv_inv_read($db);$beforeFree=fv_inv_free_read($db);
+    $v=fv_guided_preview($db,$guided);$g=$v['guide'];$targets=array_column($g['targets'],null,'id');
+    verify($targets[$a]['website_stock']===12&&$targets[$a]['website_as_of']===$stamp,'Website count is source snapshot, not sum of translations');
+    verify($targets[$b]['website_stock']===null&&$targets[$b]['website_status']==='conflict','Conflicting website observations remain unknown');
+    verify(fv_exact_records($db)===$before&&fv_inv_read($db)===$beforeStock&&fv_inv_free_read($db)===$beforeFree&&$v['preview']['ready']===0,'Guided comparison is read-only');
+    $cmd=$guided+['review_revision'=>$g['revision'],'confirmed'=>true,'code'=>'guided-b','unit'=>$b];
+    $denied=false;try{fv_guided_confirm($db,array_replace($actor,['role'=>'member']),$cmd+['pieces_confirmed'=>true]);}catch(RuntimeException $e){$denied=true;}verify($denied,'Guided confirmation admin only');
+    $denied=false;try{fv_guided_confirm($db,$actor,$cmd);}catch(InvalidArgumentException $e){$denied=true;}verify($denied&&fv_exact_records($db)===$before,'Missing unit does not get implicitly confirmed');
+    $nonpiece=array_replace($cmd,['code'=>'guided-gallon','pieces_confirmed'=>true]);$denied=false;try{fv_guided_confirm($db,$actor,$nonpiece);}catch(InvalidArgumentException $e){$denied=true;}verify($denied,'Explicit incompatible source unit blocked');
+    $ok=fv_guided_confirm($db,$actor,$cmd+['pieces_confirmed'=>true]);verify($ok['ok']===true,'Inline confirmation succeeds');
+    $saved=fv_exact_records($db);verify($saved['guided-b']['unit']===$b&&$saved['guided-b']['metadata']['unit_label']==='stuk'&&!isset($saved['guided-a']),'Only selected file row registered and linked');
+    verify(fv_inv_read($db)===$beforeStock&&fv_inv_free_read($db)===$beforeFree,'Inline confirmation does not write stock');
+    $stale=false;try{fv_guided_confirm($db,$actor,$cmd+['pieces_confirmed'=>true]);}catch(RuntimeException $e){$stale=$e->getMessage()==='inventory_conflict';}verify($stale,'Stale guided review rejected');
+    $v=fv_guided_preview($db,$guided);verify($v['preview']['ready']===1,'One confirmed link is now ready');
+    $replace=$guided+['review_revision'=>$v['guide']['revision'],'confirmed'=>true,'code'=>'guided-a','unit'=>$a,'replace_code'=>$a];
+    $denied=false;try{fv_guided_confirm($db,$actor,$replace);}catch(InvalidArgumentException $e){$denied=true;}verify($denied&&fv_exact_records($db)[$a]['unit']===$a&&!isset(fv_exact_records($db)['guided-a']),'Failed correction preserves old link');
+    fv_guided_confirm($db,$actor,$replace+['pieces_confirmed'=>true]);$saved=fv_exact_records($db);
+    verify($saved[$a]['unit']===null&&$saved['guided-a']['unit']===$a,'Existing mapping replaced atomically');
+    verify(fv_inv_read($db)[$a]['quantity']===16&&fv_inv_read($db)[$b]['quantity']===23,'Correction does not move physical stock');
+    $v=fv_guided_preview($db,$guided);verify($v['preview']['ready']===2,'Final import remains a separate explicit action');
+    fv_cat_query($db,'DELETE FROM fv_catalog_records WHERE source_id IN (1901,1902,1903,1904)',[]);
+    echo "Inventory database: stock, reviewed Exact import, guided inline confirmation and independent free stock OK\n";
 }

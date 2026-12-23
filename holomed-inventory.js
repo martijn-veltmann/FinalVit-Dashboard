@@ -320,7 +320,7 @@ function matchingSuggestions(rows,targets){
    const matching=prepared.filter(z=>(z.x.source_ids||[]).some(id=>ids.has(String(id)))&&(!hint.sku||z.x.sku===hint.sku)&&(!hint.gtin||String(z.x.gtin)===hint.gtin));
    const choices=matching.filter(z=>available.includes(z));r.alternatives=choices.map(z=>({id:z.x.id,reason:"dossier",score:2000}));
    const unique=matching.length===1&&(!hint.sku||targets.filter(x=>x.sku===hint.sku).length===1)&&(!hint.gtin||targets.filter(x=>String(x.gtin)===hint.gtin).length===1);
-   if(hint.kind==="strong"&&ids.size===1&&unique&&choices.length===1){r.candidate=choices[0].x.id;r.reason="dossier";if(!claimed.has(r.candidate))claimed.set(r.candidate,[]);claimed.get(r.candidate).push(r)}
+   if(hint.kind==="strong"&&ids.size>0&&unique&&choices.length===1&&[...ids].every(id=>(choices[0].x.source_ids||[]).map(String).includes(id))){r.candidate=choices[0].x.id;r.reason="dossier";if(!claimed.has(r.candidate))claimed.set(r.candidate,[]);claimed.get(r.candidate).push(r)}
    else r.reason=hint.kind==="review"?"dossier_review":"dossier_changed";
    continue
   }
@@ -650,7 +650,7 @@ async function mappingDialog(config,overview,handoff=null){
 function importStatus(s){return({ignored:t("Genegeerd","Ignored","Ignoriert"),unit_review:t("Eenheid controleren","Check unit","Einheit prüfen"),source_changed:t("Artikelgegevens gewijzigd · mapping controleren","Item data changed · review mapping","Artikeldaten geändert · Zuordnung prüfen"),excluded:t("Overgeslagen","Skipped","Übersprungen"),ready:t("Gereed","Ready","Bereit"),invalid:t("Ongeldige rij","Invalid row","Ungültige Zeile"),mapping_conflict:t("Koppeling controleren","Check mapping","Zuordnung prüfen"),ambiguous:t("Dubbele artikelcode","Ambiguous code","Mehrdeutiger Artikelcode"),unmatched:t("Niet gekoppeld","Unmatched","Nicht zugeordnet"),duplicate:t("Dubbele rij / artikel","Duplicate row / item","Doppelte Zeile / Artikel"),newer_local:t("Nieuwere Holomed-invoer","Newer Holomed entry","Neuerer Holomed-Eintrag"),same_date_conflict:t("Afwijking op dezelfde peildatum","Same-date conflict","Abweichung am selben Stichtag"),already_imported:t("Al geïmporteerd","Already imported","Bereits importiert")})[s]||s}
 async function importDialog(config,overview,initial=null){
  options=config;if(dialog?.open||pending||!overview.can_edit)return;
- const d=createDialog(t("Exact-voorraad importeren","Import Exact stock","Exact-Bestand importieren"),"hi-import-dialog hi-preview-dialog");
+ const d=createDialog(t("Voorraad bijwerken","Update stock","Bestand aktualisieren"),"hi-import-dialog hi-preview-dialog hi-guided-dialog");
  const feedback=e("div",null,"hc-stock-feedback hi-preview-feedback");feedback.setAttribute("role","status");
  const file=e("input");file.type="file";file.accept=".csv,.tsv,.txt,.xlsx";file.setAttribute("aria-label",t("Exact-exportbestand","Exact export file","Exact-Exportdatei"));
  const filename=e("strong",t("Nog geen bestand gekozen","No file selected","Keine Datei ausgewählt"));
@@ -665,7 +665,9 @@ async function importDialog(config,overview,initial=null){
  const advanced=n("details","hi-preview-advanced",e("summary",t("Geavanceerde importinstellingen","Advanced import settings","Erweiterte Importeinstellungen")),n("div","hi-import-fields",delimLabel,n("label","",e("span",t("Artikelcode","Article code","Artikelcode")),code),n("label","",e("span",t("Voorraadkolom","Stock column","Bestandsspalte")),quantity)));advanced.hidden=true;
  const results=e("div",null,"hi-import-results");
  const footerNote=muted(t("Er is nog niets opgeslagen.","Nothing has been saved yet.","Noch nichts gespeichert."));
- let rows=null,sheets=[],layout=null,excluded={},last=null,requestData=null,sourceFile=null;
+ let rows=null,sheets=[],layout=null,excluded={},last=null,requestData=null,sourceFile=null,lastGuide=null,mappingsChanged=false,applied=false,guideSearch="",guideFilter="all",guidePage=0,guideFocus=null;
+ const manualChoices=new Map(),openEditors=new Set(),localHints=new Map();
+ d.addEventListener("close",()=>{if(mappingsChanged&&!applied)void config.changed?.(null)});
  const check=btn(t("Voorbeeld vernieuwen","Refresh preview","Vorschau aktualisieren"),()=>void preview(),"hc-tag");check.hidden=true;
  const mapping=btn(t("Koppelingen controleren","Review mappings","Zuordnungen prüfen"),()=>{
   if(pending||!sourceFile||!rows||!layout)return;
@@ -679,7 +681,7 @@ async function importDialog(config,overview,initial=null){
   lock(d,true);
   try{
    const r=await request({...snapshot,action:"apply",fingerprint,confirmed:true});
-   lock(d,false);d.close();try{await config.changed?.(null)}catch{}
+   applied=true;lock(d,false);d.close();try{await config.changed?.(null)}catch{}
    config.notify?.(r.result.applied+" "+t("artikelen geïmporteerd; ","items imported; ","Artikel importiert; ")+r.result.skipped+" "+t("overgeslagen.","skipped.","übersprungen."))
   }catch(err){
    lock(d,false);invalidate();check.hidden=false;
@@ -688,12 +690,12 @@ async function importDialog(config,overview,initial=null){
  },"primary hi-preview-apply");
  const footer=n("div","hi-preview-footer",footerNote,n("div","hi-preview-actions",mapping,check,apply));
  function invalidate(){
-  last=null;requestData=null;apply.disabled=true;apply.textContent=t("OK, importeren","OK, import","OK, importieren");
+  last=null;lastGuide=null;requestData=null;apply.disabled=true;apply.hidden=true;apply.textContent=t("OK, importeren","OK, import","OK, importieren");
   footerNote.textContent=t("Er is nog niets opgeslagen.","Nothing has been saved yet.","Noch nichts gespeichert.")
  }
  function clear(reset=true){
   invalidate();results.replaceChildren();mapping.hidden=true;
-  if(reset)excluded={};
+  if(reset){excluded={};manualChoices.clear();openEditors.clear();guidePage=0;guideFilter="all";guideSearch="";localHints.clear();dossierFile.value="";dossierInfo.textContent=t("Optioneel: gebruik het eerder voorbereide controledossier.","Optional: use the previously prepared review workbook.","Optional: vorbereitetes Prüfdossier verwenden.")}
  }
  function populate(resetDate=true){
   clear();layout=exactLayout(rows);
@@ -746,7 +748,137 @@ async function importDialog(config,overview,initial=null){
   rows=null;clear();lock(d,true);try{rows=await sheets[Number(sheet.value)].read();populate();feedback.textContent=""}catch(err){failedFile(err)}finally{lock(d,false);code.disabled=quantity.disabled=!!layout;apply.disabled=true}
   if(rows&&layout)await preview()
  };
- for(const x of [code,quantity,date])x.onchange=()=>{clear(false);if(x!==date)excluded={};if(rows)void preview()};
+ for(const x of [code,quantity,date])x.onchange=()=>{clear(false);if(x!==date)excluded={};manualChoices.clear();openEditors.clear();if(rows)void preview()};
+  // A website-first review. Current workbook rows are ephemeral until the user checks a link.
+ function renderGuided(res,input,guide){
+  const targets=guide.targets,all=guide.rows,byCode=new Map(all.map(r=>[r.code,r]));
+  const fileRows=all.filter(r=>r.in_file),available=fileRows.filter(r=>!r.ignored&&!r.stale&&!r.incompatible&&possibleUnit(r));
+  const resultRows=new Map(res.rows.map(r=>[r.code,r]));
+  const hints=localHints;
+  const forMatching=all.map(r=>{const h=hints.get(r.code);const row=h&&h.description===r.metadata.description?{...r,hint:h}:r;return !r.in_file||r.stale||r.incompatible?{...row,status:"ignored"}:row});
+  const suggestions=matchingSuggestions(forMatching,targets);
+  const proposed=new Map(),claimedDrafts=new Set(Array.from(manualChoices.values()).filter(Boolean));
+  for(const r of available){const s=suggestions.get(r.code);if(s?.candidate&&!claimedDrafts.has(r.code)&&!proposed.has(s.candidate))proposed.set(s.candidate,r)}
+  const byUnit=new Map(all.filter(r=>r.unit).map(r=>[r.unit,r]));
+  const entries=targets.map(x=>{
+   const old=byUnit.get(x.id),choice=manualChoices.get(x.id),r=choice!==undefined?byCode.get(choice):old?.in_file?old:old?null:proposed.get(x.id)||null;
+   const source=r?.in_file?r:null,pr=source?resultRows.get(source.code):null;
+   const linked=!!(source?.unit===x.id&&source.status==="linked"&&pr?.unit===x.id);
+   const state=source?linked?pr.status==="ready"?"ready":pr.status==="excluded"||pr.status==="already_imported"?"unchanged":"blocked":source.stale||source.incompatible||!possibleUnit(source)||source.ignored||source.unit&&source.unit!==x.id?"blocked":"proposed":"missing";
+   return {x,old,source,pr,linked,state}
+  });
+  const stat=(value,label,cls="")=>n("div","hi-preview-stat "+cls,e("strong",value),muted(label));
+  const proposedCount=entries.filter(a=>a.state==="proposed").length,missing=entries.filter(a=>a.state==="missing").length,blocked=entries.filter(a=>a.state==="blocked").length;
+  const stats=n("div","hi-preview-stats",stat(targets.length,t("Assortimentsartikelen","Catalogue items","Sortimentsartikel")),stat(res.ready,t("Klaar voor import","Ready to import","Importbereit"),"hi-preview-good"),stat(proposedCount,t("Klopt dit artikel?","Confirm these items","Artikel bestätigen"),proposedCount?"hi-preview-review":""),stat(missing+blocked,t("Geen match / controleren","No match / review","Kein Treffer / prüfen"),missing+blocked?"hi-preview-review":""));
+  const heading=n("div","hi-preview-heading",e("h3",t("Importvoorbeeld","Import preview","Importvorschau")),muted(res.rows.length+" "+t("regels in dit Excel-bestand","rows in this workbook","Zeilen in dieser Datei")));
+  results.replaceChildren(heading,stats);
+  const instruction=proposedCount||missing||blocked?t("Controleer of de Exact-benaming bij het websiteproduct hoort. Klik op Klopt of kies een ander artikel. Alleen groene, aangevinkte regels worden bijgewerkt.","Check whether the Exact name belongs to the website item. Confirm or choose another item. Only green, selected rows will be updated.","Prüfen, ob der Exact-Name zum Website-Artikel gehört. Bestätigen oder anderen Artikel wählen. Nur grüne, ausgewählte Zeilen werden aktualisiert."):t("Controleer de nieuwe voorraadwaarden en klik op OK. Vink een artikel uit als je het nu niet wilt bijwerken.","Review the new quantities and click OK. Untick an item to skip it.","Neue Bestände prüfen und OK anklicken. Nicht zu aktualisierende Artikel abwählen.");
+  results.append(n("div","hi-guide-instruction",e("strong",t("2. Controleer je websiteproducten","2. Review your website items","2. Website-Artikel prüfen")),muted(instruction),input.kind==="free"&&available.some(missingUnit)?muted(t("Het Excel-bestand vermeldt geen eenheid. Met ‘Klopt, stuks’ bevestig je ook dat het aantal verkoopverpakkingen klopt.","The workbook has no unit. ‘Correct, pieces’ also confirms that it counts retail packs.","Die Datei enthält keine Einheit. ‘Stimmt, Stück’ bestätigt auch die Anzahl Verkaufspackungen.")):null));
+  const search=e("input");search.type="search";search.placeholder=t("Zoek op productnaam, merk of artikelcode","Search product, brand or item code","Produkt, Marke oder Artikelcode suchen");search.setAttribute("aria-label",t("Zoek websiteproduct","Search website item","Website-Artikel suchen"));search.value=guideSearch;
+  const filter=e("select");filter.setAttribute("aria-label",t("Toon artikelen","Show items","Artikel anzeigen"));
+  for(const [key,label] of [["all",t("Alle websiteartikelen","All website items","Alle Website-Artikel")],["proposed",t("Te bevestigen","To confirm","Zu bestätigen")],["missing",t("Geen match","No match","Kein Treffer")],["blocked",t("Te controleren","Needs review","Zu prüfen")],["ready",t("Klaar voor import","Ready to import","Importbereit")],["unchanged",t("Niet bijwerken / al verwerkt","Skip / already imported","Überspringen / bereits importiert")]]){const o=e("option",label);o.value=key;filter.append(o)}filter.value=guideFilter;
+  const list=n("div","hi-guide-list"),pages=n("div","hi-guide-pages");
+  const sourceLabel=x=>({instock:t("Op voorraad","In stock","Auf Lager"),outofstock:t("Niet op voorraad","Out of stock","Nicht auf Lager"),onbackorder:t("Nabestelling","Backorder","Nachbestellung"),conflict:t("Verschilt per taal","Differs by language","Je Sprache unterschiedlich")})[x.website_status]||t("Geen voorraadgetal bekend","No quantity known","Keine Bestandsmenge bekannt");
+  function valueBox(label,value,note=""){return n("div","hi-guide-value",muted(label),e("strong",dash(value)),note?muted(note):null)}
+  async function confirm(a,action){
+   if(pending||!a.source||!requestData)return;
+   const r=a.source,previous=a.old&&a.old.code!==r.code?a.old.code:null;
+   const snapshot=requestData;
+   lock(d,true);
+   feedback.textContent=t("Artikelkoppeling opslaan…","Saving item link…","Artikelzuordnung speichern…");
+   try{
+    await request({...snapshot,action:"guided_confirm",code:r.code,unit:a.x.id,replace_code:previous,pieces_confirmed:missingUnit(r),confirmed:true,review_revision:guide.revision});
+    mappingsChanged=true;manualChoices.delete(a.x.id);openEditors.delete(a.x.id);
+    lock(d,false);await preview();
+   }catch(err){
+    lock(d,false);invalidate();check.hidden=false;
+    feedback.textContent=t("Koppeling niet gewijzigd. ","Link not changed. ","Zuordnung unverändert. ")+errorText(err)+" "+t("Vernieuw het voorbeeld en probeer opnieuw.","Refresh the preview and try again.","Vorschau aktualisieren und erneut versuchen.")
+   }
+  }
+  function draw(){
+   const q=guideSearch.trim().toLowerCase();
+   const filtered=entries.filter(a=>(guideFilter==="all"||a.state===guideFilter)&&(!q||[a.x.name,a.x.brand,a.x.sku,a.x.gtin,...(a.x.attributes||[]).map(b=>b.option),a.source?.code,a.source?.metadata.description].filter(Boolean).join(" ").toLowerCase().includes(q)));
+   // First-time review starts with suggestions, not a collapsed list of unknown Exact records.
+   if(guideFilter==="all"&&!q)filtered.sort((a,b)=>({proposed:0,ready:1,blocked:2,missing:3,unchanged:4})[a.state]-({proposed:0,ready:1,blocked:2,missing:3,unchanged:4})[b.state]||a.x.name.localeCompare(b.x.name));
+   const lastPage=Math.max(0,Math.ceil(filtered.length/25)-1);if(guideFocus){const index=filtered.findIndex(a=>a.x.id===guideFocus);if(index>=0)guidePage=Math.floor(index/25);guideFocus=null}guidePage=Math.min(guidePage,lastPage);
+   list.replaceChildren();
+   for(const a of filtered.slice(guidePage*25,guidePage*25+25)){
+    const {x,old,source,pr,state}=a;
+    const variant=(x.attributes||[]).map(b=>b.option).filter(Boolean).join(" / ");
+    const photo=e("div",null,"hi-guide-photo");
+    if(x.image){const img=e("img");img.src=x.image;img.alt="";img.loading="lazy";img.onerror=()=>{photo.replaceChildren(e("span","—"))};photo.append(img)}else photo.append(e("span","—"));
+    const product=n("div","hi-guide-product",photo,n("div","",e("strong",x.name),variant?e("div",variant,"hi-guide-variant"):null,muted([x.brand,x.sku].filter(Boolean).join(" · "))));
+    const websiteNote=sourceLabel(x)+(x.website_as_of?" · "+dateLabel(x.website_as_of):"");
+    const isFree=input.kind==="free",current=isFree?x.free_stock:x.physical_stock;
+    const currentNote=isFree?(x.free_as_of?dateLabel(x.free_as_of):t("Nog niet ingelezen","Not imported yet","Noch nicht importiert")):t("Fysieke voorraad","Physical stock","Physischer Bestand");
+    const values=n("div","hi-guide-values",valueBox(t("FinalVit · laatst opgehaald","FinalVit · last fetched","FinalVit · zuletzt abgerufen"),x.website_stock,websiteNote),valueBox(isFree?t("Holomed · vrije voorraad","Holomed · free stock","Holomed · freier Bestand"):t("Holomed · fysiek","Holomed · physical","Holomed · physisch"),current,currentNote),valueBox(isFree?t("Excel · vrije voorraad","Excel · free stock","Excel · freier Bestand"):t("Excel · fysiek","Excel · physical","Excel · physisch"),pr?.quantity,pr&&current!==null&&current!==undefined&&pr.quantity!==null?((pr.quantity-current>0?"+":"")+(pr.quantity-current)+" "+t("verschil","difference","Differenz")):""));
+    const status=a.linked?"linked":state==="proposed"?"proposed":"unmatched";
+    const statusText=state==="ready"?t("Gekoppeld · klaar","Linked · ready","Verknüpft · bereit"):state==="proposed"?t("Klopt dit?","Is this correct?","Stimmt das?"):state==="missing"?t("Geen match in Excel","No match in Excel","Kein Treffer in Excel"):a.linked?t("Gekoppeld · ","Linked · ","Verknüpft · ")+importStatus(pr.status):t("Controle nodig","Needs review","Prüfung nötig");
+    const mark=n("span","hi-map-lamp-label",e("span",null,"hi-map-lamp hi-map-"+status),e("span",statusText));
+    const exactName=source?source.metadata.description:t("Nog geen passend Exact-artikel","No matching Exact item yet","Noch kein passender Exact-Artikel");
+    const match=n("div","hi-guide-match",n("div","hi-guide-match-title",mark,e("strong",exactName)),source?muted(source.code):old?muted(t("Vorige code ontbreekt in dit bestand: ","Previous code is missing in this file: ","Bisheriger Code fehlt in dieser Datei: ")+old.code):null);
+    if(source&&state==="proposed"){
+     const reason=suggestions.get(source.code)?.reason;
+     if(reason&&!manualChoices.has(x.id))match.append(muted(mappingReason(reason)));
+     if(old&&old.code!==source.code)match.append(muted(t("Vervangt koppeling met ","Replaces link to ","Ersetzt Zuordnung mit ")+old.code));
+    }
+    if(state==="blocked"&&pr)match.append(muted(importStatus(pr.status)));
+    if(source?.hint?.note)match.append(muted(source.hint.note));
+    const actions=n("div","hi-guide-row-actions");
+    if(state==="proposed"){
+     const text=old&&old.code!==source.code?(missingUnit(source)?t("Vervang · stuks","Replace · pieces","Ersetzen · Stück"):t("Vervang koppeling","Replace link","Zuordnung ersetzen")):missingUnit(source)?t("Klopt, stuks","Correct, pieces","Stimmt, Stück"):t("Klopt","Correct","Stimmt");
+     const check=btn("✓ "+text,()=>void confirm(a,check),"hi-guide-confirm");check.setAttribute("aria-label",x.name+" · "+text);actions.append(check)
+    }
+    const edit=btn(t("Ander artikel","Choose another item","Anderen Artikel wählen"),()=>{if(openEditors.has(x.id))openEditors.delete(x.id);else openEditors.add(x.id);draw()},"hc-tag hi-guide-edit");edit.setAttribute("aria-label",x.name+" · "+t("Ander artikel","Choose another item","Anderen Artikel wählen"));actions.append(edit);
+    if(a.linked&&(state==="ready"||pr?.status==="excluded")){
+     const include=e("input");include.type="checkbox";include.checked=pr.status==="ready";include.setAttribute("aria-label",pr.code+" "+t("importeren","import","importieren"));
+     include.onchange=()=>{excluded[pr.index]=!include.checked;void preview()};
+     actions.append(n("label","hi-guide-include",include,e("span",t("Meenemen","Include","Mitnehmen"))))
+    }
+    const editor=n("div","hi-guide-editor");
+    if(openEditors.has(x.id)){
+     const find=e("input");find.type="search";find.placeholder=t("Zoek in dit Excel-bestand","Search this workbook","In dieser Excel-Datei suchen");find.setAttribute("aria-label",x.name+" · "+find.placeholder);
+     const select=e("select");select.setAttribute("aria-label",x.name+" · Exact");
+     const items=available.filter(r=>(!r.unit||r.unit===x.id)&&(!Array.from(manualChoices.entries()).some(([id,code])=>id!==x.id&&code===r.code)));
+     function fill(){
+      const q=find.value.toLowerCase().trim(),prev=select.value||source?.code||"";
+      select.replaceChildren();const blank=e("option",t("Kies het juiste artikel","Choose the correct item","Richtigen Artikel wählen"));blank.value="";select.append(blank);
+      for(const r of items.filter(r=>!q||[r.code,r.metadata.description].join(" ").toLowerCase().includes(q))){const rr=resultRows.get(r.code);const o=e("option",r.metadata.description+" · "+r.code+" · "+dash(rr?.quantity));o.value=r.code;select.append(o)}
+      if(Array.from(select.options).some(o=>o.value===prev))select.value=prev;
+     }
+     fill();find.oninput=fill;
+     select.onchange=()=>{
+      manualChoices.set(x.id,select.value);openEditors.delete(x.id);guideFocus=x.id;guideFilter="all";
+      // A replacement draft must not silently import the old confirmed code.
+      if(old&&old.code!==select.value){const previous=resultRows.get(old.code);if(previous)excluded[previous.index]=true}
+      void preview()
+     };
+     editor.append(find,select,muted(t("Kies een Exact-artikel; controleer daarna naam, verpakking en aantal.","Choose an Exact item, then check name, pack and quantity.","Exact-Artikel wählen; danach Name, Packung und Menge prüfen.")))
+    }
+    const row=n("section","hi-guide-row",product,values,n("div","hi-guide-matcharea",match,actions),editor);
+    row.dataset.guideUnit=x.id;row.dataset.status=state;list.append(row)
+   }
+   if(!filtered.length)list.append(muted(t("Geen producten in deze selectie.","No items in this selection.","Keine Artikel in dieser Auswahl.")));
+   const prev=btn("‹",()=>{guidePage--;draw()},"hc-tag"),next=btn("›",()=>{guidePage++;draw()},"hc-tag");prev.disabled=guidePage===0;next.disabled=guidePage===lastPage;
+   pages.replaceChildren(muted(filtered.length+" "+t("artikelen · pagina ","items · page ","Artikel · Seite ")+(guidePage+1)+" / "+(lastPage+1)),prev,next)
+  }
+  search.oninput=()=>{guideSearch=search.value;guidePage=0;draw()};filter.onchange=()=>{guideFilter=filter.value;guidePage=0;draw()};
+  results.append(n("div","hi-guide-filters",search,filter),list,pages);draw();
+  const shown=new Set(entries.map(a=>a.source?.code).filter(Boolean)),outside=res.rows.filter(r=>!shown.has(r.code));
+  if(outside.length){
+   const details=n("details","hi-preview-exceptions",e("summary",outside.length+" "+t("overige regels uit Exact (niet verwerkt)","other Exact rows (not imported)","weitere Exact-Zeilen (nicht importiert)")));
+   const body=n("div","hi-guide-outside");for(const r of outside)body.append(n("div","hi-guide-outside-row",n("div","",e("strong",r.description||r.code),muted(r.code)),e("span",dash(r.quantity)),muted(importStatus(r.status))));
+   details.append(muted(t("Deze regels worden niet automatisch aan websiteproducten gekoppeld. Er wordt niets verwijderd.","These rows are not automatically linked to website items. Nothing is deleted.","Diese Zeilen werden nicht automatisch Website-Artikeln zugeordnet. Nichts wird gelöscht.")),body);results.append(details)
+  }
+  if(!targets.length)results.append(n("div","hi-preview-empty",e("strong",t("Er zijn nog geen websiteproducten opgehaald.","No website items have been fetched yet.","Noch keine Website-Artikel abgerufen.")),muted(t("Sluit dit venster en actualiseer eerst FinalVit in Assortiment.","Close this window and refresh FinalVit in Catalogue first.","Fenster schließen und zuerst FinalVit im Sortiment aktualisieren."))));
+  footerNote.textContent=res.ready?res.ready+" "+t("artikelen worden bijgewerkt in Holomed; FinalVit blijft ongewijzigd.","items will be updated in Holomed; FinalVit remains unchanged.","Artikel werden in Holomed aktualisiert; FinalVit bleibt unverändert."):t("Bevestig een passend artikel of kies een andere koppeling. Er is nog geen voorraad gewijzigd.","Confirm a matching item or choose another link. No stock has changed.","Passenden Artikel bestätigen oder andere Zuordnung wählen. Bestand unverändert.");
+  apply.textContent=res.ready?t("OK, importeer ","OK, import ","OK, importiere ")+res.ready+" "+(res.ready===1?t("artikel","item","Artikel"):t("artikelen","items","Artikel")):t("Geen artikelen gereed","No items ready","Keine Artikel bereit");
+  const visible=new Set(entries.filter(a=>a.linked&&a.pr?.status==="ready").map(a=>a.x.id));
+  const complete=res.rows.filter(r=>r.status==="ready").every(r=>visible.has(r.unit));
+  apply.disabled=!res.ready||!complete;apply.hidden=!res.ready||!complete;mapping.hidden=true;
+  if(!complete)footerNote.textContent=t("Niet alle importregels zijn zichtbaar bij de websiteproducten. Vernieuw het voorbeeld of kies de juiste artikelen.","Not all import rows are visible among the website items. Refresh or choose the correct items.","Nicht alle Importzeilen sind bei Website-Artikeln sichtbar. Vorschau aktualisieren oder Artikel wählen.");
+ }
+
  function renderPreview(res,input){
   const count=s=>res.rows.filter(r=>s.includes(r.status)).length;
   const attention=res.rows.length-count(["ready","excluded","ignored","already_imported"]);
@@ -787,7 +919,7 @@ async function importDialog(config,overview,initial=null){
   }
   footerNote.textContent=res.ready?res.ready+" "+t("artikelen worden verwerkt; ","items will be imported; ","Artikel werden importiert; ")+res.blocked+" "+t("blijven ongewijzigd.","remain unchanged.","bleiben unverändert."):t("Er is niets gewijzigd.","Nothing has changed.","Nichts geändert.");
   apply.textContent=res.ready?t("OK, importeer ","OK, import ","OK, importiere ")+res.ready+" "+(res.ready===1?t("artikel","item","Artikel"):t("artikelen","items","Artikel")):t("Geen artikelen gereed","No items ready","Keine Artikel bereit");
-  apply.disabled=!res.ready
+  apply.disabled=!res.ready;apply.hidden=false
  }
  async function preview(){
   if(pending)return;
@@ -800,13 +932,30 @@ async function importDialog(config,overview,initial=null){
    const c=Number(code.value),q=Number(quantity.value);
    const imported=layout?exactRows(rows,layout):rows.slice(1).map(r=>({code:String(r[c]??"").trim(),quantity:String(r[q]??"").trim()}));
    const input={kind:layout?.kind||"physical",as_of:when.toISOString(),rows:imported.map((r,i)=>({...r,...(excluded[i]?{skip:true}:{})}))};
-   const res=(await request({action:"preview",...input})).preview;
-   lock(d,false);code.disabled=quantity.disabled=!!layout;last=res;requestData=input;
-   renderPreview(res,input);feedback.textContent=t("Voorbeeld bijgewerkt. Niets is nog opgeslagen.","Preview updated. Nothing has been saved.","Vorschau aktualisiert. Noch nichts gespeichert.")
+   const response=await request({action:layout?"guided_preview":"preview",...input});const res=response.preview;
+   lock(d,false);code.disabled=quantity.disabled=!!layout;last=res;lastGuide=response.guide||null;requestData=input;
+   if(lastGuide)renderGuided(res,input,lastGuide);else renderPreview(res,input);
+   feedback.textContent=mappingsChanged?t("Koppelingen opgeslagen. Voorraad nog niet gewijzigd.","Links saved. Stock not yet changed.","Zuordnungen gespeichert. Bestand noch unverändert."):t("Voorbeeld klaar. Er is nog niets opgeslagen.","Preview ready. Nothing has been saved.","Vorschau fertig. Noch nichts gespeichert.")
   }catch(err){if(pending)lock(d,false);invalidate();results.replaceChildren();check.hidden=false;feedback.textContent=errorText(err)}
  }
+
+ const dossierFile=e("input");dossierFile.type="file";dossierFile.accept=".xlsx";dossierFile.setAttribute("aria-label",t("Eerder voorbereid controledossier","Previously prepared review workbook","Vorbereitetes Prüfdossier"));
+ const dossierInfo=muted(t("Alleen nodig als je de eerder voorbereide matches wilt gebruiken. Je kunt ook direct met het voorraadbestand verder.","Only needed if you want to use previously prepared matches. You can continue with the stock file alone.","Nur bei Bedarf vorbereitete Vorschläge nutzen. Die Bestandsdatei allein genügt."));
+ const dossier=n("details","hi-preview-advanced",e("summary",t("Eerdere matchvoorstellen (optioneel)","Previous match suggestions (optional)","Frühere Zuordnungsvorschläge (optional)")),dossierInfo,dossierFile);
+ dossierFile.onchange=async()=>{
+  if(pending||!dossierFile.files[0]||!lastGuide)return;
+  lock(d,true);
+  try{
+   const workbook=await xlsxSheets(dossierFile.files[0]),sheets={};
+   for(const s of workbook)if(["Sterke voorstellen","Controleren","Buiten selectie"].includes(s.name))sheets[s.name]=await s.read();
+   const hints=dossierRows(sheets);localHints.clear();for(const h of hints)localHints.set(h.code,h);
+   lock(d,false);dossierInfo.textContent=hints.length+" "+t("voorstellen gelezen; alleen passende codes en omschrijvingen worden getoond.","suggestions read; only matching codes and descriptions are shown.","Vorschläge gelesen; nur passende Codes und Beschreibungen werden angezeigt.");
+   manualChoices.clear();if(last&&requestData&&lastGuide)renderGuided(last,requestData,lastGuide)
+  }catch(err){lock(d,false);dossierInfo.textContent=errorText(err)}
+ };
+
  invalidate();
- d.append(n("div","hi-preview-source",n("div","hi-preview-file",e("span",t("1. Bestand","1. File","1. Datei"),"hi-preview-step"),filename,file,n("div","hi-preview-choose",chooseFile),sourceNote),n("label","hi-preview-date",e("span",t("Peildatum","Snapshot date","Stichtag")),date),sheetLabel),advanced,feedback,results,footer);
+ d.append(n("div","hi-preview-source",n("div","hi-preview-file",e("span",t("1. Bestand","1. File","1. Datei"),"hi-preview-step"),filename,file,n("div","hi-preview-choose",chooseFile),sourceNote),n("label","hi-preview-date",e("span",t("Peildatum","Snapshot date","Stichtag")),date),sheetLabel),advanced,dossier,feedback,results,footer);
  if(initial?.file)void readFile(initial.file,initial)
 }
 async function mountOverview(container,config,kind="stock"){
