@@ -31,7 +31,7 @@ try{
             if(!$admin)foreach($detail['records'] as &$record){unset($record['payload']['business_meta']['_woosea_cost_of_good_sold']);}unset($record);
             fv_cat_reply(200,['detail'=>fv_inv_free_detail($db,$detail)]);
         }
-        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_inv_free_list($db,fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))),'trash'=>$admin?fv_cat_content_list($db,fv_cat_trash_list($db)):[],'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin]);
+        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_inv_free_list($db,fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))),'trash'=>$admin?fv_cat_content_list($db,fv_cat_trash_list($db)):[],'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin,'can_native_create'=>$admin&&fv_cat_native_enabled()]);
     }
     if(!$admin)fv_cat_reply(403,['error'=>'admin_required']);
     $host=strtolower((string)($_SERVER['HTTP_HOST']??''));
@@ -42,11 +42,13 @@ try{
     if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('invalid_request');
     $action=$input['action']??'';
     if($action==='native_draft_create'){
+        if(!fv_cat_native_enabled())fv_cat_reply(409,['error'=>'catalog_native_disabled']);
         // Local concept only; no source write, publication, price, inventory or channel selection.
         if(!is_array($input['product']??null)||array_is_list($input['product']))throw new InvalidArgumentException('native_payload');
         fv_cat_reply(201,['native_draft'=>fv_cat_native_draft_create($db,$u,$input['product'])]);
     }
     if($action==='native_draft_rename'){
+        if(!fv_cat_native_enabled())fv_cat_reply(409,['error'=>'catalog_native_disabled']);
         if(!is_string($input['id']??null)||!is_string($input['name']??null)||!is_string($input['revision']??null))throw new InvalidArgumentException('native_update_fields');
         fv_cat_reply(200,['native_draft'=>fv_cat_native_draft_rename($db,$u,$input['id'],$input['name'],$input['revision'])]);
     }
