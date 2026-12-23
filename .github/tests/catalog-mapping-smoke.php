@@ -53,6 +53,10 @@ $badProfile=$profile;$badProfile['rules'][1]['output_type']='boolean';
 map_assert(in_array('invalid_output_type',array_column(fv_map_dryrun($ctx,$values,$badProfile)['issues'],'code'),true),'Invalid destination type must be blocked');
 $badProfile=$profile;$badProfile['rules'][1]['target']='title';
 try{fv_map_dryrun($ctx,$values,$badProfile);throw new LogicException('Duplicate outbound target accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_duplicate_target','Duplicate target rejected');}
+$extraProfile=$profile;$extraProfile['required_unimplemented_feature']='must_fail';
+try{fv_map_dryrun($ctx,$values,$extraProfile);throw new LogicException('Unknown profile setting accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_profile','Unknown profile setting blocks processing');}
+$extraScope=$profile;$extraScope['scope']['unit_id']='different';
+try{fv_map_dryrun($ctx,$values,$extraScope);throw new LogicException('Unknown profile scope accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_scope_mismatch','Scope cannot silently gain ignored keys');}
 $wrongCtx=$ctx;$wrongCtx['channel']='other-marketplace';
 try{fv_map_dryrun($wrongCtx,$values,$profile);throw new LogicException('Cross-account profile accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_scope_mismatch','Channel/account/market scoped');}
 $conditional=$profile;$conditional['rules'][]=['source'=>'family','target'=>'variation_family','datatype'=>'string','output_type'=>'string','required_if'=>['source'=>'has_variants','equals'=>true],'passthrough'=>true];
