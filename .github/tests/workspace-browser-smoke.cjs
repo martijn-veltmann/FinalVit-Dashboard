@@ -284,7 +284,7 @@ async function setup(context,user,role="admin"){
    if(u.searchParams.has("id")){const id=u.searchParams.get("id");return lifecycle(id).state==="trashed"?json({error:"catalog_product_trashed"},409):json({detail:detail(id)})}
    if(context.__catalogListFailures>0){context.__catalogListFailures--;return json({error:"catalog_unavailable"},503)}
    const trash=all.filter(p=>p.lifecycle.state==="trashed").map(p=>{const {channels,stock,free_stock,free_as_of,...summary}=p;return {...summary,source_active:p.source_active!==false,trashed_at:p.lifecycle.changed_at}});
-   return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_import:false});
+   return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_native_create:role==="admin",can_import:false});
   }
   if(p==="notifications.php"){
    assert.equal(route.request().headers()["x-holomed-request"],"notifications-v1");
