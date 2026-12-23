@@ -11,6 +11,8 @@ function fv_cat_schema(PDO $db):void{
         "CREATE TABLE IF NOT EXISTS fv_catalog_units (id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, summary LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, INDEX(product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_records (source_id BIGINT UNSIGNED PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, unit_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NULL, locale VARCHAR(12) CHARACTER SET ascii NOT NULL, kind VARCHAR(12) CHARACTER SET ascii NOT NULL, payload LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, observed_at DATETIME NOT NULL, INDEX(product_id,active), INDEX(unit_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_plans (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, channels LONGTEXT NOT NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_lifecycle (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, state VARCHAR(12) CHARACTER SET ascii NOT NULL, inactive_mode VARCHAR(12) CHARACTER SET ascii NULL, redirect_product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NULL, restore_state VARCHAR(12) CHARACTER SET ascii NULL, revision CHAR(64) CHARACTER SET ascii NOT NULL, changed_at DATETIME NOT NULL, changed_by BIGINT UNSIGNED NOT NULL, INDEX(state), INDEX(redirect_product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_lifecycle_history (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, action VARCHAR(16) CHARACTER SET ascii NOT NULL, before_data LONGTEXT NOT NULL, after_data LONGTEXT NOT NULL, actor BIGINT UNSIGNED NOT NULL, changed_at DATETIME NOT NULL, INDEX(product_id,id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_stock (unit_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, quantity INT UNSIGNED NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_texts (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, channel_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, locale VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, fields LONGTEXT NOT NULL, state VARCHAR(20) CHARACTER SET ascii NOT NULL, source_hash CHAR(64) CHARACTER SET ascii NOT NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL, PRIMARY KEY(product_id,channel_id,locale)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_import (id TINYINT UNSIGNED PRIMARY KEY, phase VARCHAR(20) CHARACTER SET ascii NOT NULL, page INT UNSIGNED NOT NULL, expected INT UNSIGNED NULL, parent_cursor BIGINT UNSIGNED NOT NULL DEFAULT 0, started_at DATETIME NOT NULL, finished_at DATETIME NULL, error_code VARCHAR(60) CHARACTER SET ascii NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -25,6 +27,93 @@ function fv_cat_query(PDO $db,string $sql,array $args=[]):PDOStatement{$q=$db->p
 function fv_cat_id(mixed $v):bool{return is_string($v)&&preg_match('/^[a-z0-9:-]{1,80}$/D',$v)===1;}
 function fv_cat_locale(mixed $v):bool{return is_string($v)&&preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/D',$v)===1;}
 function fv_cat_admin(array $u):void{if(($u['role']??'')!=='admin'||(int)($u['must_change']??1)!==0||(int)($u['id']??0)<1)throw new RuntimeException('catalog_admin');}
+// Source presence (master.active) and the user's assortment choices are independent.
+// Inactive products remain editable and retain their actual stock. Only trash is hidden.
+function fv_cat_usable_sql(string $alias='m'):string{
+    if(!preg_match('/^[a-z][a-z0-9_]*$/D',$alias))throw new InvalidArgumentException('catalog_alias');
+    return "$alias.active=1 AND NOT EXISTS (SELECT 1 FROM fv_catalog_lifecycle cl WHERE cl.product_id=$alias.id AND cl.state='trashed')";
+}
+function fv_cat_assert_usable(PDO $db,string $id):void{
+    if(!fv_cat_id($id))throw new InvalidArgumentException('catalog_product');
+    $r=fv_cat_query($db,'SELECT m.active,l.state FROM fv_catalog_master m LEFT JOIN fv_catalog_lifecycle l ON l.product_id=m.id WHERE m.id=?',[$id])->fetch(PDO::FETCH_ASSOC);
+    if(($r['state']??null)==='trashed')throw new RuntimeException('catalog_product_trashed');
+    if(!$r||(int)$r['active']!==1)throw new InvalidArgumentException('catalog_product');
+}
+function fv_cat_trashed_units(PDO $db):array{
+    return $db->query("SELECT u.id,u.product_id FROM fv_catalog_units u JOIN fv_catalog_lifecycle l ON l.product_id=u.product_id AND l.state='trashed'")->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+function fv_cat_lifecycle_data(PDO $db,array $master,?array $saved=null):array{
+    if($saved===null&&array_key_exists('life_revision',$master)){
+        $saved=[];foreach(['state','inactive_mode','redirect_product_id','restore_state','revision','changed_at'] as $field)$saved[$field]=$master['life_'.$field];
+    }
+    if($saved===null)$saved=fv_cat_query($db,'SELECT * FROM fv_catalog_lifecycle WHERE product_id=?',[$master['id']])->fetch(PDO::FETCH_ASSOC)?:[];
+    $revision=hash('sha256',fv_cat_json([$master['id'],(int)$master['active'],$master['summary'],$master['updated_at'],$saved['revision']??'initial']));
+    $out=['state'=>$saved['state']??'active','inactive_mode'=>$saved['inactive_mode']??null,'redirect_product_id'=>$saved['redirect_product_id']??null,'restore_state'=>$saved['restore_state']??null,'revision'=>$revision,'changed_at'=>$saved['changed_at']??null,'publication_state'=>'local_only','redirect_status'=>null,'redirect_issue'=>null];
+    if($out['state']==='inactive'&&$out['inactive_mode']==='redirect'){
+        try{fv_cat_redirect_validate($db,$master,(string)$out['redirect_product_id']);$out['redirect_status']='valid';}
+        catch(RuntimeException $e){if(!in_array($e->getMessage(),['catalog_redirect_invalid','catalog_redirect_scope'],true))throw $e;$out['redirect_status']='review';$out['redirect_issue']=$e->getMessage();}
+    }
+    return $out;
+}
+function fv_cat_lifecycle_fields():string{return 'l.state AS life_state,l.inactive_mode AS life_inactive_mode,l.redirect_product_id AS life_redirect_product_id,l.restore_state AS life_restore_state,l.revision AS life_revision,l.changed_at AS life_changed_at';}
+function fv_cat_lifecycle_lock(PDO $db):void{
+    // Shared ordering with import/inventory. Lock the target as well as inbound references,
+    // so concurrent redirects, plan changes and trash cannot create a dangling choice.
+    $db->query('SELECT id FROM fv_catalog_master ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
+}
+function fv_cat_redirect_validate(PDO $db,array $source,string $targetId,?array $sourceChannels=null,?array $targetChannels=null):void{
+    if(!fv_cat_id($targetId)||$source['id']===$targetId)throw new RuntimeException('catalog_redirect_invalid');
+    $target=fv_cat_query($db,'SELECT * FROM fv_catalog_master WHERE id=?',[$targetId])->fetch(PDO::FETCH_ASSOC);
+    $targetState=fv_cat_query($db,'SELECT state FROM fv_catalog_lifecycle WHERE product_id=?',[$targetId])->fetchColumn();
+    if(!$target||(int)$target['active']!==1||($targetState!==false&&$targetState!=='active'))throw new RuntimeException('catalog_redirect_invalid');
+    $from=fv_cat_decode($source['summary']);$to=fv_cat_decode($target['summary']);
+    $sourceChannels??=fv_cat_plans($db,$source['id']);$targetChannels??=fv_cat_plans($db,$targetId);
+    if(array_diff($sourceChannels,$targetChannels)||array_diff($from['languages']??[],$to['languages']??[]))throw new RuntimeException('catalog_redirect_scope');
+}
+function fv_cat_redirect_references(PDO $db,string $id):array{
+    return fv_cat_query($db,"SELECT m.* FROM fv_catalog_master m JOIN fv_catalog_lifecycle l ON l.product_id=m.id WHERE m.active=1 AND l.state='inactive' AND l.inactive_mode='redirect' AND l.redirect_product_id=? ORDER BY m.id",[$id])->fetchAll(PDO::FETCH_ASSOC);
+}
+function fv_cat_lifecycle_change(PDO $db,array $actor,array $input):array{
+    fv_cat_admin($actor);
+    $id=$input['id']??null;$action=$input['action']??null;$revision=$input['revision']??null;
+    if(!fv_cat_id($id)||!in_array($action,['availability','trash','restore'],true)||($input['confirmed']??null)!==true||!is_string($revision)||!preg_match('/^[a-f0-9]{64}$/D',$revision))throw new InvalidArgumentException('catalog_lifecycle');
+    $db->beginTransaction();
+    try{
+        fv_cat_lifecycle_lock($db);
+        $master=fv_cat_query($db,'SELECT * FROM fv_catalog_master WHERE id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+        if(!$master)throw new InvalidArgumentException('catalog_product');
+        $saved=fv_cat_query($db,'SELECT * FROM fv_catalog_lifecycle WHERE product_id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC)?:[];
+        $before=fv_cat_lifecycle_data($db,$master,$saved);
+        if(!hash_equals($before['revision'],$revision))throw new RuntimeException('catalog_lifecycle_conflict');
+        if((int)$master['active']!==1)throw new RuntimeException('catalog_source_missing');
+        $next=$before;
+        if($action==='trash'){
+            if($before['state']==='trashed')throw new RuntimeException('catalog_lifecycle_conflict');
+            $next['state']='trashed';$next['restore_state']=$before['state'];
+        }elseif($action==='restore'){
+            if($before['state']!=='trashed')throw new RuntimeException('catalog_lifecycle_conflict');
+            $next['state']=$before['restore_state']==='inactive'?'inactive':'active';$next['restore_state']=null;
+        }else{
+            if($before['state']==='trashed')throw new RuntimeException('catalog_product_trashed');
+            $state=$input['state']??null;$mode=$input['inactive_mode']??null;$target=$input['redirect_product_id']??null;
+            if(!in_array($state,['active','inactive'],true))throw new InvalidArgumentException('catalog_lifecycle');
+            if($state==='inactive'){
+                if(!in_array($mode,['temporary','redirect'],true)||($mode==='redirect'&&!fv_cat_id($target))||($mode==='temporary'&&$target!==null&&$target!==''))throw new InvalidArgumentException('catalog_lifecycle');
+            }elseif(($mode!==null&&$mode!=='')||($target!==null&&$target!==''))throw new InvalidArgumentException('catalog_lifecycle');
+            $next['state']=$state;$next['inactive_mode']=$state==='inactive'?$mode:null;$next['redirect_product_id']=$state==='inactive'&&$mode==='redirect'?$target:null;$next['restore_state']=null;
+        }
+        if($next['state']!=='active'&&fv_cat_redirect_references($db,$id))throw new RuntimeException('catalog_redirect_in_use');
+        if($next['state']==='inactive'&&$next['inactive_mode']==='redirect')fv_cat_redirect_validate($db,$master,(string)$next['redirect_product_id']);
+        $fields=['state','inactive_mode','redirect_product_id','restore_state'];$changed=false;
+        foreach($fields as $field)if($next[$field]!==$before[$field])$changed=true;
+        if(!$changed){$db->commit();return $before;}
+        $now=fv_cat_now();$token=bin2hex(random_bytes(32));
+        fv_cat_query($db,'INSERT INTO fv_catalog_lifecycle(product_id,state,inactive_mode,redirect_product_id,restore_state,revision,changed_at,changed_by) VALUES(?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE state=VALUES(state),inactive_mode=VALUES(inactive_mode),redirect_product_id=VALUES(redirect_product_id),restore_state=VALUES(restore_state),revision=VALUES(revision),changed_at=VALUES(changed_at),changed_by=VALUES(changed_by)',[$id,$next['state'],$next['inactive_mode'],$next['redirect_product_id'],$next['restore_state'],$token,$now,(int)$actor['id']]);
+        $after=fv_cat_lifecycle_data($db,$master,['state'=>$next['state'],'inactive_mode'=>$next['inactive_mode'],'redirect_product_id'=>$next['redirect_product_id'],'restore_state'=>$next['restore_state'],'revision'=>$token,'changed_at'=>$now]);
+        fv_cat_query($db,'INSERT INTO fv_catalog_lifecycle_history(product_id,action,before_data,after_data,actor,changed_at) VALUES(?,?,?,?,?,?)',[$id,$action,fv_cat_json($before),fv_cat_json($after),(int)$actor['id'],$now]);
+        $db->commit();return $after;
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+}
 // Keep original business data and extensions, not plugin internals, vectors, credentials, protected downloads or unrelated user data.
 function fv_cat_fields():array{
     return explode(',','id,name,slug,permalink,date_created_gmt,date_modified_gmt,type,status,featured,catalog_visibility,description,short_description,sku,global_unique_id,mpn,price,regular_price,sale_price,date_on_sale_from_gmt,date_on_sale_to_gmt,on_sale,purchasable,virtual,downloadable,download_limit,download_expiry,external_url,button_text,tax_status,tax_class,manage_stock,stock_quantity,stock_status,backorders,backorders_allowed,backordered,low_stock_amount,sold_individually,weight,dimensions,shipping_required,shipping_taxable,shipping_class,shipping_class_id,reviews_allowed,upsell_ids,cross_sell_ids,parent_id,categories,brands,tags,images,attributes,default_attributes,variations,grouped_products,menu_order,purchase_note,customs_commodity_code,customs_country_of_origin,customs_description,bundled_by,bundle_stock_status,bundle_availability,bundle_stock_quantity,bundle_virtual,bundle_layout,bundle_add_to_cart_form_location,bundle_editable_in_cart,bundle_sold_individually_context,bundle_item_grouping,bundle_min_size,bundle_max_size,bundle_price,bundled_items,bundle_sell_ids,bundle_sells_title,bundle_sells_discount,gallery_images,yoast_head_json,image,gallery_image_ids,meta_data');
@@ -209,7 +298,7 @@ function fv_cat_lock(string $dir,callable $fn):mixed{
 function fv_cat_status(PDO $db):array{
     $r=$db->query('SELECT * FROM fv_catalog_import WHERE id=1')->fetch(PDO::FETCH_ASSOC);
     $counts=$db->query("SELECT kind,COUNT(*) n FROM fv_catalog_stage GROUP BY kind")->fetchAll(PDO::FETCH_KEY_PAIR);
-    return ['phase'=>$r['phase']??'not_started','expected'=>isset($r['expected'])?(int)$r['expected']:null,'staged_products'=>(int)($counts['product']??0),'staged_variations'=>(int)($counts['variation']??0),'started_at'=>$r['started_at']??null,'finished_at'=>$r['finished_at']??null,'error_code'=>$r['error_code']??null,'active_products'=>(int)$db->query('SELECT COUNT(*) FROM fv_catalog_master WHERE active=1')->fetchColumn()];
+    return ['phase'=>$r['phase']??'not_started','expected'=>isset($r['expected'])?(int)$r['expected']:null,'staged_products'=>(int)($counts['product']??0),'staged_variations'=>(int)($counts['variation']??0),'started_at'=>$r['started_at']??null,'finished_at'=>$r['finished_at']??null,'error_code'=>$r['error_code']??null,'active_products'=>(int)$db->query('SELECT COUNT(*) FROM fv_catalog_master m WHERE '.fv_cat_usable_sql())->fetchColumn()];
 }
 function fv_cat_start(PDO $db,string $dir):array{
     return fv_cat_lock($dir,static function()use($db){
@@ -302,37 +391,54 @@ function fv_cat_channels(string $dir):array{
     return array_filter($groups,static fn(array $g):bool=>count($g)>0);
 }
 function fv_cat_flat_channels(array $groups):array{$out=[];foreach($groups as $g)foreach($g as $c)$out[$c['id']]=$c;return $out;}
-function fv_cat_product_exists(PDO $db,string $id):bool{return fv_cat_id($id)&&(bool)fv_cat_query($db,'SELECT 1 FROM fv_catalog_master WHERE id=? AND active=1',[$id])->fetchColumn();}
+function fv_cat_product_exists(PDO $db,string $id):bool{return fv_cat_id($id)&&(bool)fv_cat_query($db,'SELECT 1 FROM fv_catalog_master m WHERE m.id=? AND '.fv_cat_usable_sql(),[$id])->fetchColumn();}
 function fv_cat_plans(PDO $db,string $id):array{
     $r=fv_cat_query($db,'SELECT channels FROM fv_catalog_plans WHERE product_id=?',[$id])->fetchColumn();
     return is_string($r)?fv_cat_decode($r):['finalvit'];
 }
 function fv_cat_save_plan(PDO $db,array $u,string $id,array $channels,array $registry):void{
-    fv_cat_admin($u);if(!fv_cat_product_exists($db,$id)||!array_is_list($channels)||count($channels)>200)throw new InvalidArgumentException('catalog_selection');
+    fv_cat_admin($u);if(!fv_cat_id($id)||!array_is_list($channels)||count($channels)>200)throw new InvalidArgumentException('catalog_selection');
     foreach($channels as $c)if(!is_string($c)||!isset($registry[$c]))throw new InvalidArgumentException('catalog_channel');
     $channels=array_values(array_unique($channels));sort($channels,SORT_STRING);
-    fv_cat_query($db,'INSERT INTO fv_catalog_plans(product_id,channels,updated_at,updated_by) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE channels=VALUES(channels),updated_at=VALUES(updated_at),updated_by=VALUES(updated_by)',[$id,fv_cat_json($channels),fv_cat_now(),(int)$u['id']]);
+    $db->beginTransaction();try{
+        fv_cat_lifecycle_lock($db);fv_cat_assert_usable($db,$id);
+        $master=fv_cat_query($db,'SELECT * FROM fv_catalog_master WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);$life=fv_cat_lifecycle_data($db,$master);
+        if($life['state']==='inactive'&&$life['inactive_mode']==='redirect')fv_cat_redirect_validate($db,$master,$life['redirect_product_id'],$channels);
+        foreach(fv_cat_redirect_references($db,$id) as $source)fv_cat_redirect_validate($db,$source,$id,null,$channels);
+        fv_cat_query($db,'INSERT INTO fv_catalog_plans(product_id,channels,updated_at,updated_by) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE channels=VALUES(channels),updated_at=VALUES(updated_at),updated_by=VALUES(updated_by)',[$id,fv_cat_json($channels),fv_cat_now(),(int)$u['id']]);
+        $db->commit();
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
 function fv_cat_save_stock(PDO $db,array $u,string $unit,mixed $quantity):void{
-    fv_cat_admin($u);if(!fv_cat_id($unit)||!fv_cat_query($db,'SELECT 1 FROM fv_catalog_units WHERE id=? AND active=1',[$unit])->fetchColumn()||($quantity!==null&&(!is_int($quantity)||$quantity<0||$quantity>100000000)))throw new InvalidArgumentException('catalog_stock');
+    fv_cat_admin($u);if(!fv_cat_id($unit)||!fv_cat_query($db,'SELECT 1 FROM fv_catalog_units u JOIN fv_catalog_master m ON m.id=u.product_id WHERE u.id=? AND u.active=1 AND '.fv_cat_usable_sql(),[$unit])->fetchColumn()||($quantity!==null&&(!is_int($quantity)||$quantity<0||$quantity>100000000)))throw new InvalidArgumentException('catalog_stock');
     fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity),updated_at=VALUES(updated_at),updated_by=VALUES(updated_by)',[$unit,$quantity,fv_cat_now(),(int)$u['id']]);
 }
 function fv_cat_list(PDO $db):array{
     $plans=[];foreach($db->query('SELECT product_id,channels FROM fv_catalog_plans') as $r)$plans[$r['product_id']]=fv_cat_decode($r['channels']);
     $stock=[];foreach($db->query('SELECT u.product_id,COUNT(*) n,COUNT(s.quantity) known,SUM(s.quantity) qty FROM fv_catalog_units u LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id WHERE u.active=1 GROUP BY u.product_id') as $r)$stock[$r['product_id']]=((int)$r['known']===(int)$r['n'])?(int)$r['qty']:null;
-    $out=[];foreach($db->query('SELECT id,summary,updated_at FROM fv_catalog_master WHERE active=1 ORDER BY id') as $r){
-        $m=fv_cat_decode($r['summary']);$m['channels']=$plans[$r['id']]??['finalvit'];$m['stock']=$stock[$r['id']]??null;$m['observed_at']=$r['updated_at'];$out[]=$m;
+    $out=[];foreach($db->query('SELECT m.*,'.fv_cat_lifecycle_fields().' FROM fv_catalog_master m LEFT JOIN fv_catalog_lifecycle l ON l.product_id=m.id WHERE '.fv_cat_usable_sql().' ORDER BY m.id') as $r){
+        $m=fv_cat_decode($r['summary']);$m['channels']=$plans[$r['id']]??['finalvit'];$m['stock']=$stock[$r['id']]??null;$m['observed_at']=$r['updated_at'];
+        $m['lifecycle']=fv_cat_lifecycle_data($db,$r);$m['lifecycle_revision']=$m['lifecycle']['revision'];$out[]=$m;
     }
     return $out;
 }
+function fv_cat_trash_list(PDO $db):array{
+    $out=[];
+    foreach($db->query("SELECT m.*,".fv_cat_lifecycle_fields()." FROM fv_catalog_master m JOIN fv_catalog_lifecycle l ON l.product_id=m.id AND l.state='trashed' ORDER BY l.changed_at DESC,m.id") as $r){
+        $m=fv_cat_decode($r['summary']);$m['lifecycle']=fv_cat_lifecycle_data($db,$r);$m['lifecycle_revision']=$m['lifecycle']['revision'];$m['trashed_at']=$m['lifecycle']['changed_at'];$m['source_active']=(bool)$r['active'];$out[]=$m;
+    }
+    // Keep source thumbnails. Active media/stock enrichment would reopen a trashed detail.
+    return $out;
+}
 function fv_cat_detail(PDO $db,string $id):array{
-    if(!fv_cat_id($id))throw new InvalidArgumentException('catalog_product');
-    $r=fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=? AND active=1',[$id])->fetchColumn();
-    if(!is_string($r))throw new InvalidArgumentException('catalog_product');
+    fv_cat_assert_usable($db,$id);
+    $r=fv_cat_query($db,'SELECT m.*,'.fv_cat_lifecycle_fields().' FROM fv_catalog_master m LEFT JOIN fv_catalog_lifecycle l ON l.product_id=m.id WHERE m.id=? AND '.fv_cat_usable_sql(),[$id])->fetch(PDO::FETCH_ASSOC);
+    if(!$r)throw new InvalidArgumentException('catalog_product');
+    $product=fv_cat_decode($r['summary']);$product['lifecycle']=fv_cat_lifecycle_data($db,$r);$product['lifecycle_revision']=$product['lifecycle']['revision'];
     $units=[];foreach(fv_cat_query($db,'SELECT u.id,u.summary,s.quantity,s.updated_at FROM fv_catalog_units u LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id WHERE u.product_id=? AND u.active=1 ORDER BY u.id',[$id]) as $u){
         $m=fv_cat_decode($u['summary']);$m['stock']=$u['quantity']===null?null:(int)$u['quantity'];$m['stock_updated_at']=$u['updated_at'];$units[]=$m;
     }
     $records=[];foreach(fv_cat_query($db,'SELECT source_id,unit_id,locale,kind,payload,active,observed_at FROM fv_catalog_records WHERE product_id=? ORDER BY kind,source_id',[$id]) as $p){$p['payload']=fv_cat_decode($p['payload']);$p['source_id']=(int)$p['source_id'];$p['active']=(bool)$p['active'];$records[]=$p;}
     $texts=[];foreach(fv_cat_query($db,'SELECT channel_id,locale,fields,state,source_hash,updated_at FROM fv_catalog_texts WHERE product_id=?',[$id]) as $t){$t['fields']=fv_cat_decode($t['fields']);$texts[]=$t;}
-    return ['product'=>fv_cat_decode($r),'units'=>$units,'records'=>$records,'channels'=>fv_cat_plans($db,$id),'texts'=>$texts];
+    return ['product'=>$product,'units'=>$units,'records'=>$records,'channels'=>fv_cat_plans($db,$id),'texts'=>$texts];
 }

@@ -224,12 +224,34 @@ async function setup(context,user,role="admin"){
    const blank=()=>Object.fromEntries(["title","short_description","description","ingredients","usage","allergens","dietary","disclaimer","seo_title","seo_description"].map(k=>[k,""]));
    const records=context.__textFixture||(context.__textFixture={});
    const qty=context.__stockFixture??null,source={...blank(),title:"Fixture product",description:"Fixture description",usage:"One capsule"};
-   const central=records["|en"],product={id:"fixture-product",name:central?.state==="approved"?central.fields.title:source.title,brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty,free_stock:context.__freeFixture??null,free_as_of:context.__freeAsOf??null};
+   const lifecycles=context.__catalogLifecycle||(context.__catalogLifecycle={});
+   const lifecycle=id=>lifecycles[id]||(lifecycles[id]={state:"active",inactive_mode:null,redirect_product_id:null,restore_state:null,revision:"0".repeat(64),changed_at:null,publication_state:"local_only"});
+   const enrich=p=>({...p,lifecycle:{...lifecycle(p.id)},lifecycle_revision:lifecycle(p.id).revision});
+   const central=records["|en"],product=enrich({id:"fixture-product",name:central?.state==="approved"?central.fields.title:source.title,brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty,free_stock:context.__freeFixture??null,free_as_of:context.__freeAsOf??null});
+   const all=[product,...(context.__catalogExtraProducts||[]).map(enrich)];
    const row=(l,c="")=>({locale:l,status:records[c+"|"+l]?.state||(c?(l==="en"||records["|"+l]?"inherited":"missing"):l==="en"?"imported":"missing"),stale:false,required_by:["finalvit"],needs_central:!!c&&l!=="en"&&!records["|"+l]});
-   const detail=()=>({product:{...product,name:records["|en"]?.state==="approved"?records["|en"].fields.title:source.title},units:[{id:"fixture-unit",sku:"FIX-1",gtin:"",attributes:[],stock:qty,stock_updated_at:checkAt}],records:[],channels:["finalvit"],texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}});
+   const detail=(id="fixture-product")=>{const p=all.find(p=>p.id===id);assert(p,"Known fixture detail");return {product:{...p},units:[{id:id==="fixture-product"?"fixture-unit":id+"-unit",sku:"FIX-1",gtin:"",attributes:[],stock:p.stock,stock_updated_at:checkAt}],records:[],channels:p.channels,texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}}};
    if(route.request().method()==="POST"){
     if(role!=="admin")return json({error:"admin_required"},403);
     const q=route.request().postDataJSON();assert.equal(route.request().headers()["x-holomed-request"],"catalog-v1");
+    if(["availability","trash","restore"].includes(q.action)){
+     (context.__lifecycleActions||(context.__lifecycleActions=[])).push(q);
+     assert.equal(q.confirmed,true);assert.match(q.revision,/^[a-f0-9]{64}$/);assert.equal(q.revision,lifecycle(q.id).revision);
+     assert(!("quantity" in q)&&!("stock" in q),"Lifecycle requests contain no quantity mutation");
+     if(context.__lifecycleError){const error=context.__lifecycleError;context.__lifecycleError=null;return json({error},409)}
+     const before=lifecycle(q.id),next={...before};
+     if(q.action==="trash"){next.state="trashed";next.restore_state=before.state}
+     else if(q.action==="restore"){next.state=before.restore_state||"active";next.restore_state=null}
+     else{
+      assert(["active","inactive"].includes(q.state));
+      next.state=q.state;next.inactive_mode=q.state==="inactive"?q.inactive_mode:null;next.redirect_product_id=q.state==="inactive"&&q.inactive_mode==="redirect"?q.redirect_product_id:null;
+      if(q.state==="inactive")assert(["temporary","redirect"].includes(q.inactive_mode));
+      if(next.redirect_product_id){const from=all.find(p=>p.id===q.id),to=all.find(p=>p.id===next.redirect_product_id);assert(to&&to.id!==from.id&&to.lifecycle.state==="active");if(from.channels.some(id=>!to.channels.includes(id))||from.languages.some(id=>!to.languages.includes(id)))return json({error:"catalog_redirect_scope"},409)}
+     }
+     next.revision=String((context.__lifecycleSequence||0)+1).padStart(64,"0");context.__lifecycleSequence=(context.__lifecycleSequence||0)+1;next.changed_at="2026-12-23 13:00:00";lifecycles[q.id]=next;
+     if(context.__failCatalogRefreshAfterAction===q.action){context.__catalogListFailures=1;context.__failCatalogRefreshAfterAction=null}
+     return json({lifecycle:next});
+    }
     if(q.action==="stock"){assert.equal(q.unit,"fixture-unit");assert(q.quantity===null||Number.isSafeInteger(q.quantity)&&q.quantity>=0);context.__stockFixture=q.quantity;return json({ok:true})}
     if(q.action==="text_save"){assert.equal(q.id,"fixture-product");assert(q.state==="draft"||q.reviewed===true);records[q.channel+"|"+q.locale]={fields:q.fields,state:q.state};return json({detail:detail()})}
     if(q.action==="text_suggest"){assert(q.consent===true);context.__aiFixtureCalls=(context.__aiFixtureCalls||0)+1;return json({suggestion:{...blank(),title:"AI testvoorstel",description:"Voorbeeldtekst",usage:"Een capsule"}})}
@@ -239,8 +261,10 @@ async function setup(context,user,role="admin"){
     const l=u.searchParams.get("locale"),c=u.searchParams.get("channel")||"",s=records[c+"|"+l],r=row(l,c);
     return json({editor:{locale:l,channel:c,status:r.status,stale:false,revision:s?"fixture-version":null,basis_hash:"fixture-basis",fields:s?.fields||(l==="en"?source:records["|"+l]?.fields||blank()),basis_fields:source,basis_locale:"en",source_locale:"en",needs_central:r.needs_central,can_suggest:l!=="en",ai_ready:role==="admin"}});
    }
-   if(u.searchParams.has("id"))return json({detail:detail()});
-   return json({status:{phase:"complete",expected:1,staged_products:1,staged_variations:0},products:[product],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_import:false});
+   if(u.searchParams.has("id")){const id=u.searchParams.get("id");return lifecycle(id).state==="trashed"?json({error:"catalog_product_trashed"},409):json({detail:detail(id)})}
+   if(context.__catalogListFailures>0){context.__catalogListFailures--;return json({error:"catalog_unavailable"},503)}
+   const trash=all.filter(p=>p.lifecycle.state==="trashed").map(p=>{const {channels,stock,free_stock,free_as_of,...summary}=p;return {...summary,source_active:p.source_active!==false,trashed_at:p.lifecycle.changed_at}});
+   return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_import:false});
   }
   if(p==="notifications.php"){
    assert.equal(route.request().headers()["x-holomed-request"],"notifications-v1");
@@ -765,6 +789,124 @@ async function dailyWorkspaces(page,w,url){
   assert.equal(await page.locator(".daily-queue-form button").isEnabled(),true);
  }
 }
+async function catalogLifecycle(url,w){
+ const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:844}});
+ context.__stockFixture=31;context.__freeFixture=9;context.__freeAsOf="2026-12-23 09:00:00";
+ const product=(id,name,stock,free_stock=null,fields={})=>({id,name,brand:"Lifecycle fixture",type:"simple",image:null,languages:["en"],source_ids:[100],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock,free_stock,...fields});
+ context.__catalogExtraProducts=[
+  product("lifecycle-target","Redirect fixture",2,99),
+  product("lifecycle-wrong-scope","Wrong scope fixture",12,null,{channels:["levertraan"]}),
+  product("lifecycle-inactive","Inactive fixture",7),
+  product("lifecycle-missing","Missing source fixture",null,null,{source_active:false})
+ ];
+ const state=(value,mode=null,restore=null)=>({state:value,inactive_mode:mode,redirect_product_id:null,restore_state:restore,revision:"0".repeat(64),changed_at:"2026-12-22 09:00:00",publication_state:"local_only"});
+ context.__catalogLifecycle={"lifecycle-inactive":state("inactive","temporary"),"lifecycle-missing":state("trashed",null,"active")};
+ if(w===1440)context.__catalogExtraProducts.push(
+  product("stock-zero","Zero stock fixture",0),product("stock-negative","Negative free fixture",99,-4),product("stock-unknown","Unknown stock fixture",null),
+  ...Array.from({length:30},(_,i)=>product("sort-"+i,"Sort fixture "+String(i).padStart(2,"0"),i+1,i===29?1000:null,{brand:"Sorting fixture"}))
+ );
+ await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
+ await ready(page,url+"?report=catalog");
+ const row=()=>page.locator('tr[data-product-id="fixture-product"]');
+ await row().waitFor();
+ assert.equal((await row().locator(".hc-stock-value").innerText()).trim(),"9","Table contains only the effective stock number");
+ assert.equal(await row().locator(".hc-stock-pencil").count(),0);
+ assert.equal(await row().locator(".hc-stock-number").getAttribute("title"),null,"No stock source tooltip on number");
+ await row().locator(".hc-stock-number").click();
+ const stockDialog=page.locator(".hi-stock-dialog");await stockDialog.waitFor();
+ assert.equal(await stockDialog.locator("[data-inv-quantity]").inputValue(),"31");
+ assert.equal(await stockDialog.locator(".hi-free-observation strong").innerText(),"Vrije voorraad Exact: 9");
+ await stockDialog.locator(".hc-stock-close").click();
+ if(w===1440){
+  const sort=page.locator("[data-stock-sort]"),ids=()=>page.locator(".hc-table tbody tr[data-product-id]").evaluateAll(rows=>rows.map(r=>r.dataset.productId));
+  assert.equal(await sort.locator("..").getAttribute("aria-sort"),"none");
+  await sort.click();assert.equal(await sort.locator("..").getAttribute("aria-sort"),"descending");
+  assert.deepEqual((await ids()).slice(0,2),["sort-29","lifecycle-target"],"Sort uses free stock and the entire list before pagination");
+  const first=await ids();assert.equal(first.length,25);
+  await page.locator(".hc-pagination").getByRole("button",{name:"›",exact:true}).click();
+  const descending=[...first,...await ids()];
+  assert.equal(descending.length,37);assert.equal(descending.at(-1),"stock-unknown");
+  assert(descending.indexOf("stock-zero")<descending.indexOf("stock-negative"),"Zero remains known stock above negative free stock in descending order");
+  await sort.click();assert.equal(await sort.locator("..").getAttribute("aria-sort"),"ascending");
+  assert.deepEqual((await ids()).slice(0,2),["stock-negative","stock-zero"],"Ascending sort distinguishes negative, zero and unknown stock");
+  await page.locator(".hc-pagination").getByRole("button",{name:"›",exact:true}).click();assert.equal((await ids()).at(-1),"stock-unknown","Unknown stays last in both directions");
+  await page.getByLabel("Merk",{exact:true}).selectOption("Sorting fixture");
+  assert.equal((await ids())[0],"sort-0","Filtering resets pagination while retaining sort");
+  await sort.click();assert.equal((await ids())[0],"sort-29");
+  await page.getByRole("searchbox",{name:"Zoek product, merk of bron-ID",exact:true}).fill("Sort fixture 0");
+  assert.equal((await ids())[0],"sort-9","Search results retain the chosen sort");
+  await page.getByLabel("Merk",{exact:true}).selectOption("");
+  await page.getByRole("searchbox",{name:"Zoek product, merk of bron-ID",exact:true}).fill("Fixture product");
+ }
+ const dialog=page.locator('.hc-lifecycle-dialog[data-lifecycle-action="availability"]');
+ const openStatus=async()=>{await row().getByRole("button",{name:"Productstatus · Fixture product",exact:true}).click();await dialog.waitFor()};
+ await openStatus();assert(await dialog.getByRole("radio",{name:"Actief",exact:true}).isChecked());
+ assert(await dialog.getByRole("button",{name:"Opslaan",exact:true}).isDisabled());
+ await dialog.getByRole("radio",{name:"Inactief",exact:true}).check();
+ await dialog.getByRole("button",{name:"Annuleren",exact:true}).click();await dialog.waitFor({state:"detached"});
+ assert.equal((context.__lifecycleActions||[]).length,0,"Cancelling status writes nothing");
+ assert.equal(await row().locator(".hc-availability").innerText(),"Actief");
+ await openStatus();await dialog.getByRole("radio",{name:"Inactief",exact:true}).check();context.__lifecycleError="catalog_lifecycle_conflict";
+ await dialog.getByRole("button",{name:"Opslaan",exact:true}).click();
+ await dialog.getByText(/^De productstatus is intussen gewijzigd/).waitFor();
+ assert(await dialog.isVisible());assert.equal(context.__catalogLifecycle["fixture-product"].state,"active","A failed status write leaves the product active");
+ await dialog.getByRole("button",{name:"Annuleren",exact:true}).click();
+ await openStatus();await dialog.getByRole("radio",{name:"Inactief",exact:true}).check();
+ await dialog.getByRole("radio",{name:"Tijdelijk niet op voorraad",exact:true}).check();
+ await dialog.getByRole("button",{name:"Opslaan",exact:true}).click();await dialog.waitFor({state:"detached"});
+ await page.waitForFunction(()=>document.querySelector('tr[data-product-id="fixture-product"] .hc-availability')?.textContent==="Inactief");
+ assert.equal(context.__stockFixture,31);assert.equal(context.__freeFixture,9);
+ if(w===1440)assert.equal(await page.locator("[data-stock-sort]").locator("..").getAttribute("aria-sort"),"descending","Sort survives successful data reload");
+ await openStatus();assert(await dialog.getByRole("radio",{name:"Inactief",exact:true}).isChecked());assert(await dialog.getByRole("radio",{name:"Tijdelijk niet op voorraad",exact:true}).isChecked());
+ await dialog.getByRole("radio",{name:"Doorverwijzen naar een ander product",exact:true}).check();
+ assert(await dialog.getByRole("button",{name:"Opslaan",exact:true}).isDisabled());
+ assert.equal(await dialog.locator('[data-redirect-product-id="fixture-product"],[data-redirect-product-id="lifecycle-inactive"],[data-redirect-product-id="lifecycle-missing"]').count(),0,"Self, inactive and trashed products cannot be chosen as redirect");
+ await dialog.getByRole("searchbox",{name:"Zoek actief product",exact:true}).fill("Wrong scope");
+ await dialog.locator('[data-redirect-product-id="lifecycle-wrong-scope"]').click();
+ await dialog.getByRole("button",{name:"Opslaan",exact:true}).click();await dialog.getByText(/^Het gekozen product is niet beschikbaar voor dezelfde kanalen en talen/).waitFor();
+ assert.equal(context.__catalogLifecycle["fixture-product"].inactive_mode,"temporary","Scope error keeps prior configuration");
+ await dialog.getByRole("searchbox",{name:"Zoek actief product",exact:true}).fill("Redirect fixture");
+ await dialog.locator('[data-redirect-product-id="lifecycle-target"]').click();
+ await dialog.getByRole("button",{name:"Opslaan",exact:true}).click();await dialog.waitFor({state:"detached"});
+ assert.equal(context.__catalogLifecycle["fixture-product"].redirect_product_id,"lifecycle-target");
+ await page.reload();await row().waitFor();await openStatus();
+ assert(await dialog.getByRole("radio",{name:"Doorverwijzen naar een ander product",exact:true}).isChecked());
+ await dialog.getByText("Gekozen: Redirect fixture",{exact:true}).waitFor();
+ await withinViewport(page,w,"Product status redirect "+w);await page.screenshot({path:"browser-qa/catalog-lifecycle-redirect-"+w+".png"});
+ await dialog.getByRole("button",{name:"Annuleren",exact:true}).click();
+ await row().locator(".hc-product").click();
+ const remove=page.getByRole("button",{name:"Verwijderen · Fixture product",exact:true}),trashDialog=page.locator('.hc-lifecycle-dialog[data-lifecycle-action="trash"]');
+ await remove.click();await trashDialog.waitFor();
+ await trashDialog.getByText(/Dit verplaatst het hele product met alle artikelen, varianten en taalversies/).waitFor();
+ const beforeCancel=context.__lifecycleActions.length;
+ await trashDialog.getByRole("button",{name:"Annuleren",exact:true}).click();assert.equal(context.__lifecycleActions.length,beforeCancel,"Cancelling trash writes nothing");
+ await remove.click();await trashDialog.waitFor();context.__lifecycleError="catalog_lifecycle_conflict";
+ await trashDialog.getByRole("button",{name:"Naar prullenbak",exact:true}).click();await trashDialog.getByText(/^De productstatus is intussen gewijzigd/).waitFor();
+ assert.equal(context.__catalogLifecycle["fixture-product"].state,"inactive");assert(await remove.isVisible());
+ await trashDialog.getByRole("button",{name:"Annuleren",exact:true}).click();await remove.click();await trashDialog.waitFor();
+ await trashDialog.getByRole("button",{name:"Naar prullenbak",exact:true}).click();await trashDialog.waitFor({state:"detached"});
+ assert.equal(await row().count(),0);assert.equal(context.__catalogLifecycle["fixture-product"].state,"trashed");
+ await page.getByRole("tab",{name:"Prullenbak",exact:true}).click();await row().waitFor();
+ assert.equal(await row().locator(".hc-product,.hc-stock-number,.hc-availability").count(),0,"Trash provides no hidden edit route");
+ const restore=row().getByRole("button",{name:"Terugzetten · Fixture product",exact:true});assert(await restore.isEnabled());
+ assert(await page.getByRole("button",{name:"Terugzetten · Missing source fixture",exact:true}).isDisabled());
+ await withinViewport(page,w,"Catalogue trash "+w);await page.screenshot({path:"browser-qa/catalog-trash-"+w+".png"});
+ context.__lifecycleError="catalog_lifecycle_conflict";await restore.click();
+ await page.getByText(/^De productstatus is intussen gewijzigd/).waitFor();assert.equal(context.__catalogLifecycle["fixture-product"].state,"trashed");
+ context.__failCatalogRefreshAfterAction="restore";const beforeRestore=context.__lifecycleActions.length;
+ await restore.click();await row().waitFor({state:"detached"});
+ await page.getByText(/^De wijziging is opgeslagen. De vernieuwde productlijst kon niet worden opgehaald/).waitFor();
+ assert.equal(context.__catalogLifecycle["fixture-product"].state,"inactive");assert.equal(context.__lifecycleActions.length,beforeRestore+1,"Successful restore is sent once even when refresh fails");
+ const retry=page.getByRole("button",{name:"Assortiment opnieuw laden",exact:true});await retry.click();await retry.waitFor({state:"detached"});
+ assert.equal(context.__lifecycleActions.length,beforeRestore+1,"Recovery only reads the catalogue and never repeats the restore");
+ await page.getByRole("tab",{name:"Producten",exact:true}).click();await row().waitFor();
+ assert.equal(await row().locator(".hc-availability").innerText(),"Inactief");
+ assert.equal((await row().locator(".hc-stock-value").innerText()).trim(),"9");
+ assert.equal(context.__catalogLifecycle["fixture-product"].inactive_mode,"redirect");assert.equal(context.__catalogLifecycle["fixture-product"].redirect_product_id,"lifecycle-target");
+ assert.equal(context.__stockFixture,31);assert.equal(context.__freeFixture,9);assert.equal((context.__inventoryActions||[]).length,0,"Lifecycle flow never calls inventory mutations");
+ assert.deepEqual(errors,[],"Lifecycle page errors at "+w);await context.close();
+ console.log("Catalogue lifecycle, stock detail and "+(w===1440?"whole-list sorting, ":"")+"cancel/error/trash/restore at "+w+" OK");
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));const url="http://127.0.0.1:"+server.address().port+"/";
  browser=await chromium.launch({executablePath:chrome,args:["--no-sandbox","--disable-dev-shm-usage"]});
@@ -940,11 +1082,13 @@ async function dailyWorkspaces(page,w,url){
    await ready(page,url+"?report=catalog");
    const stock=page.locator(".hc-stock-value").first();await stock.waitFor();
    assert.equal(await stock.locator(".hc-stock-number").textContent(),"—");
-   if(w===1440){await stock.locator(".hc-stock-number").hover();await page.locator(".hi-hover").waitFor();await page.waitForFunction(()=>document.querySelector(".hi-hover")?.textContent.includes("Eigen websites"));await page.locator("#pageTitle").hover()}
-   await stock.locator(".hc-stock-pencil").click();const edit=page.locator(".hi-stock-dialog");await edit.waitFor();
+   assert.equal(await stock.locator(".hc-stock-pencil,.hc-stock-meta,.hc-stock-source").count(),0);
+   assert.equal((await stock.innerText()).trim(),"—");
+   if(w===1440){await stock.locator(".hc-stock-number").hover();assert.equal(await page.locator(".hi-hover").count(),0)}
+   await stock.locator(".hc-stock-number").click();const edit=page.locator(".hi-stock-dialog");await edit.waitFor();
    await edit.locator("[data-inv-quantity]").fill("0");await edit.locator("[data-inv-quantity]").press("Enter");await edit.waitFor({state:"detached"});
    await page.waitForFunction(()=>document.querySelector(".hc-stock-number")?.textContent==="0");
-   await page.locator(".hc-stock-pencil").first().click();await edit.waitFor();await edit.locator("[data-inv-quantity]").fill("17");
+   await page.locator(".hc-stock-number").first().click();await edit.waitFor();await edit.locator("[data-inv-quantity]").fill("17");
    await edit.getByRole("button",{name:"Eigen websites Voorraad koppelen of begrenzen",exact:true}).click();
    await edit.getByRole("spinbutton",{name:"Eigen websites limiet",exact:true}).fill("9");
    await edit.getByRole("spinbutton",{name:"Centrale melding onder",exact:true}).fill("20");
@@ -1223,7 +1367,10 @@ async function dailyWorkspaces(page,w,url){
    await approve.waitFor();assert(await approve.isEnabled());assert.equal(context.__importApplyCount,applyBefore);
    await withinViewport(page,w,"Exact preview "+w);
    await approve.click();await imp.waitFor({state:"detached"});
-   await page.getByText("Exact · vrije voorraad",{exact:true}).first().waitFor();assert.equal(context.__stockFixture,31);
+   await page.waitForFunction(()=>document.querySelector(".hc-stock-number")?.textContent==="9");assert.equal(context.__stockFixture,31);
+   assert.equal((await page.locator(".hc-stock-value").first().innerText()).trim(),"9");
+   await page.locator(".hc-stock-number").first().click();await edit.waitFor();
+   await edit.locator(".hi-free-observation").getByText("Vrije voorraad Exact: 9",{exact:true}).waitFor();await edit.locator(".hc-stock-close").click();
    assert.equal(await page.locator(".hc-stock-number").textContent(),"9");
    assert.equal(context.__importApplyCount,applyBefore+1);
    // Same quantity at a newer snapshot is still a real import, not an unchanged row.
@@ -1317,6 +1464,7 @@ async function dailyWorkspaces(page,w,url){
   assert.deepEqual(errors,[],"Page errors at "+w);
   await context.close();
  }
+ for(const w of [1440,390])await catalogLifecycle(url,w);
  const second=await browser.newContext({viewport:{width:1440,height:1000}});await setup(second,"willem");const p=await second.newPage();await ready(p,url);
  assert.equal(await p.locator("#favoritePage").getAttribute("aria-pressed"),"false");
  await p.locator("#holomedNoticeButton").click();await p.locator(".hn-dialog").waitFor();await p.locator(".hn-dialog").getByRole("button",{name:"Mijn instellingen",exact:true}).click();assert.equal(await p.locator(".hn-dialog input:checked").count(),0);await p.locator(".hn-close").click();
@@ -1331,6 +1479,10 @@ async function dailyWorkspaces(page,w,url){
  assert.equal(await memberPage.locator(".connections").getByRole("link",{name:"Configureren"}).count(),0);
  assert.equal(await memberPage.locator(".connections").getByRole("button",{name:"Verbinding testen"}).count(),0);
  await ready(memberPage,url+"?report=catalog");await memberPage.locator(".hc-stock-value").waitFor();assert.equal(await memberPage.locator(".hc-stock-pencil").count(),0);
+ assert.equal(await memberPage.locator("button.hc-availability").count(),0);assert.equal(await memberPage.getByRole("tab",{name:"Prullenbak",exact:true}).count(),0);
+ await memberPage.locator(".hc-stock-number").first().click();const readStock=memberPage.locator(".hi-stock-dialog");await readStock.waitFor();
+ assert(await readStock.locator("[data-inv-quantity]").isDisabled());assert(await readStock.locator(".hi-save").isDisabled());await readStock.locator(".hc-stock-close").click();
+ await memberPage.locator(".hc-product").first().click();assert.equal(await memberPage.getByRole("button",{name:"Verwijderen · Fixture product",exact:true}).count(),0);
  await member.close();
  console.log("Real Chrome: dashboard, GSC, orders and responsive list/detail at 320/390/820/1440; order history, pagination, search, filters, source coverage, favourites and account isolation OK");
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});

@@ -4,7 +4,7 @@ declare(strict_types=1);
 // No registration or stock change occurs simply by choosing a file.
 function fv_guided_targets(PDO $db,array $targets):array{
     $records=[];$parents=[];$free=fv_inv_free_read($db);
-    foreach($db->query("SELECT source_id,product_id,unit_id,locale,kind,payload,observed_at FROM fv_catalog_records WHERE active=1 ORDER BY CASE locale WHEN 'en' THEN 0 WHEN 'nl' THEN 1 ELSE 2 END,source_id") as $r){
+    foreach($db->query('SELECT r.source_id,r.product_id,r.unit_id,r.locale,r.kind,r.payload,r.observed_at FROM fv_catalog_records r WHERE r.active=1 AND EXISTS (SELECT 1 FROM fv_catalog_master m WHERE m.id=r.product_id AND '.fv_cat_usable_sql('m').") ORDER BY CASE r.locale WHEN 'en' THEN 0 WHEN 'nl' THEN 1 ELSE 2 END,r.source_id") as $r){
         $r['payload']=fv_cat_decode($r['payload']);
         if($r['kind']==='product'&&!isset($parents[$r['product_id']]))$parents[$r['product_id']]=$r;
         if($r['unit_id']!==null)$records[$r['unit_id']][]=$r;
@@ -43,7 +43,7 @@ function fv_guided_preview(PDO $db,array $input):array{
     foreach($db->query('SELECT code,hint FROM fv_inv_exact_hints') as $h)$hints[$h['code']]=fv_cat_decode($h['hint']);
     foreach($preview['rows'] as $r){
         $code=$r['code'];
-        if(!fv_exact_code($code)||in_array($r['status'],['invalid','duplicate'],true))continue;
+        if(!fv_exact_code($code)||in_array($r['status'],['invalid','duplicate','product_trashed'],true))continue;
         $prior=$saved[$code]??null;
         $raw=$input['rows'][$r['index']];
         $meta=fv_exact_meta($raw);
@@ -71,7 +71,9 @@ function fv_guided_confirm(PDO $db,array $actor,array $input):array{
     $db->beginTransaction();
     try{
         fv_inv_lock($db);
+        if(isset(fv_cat_trashed_units($db)[$unit]))throw new RuntimeException('catalog_product_trashed');
         $view=fv_guided_preview($db,$input);$guide=$view['guide'];
+        foreach($view['preview']['rows'] as $r)if($r['code']===$code&&$r['status']==='product_trashed')throw new RuntimeException('catalog_product_trashed');
         if(!hash_equals($guide['revision'],$input['review_revision']))throw new RuntimeException('inventory_conflict');
         $rows=array_column($guide['rows'],null,'code');$targets=array_column($guide['targets'],null,'id');
         $row=$rows[$code]??null;

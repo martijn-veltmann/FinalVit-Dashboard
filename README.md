@@ -1,5 +1,14 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.34 — Productstatus, prullenbak en compacte voorraad
+
+- **Actief / Inactief** in Assortiment. Bij inactief kiest de beheerder **Tijdelijk niet op voorraad** of **Doorverwijzen naar een ander product**. De keuze blijft staan na opnieuw inlezen uit WooCommerce. Het werkelijke fysieke of vrije voorraadaantal verandert hierdoor niet. Een inactief product blijft in Holomed bewerkbaar.
+- Een doorverwijzing verwijst naar een bestaand actief Holomed-product met de benodigde kanalen en brontalen. Zelfverwijzingen, inactieve of verwijderde doelen en conflicterende kanaalkeuzes worden geweigerd. Een product waarnaar nog verwezen wordt kan pas inactief of naar de prullenbak nadat die verwijzing is aangepast.
+- **Verwijderen → Prullenbak → Terugzetten** geldt voor het hele product met varianten en taalversies. Bronrecords, hoeveelheden, Exact-koppelingen, kanaalkeuzes, teksten, afbeeldingen en historie blijven bewaard. Herimport zet een verwijderd product niet terug; herstellen met een verdwenen bron wordt geweigerd. Beheerders beheren de prullenbak; medewerkers kunnen geen statuswijzigingen uitvoeren.
+- De voorraadkolom toont alleen het getal. Bron, peildatum, varianten en toelichting openen bij een klik; een onbekend aantal blijft een streepje. Klik op **Voorraad** sorteert eerst van hoog naar laag, daarna van laag naar hoog, vóór pagineren. Onbekende waarden blijven onderaan; nul telt als bekende waarde.
+- Deze productstatus en doorverwijzing worden **in Holomed opgeslagen**. De huidige FinalVit-koppeling leest producten uit en publiceert deze keuzes nog niet. De interface meldt dit bij de keuze en bevestiging; er wordt geen werkende webshopredirect of bijgewerkte webshopvoorraad gesuggereerd. Externe publicatie blijft een afzonderlijke gecontroleerde bouw-/acceptatiestap.
+- Additieve lifecycle- en historietabellen, bestaande bronstatus apart gehouden, revisiecontrole onder gedeelde masterlocks, NL/EN/DE en mobiel. Ontwikkel- en acceptatieafspraken: [assortimentsstatus](docs/HOLOMED-ASSORTMENT-LIFECYCLE.md). Cloud86-uitrol door eigenaar; geen live product, voorraad of redirect tijdens ontwikkeling gewijzigd.
+
 ## v0.7.0-rc.33 — Voorraad bijwerken en echt kassageluid
 
 - Eén dagelijkse voorraadroute: **Assortiment → Voorraad bijwerken → Excel kiezen → controleren → Voorraad van N artikelen bijwerken**. Bestaande bevestigde artikelkeuzes worden hergebruikt. Een bekend bestand vraagt geen tweede upload, controledossier of kolomkeuzes. Datum en werkblad staan onder Bestandsgegevens; alleen ontbrekende of onbekende gegevens vragen invoer.

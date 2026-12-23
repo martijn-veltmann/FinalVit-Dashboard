@@ -39,19 +39,24 @@ function fv_inv_ceiling(?int $quantity,array $rules,string $scope,array $scopes)
     if(isset($scopes[$scope])&&isset($rules[$scopes[$scope]]['ceiling']))$limits[]=$rules[$scopes[$scope]]['ceiling'];
     return min($limits);
 }
+function fv_inv_review_revision(string $revision,?string $catalogRevision):string{
+    // Lifecycle changes invalidate open reviews without rewriting stock, rules or their history.
+    return $catalogRevision===null?$revision:hash('sha256',fv_cat_json([$revision,$catalogRevision]));
+}
 function fv_inv_source_view(array $row):array{
-    return ['source'=>$row['source']??($row['updated_at']!==null?'legacy':'unknown'),'as_of'=>$row['as_of']??$row['updated_at'],'revision'=>$row['revision']??hash('sha256',fv_cat_json([$row['quantity'],$row['updated_at']]))];
+    $revision=$row['revision']??hash('sha256',fv_cat_json([$row['quantity'],$row['updated_at']]));
+    return ['source'=>$row['source']??($row['updated_at']!==null?'legacy':'unknown'),'as_of'=>$row['as_of']??$row['updated_at'],'revision'=>fv_inv_review_revision($revision,$row['catalog_revision']??null)];
 }
 function fv_inv_read(PDO $db):array{
     $out=[];
-    foreach($db->query('SELECT u.id,u.product_id,u.summary,s.quantity,s.updated_at,v.source,v.as_of,v.revision FROM fv_catalog_units u LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id LEFT JOIN fv_inv_source v ON v.unit_id=u.id WHERE u.active=1 ORDER BY u.id') as $r){
+    foreach($db->query('SELECT u.id,u.product_id,u.summary,s.quantity,s.updated_at,v.source,v.as_of,v.revision,l.revision AS catalog_revision FROM fv_catalog_units u LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id LEFT JOIN fv_inv_source v ON v.unit_id=u.id LEFT JOIN fv_catalog_lifecycle l ON l.product_id=u.product_id WHERE u.active=1 AND EXISTS (SELECT 1 FROM fv_catalog_master m WHERE m.id=u.product_id AND '.fv_cat_usable_sql('m').') ORDER BY u.id') as $r){
         $m=fv_cat_decode($r['summary']);$m['id']=$r['id'];$m['product_id']=$r['product_id'];$m['quantity']=$r['quantity']===null?null:(int)$r['quantity'];
-        $m['provenance']=fv_inv_source_view($r);$m['rules']=[];$out[$r['id']]=$m;
+        $m['catalog_revision']=$r['catalog_revision'];$m['provenance']=fv_inv_source_view($r);$m['rules']=[];$out[$r['id']]=$m;
     }
     foreach($db->query('SELECT unit_id,scope_id,ceiling,threshold FROM fv_inv_rules') as $r){
         if(isset($out[$r['unit_id']]))$out[$r['unit_id']]['rules'][$r['scope_id']]=['ceiling'=>$r['ceiling']===null?null:(int)$r['ceiling'],'threshold'=>$r['threshold']===null?null:(int)$r['threshold']];
     }
-    foreach($out as &$u)$u['rule_revision']=fv_inv_rule_hash($u['rules']);unset($u);
+    foreach($out as &$u)$u['rule_revision']=fv_inv_review_revision(fv_inv_rule_hash($u['rules']),$u['catalog_revision']);unset($u);
     return $out;
 }
 function fv_inv_rule_hash(array $rules):string{ksort($rules,SORT_STRING);return hash('sha256',fv_cat_json($rules));}
@@ -60,6 +65,7 @@ function fv_inv_products(PDO $db):array{
     return $out;
 }
 function fv_inv_view(PDO $db,array $groups,?string $id=null):array{
+    if($id!==null)fv_cat_assert_usable($db,$id);
     $units=fv_inv_read($db);$products=fv_inv_products($db);$scopes=fv_inv_scope_registry($groups);$free=fv_inv_free_read($db);
     foreach($units as $idKey=>&$unit)$unit['free']=$free[$idKey]??null;unset($unit);
     if($id!==null&&!isset($products[$id]))throw new InvalidArgumentException('inventory_product');
@@ -96,7 +102,9 @@ function fv_inv_view(PDO $db,array $groups,?string $id=null):array{
 function fv_inv_lock(PDO $db):void{
     $db->exec('INSERT IGNORE INTO fv_inv_guard(id) VALUES(1)');
     fv_cat_query($db,'SELECT id FROM fv_inv_guard WHERE id=1 FOR UPDATE')->fetchColumn();
-    // Serialize with the catalogue import's unit updates as well.
+    // Master-before-unit order matches catalogue imports and lifecycle/content/media writes.
+    // Include source-active trash here so restoring it also serializes with inventory work.
+    $db->query('SELECT id FROM fv_catalog_master WHERE active=1 ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
     $db->query('SELECT id FROM fv_catalog_units WHERE active=1 ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
 }
 function fv_inv_event(PDO $db,array $u,string $unit,string $kind,array $before,array $after):void{
@@ -124,7 +132,9 @@ function fv_inv_save(PDO $db,array $actor,array $input,array $groups):void{
     }
     $db->beginTransaction();
     try{
-        fv_inv_lock($db);$current=fv_inv_read($db)[$id]??null;
+        fv_inv_lock($db);
+        if(isset(fv_cat_trashed_units($db)[$id]))throw new RuntimeException('catalog_product_trashed');
+        $current=fv_inv_read($db)[$id]??null;
         if(!$current)throw new InvalidArgumentException('inventory_unit');
         if($changeQty){
             if(!is_string($input['revision']??null)||!hash_equals($current['provenance']['revision'],$input['revision']))throw new RuntimeException('inventory_conflict');
@@ -134,7 +144,7 @@ function fv_inv_save(PDO $db,array $actor,array $input,array $groups):void{
             if(!is_string($input['rule_revision']??null)||!hash_equals($current['rule_revision'],$input['rule_revision']))throw new RuntimeException('inventory_conflict');
             // Preserve rules for retired destinations, so a registry change never deletes prior settings.
             foreach($current['rules'] as $scope=>$r)if(!array_key_exists($scope,$scopes))$rules[$scope]=$r;
-            if(fv_inv_rule_hash($rules)!==$current['rule_revision']){
+            if(fv_inv_rule_hash($rules)!==fv_inv_rule_hash($current['rules'])){
                 fv_cat_query($db,'DELETE FROM fv_inv_rules WHERE unit_id=?',[$id]);
                 foreach($rules as $scope=>$r)fv_cat_query($db,'INSERT INTO fv_inv_rules(unit_id,scope_id,ceiling,threshold) VALUES(?,?,?,?)',[$id,$scope,$r['ceiling'],$r['threshold']]);
                 fv_inv_event($db,$actor,$id,'rules',$current['rules'],$rules);
@@ -155,7 +165,7 @@ function fv_inv_import_preview(PDO $db,array $input):array{
     $asOf=fv_inv_as_of($input['as_of']??null);
     $rows=$input['rows']??null;
     if(!is_array($rows)||!array_is_list($rows)||count($rows)<1||count($rows)>1500)throw new InvalidArgumentException('inventory_rows');
-    $units=fv_inv_read($db);$sku=[];$map=[];$unitMap=[];$productNames=[];$decisions=fv_exact_records($db);
+    $units=fv_inv_read($db);$trashed=fv_cat_trashed_units($db);$sku=[];$map=[];$unitMap=[];$productNames=[];$decisions=fv_exact_records($db);
     foreach(fv_inv_products($db) as $p)$productNames[$p['id']]=$p['name'];
     foreach($units as $id=>$u)if(is_string($u['sku']??null)&&trim($u['sku'])!=='')$sku[trim($u['sku'])][]=$id;
     foreach($db->query('SELECT code,unit_id FROM fv_inv_exact_map') as $r){$map[$r['code']]=$r['unit_id'];$unitMap[$r['unit_id']]=$r['code'];}
@@ -172,7 +182,8 @@ function fv_inv_import_preview(PDO $db,array $input):array{
         $metadata=fv_exact_meta($row);$hasMetadata=array_key_exists('unit_label',$row)||array_key_exists('description',$row);
         $id=$validCode?($map[$code]??null):null;
         $status='ready';
-        if(!$validCode||$quantity===null)$status='invalid';
+        if(($id!==null&&isset($trashed[$id]))||($choice!==null&&isset($trashed[$choice])))$status='product_trashed';
+        elseif(!$validCode||$quantity===null)$status='invalid';
         elseif($decision&&$decision['ignored'])$status='ignored';
         elseif($kind==='free'?(!fv_exact_piece($metadata)||($decision&&!fv_exact_verified_piece($decision['metadata']))):(!fv_exact_piece($metadata)||($decision&&!fv_exact_piece($decision['metadata']))||($hasMetadata&&$metadata['unit_label']==='')))$status='unit_review';
         elseif($choice!==null&&$choice!==$id)$status='mapping_conflict';
@@ -195,9 +206,9 @@ function fv_inv_import_preview(PDO $db,array $input):array{
             }
         }
         if($status==='ready'&&$skip)$status='excluded';
-        $out[]=['index'=>$i,'code'=>$code,'quantity'=>$quantity,'unit'=>$id,'sku'=>$u['sku']??null,'name'=>$u?($productNames[$u['product_id']]??$id):null,'variant'=>$u?implode(' / ',array_filter(array_column($u['attributes']??[],'option'))):null,'current'=>$kind==='free'?($freeRow['quantity']??null):($u['quantity']??null),'revision'=>$kind==='free'?($freeRow['revision']??null):($u['provenance']['revision']??null),'mapping_revision'=>$decision?fv_exact_revision([$decision]):null,'description'=>$metadata['description'],'status'=>$status];
+        $out[]=['index'=>$i,'code'=>$code,'quantity'=>$quantity,'unit'=>$id,'sku'=>$u['sku']??null,'name'=>$u?($productNames[$u['product_id']]??$id):null,'variant'=>$u?implode(' / ',array_filter(array_column($u['attributes']??[],'option'))):null,'current'=>$kind==='free'?($freeRow['quantity']??null):($u['quantity']??null),'revision'=>$kind==='free'?($freeRow['revision']??null):($u['provenance']['revision']??null),'catalog_revision'=>$u['catalog_revision']??null,'mapping_revision'=>$decision?fv_exact_revision([$decision]):null,'description'=>$metadata['description'],'status'=>$status];
     }
-    foreach($out as &$r)if(($codeCounts[$r['code']]??0)>1||($r['unit']!==null&&($candidateCounts[$r['unit']]??0)>1))$r['status']='duplicate';unset($r);
+    foreach($out as &$r)if($r['status']!=='product_trashed'&&(($codeCounts[$r['code']]??0)>1||($r['unit']!==null&&($candidateCounts[$r['unit']]??0)>1)))$r['status']='duplicate';unset($r);
     $fingerprint=hash('sha256',fv_cat_json([$kind,$asOf,$out]));
     $ready=count(array_filter($out,static fn($r)=>$r['status']==='ready'));
     return ['kind'=>$kind,'as_of'=>$asOf,'rows'=>$out,'ready'=>$ready,'blocked'=>count($out)-$ready,'fingerprint'=>$fingerprint];

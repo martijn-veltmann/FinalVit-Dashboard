@@ -147,6 +147,7 @@ function fv_cat_text_save(PDO $db,array $u,string $id,string $locale,string $cha
     $db->beginTransaction();
     try{
         if(!fv_cat_query($db,'SELECT id FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn())throw new InvalidArgumentException('catalog_product');
+        fv_cat_assert_usable($db,$id);
         $ctx=fv_cat_text_context(fv_cat_detail($db,$id),$locale,$channel,$registry);
         fv_cat_text_check_version($ctx,$input);
         if($ctx['needs_central'])throw new InvalidArgumentException('catalog_central_missing');

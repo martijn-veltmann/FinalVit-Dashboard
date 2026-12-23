@@ -114,5 +114,6 @@ try{
     require __DIR__.'/inventory-integration.php';test_inventory($db,$actor);
     require __DIR__.'/notifications-integration.php';test_notifications($db,$actor);
     require __DIR__.'/media-integration.php';test_media($db,$actor);
+    require __DIR__.'/catalog-lifecycle-integration.php';test_catalog_lifecycle($db,$actor);
     echo "MariaDB login, session, permissions and archive tests OK\n";
 }finally{foreach(glob($dir.'/*')?:[] as $f)if(is_file($f))unlink($f);rmdir($dir);}

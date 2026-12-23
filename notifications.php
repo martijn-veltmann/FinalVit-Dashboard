@@ -14,7 +14,7 @@ try{
     if(!preg_match('/^[a-z0-9.-]+(?::443)?$/D',$host)||strtolower((string)($_SERVER['HTTP_ORIGIN']??''))!=='https://'.$host||($_SERVER['HTTP_X_HOLOMED_REQUEST']??'')!=='notifications-v1'||!preg_match('/^application\/json(?:\s*;|$)/i',(string)($_SERVER['CONTENT_TYPE']??'')))fv_notice_reply(403,['error'=>'invalid_request']);
     $raw=(string)file_get_contents('php://input',false,null,0,8193);if(strlen($raw)>8192)fv_notice_reply(413,['error'=>'request_too_large']);
     $input=json_decode($raw,true,8,JSON_THROW_ON_ERROR);if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('notification_input');
-    $db=fv_db();fv_notice_schema($db);
+    $db=fv_db();fv_cat_schema($db);fv_notice_schema($db);
     // The visible portal can drive the same throttled scanner as the optional CLI task.
     if(($input['action']??'')==='refresh'&&fv_notice_wants_orders($db,(int)$u['id'])){try{fv_order_notice_scan($db,fv_private_dir());}catch(Throwable){}}
     fv_notice_reply(200,fv_notice_dispatch($db,$u,$input));

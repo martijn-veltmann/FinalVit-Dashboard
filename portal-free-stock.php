@@ -7,7 +7,7 @@ function fv_inv_free_schema(PDO $db):void{
 }
 function fv_inv_free_read(PDO $db):array{
     $out=[];
-    foreach($db->query('SELECT f.*,m.unit_id AS mapped_unit,a.approved_hash AS current_hash,a.metadata,a.ignored FROM fv_inv_free f JOIN fv_catalog_units u ON u.id=f.unit_id AND u.active=1 LEFT JOIN fv_inv_exact_map m ON m.code=f.code LEFT JOIN fv_inv_exact_articles a ON a.code=f.code') as $r){
+    foreach($db->query('SELECT f.*,m.unit_id AS mapped_unit,a.approved_hash AS current_hash,a.metadata,a.ignored FROM fv_inv_free f JOIN fv_catalog_units u ON u.id=f.unit_id AND u.active=1 LEFT JOIN fv_inv_exact_map m ON m.code=f.code LEFT JOIN fv_inv_exact_articles a ON a.code=f.code WHERE EXISTS (SELECT 1 FROM fv_catalog_master p WHERE p.id=u.product_id AND '.fv_cat_usable_sql('p').')') as $r){
         $valid=$r['mapped_unit']===$r['unit_id']&&$r['current_hash']===$r['approved_hash']&&!(bool)$r['ignored']&&is_string($r['metadata'])&&hash_equals($r['approved_hash'],fv_exact_hash(fv_cat_decode($r['metadata'])));
         $out[$r['unit_id']]=['quantity'=>$valid?(int)$r['quantity']:null,'last_quantity'=>(int)$r['quantity'],'as_of'=>$r['as_of'],'revision'=>$r['revision'],'code'=>$r['code'],'status'=>$valid?'observed':'review'];
     }
@@ -26,7 +26,7 @@ function fv_inv_free_aggregate(array $units,array $free):array{
 }
 function fv_inv_free_list(PDO $db,array $products):array{
     $free=fv_inv_free_read($db);$groups=[];
-    foreach($db->query('SELECT id,product_id FROM fv_catalog_units WHERE active=1') as $r)$groups[$r['product_id']][]=$r['id'];
+    foreach($db->query('SELECT u.id,u.product_id FROM fv_catalog_units u WHERE u.active=1 AND EXISTS (SELECT 1 FROM fv_catalog_master m WHERE m.id=u.product_id AND '.fv_cat_usable_sql('m').')') as $r)$groups[$r['product_id']][]=$r['id'];
     foreach($products as &$p)$p=array_replace($p,fv_inv_free_aggregate($groups[$p['id']]??[],$free));unset($p);
     return $products;
 }

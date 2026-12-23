@@ -16,7 +16,7 @@ try{
         if(isset($_GET['asset'])){
             $id=$_GET['product']??null;$asset=$_GET['asset'];
             if(!fv_cat_id($id)||!fv_media_id($asset)||!str_starts_with($asset,'u-'))fv_media_reply(404,['error'=>'not_found']);
-            $r=fv_cat_query($db,'SELECT a.filename,a.bytes,a.content FROM fv_media_assets a JOIN fv_catalog_master m ON m.id=a.product_id AND m.active=1 WHERE a.product_id=? AND a.id=?',[$id,$asset])->fetch();
+            $r=fv_cat_query($db,'SELECT a.filename,a.bytes,a.content FROM fv_media_assets a JOIN fv_catalog_master m ON m.id=a.product_id WHERE a.product_id=? AND a.id=? AND '.fv_cat_usable_sql('m'),[$id,$asset])->fetch();
             if(!$r)fv_media_reply(404,['error'=>'not_found']);
             header('Content-Type: image/webp');header('Content-Disposition: inline; filename="'.$r['filename'].'"');header('Content-Length: '.(int)$r['bytes']);echo $r['content'];exit;
         }
@@ -39,4 +39,4 @@ try{
     if(($input['action']??'')==='upload')fv_media_reply(200,['asset'=>fv_media_upload($db,$actor,$input)]);
     fv_media_reply(200,['view'=>fv_media_save($db,$actor,$input,$registry),'can_edit'=>true]);
 }catch(InvalidArgumentException|JsonException $e){fv_media_reply(400,['error'=>'invalid_selection']);}
-catch(Throwable $e){if($e->getMessage()==='media_conflict')fv_media_reply(409,['error'=>'media_conflict']);if($e->getMessage()==='media_source_unavailable')fv_media_reply(503,['error'=>'media_source_unavailable']);fv_media_reply(503,['error'=>'media_unavailable']);}
+catch(Throwable $e){if(in_array($e->getMessage(),['media_conflict','catalog_product_trashed'],true))fv_media_reply(409,['error'=>$e->getMessage()]);if($e->getMessage()==='media_source_unavailable')fv_media_reply(503,['error'=>'media_source_unavailable']);fv_media_reply(503,['error'=>'media_unavailable']);}
