@@ -1,0 +1,15 @@
+/* Personal notification centre, within the existing Holomed theme. */
+#holomedNoticeButton{position:relative;display:grid;place-items:center;min-width:34px;width:36px;height:36px;flex:none;padding:6px;border:0;background:transparent;color:inherit;border-radius:8px;cursor:pointer}
+#holomedNoticeButton[hidden],#holomedNoticeBadge[hidden]{display:none!important}
+#holomedNoticeButton:hover{background:var(--line)}
+#holomedNoticeButton svg{width:21px;height:21px;display:block}
+#holomedNoticeBadge{position:absolute;top:-2px;right:-3px;background:#d04a53;color:white;font-size:10px;font-weight:700;line-height:16px;min-width:16px;padding:0 3px;border-radius:9px;text-align:center;box-sizing:border-box}
+.hn-dialog{width:min(480px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:14px;padding:16px;box-sizing:border-box;color:var(--ink);background:var(--white);overflow:auto;box-shadow:0 15px 70px #0003}
+.hn-dialog::backdrop{background:#15283755}
+.hn-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.hn-heading h2{margin:0;font-size:19px}.hn-close{font-size:20px;line-height:1;min-width:32px;min-height:32px;padding:4px 8px}
+.hn-tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin:12px 0}.hn-tabs button{border:0;background:transparent;color:inherit;min-height:34px;padding:7px 10px;font-size:13px;border-radius:6px 6px 0 0}.hn-tabs button.active{border-bottom:2px solid #289e9b;font-weight:650}
+.hn-intro,.hn-status{font-size:13px;color:var(--muted);line-height:1.55}.hn-setting{display:flex;align-items:flex-start;gap:10px;padding:12px 3px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}.hn-setting input{width:17px;height:17px;flex:none;margin-top:3px;accent-color:#287c66}.hn-setting span{min-width:0;display:grid;gap:3px}.hn-setting small{color:var(--muted);line-height:1.5}
+.hn-actions,.hn-item-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}.hn-item{padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}.hn-item-heading{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.hn-item-heading small{margin-left:auto;color:var(--muted);font-size:11px}.hn-item p{margin:8px 0;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}.hn-dot{height:8px;width:8px;border-radius:50%;background:#289e9b;flex:none}.hn-dot.read{background:#9ca3af}.hn-item-actions button,.hn-read-all{font-size:12px;min-height:30px}
+.hn-dialog button.primary{background:#237d55!important;color:white!important;border:1px solid #237d55!important;padding:9px 14px;border-radius:8px}
+@media(max-width:420px){#holomedNoticeButton{width:30px;min-width:30px}.hn-dialog{padding:12px}.hn-item-heading small{margin-left:15px;flex-basis:100%}}
+@media(forced-colors:active){.hn-dot,#holomedNoticeBadge{border:1px solid CanvasText}}

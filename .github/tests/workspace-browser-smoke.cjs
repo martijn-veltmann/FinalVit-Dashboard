@@ -34,6 +34,7 @@ const catalog={schema_version:1,source:"WooCommerce + WPML",checked_at:"2026-12-
 const period={start:"2026-11-09",end:"2026-12-06",days:28};
 const report={schema_version:1,fetched_at:"2026-12-10T07:00:00Z",period,rows:[{page:en,country:"ES",position:12,impressions:200,clicks:8,ctr:.04},{page:nl,country:"ES",position:1,impressions:4,clicks:0,ctr:0}]};
 const snapshot={schema_version:1,year:2026,success_score:{value:42},as_of:"2026-12-10",tasks:[{id:"fixture",title:"Controleer gegevens",status:"open",priority:1}],commerce:{monthly:{"2025":[1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100],"2026":[2000,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,null]},woo_monthly_orders:{"2026":[10,20,30,40,50,60,70,80,90,100,110,null]}},seo:{},sources:[]};
+const noticePrefs={martijn:{configured:false,types:[],read:[]},willem:{configured:false,types:[],read:[]}};
 const prefs={martijn:{workspace:"finalvit"},willem:{workspace:"finalvit",favorites:["Roadmap"],theme:"light"}};
 let browser;
 const orderFixture=Array.from({length:26},(_,i)=>({id:"finalvit:woocommerce:"+(260-i),channel_id:"finalvit",source:"woocommerce",source_order_id:String(260-i),reference:"FV-"+(260-i),status:i%2===0?"processing":"completed",source_status:i%2===0?"processing":"completed",created_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-01T11:00:00Z",currency:"EUR",total:"89.95",customer_display:"Fixture Customer "+(i+1),country:"NL",billing_country:"DE",customer_type:i%2===0?"returning":"new",customer_purchase_count:i%2===0?3:1,checkout_type:i%2===0?"guest":"account",attribution:{type:"organic",source:"google",medium:"organic",campaign:"Fixture campaign"}}));
@@ -223,6 +224,20 @@ async function setup(context,user,role="admin"){
    }
    if(u.searchParams.has("id"))return json({detail:detail()});
    return json({status:{phase:"complete",expected:1,staged_products:1,staged_variations:0},products:[product],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_import:false});
+  }
+  if(p==="notifications.php"){
+   assert.equal(route.request().headers()["x-holomed-request"],"notifications-v1");
+   const q=route.request().postDataJSON();assert(!("user_id" in q));
+   const state=noticePrefs[user];
+   if(q.action==="save"){state.types=q.types;state.configured=true}
+   const items=state.types.map(type=>({id:(type==="low_stock"?"a":type==="exact_due"?"b":"c").repeat(64),type,at:"2026-12-23 09:00:00",count:2,names:["Fixture product"],kind:"free",skipped:0,as_of:"2026-12-22 00:00:00"}));
+   if(q.action==="read")state.read.push(q.id);if(q.action==="read_all")state.read=items.map(x=>x.id);
+   for(const r of items)r.read=state.read.includes(r.id);
+   return json({configured:state.configured,types:state.types,available:true,items,unread:items.filter(x=>!x.read).length});
+  }
+  if(p==="settings-admin.php"&&u.searchParams.get("section")==="users"){
+   if(role!=="admin")return json({error:"Forbidden"},403);
+   return json({csrf:"a".repeat(64),users:[{id:1,name:"Martijn Test",email:"martijn@example.test",role:"admin",active:1,must_change:0},{id:2,name:"Willem Test",email:"willem@example.test",role:"member",active:1,must_change:0}],notifications:{1:{configured:noticePrefs.martijn.configured,types:noticePrefs.martijn.types},2:{configured:noticePrefs.willem.configured,types:noticePrefs.willem.types}}})
   }
   if(p==="preferences.php"){
    if(route.request().method()==="POST"){
@@ -758,10 +773,34 @@ async function dailyWorkspaces(page,w,url){
   await context.close();
  }
  for(const w of [1440,820,390,320]){
+  if(w===390)noticePrefs.martijn={configured:false,types:[],read:[]};
   const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1});
   await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
   await ready(page,url);
   assert.equal(await page.locator("#pageTitle").textContent(),"Holomed");
+  await page.locator("#holomedNoticeButton").waitFor();
+  if(w===1440||w===390){
+   const bell=page.locator("#holomedNoticeButton"),nd=page.locator(".hn-dialog");
+   await bell.click();await nd.waitFor();
+   const configure=nd.getByRole("button",{name:"Mijn notificaties instellen",exact:true});
+   const settings=nd.getByRole("button",{name:"Mijn instellingen",exact:true});
+   await settings.click();
+   const stock=nd.getByRole("checkbox",{name:/Voorraad onder minimum/}),due=nd.getByRole("checkbox",{name:/Wekelijkse voorraadimport nodig/});
+   await stock.check();await due.check();
+   await nd.getByRole("button",{name:"Mijn voorkeuren opslaan"}).click();
+   await nd.getByText("Jouw voorkeuren zijn opgeslagen.",{exact:true}).waitFor();
+   await nd.locator(".hn-item").first().waitFor();assert.equal(await nd.locator(".hn-item").count(),2);
+   await nd.getByRole("button",{name:"Alles gelezen",exact:true}).click();
+   await page.waitForFunction(()=>document.getElementById("holomedNoticeBadge").hidden);
+   assert.equal(await nd.locator(".hn-item.is-read").count(),2);
+   await page.screenshot({path:"browser-qa/notifications-"+w+".png"});
+   await nd.locator(".hn-close").click();
+   await withinViewport(page,w,"Notifications "+w);
+   if(w===1440){
+    await ready(page,url+"?settings=users");await page.getByText("Voorraad onder minimum · Wekelijkse voorraadimport nodig",{exact:true}).waitFor();
+    await page.getByText("Nog niet ingesteld",{exact:true}).waitFor();await ready(page,url)
+   }
+  }
   assert.equal(await page.locator("#workspaceScope").inputValue(),"all");
   assert.equal(await page.locator("#workspaceSidebar #workspaceScope").count(),0);
   assert(await page.locator("#pageScopeControl").isHidden());
@@ -1132,6 +1171,7 @@ async function dailyWorkspaces(page,w,url){
  }
  const second=await browser.newContext({viewport:{width:1440,height:1000}});await setup(second,"willem");const p=await second.newPage();await ready(p,url);
  assert.equal(await p.locator("#favoritePage").getAttribute("aria-pressed"),"false");
+ await p.locator("#holomedNoticeButton").click();await p.locator(".hn-dialog").waitFor();await p.locator(".hn-dialog").getByRole("button",{name:"Mijn instellingen",exact:true}).click();assert.equal(await p.locator(".hn-dialog input:checked").count(),0);await p.locator(".hn-close").click();
  assert(await p.locator("#favoriteNav").innerText().then(s=>s.includes("Roadmap")&&!s.includes("Bestellingen")));
  await second.close();
  const member=await browser.newContext();
