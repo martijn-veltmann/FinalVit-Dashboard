@@ -32,6 +32,9 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
     $stored=fv_cat_query($db,'SELECT spec,revision FROM fv_catalog_native_drafts WHERE product_id=?',[$variable['product_id']])->fetch(PDO::FETCH_ASSOC);
     verify(is_array($stored)&&hash_equals($stored['revision'],$variable['revision']),'Draft revision retained');
     verify(count(fv_cat_decode($stored['spec'])['selectors'])===3,'Typed variant selectors retained');
+    $unexpected=$gel;$unexpected['sku']='MUST-NOT-DROP';
+    try{fv_cat_native_spec($unexpected);throw new LogicException('Unsupported input silently accepted');}
+    catch(InvalidArgumentException $e){verify($e->getMessage()==='native_unhandled_field','Unknown fields rejected instead of dropped');}
     $bad=$gel;$bad['variations'][]=['taste'=>'neutral'];
     try{fv_cat_native_spec($bad);throw new LogicException('Duplicate variant accepted');}
     catch(InvalidArgumentException $e){verify($e->getMessage()==='native_duplicate_variant','Duplicate variant blocked');}
