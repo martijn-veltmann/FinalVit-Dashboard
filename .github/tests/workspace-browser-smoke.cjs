@@ -117,10 +117,16 @@ async function setup(context,user,role="admin"){
     }
     if(q.action==="mapping_hints"){assert.equal(q.revision,mapView().revision);for(const h of q.rows){const item=context.__exactMappingRows.find(r=>r.code===h.code);if(item&&item.metadata.description===h.description)item.hint=h}return json({mapping:mapView(),saved:2,skipped:1})}
     if(q.action==="mapping_save"){
-     assert(q.confirmed);assert.equal(q.revision,mapView().revision);assert.equal(q.changes.length,1);const ch=q.changes[0];const item=context.__exactMappingRows.find(r=>r.code===ch.code);assert(item);
+     assert(q.confirmed);assert.equal(q.revision,mapView().revision);assert(q.changes.length>=1);
      if(!context.__mappingFirstFailure){context.__mappingFirstFailure=true;return json({error:"inventory_unavailable"},503)}
-     if(ch.decision==="link"){if(!item.metadata.unit_label){assert(ch.pieces_confirmed===true);item.metadata.unit_label="stuk"}assert(["fixture-unit","fixture-alternate"].includes(ch.unit));assert(!context.__exactMappingRows.some(r=>r!==item&&r.unit===ch.unit));item.unit=ch.unit;item.ignored=false;item.status="linked"}
-     else{item.unit=null;item.ignored=ch.decision==="ignore";item.status=item.ignored?"ignored":"pending"}
+     if(q.changes.length===2&&!context.__mappingReplaceFailure){context.__mappingReplaceFailure=true;return json({error:"inventory_unavailable"},503)}
+     const next=JSON.parse(JSON.stringify(context.__exactMappingRows));
+     for(const ch of q.changes){
+      const item=next.find(r=>r.code===ch.code);assert(item);
+      if(ch.decision==="link"){if(!item.metadata.unit_label){assert(ch.pieces_confirmed===true);item.metadata.unit_label="stuk"}assert(["fixture-unit","fixture-alternate"].includes(ch.unit));item.unit=ch.unit;item.ignored=false;item.status="linked"}
+      else{item.unit=null;item.ignored=ch.decision==="ignore";item.status=item.ignored?"ignored":"pending"}
+     }
+     const assigned=next.map(r=>r.unit).filter(Boolean);assert.equal(new Set(assigned).size,assigned.length);context.__exactMappingRows=next;
      context.__mappingRevision=mapView().revision+"x";return json({mapping:mapView()})
     }
     if(q.action==="preview"){assert.equal(context.__exactMappingRows[0].status,"linked");assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].quantity,q.kind==="free"?"9":"31");return json({preview:{as_of:"2026-12-22 12:00:00",rows:[{index:0,code:"FIX-1",quantity:q.kind==="free"?9:31,unit:"fixture-unit",name:"Fixture product",sku:"FIX-1",current:q.kind==="free"?null:qty,status:q.rows[0].skip?"excluded":"ready"}],ready:q.rows[0].skip?0:1,blocked:q.rows[0].skip?1:0,fingerprint:"fixture-preview"}})}
@@ -932,24 +938,37 @@ async function dailyWorkspaces(page,w,url){
    await map.locator('[data-woo-unit="fixture-unit"] .hi-map-marker[data-status="proposed"]').waitFor();
    assert.equal(await map.locator("[data-woo-unit]").count(),2);
    assert.equal(await map.locator("[data-exact-code]").count(),0);
+   const wooRow=map.locator('[data-woo-unit="fixture-unit"]'),wooCheck=wooRow.getByRole("button",{name:"Fixture product · Bevestigen",exact:true});
+   const stockBefore=context.__stockFixture;
+   await wooCheck.click();
+   await page.waitForFunction(()=>document.querySelector(".hi-mapping-dialog .hc-stock-feedback")?.textContent.includes("Actie niet uitgevoerd"));
+   assert.equal(await wooRow.locator(".hi-map-marker").getAttribute("data-status"),"proposed");
+   assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,null);
+   await wooCheck.click();await wooRow.locator('.hi-map-marker[data-status="linked"]').waitFor();
+   const wooSearch=wooRow.getByRole("searchbox",{name:"Zoek Exact-code of omschrijving · Fixture product",exact:true});
+   await wooSearch.fill("UNKNOWN");
+   assert.equal(await wooRow.locator("select").inputValue(),"UNKNOWN");assert.equal(await wooRow.locator(".hi-map-marker").getAttribute("data-status"),"proposed");
+   await wooCheck.click();
+   await page.waitForFunction(()=>document.querySelector(".hi-mapping-dialog .hc-stock-feedback")?.textContent.includes("Actie niet uitgevoerd"));
+   assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,"fixture-unit");
+   assert.equal(context.__exactMappingRows.find(r=>r.code==="UNKNOWN").unit,null);
+   await wooCheck.click();await wooRow.locator('.hi-map-marker[data-status="linked"]').waitFor();
+   assert.equal(context.__exactMappingRows.find(r=>r.code==="UNKNOWN").unit,"fixture-unit");
+   assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,null);
+   await wooSearch.fill("FIX-1");await wooCheck.click();await wooRow.locator('.hi-map-marker[data-status="linked"]').waitFor();
+   assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,"fixture-unit");
+   await withinViewport(page,w,"Woo mapping "+w);
    await map.getByLabel("Artikelbestand",{exact:true}).selectOption("latest");
    const row=map.locator('[data-exact-code="FIX-1"]'),unknown=map.locator('[data-exact-code="UNKNOWN"]'),gallon=map.locator('[data-exact-code="GALLON"]');
    await row.waitFor();await unknown.waitFor();await gallon.waitFor();
    const select=row.getByRole("combobox",{name:"FIX-1 Holomed-koppeling",exact:true});
    const check=row.getByRole("button",{name:"FIX-1 Koppeling bevestigen",exact:true});
    assert.equal(await select.inputValue(),"fixture-unit");
-   assert.equal(await row.locator(".hi-map-marker").getAttribute("data-status"),"proposed");
+   assert.equal(await row.locator(".hi-map-marker").getAttribute("data-status"),"linked");
    assert.equal(await unknown.locator(".hi-map-marker").getAttribute("data-status"),"unmatched");
    assert.equal(await gallon.locator(".hi-map-marker").getAttribute("data-status"),"unmatched");
    assert(await unknown.getByRole("button",{name:"UNKNOWN Koppeling bevestigen"}).isDisabled());
    assert(await gallon.locator('option[value="fixture-unit"]').isDisabled());
-   assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,null);
-   const stockBefore=context.__stockFixture;
-   await check.click();await map.getByRole("status").filter({hasText:"FIX-1"}).waitFor();
-   await page.waitForFunction(()=>document.querySelector(".hi-mapping-dialog .hc-stock-feedback")?.textContent.includes("Actie niet uitgevoerd"));
-   assert.equal(await row.locator(".hi-map-marker").getAttribute("data-status"),"proposed");
-   assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,null);
-   await check.click();await row.locator('.hi-map-marker[data-status="linked"]').waitFor();
    assert(await check.isDisabled());
    await select.selectOption("fixture-alternate");assert.equal(await row.locator(".hi-map-marker").getAttribute("data-status"),"proposed");assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,"fixture-unit");
    await check.click();await row.locator('.hi-map-marker[data-status="linked"]').waitFor();assert.equal(context.__exactMappingRows.find(r=>r.code==="FIX-1").unit,"fixture-alternate");

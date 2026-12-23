@@ -393,7 +393,7 @@ function wooMapping(v){
   const owner=owners.get(x.id),missing=owner?.in_latest===false;
   const row=owner||candidates.get(x.id)||reviews.get(x.id);
   const state=missing?"unmatched":owner?.status==="linked"?"linked":row?"proposed":"unmatched";
-  return {x,row,state,missing}
+  return {x,row,state,missing,reason:row?suggestions.get(row.code)?.reason:null}
  })
 }
 async function mappingDialog(config,overview){
@@ -494,14 +494,21 @@ async function mappingDialog(config,overview){
   return "unmatched"
  }
  function setChoice(r,value){if(value===baseline(r))choices.delete(r.code);else choices.set(r.code,value)}
- async function saveDecision(r,value,action){
+ async function saveDecision(r,value,action,replace=null){
   if(pending)return;
   const decision=value==="ignore"?"ignore":value&&value!=="__clear__"?"link":"clear";
-  if(decision==="link"&&(!canLink(r,value,ownerMap())||(missingUnit(r)&&!pieces.checked)))return;
+  const owners=ownerMap(),changes=[];
+  if(replace){
+   // A replacement is one explicit, revision-checked transaction. Never unlink first.
+   if(decision!=="link"||replace.code===r.code||replace.unit!==value||owners.get(value)!==replace.code||r.unit||r.ignored||r.in_latest===false)return;
+   owners.delete(value);changes.push({code:replace.code,decision:"clear",unit:null});
+  }
+  if(decision==="link"&&(!canLink(r,value,owners)||(missingUnit(r)&&!pieces.checked)))return;
+  changes.push({code:r.code,decision,unit:decision==="link"?value:null,pieces_confirmed:decision==="link"&&missingUnit(r)&&pieces.checked});
   lock(d,true);feedback.textContent=t("Koppeling opslaan…","Saving mapping…","Zuordnung speichern…");
   try{
-   const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:[{code:r.code,decision,unit:decision==="link"?value:null,pieces_confirmed:decision==="link"&&missingUnit(r)&&pieces.checked}]});
-   v=res.mapping;choices.delete(r.code);changed=true;proposals=matchingSuggestions(v.rows,v.targets);
+   const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes});
+   v=res.mapping;choices.delete(r.code);if(replace)choices.delete(replace.code);changed=true;proposals=matchingSuggestions(v.rows,v.targets);
    feedback.textContent=r.code+" · "+t("Opgeslagen","Saved","Gespeichert");
    lock(d,false);draw();
   }catch(err){
@@ -526,37 +533,50 @@ async function mappingDialog(config,overview){
   }));
   const filtered=items.filter(({x,row,state})=>(status.value==="all"||state===status.value)&&[targetLabel(x),x.brand,row?.code,row?.metadata.description].join(" ").toLowerCase().includes(q));
   const last=Math.max(0,Math.ceil(filtered.length/25)-1);page=Math.min(page,last);list.replaceChildren();
-  for(const {x,row,state,missing} of filtered.slice(page*25,page*25+25)){
+  for(const {x,row,state,missing,reason} of filtered.slice(page*25,page*25+25)){
    const lhs=n("div","hi-map-exact",e("strong",targetLabel(x)),muted(x.brand||""));
    const select=e("select"),find=e("input"),hint=muted(""),marker=e("span",null,"hi-map-marker");
    select.setAttribute("aria-label",targetLabel(x)+" · Exact");
    find.type="search";find.placeholder=t("Zoek Exact-code of omschrijving","Search Exact code or description","Exact-Code oder Beschreibung suchen");
    find.setAttribute("aria-label",find.placeholder+" · "+x.name);
-   const clear=btn("×",()=>{if(row?.unit&&window.confirm(t("Koppeling verwijderen?","Unlink item?","Zuordnung lösen?")+" "+row.code))return saveDecision(row,"__clear__",clear)});
+   const clear=btn("×",()=>{if(row?.unit&&window.confirm(t("Koppeling verwijderen?","Unlink item?","Zuordnung lösen?")+" "+row.code))return saveDecision(row,"__clear__",clear)},"hi-map-check hi-woo-clear");
    clear.title=t("Koppeling verwijderen","Unlink","Zuordnung lösen");clear.setAttribute("aria-label",clear.title+" · "+x.name);
    clear.hidden=!row?.unit;
-   const check=btn("✓",()=>{const r=optionsByCode.get(select.value);if(r)saveDecision(r,x.id,check)});
+   const check=btn("✓",()=>{
+    const r=optionsByCode.get(select.value);if(!r)return;
+    const replace=row?.unit&&r.code!==row.code?row:null;
+    return saveDecision(r,x.id,check,replace)
+   },"hi-map-check");
    check.setAttribute("aria-label",x.name+" · "+t("Bevestigen","Confirm","Bestätigen"));
    const optionsByCode=new Map();
    function refresh(){
-    const r=optionsByCode.get(select.value);
+    const r=optionsByCode.get(select.value),replacing=!!(row?.unit&&r&&r.code!==row.code);
     const s=r?(r===row?state:"proposed"):"unmatched";
     marker.replaceChildren(mappingLamp(s));marker.dataset.status=s;
-    check.disabled=!r||missing||s==="linked"||!canLink(r,x.id,owners)||(missingUnit(r)&&!pieces.checked);
-    hint.textContent=missing?t("Code ontbreekt in laatste bestand. Koppeling blijft bewaard.","Code missing from latest file. Link retained.","Code fehlt in letzter Datei. Zuordnung bleibt erhalten."):r?.hint?.note||""
+    const candidateOwners=new Map(owners);if(replacing)candidateOwners.delete(x.id);
+    check.disabled=!r||r.in_latest===false||s==="linked"||!canLink(r,x.id,candidateOwners)||(missingUnit(r)&&!pieces.checked);
+    check.title=replacing?t("Vervang en sla de koppeling op","Replace and save mapping","Zuordnung ersetzen und speichern"):t("Bevestig en sla direct op","Confirm and save now","Bestätigen und direkt speichern");
+    const text=[];
+    if(r?.in_latest===false||!r&&missing)text.push(t("Code ontbreekt in laatste bestand. Koppeling blijft bewaard.","Code missing from latest file. Link retained.","Code fehlt in letzter Datei. Zuordnung bleibt erhalten."));
+    if(replacing)text.push(t("Vervangt bij bevestiging: ","Replaces on confirmation: ","Ersetzt bei Bestätigung: ")+row.code);
+    if(r===row&&reason&&s!=="linked"&&!missing)text.push(mappingReason(reason));
+    if(r?.hint?.note)text.push(r.hint.note);
+    if(r&&missingUnit(r))text.push(t("Eenheid niet meegeleverd; bevestig stuks.","Unit not supplied; confirm pieces.","Einheit fehlt; Stück bestätigen."));
+    hint.textContent=text.filter(Boolean).join(" · ")
    }
    function fill(){
-    const query=find.value.trim().toLowerCase();optionsByCode.clear();select.replaceChildren();
+    const query=find.value.trim().toLowerCase(),previous=select.value;optionsByCode.clear();select.replaceChildren();
     const empty=e("option",t("Geen match","No match","Kein Treffer"));empty.value="";select.append(empty);
     const add=r=>{const label=r.code+" · "+r.metadata.description;
      if(query&&!label.toLowerCase().includes(query))return;
      optionsByCode.set(r.code,r);const o=e("option",label);o.value=r.code;select.append(o)};
     if(row)add(row);
-    if(query&&!row?.unit)for(const r of available)if(r!==row)add(r);
-    select.value=!query&&row?row.code:"";refresh()
+    if(query)for(const r of available)if(r!==row)add(r);
+    const exact=[...optionsByCode.values()].filter(r=>r.code.toLowerCase()===query);
+    select.value=optionsByCode.has(previous)?previous:!query&&row?row.code:exact.length===1?exact[0].code:"";refresh()
    }
-   find.hidden=select.disabled=!!row?.unit;find.oninput=fill;select.onchange=refresh;fill();
-   const rhs=n("div","hi-map-target",find,n("div","hi-map-select-line",select,marker,check,clear),hint);
+   find.oninput=fill;select.onchange=refresh;fill();
+   const rhs=n("div","hi-map-target",find,n("div","hi-map-select-line hi-woo-select-line",select,marker,n("div","hi-woo-actions",check,clear)),hint);
    const line=n("div","hi-map-row",lhs,n("div","hi-map-arrow",e("span","→")),rhs);line.dataset.wooUnit=x.id;list.append(line)
   }
   if(!filtered.length)list.append(muted(t("Geen WooCommerce-artikelen in deze selectie.","No WooCommerce items in this selection.","Keine WooCommerce-Artikel in dieser Auswahl.")));
@@ -676,6 +696,8 @@ async function importDialog(config,overview){
    const summary=n("div","hi-import-summary",e("strong",res.ready+" "+t("gereed","ready","bereit")),muted(res.blocked+" "+t("overgeslagen / controleren","skipped / review","übersprungen / prüfen")));
    const table=n("table","hc-table",n("thead","",n("tr","",...["", "Exact",t("Holomed-artikel","Holomed item","Holomed-Artikel"),layout?.kind==="free"?t("Vrij huidig","Current free","Frei aktuell"):t("Huidig","Current","Aktuell"),layout?.kind==="free"?t("Vrij nieuw","New free","Frei neu"):t("Nieuw","New","Neu"),t("Status","Status","Status")].map(x=>e("th",x)))));
    const tbody=e("tbody");table.append(tbody);
+   const hidden=input.kind==="free"?res.rows.filter(r=>!r.unit&&r.status!=="ready"):[];
+   if(hidden.length)summary.append(muted(hidden.length+" "+t("Exact-regels zonder bevestigde koppeling buiten het overzicht; niet geïmporteerd. Controleer nieuwe codes zo nodig via Artikelmapping.","Exact rows without a confirmed link hidden; not imported. Review new codes in Article mapping when needed.","Exact-Zeilen ohne bestätigte Zuordnung ausgeblendet; nicht importiert. Neue Codes ggf. in Artikelzuordnung prüfen.")));
    for(const r of res.rows){
     if(input.kind==="free"&&!r.unit&&r.status!=="ready")continue;
     let target=e("span",r.name?[r.name,r.sku].filter(Boolean).join(" · "):"—");
