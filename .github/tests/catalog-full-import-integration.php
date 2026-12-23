@@ -81,7 +81,7 @@ function test_catalog_full_import(PDO $db,array $actor):void{
         $id=993000+$i;
         fv_cat_query($db,"INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,'product',?)",[$id,fv_cat_json($fixture($id,'Synthetic full source '.$i))]);
     }
-    fv_cat_query($db,"UPDATE fv_catalog_import SET phase='commit',expected=23 WHERE id=1");
+    fv_cat_query($db,"INSERT INTO fv_catalog_import(id,phase,page,expected,parent_cursor,started_at,finished_at,error_code) VALUES(1,'commit',1,23,0,?,NULL,NULL) ON DUPLICATE KEY UPDATE phase='commit',expected=23",[$now]);
     try{fv_cat_commit($db);throw new LogicException('Expected-count mismatch committed');}
     catch(RuntimeException $e){verify($e->getMessage()==='source_snapshot_mismatch','Mismatched import count rejected');}
     verify(fv_cat_product_exists($db,'woo-p-993000'),'Mismatched count leaves last known-good source active');
