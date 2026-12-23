@@ -26,6 +26,18 @@ Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt 
 - Sluit af met werkpakket, bewijs, openstaande blokkades en volgende stap. Houd ontwikkeld, getest, samengevoegd, uitgerold en live geverifieerd apart. Markeer een prioriteit pas afgerond met passend bewijs.
 
 
+### Werkoverdracht · 23 december 2026 · T03-correctie en parallelle controles
+
+**Startcontrole:** main `cb8a4a3c63b9ff919cfc67a8c4ac0947c9858375`, rc.34; main-CI [51405216094](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51405216094) geslaagd. Open PR's #32, #34, #44, #60 en #63 gecontroleerd. De laatste vastgelegde onafhankelijke productiecheck blijft **rc.32**; nieuw deployment-/productiebewijs is niet beschikbaar.
+
+**Hoogste veilig uitvoerbare codewerk:** T03, [#64](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/64). Prioriteit 1 D04/Shopping wordt parallel alleen-lezen gecontroleerd; noodzakelijke live beeldcorrecties/verwerking vallen buiten de huidige opdracht. T03 herstelt een bestaande afbreekvoorwaarde: een gedeeltelijke Woo-referentie blokkeerde ook vergelijking van alle eenduidige orders. De beperkte reparatie houdt de uitsluitingen intact, vergelijkt uitsluitend de herberekende bruikbare deelverzameling en rapporteert altijd gedeeltelijke dekking. Bronactualiteit, periode, bedragen en uitsluitingen moeten consistent blijven. Geen volledige trackingvalidatie of verklaring van concrete ontbrekende aankopen afleiden uit deze code.
+
+**D04-bewijs uit de parallelle alleen-lezen controle:** [alle 22 effectieve koppelingen en feeds](FINALVIT-PRODUCTCONTROLE.md#d04--shopping--alleen-lezen-nacontrole-23-december-2026-avond) gecontroleerd. Twaalf koppelingen gebruiken nieuwe WebP, vijf producten in beide talen nog de oude foto. De bestaande herstelactie is gedeeltelijk verwerkt en niet herhaald. PectaSol verschilt tussen Woo-API en publieke pagina; oorzaak nog onbekend. EN/NL-feed elk vier numerieke beeldverwijzingen en 39 unieke regels; generatie vóór de mediaopdracht, Merchant Center niet opnieuw bevestigd. Live herstel blijft buiten deze sessie.
+
+**Releasegrens:** de eerstvolgende technische increment rc.35 betreft alleen deze T03-correctie. De eerder voor rc.35 geparkeerde SEO-wens #56/B10 blijft afzonderlijk **geparkeerd**; de versienummerverhoging activeert die wens niet. Geen Cloud86-deployment of live wijziging. Native productcode uit #60 en bronreferentiecontract #63 zijn niet onderdeel van deze release.
+
+**Eerstvolgende veilige stap:** de T03-regressies en onafhankelijke review afronden, toepasselijke CI op de uiteindelijke PR-head controleren en alleen daarna samenvoegen. Productieacceptatie volgt apart na eigenaar-deployment. D04 blijft de hoogste open prioriteit; werkelijke feedverwerking, beeldcorrecties en resterende consent/Stape/GA4/Ads-bewijzen blijven apart open.
+
 ### Lopende gerichte opdracht · H02/H03 · 23 december 2026
 
 Actuele codebasis **rc.34**, samengevoegd via [PR #55](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/55), hoofdcommit `acb13aebad70be38e440f9ef611140a1cd20d42b`. Validate/auth/browser geslaagd op PR-head `e3c002cb4cf2501c8feaa9f29f67d86eed882fdc`, [run 51375908817](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51375908817). De [wekelijkse import](HOLOMED-STOCK-IMPORT-UX.md), echte kassaopname, lokale productstatus/prullenbak en compacte sorteerbare voorraad zijn codegereed. Laatste onafhankelijke productiecontrole: rc.32, alleen-lezen in aangesloten Chrome; rc.33/rc.34-deployment niet onafhankelijk bevestigd.
@@ -415,3 +427,14 @@ PR #55 is samengevoegd op main in `acb13aebad70be38e440f9ef611140a1cd20d42b`. De
 **Kritieke voorwaarden.** De bestaande volledige Woo-import kan een native master bron-inactief maken; brongebonden identiteit en een compatibel terugvalpad gaan vóór nieuwe productcreatie. Minimaal getypeerde variantassen vóór AS-02; AS-00/AS-03 per route afronden zodat ontbrekende marketplaceaccounttoegang het centrale conceptbeheer niet blokkeert. Technisch ontvangen is geen bewezen verkoopbaarheid. Een Exact-momentopname en kanaalplafonds bewijzen geen gedeelde reserveringen. Zelfbouw versus een distributiedienst blijft een expliciet open kosten-/beheerbesluit.
 
 **Status en vervolg.** Alleen documentatie, geen portalversie of deployment nodig. Onderzoeksbasis vastgelegd; de uitvoeringsfasen staan open. De documentatie-PR vermeldt reviews, checks en uiteindelijke merge-status. Volgende inhoudelijke stap AS-00: P01-P03 uitwerken met echte productgegevens en besluiten B01-B04 voorbereiden. Geen andere projectprioriteit of live toestemmingsgrens gewijzigd.
+
+
+### 2026-12-23 · T03 · gedeeltelijke referentie zonder verloren transactiecontrole
+
+**Aanleiding.** De bestaande trackingreferentie sluit meervoudige betaalgroepen conservatief uit, maar de matcher weigerde vervolgens alle vergelijking zodra één uitsluiting de referentie gedeeltelijk maakte. Rc.15 had betalingskopieën al als reële bronomstandigheid gedocumenteerd. De betekenis van financiële omzet en trackingreferentie blijft verschillend; de reparatie kiest geen willekeurige kopie-ID en maakt die totalen niet kunstmatig gelijk.
+
+**Ontwikkeld.** Herberekende eenduidige deelverzameling vergelijken, extra Woo-dekkingsflag en afzonderlijke uitsluitingstellingen, herkenbare NL/EN/DE-uitleg in de bestaande ingeklapte transactiecontrole. Gedeeltelijk blijft gedeeltelijk, inclusief nul bruikbare orders. Snapshot-, periode-, referentie- en GA4-dekkingscontroles blijven actief. Geen wijziging aan bestaande financiële bronrecords, externe eventproducenten of instellingen.
+
+**Bewijs en gates.** [Code-issue #64](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/64) registreert de afgebakende acceptatie. Onafhankelijke review van bron-/render-/regressiewijzigingen zonder blocker; lokale whitespacecontrole geslaagd. PHP is niet aanwezig in deze executor: PHP/MariaDB/browserresultaten worden uitsluitend uit GitHub CI gemeld. De uiteindelijke PR-head, geslaagde jobs en mergecommit worden bij oplevering in de gekoppelde PR/issue vastgelegd. Cloud86 en productieacceptatie blijven open; geen live bestelling, conversie, voorraad, prijs, beeld of campagne gewijzigd.
+
+**Vervolg.** Na codeoplevering kan de eigenaar de release afzonderlijk uitrollen; controleer daarna een nieuwe reguliere dagelijkse ronde, deelverzameling en uitsluitingen. Alleen-lezen D04-controle liep parallel. De zeven prioriteiten en geparkeerde #56 blijven gelden.

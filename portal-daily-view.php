@@ -72,8 +72,10 @@ function fv_daily_ui_transaction_match(string $lang,?array $report):void{
     if(!in_array($state,['success','partial'],true)){
         echo '<p class="daily-muted">'.fv_daily_ui_e($t('Nog geen vergelijkbare transactiegegevens in deze ronde. Er worden geen ontbrekende orders geschat.','No comparable transaction data in this run. Missing orders are not estimated.','Noch keine vergleichbaren Transaktionsdaten in diesem Lauf. Fehlende Bestellungen werden nicht geschätzt.')).'</p>';
     }else{
+        $wooPartial=($report['woo_reference_state']??null)==='partial'||!empty($report['flags']['woo_reference_partial']);
+        if($wooPartial)echo '<p class="daily-note daily-warn">'.fv_daily_ui_e($t('De Woo-referentie is gedeeltelijk. De Woo-aantallen hieronder gaan alleen over de eenduidige deelverzameling. Uitgesloten of onzekere orders worden niet als ontbrekende GA4-aankopen meegeteld.','The Woo reference is partial. The Woo counts below cover only the unambiguous subset. Excluded or uncertain orders are not counted as missing GA4 purchases.','Die Woo-Referenz ist unvollständig. Die folgenden Woo-Zahlen beziehen sich nur auf die eindeutige Teilmenge. Ausgeschlossene oder unsichere Bestellungen werden nicht als fehlende GA4-Käufe gezählt.')).'</p>';
         $labels=[
-            'woo_reference_orders'=>$t('Betaalde Woo-orderreferentie','Paid Woo order reference','Woo-Referenz bezahlter Bestellungen'),
+            'woo_reference_orders'=>$wooPartial?$t('Vergelijkbare Woo-orders (deelverzameling)','Comparable Woo orders (subset)','Vergleichbare Woo-Bestellungen (Teilmenge)'):$t('Betaalde Woo-orderreferentie','Paid Woo order reference','Woo-Referenz bezahlter Bestellungen'),
             'matched_woo_orders'=>$t('Exacte ID-overeenkomsten','Exact ID matches','Exakte ID-Übereinstimmungen'),
             'woo_orders_not_seen_in_rows'=>$t('Woo-orders niet gevonden in teruggegeven rijen','Woo orders not found in returned rows','Woo-Bestellungen nicht in zurückgegebenen Zeilen gefunden'),
             'matched_orders_with_different_event_date'=>$t('Overeenkomsten met afwijkende eventdatum','Matches with differing event date','Übereinstimmungen mit abweichendem Ereignisdatum'),
@@ -83,6 +85,16 @@ function fv_daily_ui_transaction_match(string $lang,?array $report):void{
             'ga4_events_unknown_to_woo_cache'=>$t('GA4-events met onbekende order-ID','GA4 events with unknown order ID','GA4-Events mit unbekannter Bestell-ID'),
         ];
         foreach($labels as $key=>$label)echo '<div class="daily-check"><span>'.fv_daily_ui_e($label).'</span><strong>'.fv_tracking_view_value($report[$key]??null).'</strong></div>';
+        if($wooPartial){
+            $exclusions=[
+                'ambiguous_payment_groups'=>$t('Uitgesloten betaalgroepen','Excluded payment groups','Ausgeschlossene Zahlungsgruppen'),
+                'unverified_records'=>$t('Onzekere Woo-records','Unverified Woo records','Ungeprüfte Woo-Datensätze'),
+                'invalid_records'=>$t('Ongeldige Woo-records','Invalid Woo records','Ungültige Woo-Datensätze'),
+                'refunded_status_records'=>$t('Woo-records met terugbetaalde status','Woo records with refunded status','Woo-Datensätze mit Erstattungsstatus'),
+            ];
+            foreach($exclusions as $key=>$label)echo '<div class="daily-check"><span>'.fv_daily_ui_e($label).'</span><strong>'.fv_tracking_view_value($report['woo_reference_exclusions'][$key]??null).'</strong></div>';
+            echo '<p class="daily-muted">'.fv_daily_ui_e($t('Deze aantallen hebben verschillende eenheden en kunnen overlappen; tel ze niet op.','These counts use different units and may overlap; do not add them together.','Diese Zahlen verwenden unterschiedliche Einheiten und können sich überschneiden; nicht addieren.')).'</p>';
+        }
         if($state==='partial')echo '<p class="daily-note daily-warn">'.fv_daily_ui_e($t('Onvolledige vergelijking: de telling kan afwijken door rapportdekking, timing of onbruikbare rijen.','Incomplete comparison: counts may differ due to report coverage, timing or unusable rows.','Unvollständiger Vergleich: Abweichungen durch Berichtsabdeckung, Zeitbezug oder unbrauchbare Zeilen möglich.')).'</p>';
         echo '<p class="daily-muted">'.fv_daily_ui_e($t('Een niet gevonden ID bewijst geen gemiste aankoop. Alleen exacte numerieke IDs worden in het geheugen vergeleken; geen order-IDs in rapport of export.','An unmatched ID does not prove a missing purchase. Only exact numeric IDs are compared in memory; no order IDs in reports or exports.','Eine nicht gefundene ID beweist keinen fehlenden Kauf. Nur exakte numerische IDs werden im Speicher verglichen; keine Bestell-IDs in Berichten oder Exporten.')).'</p>';
     }

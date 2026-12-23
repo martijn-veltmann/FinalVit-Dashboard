@@ -296,7 +296,7 @@ async function setup(context,user,role="admin"){
    }
    assert.equal(u.searchParams.get("format"),"fragment");
    const pending=dailyNew&&dailyReads++<1;
-   const body=execFileSync("php",[path.join(root,".github/tests/daily-workspace-fixture.php"),u.searchParams.get("view")||"overview",u.searchParams.get("scope")||"all",u.searchParams.get("lang")||"nl",u.searchParams.get("run")||"",pending?"1":"0",dailyNew?"1":"0"],{encoding:"utf8"});
+   const body=execFileSync("php",[path.join(root,".github/tests/daily-workspace-fixture.php"),u.searchParams.get("view")||"overview",u.searchParams.get("scope")||"all",u.searchParams.get("lang")||"nl",u.searchParams.get("run")||"",pending?"1":"0",dailyNew?"1":"0",context.__dailyPartialWoo?"1":"0"],{encoding:"utf8"});
    return route.fulfill({status:200,contentType:"text/html; charset=utf-8",body});
   }
 
@@ -789,6 +789,30 @@ async function dailyWorkspaces(page,w,url){
   await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.pending==="0",{},{timeout:20000});
   assert.equal(await page.locator(".daily-queue-form button").isEnabled(),true);
  }
+ // Optional partial-reference fixture, exercised after the unchanged complete-data checks.
+ page.context().__dailyPartialWoo=true;
+ await page.locator("[data-daily-refresh]").click();
+ const match=page.locator('[data-daily-detail="transaction-match"]');
+ for(const [lang,status,subset,excluded] of [["nl","Gedeeltelijk","eenduidige deelverzameling","Uitgesloten betaalgroepen"],["de","Teilweise","eindeutige Teilmenge","Ausgeschlossene Zahlungsgruppen"]]){
+  if(lang!=="nl"){
+   await page.locator("#personalMenu > summary").click();
+   await page.locator("#portalLanguage").selectOption(lang);
+   await page.locator("#personalMenu > summary").click();
+  }
+  await match.locator("summary .daily-chip").filter({hasText:status}).waitFor();
+  assert.equal(await match.evaluate(el=>el.open),false,"Partial details initially collapsed "+lang);
+  await match.locator("summary").click();
+  assert(await match.locator(".daily-note").filter({hasText:subset}).isVisible());
+  const excludedRow=match.locator(".daily-check").filter({hasText:excluded});
+  assert.equal(await excludedRow.locator("strong").innerText(),"1");
+  await withinViewport(page,w,"Partial tracking details "+lang+" "+w);
+  await page.screenshot({path:"browser-qa/tracking-partial-"+lang+"-"+w+".png"});
+ }
+ page.context().__dailyPartialWoo=false;
+ await page.locator("#personalMenu > summary").click();
+ await page.locator("#portalLanguage").selectOption("nl");
+ await page.locator("#personalMenu > summary").click();
+ await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.textContent.includes("Tellingverschil GA4 − Woo"));
 }
 async function catalogLifecycle(url,w){
  const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:844}});
