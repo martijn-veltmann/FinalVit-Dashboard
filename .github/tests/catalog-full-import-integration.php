@@ -36,6 +36,13 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     verify(fv_cat_product_exists($db,'woo-p-992011'),'Rejected import cannot retire prior source product');
     verify(fv_cat_product_exists($db,$nativeProduct),'Rejected import cannot retire native product');
     verify((int)fv_cat_query($db,'SELECT active FROM fv_catalog_records WHERE source_id=?',[992011])->fetchColumn()===1,'Source observation remains active after rejected snapshot');
+    // Simulate an interrupted ownership backfill after a native-to-Woo association.
+    // The durable native draft/selector must win over the generic source association.
+    fv_cat_query($db,"INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(994444,?,?,?,'product','{}',1,?)",[$nativeProduct,$nativeUnit,'en',$now]);
+    fv_cat_query($db,"DELETE FROM fv_catalog_identity_owners WHERE entity_type='master' AND entity_id=?",[$nativeProduct]);
+    fv_cat_query($db,"DELETE FROM fv_catalog_identity_owners WHERE entity_type='unit' AND entity_id=?",[$nativeUnit]);
+    verify(fv_cat_import_owner($db,'master',$nativeProduct)===null,'Fixture missing master ownership before recovery');
+    verify(fv_cat_import_owner($db,'unit',$nativeUnit)===null,'Fixture missing unit ownership before recovery');
     // Incomplete staging is just a candidate: before the commit, the last complete usable snapshot survives.
     fv_cat_query($db,'DELETE FROM fv_catalog_stage');
     fv_cat_query($db,'INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,?,?)',[992012,'product',fv_cat_json($fixture(992012,'Synthetic Woo replacement'))]);
@@ -47,6 +54,8 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     verify($historical['rows'][0]['status']==='source_missing','Retired source remains discoverable before native duplicate creation');
     verify(fv_cat_product_exists($db,'woo-p-992012'),'New Woo master active');
     verify(fv_cat_product_exists($db,$nativeProduct),'Native draft still active after second complete import');
+    verify(fv_cat_import_owner($db,'master',$nativeProduct)==='native','Durable native master ownership recovered before Woo source ownership');
+    verify(fv_cat_import_owner($db,'unit',$nativeUnit)==='native','Durable native unit ownership recovered before Woo source ownership');
     verify((string)fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=?',[$nativeProduct])->fetchColumn()===$nativeSummary,'Native summary unchanged');
     verify(fv_cat_native_draft_read($db,$nativeProduct)['revision']===$nativeVersion,'Native revision unchanged');
     verify((int)fv_cat_query($db,'SELECT active FROM fv_catalog_records WHERE source_id=?',[992011])->fetchColumn()===0,'Former source history kept inactive');
