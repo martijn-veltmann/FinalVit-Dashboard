@@ -57,6 +57,12 @@ $wrongCtx=$ctx;$wrongCtx['channel']='other-marketplace';
 try{fv_map_dryrun($wrongCtx,$values,$profile);throw new LogicException('Cross-account profile accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_scope_mismatch','Channel/account/market scoped');}
 $conditional=$profile;$conditional['rules'][]=['source'=>'family','target'=>'variation_family','datatype'=>'string','output_type'=>'string','required_if'=>['source'=>'has_variants','equals'=>true],'passthrough'=>true];
 map_assert(in_array('condition_unknown',array_column(fv_map_dryrun($ctx,$values,$conditional)['issues'],'code'),true),'Unknown condition not silently false');
+$badCondition=$values;$badCondition['has_variants']=map_fact(false,'confirmed','pending');
+map_assert(in_array('condition_unknown',array_column(fv_map_dryrun($ctx,$badCondition,$conditional)['issues'],'code'),true),'Unreviewed condition cannot waive required field');
+$badCondition=$values;$badCondition['has_variants']=map_fact(false);unset($badCondition['has_variants']['revision']);
+map_assert(in_array('condition_unknown',array_column(fv_map_dryrun($ctx,$badCondition,$conditional)['issues'],'code'),true),'Condition lacking revision cannot waive required field');
+$unknownRule=$profile;$unknownRule['rules'][0]['unverified_extra_requirement']='discard_me';
+try{fv_map_dryrun($ctx,$values,$unknownRule);throw new LogicException('Unknown mapping requirement accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_rule','Unknown rule configuration must not be discarded');}
 $values['has_variants']=map_fact(false);
 map_assert(fv_map_dryrun($ctx,$values,$conditional)['ready'],'Known false condition makes family optional');
 $values['has_variants']=map_fact(true);
