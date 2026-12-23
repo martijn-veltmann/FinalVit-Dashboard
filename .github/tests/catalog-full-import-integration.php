@@ -16,6 +16,10 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     verify(fv_cat_product_exists($db,$nativeProduct),'Native product survives full Woo import');
     verify(fv_cat_product_exists($db,'woo-p-992011'),'First Woo product appeared');
     verify((int)fv_cat_query($db,'SELECT active FROM fv_catalog_records WHERE source_id=?',[992011])->fetchColumn()===1,'Woo source observed');
+    // An accepted native edit after the first checkpoint must survive later source refresh and compatible fallback.
+    $accepted=fv_cat_native_draft_rename($db,$actor,$nativeProduct,'Synthetic own accepted edit',$nativeVersion);
+    $nativeVersion=$accepted['revision'];
+    $nativeSummary=(string)fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=?',[$nativeProduct])->fetchColumn();
     $now=fv_cat_now();
     fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?)',[$nativeUnit,7,$now,(int)$actor['id']]);
     fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?)',['woo-p-992011:unit',5,$now,(int)$actor['id']]);
