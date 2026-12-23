@@ -3,6 +3,8 @@
 ## Read first on every task
 Read [docs/HOLOMED-ROADMAP.md](docs/HOLOMED-ROADMAP.md) before planning or changing this repository. It is the canonical strategic roadmap and contains current scope, phase gates, work-package IDs, acceptance criteria, deployment evidence and next actions. Read README.md and relevant source/tests for implementation details. Verify current main, active PRs and reported live status; do not assume a proposed or merged change is deployed.
 
+For assortment/product work, also read [the assortment roadmap](docs/HOLOMED-ASSORTMENT-ROADMAP.md), its [research evidence](docs/HOLOMED-ASSORTMENT-RESEARCH.md) and [field matrix](docs/HOLOMED-ASSORTMENT-FIELD-MATRIX.md). Keep proposals, open decisions and future acceptance tests distinct from approved scope and verified implementation. These documents elaborate H02; they do not change the standing priorities or grant live-write permission.
+
 ## Non-negotiable business boundaries
 - Holomed is the parent organisation and wholesale/B2B business. The portal manages its own processes and central assortment, inventory, customers, orders, finance and channels.
 - FinalVit.com is the existing international B2C WooCommerce shop. Aizy's 7 December advice is about FinalVit marketing/SEO/tracking, not the whole Holomed organisation.
