@@ -66,3 +66,9 @@ Voor de native conceptinvoer is een **alleen-lezen kandidaatzoekroute** toegevoe
 De nieuwe interface kan de zoekresultaten vóór conceptinvoer tonen. Zijn er kandidaten, dan is een expliciete bevestiging nodig om tóch een nieuw concept op te slaan. De huidige proef ondersteunt nog geen automatische barcodecamera of server-afgedwongen ontduping; het is een gerichte UX-controle, geen garantie dat dubbele catalogusrecords onmogelijk zijn.
 
 **Nieuwe testgrenzen:** synthetische Woo-proef op exact SKU/GTIN met voorloopnullen, historisch bronrecord na volledige herimport, native naamzoekfunctie en browserproef waarin eerst gevonden kandidaten worden beoordeeld.
+
+## Stopregel voor onverwachte bronkrimp (24 december 2026)
+
+De bestaande complete Woo-broncommit is nu verder afgeschermd. Een leeg kandidaat-snapshot wordt geweigerd met `source_snapshot_empty`. Als minstens twintig producten in de laatst actieve Woo-bronset bestaan, en de nieuwe volledige kandidaat minder dan de helft bevat, wordt de import geweigerd met `source_snapshot_shrink`. Wanneer de importcontroller expliciet in fase `commit` zit, wordt bovendien het beoogde productaantal tegen het daadwerkelijk gestagede aantal gecontroleerd (`source_snapshot_mismatch`). Deze controles vinden plaats vóór het deactiveren van bestaande bronrecords en zijn bedoeld om onverwachte massale verdwijningen bij bron- of connectorproblemen te voorkomen.
+
+De limiet is bewust fail-closed en **geen** inhoudelijk oordeel dat WooCommerce-producten nooit massaal mogen worden verwijderd. Legitieme grote assortimentsverminderingen vereisen eerst een afzonderlijk ontworpen, goedgekeurde en geverifieerde workflow. De synthetische MariaDB-proef controleert een lege kandidaat en een terugval van 22 naar 1 product, naast behoud van een eerder geaccepteerde native bewerking. Deze implementatie en tests blijven op concept-PR #60; **geen staging- of productiebewijs**.
