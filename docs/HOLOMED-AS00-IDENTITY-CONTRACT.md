@@ -42,6 +42,23 @@ IDs zijn intern stabiel, ondoorzichtig en niet herbruikbaar. Identifiers zoals S
 
 Geen van deze regels bevestigt dat de bronrecords al volledig zijn onderzocht. Eerst read-only bronproeven (met minimaal noodzakelijke, niet-gevoelige output); pas daarna detailbesluiten en AS-01-migratiecode.
 
+## 4a. Read-only bronproef op 23 december 2026
+
+Via de bestaande geverifieerde WPVibe-verbinding van FinalVit is de **read-only** WooCommerce Ability `woocommerce/products-query` uitgevoerd. Site-info bevestigde WordPress 7.2, PHP 8.5.14 en WPVibe 1.25.2. Actieve plugins omvatten ACF Pro, WPML, WooCommerce Multilingual en WooCommerce Product Bundles; de exacte WooCommerce-/WPML-/ACF-pluginversies moeten nog uit een versiegerichte broncontrole worden opgeslagen.
+
+| Proef | Waargenomen bronrecord | Afbakening |
+|---|---|---|
+| P01 eenvoudig | Maca Capsules 350 mg, Woo-ID 19230, type `simple`, SKU `ORO-MACA-CAP-100`, product-GTIN `8594055381112` | Geen etiket-/ACF-/Exact- of eigenaarbewijs opgehaald |
+| P02 variant-parent | Fermented Cod Liver Oil & Butter Oil Gel (Green Pasture), Woo-ID 10726, type `variable`, attribuut ID 13: `Taste`, toegestane opties `chocolate`, `cinnamon`, `neutral` | Parent heeft geen eigen SKU of GTIN; géén bewijs over complete EN/NL-groepering of ACF |
+| P02 variant | Woo-ID 10739, Chocolate, SKU `GPR-FCOB-CHO-GEL-188ML`, GTIN `196852864348` | GTIN is bronwaarde, identificatie/etiket niet onafhankelijk bevestigd |
+| P02 variant | Woo-ID 10740, Cinnamon, SKU `GPR-FCOB-CIN-GEL-188ML`, GTIN `196852085866` | Idem |
+| P02 variant | Woo-ID 10741, Neutral, SKU `GPR-FCOB-UNF-GEL-188ML`, GTIN `196852293599` | Idem |
+| P03 bestaande bundel | Collagen peptides - 454 g - Great Lakes Wellness - DUOPACK, Woo-ID 19516, type `bundle`, SKU `GLW-COL-HYD-POW-454GR-455` | Componenten, aantallen, bundelprijs-/voorraadmodel **nog niet** aangetoond |
+
+De WooCommerce-query met exacte Engelse gelnaam en `lang=nl` leverde geen match op. Dit is **geen** bewijs dat een Nederlandse vertaling ontbreekt; zoekgedrag, naamverschillen en expliciete WPML-relaties moeten nog worden gecontroleerd. De WPVibe-verbinding is als geauthenticeerd read-only geverifieerd; het bestaan ervan bewijst geen productie-schrijftoegang vanuit Holomed.
+
+De proef bevestigt dat de drie smaakuitvoeringen afzonderlijke verkoopbare Woo-variantrecords zijn. Zij bevestigt niet zonder aanvullend leverancier-/etiketbewijs dat alle productfeiten per smaak gelijk zijn.
+
 ## 5. Open technische keuzes (met voorlopige voorkeur)
 
 - **B01:** eenvoudige producten en echte varianten als eerste native *concept*-scope; bestaande bundels intact en alleen lezen zolang P03 niet is bewezen.
