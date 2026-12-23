@@ -36,7 +36,8 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
         if(!is_string($context[$k]??null)||$context[$k]===''||strlen($context[$k])>128)throw new InvalidArgumentException('mapping_context');
     }
     $version=$profile['version']??null;$scope=$profile['scope']??null;$rules=$profile['rules']??null;
-    if(!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules)||count($rules)===0)throw new InvalidArgumentException('mapping_profile');
+    if(array_diff(array_keys($profile),['version','scope','rules'])||!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules)||count($rules)===0)throw new InvalidArgumentException('mapping_profile');
+    if(array_diff(array_keys($scope),['channel','account','market','product_type','locale']))throw new InvalidArgumentException('mapping_scope_mismatch');
     foreach(['channel','account','market','product_type','locale'] as $k)if(($scope[$k]??null)!==$context[$k])throw new InvalidArgumentException('mapping_scope_mismatch');
     $profileHash=hash('sha256',json_encode(['version'=>$version,'scope'=>$scope,'rules'=>$rules],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     $issues=[];$out=[];$provenance=[];$targets=[];
