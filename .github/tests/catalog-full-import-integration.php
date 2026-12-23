@@ -9,12 +9,17 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     $nativeProduct=$native['product_id'];$nativeUnit=$native['unit_ids'][0];
     $nativeSummary=(string)fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=?',[$nativeProduct])->fetchColumn();
     $nativeVersion=$native['revision'];
-    $fixture=static function(int $id,string $name):array{return ['id'=>$id,'name'=>$name,'type'=>'simple','permalink'=>'https://finalvit.com/product/synthetic-fixture/','sku'=>'FIXTURE-'.(string)$id,'global_unique_id'=>'','catalog_visibility'=>'visible','images'=>[],'attributes'=>[],'meta_data'=>[],'brands'=>[]];};
+    $fixture=static function(int $id,string $name):array{return ['id'=>$id,'name'=>$name,'type'=>'simple','permalink'=>'https://finalvit.com/product/synthetic-fixture/','sku'=>'FIXTURE-'.(string)$id,'global_unique_id'=>'00000000'.str_pad((string)$id,6,'0',STR_PAD_LEFT),'catalog_visibility'=>'visible','images'=>[],'attributes'=>[],'meta_data'=>[],'brands'=>[]];};
     fv_cat_query($db,'DELETE FROM fv_catalog_stage');
     fv_cat_query($db,'INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,?,?)',[992011,'product',fv_cat_json($fixture(992011,'Synthetic Woo initial'))]);
     fv_cat_commit($db);
     verify(fv_cat_product_exists($db,$nativeProduct),'Native product survives full Woo import');
     verify(fv_cat_product_exists($db,'woo-p-992011'),'First Woo product appeared');
+    $foundSku=fv_cat_candidates($db,'FIXTURE-992011');
+    verify($foundSku['total']>=1&&$foundSku['rows'][0]['id']==='woo-p-992011'&&$foundSku['rows'][0]['matched_by']==='sku','Exact SKU points to existing source product');
+    $foundGtin=fv_cat_candidates($db,'00000000992011');
+    verify($foundGtin['total']>=1&&$foundGtin['rows'][0]['id']==='woo-p-992011'&&$foundGtin['rows'][0]['gtin']==='00000000992011','GTIN remains a string with leading zeros');
+
     verify((int)fv_cat_query($db,'SELECT active FROM fv_catalog_records WHERE source_id=?',[992011])->fetchColumn()===1,'Woo source observed');
     // An accepted native edit after the first checkpoint must survive later source refresh and compatible fallback.
     $accepted=fv_cat_native_draft_rename($db,$actor,$nativeProduct,'Synthetic own accepted edit',$nativeVersion);
@@ -30,6 +35,8 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     verify(fv_cat_product_exists($db,$nativeProduct),'Native still visible during incomplete staging');
     fv_cat_commit($db);
     verify(!fv_cat_product_exists($db,'woo-p-992011'),'Absent Woo master retired only after completed commit');
+    $historical=fv_cat_candidates($db,'FIXTURE-992011');
+    verify($historical['rows'][0]['status']==='source_missing','Retired source remains discoverable before native duplicate creation');
     verify(fv_cat_product_exists($db,'woo-p-992012'),'New Woo master active');
     verify(fv_cat_product_exists($db,$nativeProduct),'Native draft still active after second complete import');
     verify((string)fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=?',[$nativeProduct])->fetchColumn()===$nativeSummary,'Native summary unchanged');
