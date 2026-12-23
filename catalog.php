@@ -42,7 +42,8 @@ try{
     $action=$input['action']??'';
     if($action==='native_draft_create'){
         // Local concept only; no source write, publication, price, inventory or channel selection.
-        fv_cat_reply(201,['native_draft'=>fv_cat_native_draft_create($db,$u,$input['product']??[])]);
+        if(!is_array($input['product']??null)||array_is_list($input['product']))throw new InvalidArgumentException('native_payload');
+        fv_cat_reply(201,['native_draft'=>fv_cat_native_draft_create($db,$u,$input['product'])]);
     }
     if(in_array($action,['availability','trash','restore'],true))fv_cat_reply(200,['lifecycle'=>fv_cat_lifecycle_change($db,$u,$input)]);
     if(in_array($action,['import_start','import_step'],true)){
