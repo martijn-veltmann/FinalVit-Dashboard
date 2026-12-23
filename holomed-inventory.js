@@ -87,6 +87,7 @@ async function open(config,p,u=null){
   const min=numberInput(current.central?.threshold??null,t("Centrale melding onder","Central alert below","Zentrale Meldung unter"));min.disabled=!editable;
   const provenance=muted(sourceName(item.provenance.source)+" · "+dateLabel(item.provenance.as_of));
   body.append(n("div","hi-metrics",n("label","",e("span",t("Fysieke voorraad","Physical stock","Physischer Bestand")),number,provenance),n("label","",e("span",t("Melding onder","Alert below","Meldung unter")),min),n("div","hi-reserve",e("span",t("Reserveringen","Reservations","Reservierungen")),e("strong","—"),muted(t("Nog niet aangesloten","Not connected yet","Noch nicht verbunden")))));
+  if(item.free)body.append(n("div","hi-free-observation",e("strong",t("Vrije voorraad Exact","Exact free stock","Freier Exact-Bestand")+": "+dash(item.free.quantity)),muted(dateLabel(item.free.as_of)+" · "+(item.free.status==="review"?t("Koppeling controleren","Review mapping","Zuordnung prüfen"):t("Momentopname; geen fysieke voorraad","Snapshot; not physical stock","Momentaufnahme; kein physischer Bestand")))));
   const notice=e("div",null,"hi-warning");notice.setAttribute("role","status");body.append(notice);
   const container=e("div",null,"hi-channel-groups"),sync=[],ruleInputs=[];
   const currentNumber=()=>{try{return qty(number.value)}catch{return null}};
@@ -114,7 +115,7 @@ async function open(config,p,u=null){
   body.append(container,muted(t("Indicaties zijn maxima op basis van fysieke voorraad, niet opgetelde kanaalvoorraden. Groepslimieten gelden als bovengrens per kanaal; een gezamenlijke reserveringslimiet volgt later.","Estimates are maxima based on physical stock, not summed channel stocks. Group ceilings apply to each channel; a shared reservation limit comes later.","Indikationen sind Maxima auf Basis des physischen Bestands, keine summierten Kanalbestände. Gruppenlimits gelten pro Kanal; gemeinsame Reservierung folgt.")));
   number.addEventListener("input",refresh);min.addEventListener("input",refresh);refresh();
   const history=n("details","hc-detail-block",e("summary",t("Laatste voorraadwijzigingen","Recent inventory changes","Letzte Bestandsänderungen")));
-  for(const h of item.history||[]){const info=h.kind==="mapping"?t("Exact-koppeling gewijzigd; controleer voorraad","Exact mapping changed; check stock","Exact-Zuordnung geändert; Bestand prüfen"):h.kind==="rules"?t("Kanaalregels gewijzigd","Channel rules changed","Kanalregeln geändert"):dash(h.before?.quantity)+" → "+dash(h.after?.quantity)+" · "+sourceName(h.kind);history.append(n("div","hi-history-row",e("span",info),muted(dateLabel(h.at))))}
+  for(const h of item.history||[]){const info=h.kind==="exact_free"?t("Vrije voorraad Exact","Exact free stock","Freier Exact-Bestand")+": "+dash(h.before?.quantity)+" → "+dash(h.after?.quantity):h.kind==="mapping"?t("Exact-koppeling gewijzigd; controleer voorraad","Exact mapping changed; check stock","Exact-Zuordnung geändert; Bestand prüfen"):h.kind==="rules"?t("Kanaalregels gewijzigd","Channel rules changed","Kanalregeln geändert"):dash(h.before?.quantity)+" → "+dash(h.after?.quantity)+" · "+sourceName(h.kind);history.append(n("div","hi-history-row",e("span",info),muted(dateLabel(h.at))))}
   if(!item.history?.length)history.append(muted(t("Nog geen historie vanaf deze release.","No history from this release yet.","Noch keine Historie ab dieser Version.")));
   body.append(history);
   const snapshot=()=>JSON.stringify([number.value,min.value,...ruleInputs.map(x=>[x.inherit,x.cap.value,x.alert.value])]);const initial=snapshot();isDirty=()=>snapshot()!==initial;
@@ -218,17 +219,39 @@ async function xlsxSheets(file){
 // Only recognized article columns leave the browser. The original workbook is never uploaded.
 function exactLayout(rows){
  const normal=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
- const headers={description:"artikelomschrijving",code:"artikel",group_code:"artikelgroep",group_name:"omschrijving",source_status:"status",unit_label:"eenheid",quantity:"voorraad"};
- const index=rows.findIndex(r=>{const h=r.map(normal);return Object.values(headers).every(k=>h.filter(v=>v===k).length===1)});
- if(index<0)return null;
- const h=rows[index].map(normal),columns=Object.fromEntries(Object.entries(headers).map(([k,v])=>[k,h.indexOf(v)]));
- let date="";
- for(const row of rows.slice(0,index)){
-  if(normal(row[0]).replace(/:$/,"")!=="peildatum")continue;
-  const m=String(row[1]??"").trim().match(/^(\d\d)-(\d\d)-(\d{4})(?:\s+(\d\d):(\d\d):(\d\d))?$/);
-  if(m)date=m[3]+"-"+m[2]+"-"+m[1]+ "T"+(m[4]||"00")+":"+(m[5]||"00")+":"+(m[6]||"00");
+ const full={description:"artikelomschrijving",code:"artikel",group_code:"artikelgroep",group_name:"omschrijving",source_status:"status",unit_label:"eenheid",quantity:"voorraad"};
+ const reduced={code:"artikel",description:"artikelomschrijving",quantity:"huidige vrije voorraad"};
+ for(const [kind,headers] of [["free",reduced],["physical",full]]){
+  const index=rows.findIndex(r=>{const h=r.map(normal);return Object.values(headers).every(k=>h.filter(v=>v===k).length===1)});
+  if(index<0)continue;
+  const h=rows[index].map(normal),columns=Object.fromEntries(Object.entries(headers).map(([k,v])=>[k,h.indexOf(v)]));
+  let date="";
+  for(const row of rows.slice(0,index)){
+   if(normal(row[0]).replace(/:$/,"")!=="peildatum")continue;
+   const m=String(row[1]??"").trim().match(/^(\d\d)-(\d\d)-(\d{4})(?:\s+(\d\d):(\d\d):(\d\d))?$/);
+   if(m)date=m[3]+"-"+m[2]+"-"+m[1]+ "T"+(m[4]||"00")+":"+(m[5]||"00")+":"+(m[6]||"00");
+  }
+  return {index,columns,date,kind};
  }
- return {index,columns,date};
+ return null
+}
+function dossierRows(sheets){
+ const out=[],seen=new Set();
+ const fields={code:"Exact-code",description:"Exact-omschrijving",source_ids:"Woo-ID(s)",sku:"Webshop-SKU",gtin:"EAN/GTIN webshop",note:"Toelichting"};
+ for(const [name,kind] of [["Sterke voorstellen","strong"],["Controleren","review"],["Buiten selectie","outside"]]){
+  const rows=sheets[name];if(!Array.isArray(rows)||!rows.length)throw Error("invalid_selection");
+  const header=rows[0].map(x=>String(x??"").trim()),col=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,header.indexOf(v)]));
+  if(Object.values(col).some(x=>x<0))throw Error("invalid_selection");
+  for(const row of rows.slice(1)){
+   if(!row.some(x=>String(x??"").trim()))continue;
+   const r=Object.fromEntries(Object.entries(col).map(([k,i])=>[k,String(row[i]??"").trim()]));
+   if(!r.code||seen.has(r.code)||Object.values(r).includes("#UNSUPPORTED_CELL"))throw Error("invalid_selection");
+   seen.add(r.code);r.source_ids=r.source_ids?r.source_ids.split(/\s*\/\s*/):[];
+   if(r.source_ids.some(x=>!/^[1-9]\d{0,11}$/.test(x)))throw Error("invalid_selection");
+   out.push({...r,kind})
+  }
+ }
+ if(!out.length||out.length>1500)throw Error("invalid_selection");return out
 }
 function exactRows(rows,layout){
  const fields=layout.columns;
@@ -275,6 +298,8 @@ function compatibleMatch(a,b){
  return true
 }
 function pieceForMapping(row){return ["stuk","stuks","pcs","pc","piece","pieces","st"].includes(String(row.metadata?.unit_label??"").trim().toLowerCase())}
+function missingUnit(row){return !String(row.metadata?.unit_label??"").trim()}
+function possibleUnit(row){return missingUnit(row)||pieceForMapping(row)}
 function matchingSuggestions(rows,targets){
  const byId=new Map(targets.map(x=>[x.id,x])),occupied=new Map(rows.filter(r=>r.unit).map(r=>[r.unit,r.code]));
  const prepared=targets.map(x=>({x,signature:matchSignature([x.name,...(x.attributes||[]).map(a=>a.option)].filter(Boolean).join(" ")),brand:matchSignature(x.brand).words}));
@@ -285,9 +310,20 @@ function matchingSuggestions(rows,targets){
   result.set(row.code,r);
   if(row.status==="linked"||row.status==="ignored")continue;
   if(row.status==="review"&&row.ignored){r.reason="review_ignore";continue}
-  if(!pieceForMapping(row)){r.reason="unit";continue}
+  if(!possibleUnit(row)){r.reason="unit";continue}
   if(row.status==="review"&&byId.has(row.unit)){r.candidate=row.unit;r.reason="review";continue}
   const a=matchSignature(row.metadata?.description),group=matchSignature(row.metadata?.group_name),available=prepared.filter(z=>!occupied.has(z.x.id)||occupied.get(z.x.id)===row.code);
+  const hint=row.hint;
+  if(hint&&hint.description===row.metadata?.description){
+   if(hint.kind==="outside"){r.reason="outside";continue}
+   const ids=new Set((hint.source_ids||[]).map(String));
+   const matching=prepared.filter(z=>(z.x.source_ids||[]).some(id=>ids.has(String(id)))&&(!hint.sku||z.x.sku===hint.sku)&&(!hint.gtin||String(z.x.gtin)===hint.gtin));
+   const choices=matching.filter(z=>available.includes(z));r.alternatives=choices.map(z=>({id:z.x.id,reason:"dossier",score:2000}));
+   const unique=matching.length===1&&(!hint.sku||targets.filter(x=>x.sku===hint.sku).length===1)&&(!hint.gtin||targets.filter(x=>String(x.gtin)===hint.gtin).length===1);
+   if(hint.kind==="strong"&&ids.size===1&&unique&&choices.length===1){r.candidate=choices[0].x.id;r.reason="dossier";if(!claimed.has(r.candidate))claimed.set(r.candidate,[]);claimed.get(r.candidate).push(r)}
+   else r.reason=hint.kind==="review"?"dossier_review":"dossier_changed";
+   continue
+  }
   const skuMatches=prepared.filter(z=>String(z.x.sku??"").trim()!==""&&String(z.x.sku).trim().toLowerCase()===String(row.code).trim().toLowerCase());
   if(skuMatches.length){
    const choices=skuMatches.filter(z=>available.includes(z)&&compatibleMatch(a,z.signature));
@@ -317,12 +353,16 @@ function matchingSuggestions(rows,targets){
  // Two unconfirmed Exact rows must not both appear to have the same safe default.
  // A unique exact SKU takes precedence over fuzzy proposals. Otherwise both need review.
  for(const list of claimed.values())if(list.length>1){
-  const sku=list.filter(r=>r.reason==="sku");
+  const checked=list.filter(r=>r.reason==="dossier");const sku=checked.length?checked:list.filter(r=>r.reason==="sku");
   for(const r of list)if(sku.length!==1||r!==sku[0]){r.candidate=null;r.reason="contested"}
  }
  return result
 }
 function mappingReason(reason){return({
+ dossier:t("Voorbereid matchvoorstel · bevestigen","Prepared match suggestion · confirm","Vorbereiteter Vorschlag · bestätigen"),
+ dossier_review:t("Controledossier: controleer de afwijking","Review dossier: check discrepancy","Prüfdossier: Abweichung prüfen"),
+ dossier_changed:t("Voorstel niet eenduidig in huidig assortiment","Suggestion not unique in current catalogue","Vorschlag im aktuellen Sortiment nicht eindeutig"),
+ outside:t("Buiten online selectie · eventueel groothandel","Outside online selection · may be wholesale","Außerhalb Online-Auswahl · ggf. Großhandel"),
  sku:t("Artikelcode komt overeen","Matching item code","Artikelcode stimmt überein"),
  name:t("Voorstel op naam, variant en maat","Suggested by name, variant and size","Vorschlag nach Name, Variante und Größe"),
  review:t("Controleer de bestaande koppeling opnieuw","Review the existing mapping again","Bestehende Zuordnung erneut prüfen"),
@@ -343,7 +383,7 @@ async function mappingDialog(config,overview){
  const delim=e("select");delim.setAttribute("aria-label",t("CSV-scheidingsteken","CSV delimiter","CSV-Trennzeichen"));for(const val of [";",",","\t"]){const o=e("option",val==="\t"?"Tab":val);o.value=val;delim.append(o)}
  const date=e("input");date.type="datetime-local";date.step="1";date.setAttribute("aria-label",t("Peildatum en tijd","Snapshot date and time","Stichtag und Uhrzeit"));
  const sheet=e("select");sheet.hidden=true;sheet.setAttribute("aria-label",t("Werkblad","Worksheet","Tabellenblatt"));
- const fileInfo=muted("");let sheets=[],observations=[],choices=new Map(),page=0,changed=false,proposals=matchingSuggestions(v.rows,v.targets);
+ const fileInfo=muted("");let sheets=[],observations=[],observationKind="physical",choices=new Map(),page=0,changed=false,proposals=matchingSuggestions(v.rows,v.targets);
  const registration=n("details","hi-map-registration",e("summary",t("Exact-artikelbestand inlezen","Read Exact article file","Exact-Artikeldatei einlesen")));
  registration.open=v.rows.length===0;
  if(!v.rows.length)registration.prepend(e("p",t("1. Lees het Exact-bestand in. 2. Koppel de juiste artikelen. 3. Importeer daarna de voorraad.","1. Read the Exact file. 2. Match items. 3. Import stock afterwards.","1. Exact-Datei einlesen. 2. Artikel zuordnen. 3. Bestand importieren."),"hi-map-intro"));
@@ -352,19 +392,19 @@ async function mappingDialog(config,overview){
   try{
    if(choices.size&&!window.confirm(t("Niet-bevestigde keuzes verwerpen en nieuw bestand inlezen?","Discard unconfirmed selections and read a new file?","Unbestätigte Auswahl verwerfen und neue Datei einlesen?")))return;
    const as_of=snapshotDate(date.value);if(!window.confirm(t("Exact-artikelinformatie vastleggen? Dit wijzigt geen voorraad.","Register Exact article information? This does not change stock.","Exact-Artikeldaten erfassen? Bestand bleibt unverändert.")))return;
-   lock(d,true);const res=await request({action:"mapping_register",revision:v.revision,as_of,rows:observations.map(({quantity,...m})=>m)});
-   v=res.mapping;page=0;choices.clear();changed=true;proposals=matchingSuggestions(v.rows,v.targets);feedback.textContent=t("Artikelbestand opgeslagen. Controleer en koppel de gewenste artikelen.","Article file registered. Review and link the required items.","Artikeldatei gespeichert. Gewünschte Artikel prüfen und zuordnen.");
+   lock(d,true);const res=await request({action:"mapping_register",revision:v.revision,as_of,kind:observationKind,rows:observations.map(({quantity,...m})=>m)});
+   v=res.mapping;page=0;choices.clear();pieces.checked=false;changed=true;proposals=matchingSuggestions(v.rows,v.targets);feedback.textContent=t("Artikelbestand opgeslagen. Controleer en koppel de gewenste artikelen.","Article file registered. Review and link the required items.","Artikeldatei gespeichert. Gewünschte Artikel prüfen und zuordnen.");
    registration.open=false;lock(d,false);draw();
   }catch(err){if(pending)lock(d,false);feedback.textContent=errorText(err)}
  },"primary");register.disabled=true;
  function parseSheet(rows){
   const layout=exactLayout(rows);observations=[];register.disabled=true;
-  if(!layout){fileInfo.textContent=t("Gebruik de Exact-export Voorraadposities met Artikelomschrijving, Artikel, Artikelgroep, Omschrijving, Status, Eenheid en Voorraad.","Use the Exact stock-position export with article description, code, group, group description, status, unit and stock.","Exact-Bestandspositionsdatei mit Artikelbeschreibung, Artikel, Gruppe, Beschreibung, Status, Einheit und Bestand verwenden.");return}
-  observations=exactRows(rows,layout);if(layout.date)date.value=layout.date;
+  if(!layout){fileInfo.textContent=t("Gebruik de Exact-export met Artikel, Artikelomschrijving en Huidige vrije voorraad, of de uitgebreide Voorraadposities-export.","Use the Exact export with item code, description and current free stock, or the full stock-position report.","Exact-Export mit Artikel, Artikelbeschreibung und freiem Bestand oder vollständigem Bestandsbericht verwenden.");return}
+  observations=exactRows(rows,layout);observationKind=layout.kind;if(layout.date)date.value=layout.date;else date.value="";
   const distinct=new Set(observations.map(x=>x.code));if(!observations.length||distinct.size!==observations.length||observations.some(x=>!x.code||x.code==="#UNSUPPORTED_CELL")){
    observations=[];fileInfo.textContent=t("Lege of dubbele artikelcodes. Controleer het bestand.","Empty or duplicate article codes. Check the file.","Leere oder doppelte Artikelcodes. Datei prüfen.");return
   }
-  fileInfo.textContent=observations.length+" "+t("Exact-artikelen gevonden. Er worden nog geen voorraden gewijzigd.","Exact items found. No stock has been changed.","Exact-Artikel gefunden. Bestand unverändert.");register.disabled=false;
+  fileInfo.textContent=observations.length+" "+t("Exact-artikelen gevonden. Er worden nog geen voorraden gewijzigd.","Exact items found. No stock has been changed.","Exact-Artikel gefunden. Bestand unverändert.")+(observationKind==="free"?" · "+t("Vrije voorraad; eenheid ontbreekt","Free stock; unit not supplied","Freier Bestand; Einheit fehlt"):"");register.disabled=false;
  }
  async function loadFile(){
   observations=[];register.disabled=true;sheet.hidden=true;sheet.replaceChildren();if(!file.files[0])return;
@@ -376,9 +416,44 @@ async function mappingDialog(config,overview){
  }
  file.onchange=loadFile;delim.onchange=()=>{if(file.files[0]&&!/\.xlsx$/i.test(file.files[0].name))void loadFile()};sheet.onchange=async()=>{if(pending)return;lock(d,true);try{parseSheet(await sheets[Number(sheet.value)].read())}catch{fileInfo.textContent=errorText(Error("invalid_selection"))}finally{lock(d,false);register.disabled=!observations.length}};
  registration.append(n("div","hi-import-fields",n("label","",e("span",t("Bestand","File","Datei")),file),n("label","",e("span",t("CSV-scheidingsteken","CSV delimiter","CSV-Trennzeichen")),delim),n("label","",e("span",t("Peildatum (lokale tijd)","Snapshot (local time)","Stichtag (Ortszeit)")),date),sheet),fileInfo,n("div","hc-actions",register));
+
+ const pieces=e("input");pieces.type="checkbox";
+ const piecesLabel=n("label","hi-import-confirm hi-piece-confirm",pieces,e("span",t("Ik heb gecontroleerd dat de artikelen zonder eenheid die ik nu koppel in stuks worden aangeleverd.","I checked that items without a unit that I link now are supplied in pieces.","Ich habe geprüft, dass Artikel ohne Einheit, die ich jetzt zuordne, in Stück geliefert werden.")));
+ pieces.onchange=()=>draw();
+ const dossierFile=e("input");dossierFile.type="file";dossierFile.accept=".xlsx";dossierFile.setAttribute("aria-label",t("Mapping- en controledossier","Mapping and review workbook","Zuordnungs- und Prüfdossier"));
+ const dossierInfo=muted("");
+ const dossierButton=btn(t("Voorstellen inlezen","Load proposals","Vorschläge einlesen"),async()=>{
+  if(pending||!dossierFile.files[0]||!v.rows.length)return;
+  if(choices.size&&!window.confirm(t("Niet-bevestigde keuzes vervangen door dossier?","Replace unconfirmed choices with dossier?","Unbestätigte Auswahl durch Dossier ersetzen?")))return;
+  lock(d,true);
+  try{
+   const workbook=await xlsxSheets(dossierFile.files[0]),sheets={};
+   for(const s of workbook)if(["Sterke voorstellen","Controleren","Buiten selectie"].includes(s.name))sheets[s.name]=await s.read();
+   const hints=dossierRows(sheets);
+   const res=await request({action:"mapping_hints",revision:v.revision,rows:hints});
+   v=res.mapping;proposals=matchingSuggestions(v.rows,v.targets);choices.clear();page=0;changed=true;
+   dossierInfo.textContent=res.saved+" "+t("voorstellen vastgelegd; ","proposals registered; ","Vorschläge erfasst; ")+res.skipped+" "+t("niet in dit artikelbestand. Geen koppeling bevestigd.","not in this article file. No mapping approved.","nicht in dieser Artikeldatei. Keine Zuordnung bestätigt.");
+   lock(d,false);draw();
+  }catch(err){lock(d,false);dossierInfo.textContent=errorText(err)}
+ },"hc-tag");
+ const dossier=n("details","hi-map-registration",e("summary",t("Voorbereide matches uit controledossier","Prepared matches from review workbook","Vorbereitete Zuordnungen aus Prüfdossier")),muted(t("Lees eerst het actuele Exact-bestand in. Kies daarna het mapping- en controledossier. Alleen identieke Exact-codes en omschrijvingen worden meegenomen. Geen automatische bevestiging.","Read the current Exact file first, then choose the mapping workbook. Only matching Exact codes and descriptions are used. No automatic approval.","Zuerst aktuelle Exact-Datei einlesen, dann das Prüfdossier. Nur gleiche Codes und Beschreibungen werden übernommen. Keine automatische Bestätigung.")),dossierFile,dossierButton,dossierInfo);
+
  const search=e("input");search.type="search";search.placeholder=t("Zoek artikel, code of merk","Search item, code or brand","Artikel, Code oder Marke suchen");search.setAttribute("aria-label",search.placeholder);
  const status=e("select");status.setAttribute("aria-label",t("Mappingstatus","Mapping status","Zuordnungsstatus"));for(const s of ["all","proposed","unmatched","linked","ignored"]){const o=e("option",s==="all"?t("Alle statussen","All statuses","Alle Status"):mappingStatus(s));o.value=s;status.append(o)}
  const group=e("select");group.setAttribute("aria-label",t("Artikelgroep","Article group","Artikelgruppe"));
+ const selection=e("select");selection.setAttribute("aria-label",t("Artikelbestand","Article file","Artikeldatei"));
+ for(const [key,label] of [["latest",t("Laatste artikelbestand","Latest article file","Letzte Artikeldatei")],["all",t("Alle bekende Exact-artikelen","All known Exact items","Alle bekannten Exact-Artikel")],["outside",t("Buiten online selectie","Outside online selection","Außerhalb Online-Auswahl")]]){const o=e("option",label);o.value=key;selection.append(o)}
+ const visibleRows=()=>v.rows.filter(r=>selection.value==="all"||(r.in_latest!==false&&(selection.value!=="outside"||r.hint?.kind==="outside")));
+ const outsideRows=()=>v.rows.filter(r=>r.in_latest!==false&&r.hint?.kind==="outside"&&!r.unit&&!r.ignored&&!choices.has(r.code));
+ const ignoreOutside=btn("",async()=>{
+  if(pending)return;const rows=outsideRows();if(!rows.length)return;
+  if(!window.confirm(rows.length+" "+t("artikelen uitsluiten van de Exact-voorraadimport in Holomed (ook groothandel)? Controleer eerst of ze echt niet meer nodig zijn. Dit verwijdert niets uit Exact of Holomed en is omkeerbaar.","items excluded from Exact stock imports into Holomed (including wholesale)? First verify they are truly not needed. This deletes nothing in Exact or Holomed and can be reversed.","Artikel vom Exact-Bestandsimport in Holomed (auch Großhandel) ausschließen? Zuerst Bedarf prüfen. Es wird nichts gelöscht; die Entscheidung ist umkehrbar.")))return;
+  lock(d,true);
+  try{
+   const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:rows.map(r=>({code:r.code,decision:"ignore",unit:null}))});
+   v=res.mapping;changed=true;proposals=matchingSuggestions(v.rows,v.targets);feedback.textContent=rows.length+" "+t("artikelen uitgesloten; geen voorraad gewijzigd.","items excluded; stock unchanged.","Artikel ausgeschlossen; Bestand unverändert.");lock(d,false);draw()
+  }catch(err){lock(d,false);feedback.textContent=errorText(err)}
+ },"hc-tag");
  const stats=e("div",null,"hi-map-stats"),list=e("div",null,"hi-map-list"),pages=e("div",null,"hi-map-pages");
  function ownerMap(){return new Map(v.rows.filter(r=>r.unit).map(r=>[r.unit,r.code]))}
  function baseline(r){
@@ -388,7 +463,7 @@ async function mappingDialog(config,overview){
   return p?.candidate||""
  }
  function selected(r){return choices.has(r.code)?choices.get(r.code):baseline(r)}
- function canLink(r,value,owners){return value&&value!=="ignore"&&value!=="__clear__"&&pieceForMapping(r)&&v.targets.some(x=>x.id===value)&&(!owners.has(value)||owners.get(value)===r.code)}
+ function canLink(r,value,owners){return value&&value!=="ignore"&&value!=="__clear__"&&possibleUnit(r)&&v.targets.some(x=>x.id===value)&&(!owners.has(value)||owners.get(value)===r.code)}
  function rowState(r,owners){
   const value=selected(r);
   if(r.status==="linked"&&value===r.unit)return "linked";
@@ -400,10 +475,10 @@ async function mappingDialog(config,overview){
  async function saveDecision(r,value,action){
   if(pending)return;
   const decision=value==="ignore"?"ignore":value&&value!=="__clear__"?"link":"clear";
-  if(decision==="link"&&!canLink(r,value,ownerMap()))return;
+  if(decision==="link"&&(!canLink(r,value,ownerMap())||(missingUnit(r)&&!pieces.checked)))return;
   lock(d,true);feedback.textContent=t("Koppeling opslaan…","Saving mapping…","Zuordnung speichern…");
   try{
-   const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:[{code:r.code,decision,unit:decision==="link"?value:null}]});
+   const res=await request({action:"mapping_save",confirmed:true,revision:v.revision,changes:[{code:r.code,decision,unit:decision==="link"?value:null,pieces_confirmed:decision==="link"&&missingUnit(r)&&pieces.checked}]});
    v=res.mapping;choices.delete(r.code);changed=true;proposals=matchingSuggestions(v.rows,v.targets);
    feedback.textContent=r.code+" · "+t("Opgeslagen","Saved","Gespeichert");
    lock(d,false);draw();
@@ -413,14 +488,14 @@ async function mappingDialog(config,overview){
  }
  function renderStats(){
   const owners=ownerMap(),counts=Object.fromEntries(mapStates.map(s=>[s,0]));
-  for(const r of v.rows)counts[rowState(r,owners)]++;
+  for(const r of visibleRows())counts[rowState(r,owners)]++;
   stats.replaceChildren(...mapStates.map(s=>{const b=btn("",()=>{status.value=status.value===s?"all":s;page=0;draw()},"hi-map-count");b.setAttribute("aria-pressed",String(status.value===s));b.append(e("strong",counts[s]),mappingLamp(s));return b}))
  }
- function updateGroups(){const value=group.value;group.replaceChildren();const all=e("option",t("Alle artikelgroepen","All article groups","Alle Artikelgruppen"));all.value="";group.append(all);const groups=new Map(v.rows.map(r=>[r.metadata.group_code,r.metadata.group_name]));for(const [code,name] of [...groups].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}))){if(!code)continue;const o=e("option",code+" · "+name);o.value=code;group.append(o)}group.value=[...group.options].some(o=>o.value===value)?value:""}
+ function updateGroups(){const value=group.value;group.replaceChildren();const all=e("option",t("Alle artikelgroepen","All article groups","Alle Artikelgruppen"));all.value="";group.append(all);const groups=new Map(v.rows.map(r=>[String(r.metadata.group_code??""),String(r.metadata.group_name??"")]).filter(([code])=>code));for(const [code,name] of [...groups].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}))){if(!code)continue;const o=e("option",code+" · "+name);o.value=code;group.append(o)}group.value=[...group.options].some(o=>o.value===value)?value:""}
  function draw(){
-  updateGroups();renderStats();
+  updateGroups();renderStats();piecesLabel.hidden=!visibleRows().some(r=>missingUnit(r)&&r.status!=="ignored");dossierButton.disabled=!v.rows.length;ignoreOutside.hidden=!outsideRows().length;ignoreOutside.textContent=t("Buiten online selectie negeren","Ignore outside online selection","Außerhalb Online-Auswahl ignorieren")+" ("+outsideRows().length+")";
   const q=search.value.toLowerCase().trim(),targets=new Map(v.targets.map(x=>[x.id,x])),owners=ownerMap();
-  const filtered=v.rows.filter(r=>(status.value==="all"||rowState(r,owners)===status.value)&&(!group.value||r.metadata.group_code===group.value)&&(!q||[r.code,r.metadata.description,r.metadata.group_name,targets.get(selected(r))?targetLabel(targets.get(selected(r))):""].join(" ").toLowerCase().includes(q)));
+  const filtered=visibleRows().filter(r=>(status.value==="all"||rowState(r,owners)===status.value)&&(!group.value||r.metadata.group_code===group.value)&&(!q||[r.code,r.metadata.description,r.metadata.group_name,targets.get(selected(r))?targetLabel(targets.get(selected(r))):""].join(" ").toLowerCase().includes(q)));
   const last=Math.max(0,Math.ceil(filtered.length/25)-1);page=Math.min(page,last);list.replaceChildren();
   for(const r of filtered.slice(page*25,page*25+25)){
    const current=targets.get(r.unit),proposal=proposals.get(r.code)||{alternatives:[],reason:"none"};
@@ -449,16 +524,16 @@ async function mappingDialog(config,overview){
    const hint=muted("");
    function refresh(){
     const s=rowState(r,owners),value=selected(r);marker.replaceChildren(mappingLamp(s));marker.dataset.status=s;
-    action.disabled=s==="linked"||s==="ignored"||s==="unmatched";action.title=action.disabled?mappingStatus(s):t("Bevestig en sla direct op","Confirm and save now","Bestätigen und direkt speichern");
+    action.disabled=s==="linked"||s==="ignored"||s==="unmatched"||(s==="proposed"&&value&&value!=="ignore"&&value!=="__clear__"&&missingUnit(r)&&!pieces.checked);action.title=action.disabled?mappingStatus(s):t("Bevestig en sla direct op","Confirm and save now","Bestätigen und direkt speichern");
     if(s==="linked")hint.textContent=t("Opgeslagen · wijzig de keuze om opnieuw te koppelen","Saved · change selection to remap","Gespeichert · Auswahl zum Ändern wechseln");
     else if(s==="ignored")hint.textContent=t("Uitgesloten van de voorraadimport","Excluded from stock import","Vom Bestandsimport ausgeschlossen");
     else if(choices.has(r.code)&&s==="proposed")hint.textContent=value==="ignore"?t("Uitsluiting bevestigen","Confirm exclusion","Ausschluss bestätigen"):value&&value!=="__clear__"?t("Nieuwe keuze · bevestig met het vinkje","New selection · confirm with checkmark","Neue Auswahl · mit Häkchen bestätigen"):t("Ontkoppelen · bevestig met het vinkje","Unlink · confirm with checkmark","Lösen · mit Häkchen bestätigen");
     else if(choices.has(r.code)&&value&&s==="unmatched")hint.textContent=t("Deze keuze is niet beschikbaar. Kies opnieuw.","This selection is unavailable. Choose again.","Diese Auswahl ist nicht verfügbar. Erneut wählen.");
     else if(choices.has(r.code)&&!value)hint.textContent=t("Geen koppeling gekozen","No mapping selected","Keine Zuordnung gewählt");
-    else hint.textContent=mappingReason(proposal.reason);
+    else hint.textContent=[mappingReason(proposal.reason),r.hint?.note,missingUnit(r)?t("Eenheid niet meegeleverd; bevestig stuks.","Unit not supplied; confirm pieces.","Einheit fehlt; Stück bestätigen."):""].filter(Boolean).join(" · ");
    }
    fill();refresh();targetSearch.oninput=fill;
-   select.onchange=()=>{setChoice(r,select.value);refresh();renderStats()};
+   select.onchange=()=>{setChoice(r,select.value);refresh();renderStats();ignoreOutside.hidden=!outsideRows().length;ignoreOutside.textContent=t("Buiten online selectie negeren","Ignore outside online selection","Außerhalb Online-Auswahl ignorieren")+" ("+outsideRows().length+")"};
    const rhs=n("div","hi-map-target",existing,targetSearch,n("div","hi-map-select-line",select,marker,action),hint);
    const line=n("div","hi-map-row",lhs,n("div","hi-map-arrow",e("span","→")),rhs);line.dataset.exactCode=r.code;list.append(line)
   }
@@ -466,12 +541,12 @@ async function mappingDialog(config,overview){
   pages.replaceChildren(btn("‹",()=>{if(page>0){page--;draw()}}),muted((filtered.length?Math.min(page*25+1,filtered.length):0)+"–"+Math.min((page+1)*25,filtered.length)+" / "+filtered.length),btn("›",()=>{if(page<last){page++;draw()}}));
   pages.firstChild.disabled=page===0;pages.lastChild.disabled=page===last
  }
- search.oninput=()=>{page=0;draw()};status.onchange=()=>{page=0;draw()};group.onchange=()=>{page=0;draw()};
+ search.oninput=()=>{page=0;draw()};status.onchange=()=>{page=0;draw()};group.onchange=()=>{page=0;draw()};selection.onchange=()=>{page=0;draw()};
  const mayClose=()=>!choices.size||window.confirm(t("Niet-bevestigde keuzes verwerpen?","Discard unconfirmed choices?","Unbestätigte Auswahl verwerfen?"));
  d.querySelector(".hc-stock-close").onclick=()=>{if(!pending&&mayClose())d.close()};
  d.addEventListener("cancel",ev=>{if(!pending&&!mayClose())ev.preventDefault()});
  d.addEventListener("close",()=>{if(changed)void config.changed?.(null)});
- d.append(muted(t("Controleer het voorgestelde Holomed-artikel en klik op ✓. Groen is opgeslagen, oranje moet nog bevestigd worden, rood vraagt een eigen keuze. Geen voorraadwijzigingen bij koppelen.","Review the suggested Holomed item and click ✓. Green is saved, orange needs confirmation, red needs a manual selection. Mapping does not change stock.","Vorgeschlagenen Holomed-Artikel prüfen und ✓ anklicken. Grün ist gespeichert, Orange muss bestätigt werden, Rot erfordert eine Auswahl. Zuordnung ändert keinen Bestand.")),registration,stats,n("div","hi-map-filters",search,status,group),feedback,list,pages);draw()
+ d.append(muted(t("Controleer het voorgestelde Holomed-artikel en klik op ✓. Groen is opgeslagen, oranje moet nog bevestigd worden, rood vraagt een eigen keuze. Geen voorraadwijzigingen bij koppelen.","Review the suggested Holomed item and click ✓. Green is saved, orange needs confirmation, red needs a manual selection. Mapping does not change stock.","Vorgeschlagenen Holomed-Artikel prüfen und ✓ anklicken. Grün ist gespeichert, Orange muss bestätigt werden, Rot erfordert eine Auswahl. Zuordnung ändert keinen Bestand.")),registration,dossier,piecesLabel,stats,n("div","hi-map-filters",search,selection,status,group),ignoreOutside,feedback,list,pages);draw()
 }
 
 function importStatus(s){return({ignored:t("Genegeerd","Ignored","Ignoriert"),unit_review:t("Eenheid controleren","Check unit","Einheit prüfen"),source_changed:t("Artikelgegevens gewijzigd · mapping controleren","Item data changed · review mapping","Artikeldaten geändert · Zuordnung prüfen"),excluded:t("Overgeslagen","Skipped","Übersprungen"),ready:t("Gereed","Ready","Bereit"),invalid:t("Ongeldige rij","Invalid row","Ungültige Zeile"),mapping_conflict:t("Koppeling controleren","Check mapping","Zuordnung prüfen"),ambiguous:t("Dubbele artikelcode","Ambiguous code","Mehrdeutiger Artikelcode"),unmatched:t("Niet gekoppeld","Unmatched","Nicht zugeordnet"),duplicate:t("Dubbele rij / artikel","Duplicate row / item","Doppelte Zeile / Artikel"),newer_local:t("Nieuwere Holomed-invoer","Newer Holomed entry","Neuerer Holomed-Eintrag"),same_date_conflict:t("Afwijking op dezelfde peildatum","Same-date conflict","Abweichung am selben Stichtag"),already_imported:t("Al geïmporteerd","Already imported","Bereits importiert")})[s]||s}
@@ -484,7 +559,7 @@ async function importDialog(config,overview){
  const date=e("input");date.type="datetime-local";date.step="1";date.required=true;date.setAttribute("aria-label",t("Peildatum en tijd","Snapshot date and time","Stichtag und Uhrzeit"));
  const sheet=e("select");sheet.hidden=true;sheet.setAttribute("aria-label",t("Werkblad","Worksheet","Tabellenblatt"));
  const code=e("select"),quantity=e("select");code.setAttribute("aria-label",t("Artikelcodekolom","Article code column","Artikelcodespalte"));quantity.setAttribute("aria-label",t("Voorraadkolom","Stock column","Bestandsspalte"));
- const results=e("div",null,"hi-import-results");let rows=null,sheets=[],layout=null,excluded={},last=null,requestData=null;
+ const kindNote=muted("");const results=e("div",null,"hi-import-results");let rows=null,sheets=[],layout=null,excluded={},last=null,requestData=null;
  const confirmed=e("input");confirmed.type="checkbox";
  const apply=btn(t("Bevestigde rijen importeren","Import confirmed rows","Bestätigte Zeilen importieren"),async()=>{
   if(pending||!confirmed.checked||!last||!requestData||!last.ready)return;
@@ -495,9 +570,11 @@ async function importDialog(config,overview){
  function invalidate(){last=null;requestData=null;confirmed.checked=false;confirmed.disabled=true;apply.disabled=true}
  function clear(){invalidate();results.replaceChildren();excluded={}}
  function populate(){
-  clear();layout=exactLayout(rows);const header=rows[layout?.index??0];for(const el of [code,quantity]){el.replaceChildren();const blank=e("option",t("Kies kolom","Choose column","Spalte wählen"));blank.value="";el.append(blank);header.forEach((value,i)=>{const o=e("option",String(i+1)+" · "+value);o.value=String(i);el.append(o)})}
-  if(layout){code.value=String(layout.columns.code);quantity.value=String(layout.columns.quantity);if(layout.date)date.value=layout.date}
+  clear();layout=exactLayout(rows);if(!layout&&rows.some(r=>r.some(x=>/vrije\s+voorraad/i.test(String(x)))))throw Error("invalid_selection");
+  const header=rows[layout?.index??0];for(const el of [code,quantity]){el.replaceChildren();const blank=e("option",t("Kies kolom","Choose column","Spalte wählen"));blank.value="";el.append(blank);header.forEach((value,i)=>{const o=e("option",String(i+1)+" · "+value);o.value=String(i);el.append(o)})}
+  if(layout){code.value=String(layout.columns.code);quantity.value=String(layout.columns.quantity);if(layout.date)date.value=layout.date;else date.value=""}
   code.disabled=quantity.disabled=!!layout;
+  kindNote.textContent=layout?.kind==="free"?t("Vrije voorraad Exact · wordt afzonderlijk opgeslagen; fysieke voorraad blijft ongewijzigd.","Exact free stock · stored separately; physical stock remains unchanged.","Freier Exact-Bestand · separat gespeichert; physischer Bestand unverändert."):t("Fysieke voorraad · controleer dat dit de juiste kolom is.","Physical stock · verify the selected column.","Physischer Bestand · richtige Spalte prüfen.");
  }
  async function readFile(){
   rows=null;layout=null;clear();sheet.hidden=true;sheet.replaceChildren();sheets=[];if(!file.files[0])return;
@@ -505,11 +582,11 @@ async function importDialog(config,overview){
    const f=file.files[0];if(/\.xlsx$/i.test(f.name)){sheets=await xlsxSheets(f);for(const [i,s] of sheets.entries()){const o=e("option",s.name);o.value=String(i);sheet.append(o)}sheet.hidden=sheets.length<=1;rows=await sheets[0].read()}
    else{if(f.size>500000)throw Error("invalid_selection");let text;try{text=new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer())}catch{throw Error("csv_encoding")}rows=parseDelimited(text,delim.value)}
    populate();feedback.textContent=layout?t("Exact Voorraadposities herkend. Kolommen en peildatum ingevuld; controleer de peildatum.","Exact stock-position report recognized. Columns and snapshot filled; check the date.","Exact-Bestandspositionen erkannt. Spalten und Stichtag ausgefüllt; Datum prüfen."):t("Selecteer de juiste kolommen. De eerste niet-lege rij bevat de kolomnamen.","Select the correct columns. The first nonempty row contains the headers.","Richtige Spalten wählen. Erste nichtleere Zeile enthält Überschriften.")
-  }catch(err){feedback.textContent=err.message==="csv_encoding"?t("Sla het bestand op als CSV UTF-8.","Save the file as CSV UTF-8.","Datei als CSV UTF-8 speichern."):t("Bestand niet leesbaar. Gebruik een eenvoudige .xlsx of CSV UTF-8 zonder formules in de voorraadkolommen.","File unreadable. Use a simple .xlsx or UTF-8 CSV without formulas in stock columns.","Datei nicht lesbar. Einfache .xlsx oder CSV UTF-8 ohne Formeln in Bestandsspalten verwenden.")}
+  }catch(err){rows=null;layout=null;kindNote.textContent="";feedback.textContent=err.message==="csv_encoding"?t("Sla het bestand op als CSV UTF-8.","Save the file as CSV UTF-8.","Datei als CSV UTF-8 speichern."):t("Bestand niet leesbaar. Gebruik een eenvoudige .xlsx of CSV UTF-8 zonder formules in de voorraadkolommen.","File unreadable. Use a simple .xlsx or UTF-8 CSV without formulas in stock columns.","Datei nicht lesbar. Einfache .xlsx oder CSV UTF-8 ohne Formeln in Bestandsspalten verwenden.")}
   finally{lock(d,false);code.disabled=quantity.disabled=!!layout;invalidate()}
  }
  file.onchange=readFile;delim.onchange=()=>{if(file.files[0]&&!/\.xlsx$/i.test(file.files[0].name))void readFile()};
- sheet.onchange=async()=>{if(pending)return;rows=null;lock(d,true);try{rows=await sheets[Number(sheet.value)].read();populate()}catch{feedback.textContent=errorText(Error("invalid_selection"))}finally{lock(d,false);code.disabled=quantity.disabled=!!layout;invalidate()}};
+ sheet.onchange=async()=>{if(pending)return;rows=null;lock(d,true);try{rows=await sheets[Number(sheet.value)].read();populate()}catch{rows=null;layout=null;kindNote.textContent="";feedback.textContent=errorText(Error("invalid_selection"))}finally{lock(d,false);code.disabled=quantity.disabled=!!layout;invalidate()}};
  for(const x of [code,quantity,date])x.onchange=clear;
  const check=btn(t("Verschillen controleren","Preview differences","Unterschiede prüfen"),async()=>{
   if(pending||!rows||code.value===""||quantity.value===""||code.value===quantity.value||!date.value){feedback.textContent=errorText(Error("invalid_selection"));return}
@@ -518,10 +595,10 @@ async function importDialog(config,overview){
   try{
    const c=Number(code.value),q=Number(quantity.value);
    const imported=layout?exactRows(rows,layout):rows.slice(1).map(r=>({code:(r[c]??"").trim(),quantity:(r[q]??"").trim()}));
-   const input={as_of:when.toISOString(),rows:imported.map((r,i)=>({...r,...(excluded[i]?{skip:true}:{})}))};
+   const input={kind:layout?.kind||"physical",as_of:when.toISOString(),rows:imported.map((r,i)=>({...r,...(excluded[i]?{skip:true}:{})}))};
    const res=(await request({action:"preview",...input})).preview;last=res;requestData=input;
    const summary=n("div","hi-import-summary",e("strong",res.ready+" "+t("gereed","ready","bereit")),muted(res.blocked+" "+t("overgeslagen / controleren","skipped / review","übersprungen / prüfen")));
-   const table=n("table","hc-table",n("thead","",n("tr","",...["", "Exact",t("Holomed-artikel","Holomed item","Holomed-Artikel"),t("Huidig","Current","Aktuell"),t("Nieuw","New","Neu"),t("Status","Status","Status")].map(x=>e("th",x)))));
+   const table=n("table","hc-table",n("thead","",n("tr","",...["", "Exact",t("Holomed-artikel","Holomed item","Holomed-Artikel"),layout?.kind==="free"?t("Vrij huidig","Current free","Frei aktuell"):t("Huidig","Current","Aktuell"),layout?.kind==="free"?t("Vrij nieuw","New free","Frei neu"):t("Nieuw","New","Neu"),t("Status","Status","Status")].map(x=>e("th",x)))));
    const tbody=e("tbody");table.append(tbody);
    for(const r of res.rows){
     let target=e("span",r.name?[r.name,r.sku].filter(Boolean).join(" · "):"—");
@@ -533,7 +610,7 @@ async function importDialog(config,overview){
   finally{lock(d,false);confirmed.disabled=!last?.ready;confirmed.checked=false;apply.disabled=true}
  });
  confirmed.onchange=()=>{apply.disabled=!confirmed.checked||!last?.ready};invalidate();
- d.append(muted(t("Exporteer fysieke voorraad in stuks uit Exact. Kies het exporttijdstip, niet het uploadtijdstip. Geen import van gereserveerde of verwachte voorraad.","Export physical stock in pieces from Exact. Choose export time, not upload time. Do not import reserved or expected stock.","Physischen Bestand in Stück aus Exact exportieren. Exportzeitpunkt statt Uploadzeitpunkt wählen. Keine reservierten oder erwarteten Bestände importieren.")),n("div","hi-import-fields",n("label","",e("span",t("Bestand","File","Datei")),file),n("label","",e("span",t("CSV-scheidingsteken","CSV delimiter","CSV-Trennzeichen")),delim),n("label","",e("span",t("Peildatum en tijd","Snapshot date and time","Stichtag und Uhrzeit")),date),sheet,n("label","",e("span",t("Artikelcode","Article code","Artikelcode")),code),n("label","",e("span",t("Fysieke voorraad","Physical stock","Physischer Bestand")),quantity)),n("div","hc-actions",check),results,confirmLabel,n("div","hc-actions",apply),feedback)
+ d.append(muted(t("Het nieuwe Exact-bestand met huidige vrije voorraad wordt apart verwerkt. De uitgebreide export blijft bruikbaar voor fysieke voorraad. Controleer de peildatum en eenheid.","The new Exact current-free-stock file is processed separately. The full report remains available for physical stock. Verify snapshot and unit.","Neue Exact-Datei mit freiem Bestand wird separat verarbeitet. Vollständiger Bericht bleibt für physischen Bestand nutzbar. Stichtag und Einheit prüfen.")),n("div","hi-import-fields",n("label","",e("span",t("Bestand","File","Datei")),file),n("label","",e("span",t("CSV-scheidingsteken","CSV delimiter","CSV-Trennzeichen")),delim),n("label","",e("span",t("Peildatum en tijd","Snapshot date and time","Stichtag und Uhrzeit")),date),sheet,n("label","",e("span",t("Artikelcode","Article code","Artikelcode")),code),n("label","",e("span",t("Voorraadkolom","Stock column","Bestandsspalte")),quantity)),kindNote,n("div","hc-actions",check),results,confirmLabel,n("div","hc-actions",apply),feedback)
 }
 async function mountOverview(container,config,kind="stock"){
  options=config;const host=n("section","hi-overview panel",muted(t("Voorraadstatus laden…","Loading inventory status…","Bestandsstatus laden…")));container.append(host);
@@ -542,7 +619,7 @@ async function mountOverview(container,config,kind="stock"){
  host.replaceChildren();
  if(kind==="catalog"){
   const known=v.units.filter(u=>u.quantity!==null).length,exact=v.units.filter(u=>u.quantity!==null&&u.provenance?.source==="exact").length;
-  const summary=n("div","hi-catalog-summary",e("strong",t("Voorraad Holomed","Holomed stock","Holomed-Bestand")),muted(known+" / "+v.units.length+" "+t("artikelen met voorraadgegevens","items with stock data","Artikel mit Bestandsdaten")+" · "+exact+" "+t("uit Exact","from Exact","aus Exact")),muted(v.last_import?t("Exact · laatste peildatum: ","Exact · last snapshot: ","Exact · letzter Stichtag: ")+dateLabel(v.last_import.as_of):t("Exact · nog geen import","Exact · not imported yet","Exact · noch kein Import")));
+  const summary=n("div","hi-catalog-summary",e("strong",t("Voorraad Holomed","Holomed stock","Holomed-Bestand")),muted(known+" / "+v.units.length+" "+t("artikelen met voorraadgegevens","items with stock data","Artikel mit Bestandsdaten")+" · "+exact+" "+t("uit Exact","from Exact","aus Exact")),muted(v.last_import?t("Fysiek Exact · laatste peildatum: ","Physical Exact · last snapshot: ","Physisch Exact · letzter Stichtag: ")+dateLabel(v.last_import.as_of):t("Fysiek Exact · nog geen import","Physical Exact · not imported yet","Physisch Exact · noch kein Import")),muted(v.last_free_import?t("Vrij Exact · ","Free Exact · ","Frei Exact · ")+dateLabel(v.last_free_import.as_of):t("Vrij Exact · nog geen import","Free Exact · not imported yet","Frei Exact · noch kein Import")));
   const actions=n("div","hi-import-buttons");const mapping=btn(t("Artikelmapping","Article mapping","Artikelzuordnung"),()=>void mappingDialog(config,v),"hi-mapping-button");mapping.setAttribute("aria-label",t("Artikelmapping","Article mapping","Artikelzuordnung"));
   if(v.can_edit){actions.append(mapping,btn(t("Exact-bestand importeren","Import Exact file","Exact-Datei importieren"),()=>void importDialog(config,v),"primary"));void request(null,null,true).then(r=>{if(!host.isConnected)return;const counts=r.mapping.counts;mapping.textContent=t("Artikelmapping","Article mapping","Artikelzuordnung")+(counts.linked?" · "+counts.linked+" "+t("gekoppeld","linked","verknüpft"):" · "+t("start","start","Start"));if(!counts.linked)mapping.classList.add("hi-map-first");summary.append(muted(counts.linked+counts.pending+counts.review+counts.ignored===0?t("Lees eerst het Exact-bestand in","Read the Exact file first","Zuerst Exact-Datei einlesen"):(counts.pending+counts.review)+" "+t("te controleren / koppelen","to review / match","zu prüfen / zuordnen")))}).catch(()=>{})}
   host.classList.add("hi-catalog-overview");host.append(summary,actions);return;
@@ -560,5 +637,5 @@ async function mountOverview(container,config,kind="stock"){
  }else if(kind==="actions")host.remove();
 }
 window.addEventListener("resize",hideHover);window.addEventListener("scroll",hideHover,true);
-window.HolomedInventory={attach,open,mountOverview,parseDelimited,xlsxSheets,exactLayout,exactRows,matchingSuggestions,clearHover:hideHover};
+window.HolomedInventory={attach,open,mountOverview,parseDelimited,xlsxSheets,exactLayout,exactRows,dossierRows,matchingSuggestions,clearHover:hideHover};
 })();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Never publish stock or assume that physical stock is free-to-sell.
 require_once __DIR__.'/portal-catalog-content.php';
 require_once __DIR__.'/portal-exact-mapping.php';
+require_once __DIR__.'/portal-free-stock.php';
 
 function fv_inv_schema(PDO $db):void{
     foreach([
@@ -14,7 +15,7 @@ function fv_inv_schema(PDO $db):void{
         "CREATE TABLE IF NOT EXISTS fv_inv_imports (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, as_of DATETIME NOT NULL, imported_at DATETIME NOT NULL, actor BIGINT UNSIGNED NOT NULL, applied INT UNSIGNED NOT NULL, skipped INT UNSIGNED NOT NULL, fingerprint CHAR(64) CHARACTER SET ascii NOT NULL UNIQUE) ENGINE=InnoDB",
         "CREATE TABLE IF NOT EXISTS fv_inv_guard (id TINYINT UNSIGNED PRIMARY KEY) ENGINE=InnoDB"
     ] as $sql)$db->exec($sql);
-    fv_exact_schema($db);
+    fv_exact_schema($db);fv_inv_free_schema($db);
 }
 function fv_inv_nullable_int(mixed $v):bool{return $v===null||(is_int($v)&&$v>=0&&$v<=100000000);}
 function fv_inv_groups(array $catalog):array{
@@ -59,7 +60,8 @@ function fv_inv_products(PDO $db):array{
     return $out;
 }
 function fv_inv_view(PDO $db,array $groups,?string $id=null):array{
-    $units=fv_inv_read($db);$products=fv_inv_products($db);$scopes=fv_inv_scope_registry($groups);
+    $units=fv_inv_read($db);$products=fv_inv_products($db);$scopes=fv_inv_scope_registry($groups);$free=fv_inv_free_read($db);
+    foreach($units as $idKey=>&$unit)$unit['free']=$free[$idKey]??null;unset($unit);
     if($id!==null&&!isset($products[$id]))throw new InvalidArgumentException('inventory_product');
     $alerts=[];$byProduct=[];
     foreach($units as $u){
@@ -77,7 +79,9 @@ function fv_inv_view(PDO $db,array $groups,?string $id=null):array{
         }
     }
     $latest=$db->query('SELECT i.as_of,i.imported_at,i.applied,i.skipped,u.name AS actor_name FROM fv_inv_imports i LEFT JOIN fv_users u ON u.id=i.actor ORDER BY i.as_of DESC,i.id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC)?:null;
-    $result=['groups'=>$groups,'alerts'=>$alerts,'last_import'=>$latest,'import_due'=>$latest===null||strtotime($latest['as_of'].' UTC')<time()-7*86400];
+    $freeLatest=$db->query('SELECT i.as_of,i.imported_at,i.applied,i.skipped,u.name AS actor_name FROM fv_inv_free_imports i LEFT JOIN fv_users u ON u.id=i.actor ORDER BY i.as_of DESC,i.id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC)?:null;
+    $recent=max($latest['as_of']??'', $freeLatest['as_of']??'');
+    $result=['groups'=>$groups,'alerts'=>$alerts,'last_import'=>$latest,'last_free_import'=>$freeLatest,'import_due'=>$recent===''||strtotime($recent.' UTC')<time()-7*86400];
     if($id!==null){
         $result['product']=$products[$id];$result['units']=$byProduct[$id]??[];
         foreach($result['units'] as &$unit){
@@ -85,7 +89,7 @@ function fv_inv_view(PDO $db,array $groups,?string $id=null):array{
             $unit['history']=array_map(static fn($r)=>['kind'=>$r['kind'],'before'=>fv_cat_decode($r['before_data']),'after'=>fv_cat_decode($r['after_data']),'at'=>$r['changed_at']],$rows);
         }unset($unit);
     }else{
-        $result['units']=array_values(array_map(static fn($u)=>['id'=>$u['id'],'product_id'=>$u['product_id'],'sku'=>$u['sku']??'','quantity'=>$u['quantity'],'provenance'=>$u['provenance'],'name'=>$products[$u['product_id']]['name']??$u['id']],$units));
+        $result['units']=array_values(array_map(static fn($u)=>['id'=>$u['id'],'product_id'=>$u['product_id'],'sku'=>$u['sku']??'','quantity'=>$u['quantity'],'free'=>$u['free'],'provenance'=>$u['provenance'],'name'=>$products[$u['product_id']]['name']??$u['id']],$units));
     }
     return $result;
 }
@@ -146,6 +150,8 @@ function fv_inv_as_of(mixed $v):string{
     return $d->format('Y-m-d H:i:s');
 }
 function fv_inv_import_preview(PDO $db,array $input):array{
+    $kind=$input['kind']??'physical';if(!in_array($kind,['physical','free'],true))throw new InvalidArgumentException('inventory_kind');
+    $free=$kind==='free'?fv_inv_free_read($db):[];
     $asOf=fv_inv_as_of($input['as_of']??null);
     $rows=$input['rows']??null;
     if(!is_array($rows)||!array_is_list($rows)||count($rows)<1||count($rows)>1500)throw new InvalidArgumentException('inventory_rows');
@@ -160,7 +166,7 @@ function fv_inv_import_preview(PDO $db,array $input):array{
         if(strlen($code)>180||strlen($qty)>32||($choice!==null&&!fv_cat_id($choice)))throw new InvalidArgumentException('inventory_rows');
         $validCode=fv_exact_code($code);
         if($validCode)$codeCounts[$code]=($codeCounts[$code]??0)+1;
-        $quantity=preg_match('/^\d{1,9}$/D',$qty)&&((int)$qty<=100000000)?(int)$qty:null;
+        $quantity=preg_match($kind==='free'?'/^-?\d{1,9}$/D':'/^\d{1,9}$/D',$qty)&&abs((int)$qty)<=100000000?(int)$qty:null;
         $candidates=$validCode?($sku[$code]??[]):[];
         $decision=$decisions[$code]??null;
         $metadata=fv_exact_meta($row);$hasMetadata=array_key_exists('unit_label',$row)||array_key_exists('description',$row);
@@ -168,26 +174,33 @@ function fv_inv_import_preview(PDO $db,array $input):array{
         $status='ready';
         if(!$validCode||$quantity===null)$status='invalid';
         elseif($decision&&$decision['ignored'])$status='ignored';
-        elseif(!fv_exact_piece($metadata)||($decision&&!fv_exact_piece($decision['metadata']))||($hasMetadata&&$metadata['unit_label']===''))$status='unit_review';
+        elseif($kind==='free'?(!fv_exact_piece($metadata)||($decision&&!fv_exact_verified_piece($decision['metadata']))):(!fv_exact_piece($metadata)||($decision&&!fv_exact_piece($decision['metadata']))||($hasMetadata&&$metadata['unit_label']==='')))$status='unit_review';
         elseif($choice!==null&&$choice!==$id)$status='mapping_conflict';
         elseif($id===null)$status=count($candidates)>1?'ambiguous':'unmatched';
         elseif(!isset($units[$id])||(isset($unitMap[$id])&&$unitMap[$id]!==$code))$status='mapping_conflict';
-        elseif($decision['approved_hash']===null||!hash_equals($decision['approved_hash'],fv_exact_hash($decision['metadata']))||($hasMetadata&&!hash_equals($decision['approved_hash'],fv_exact_hash($metadata))))$status='source_changed';
+        elseif($decision['approved_hash']===null||!hash_equals($decision['approved_hash'],fv_exact_hash($decision['metadata']))||($kind==='free'?(!$hasMetadata||$metadata['description']===''||$metadata['description']!==($decision['metadata']['description']??'')):($hasMetadata&&fv_exact_meta($decision['metadata'])!==$metadata)))$status='source_changed';
         $u=$id!==null?($units[$id]??null):null;
         if($id!==null)$candidateCounts[$id]=($candidateCounts[$id]??0)+1;
+        $freeRow=$id!==null?($free[$id]??null):null;
         if($status==='ready'&&$u){
-            $last=$u['provenance']['as_of'];
-            if($last!==null&&$last>$asOf)$status='newer_local';
-            elseif($last===$asOf&&$u['quantity']!==$quantity)$status='same_date_conflict';
-            elseif($last===$asOf&&$u['quantity']===$quantity&&$u['provenance']['source']==='exact')$status='already_imported';
+            if($kind==='free'){
+                $last=$freeRow['as_of']??null;
+                if($last!==null&&$last>$asOf)$status='newer_local';
+                elseif($last===$asOf&&($freeRow['status']??'')==='observed')$status=$freeRow['quantity']===$quantity?'already_imported':'same_date_conflict';
+            }else{
+                $last=$u['provenance']['as_of'];
+                if($last!==null&&$last>$asOf)$status='newer_local';
+                elseif($last===$asOf&&$u['quantity']!==$quantity)$status='same_date_conflict';
+                elseif($last===$asOf&&$u['quantity']===$quantity&&$u['provenance']['source']==='exact')$status='already_imported';
+            }
         }
         if($status==='ready'&&$skip)$status='excluded';
-        $out[]=['index'=>$i,'code'=>$code,'quantity'=>$quantity,'unit'=>$id,'sku'=>$u['sku']??null,'name'=>$u?($productNames[$u['product_id']]??$id):null,'current'=>$u['quantity']??null,'revision'=>$u['provenance']['revision']??null,'mapping_revision'=>$decision?fv_exact_revision([$decision]):null,'description'=>$metadata['description'],'status'=>$status];
+        $out[]=['index'=>$i,'code'=>$code,'quantity'=>$quantity,'unit'=>$id,'sku'=>$u['sku']??null,'name'=>$u?($productNames[$u['product_id']]??$id):null,'current'=>$kind==='free'?($freeRow['quantity']??null):($u['quantity']??null),'revision'=>$kind==='free'?($freeRow['revision']??null):($u['provenance']['revision']??null),'mapping_revision'=>$decision?fv_exact_revision([$decision]):null,'description'=>$metadata['description'],'status'=>$status];
     }
     foreach($out as &$r)if(($codeCounts[$r['code']]??0)>1||($r['unit']!==null&&($candidateCounts[$r['unit']]??0)>1))$r['status']='duplicate';unset($r);
-    $fingerprint=hash('sha256',fv_cat_json([$asOf,$out]));
+    $fingerprint=hash('sha256',fv_cat_json([$kind,$asOf,$out]));
     $ready=count(array_filter($out,static fn($r)=>$r['status']==='ready'));
-    return ['as_of'=>$asOf,'rows'=>$out,'ready'=>$ready,'blocked'=>count($out)-$ready,'fingerprint'=>$fingerprint];
+    return ['kind'=>$kind,'as_of'=>$asOf,'rows'=>$out,'ready'=>$ready,'blocked'=>count($out)-$ready,'fingerprint'=>$fingerprint];
 }
 function fv_inv_import_apply(PDO $db,array $actor,array $input):array{
     fv_cat_admin($actor);if(($input['confirmed']??false)!==true||!is_string($input['fingerprint']??null))throw new InvalidArgumentException('inventory_confirm');
@@ -197,13 +210,15 @@ function fv_inv_import_apply(PDO $db,array $actor,array $input):array{
         if(!hash_equals($preview['fingerprint'],$input['fingerprint']))throw new RuntimeException('inventory_conflict');
         if(!$preview['ready'])throw new InvalidArgumentException('inventory_no_rows');
         // Explicitly confirmed eligible rows only. Missing, stale, duplicate and unmatched rows remain untouched.
-        $units=fv_inv_read($db);
+        $units=fv_inv_read($db);$free=$preview['kind']==='free'?fv_inv_free_read($db):[];$decisions=fv_exact_records($db);
         foreach($preview['rows'] as $r){
             if($r['status']!=='ready')continue;
-            fv_inv_write_qty($db,$actor,$units[$r['unit']],$r['quantity'],'exact',$preview['as_of']);
+            if($preview['kind']==='free')fv_inv_free_write($db,$actor,$r,$decisions[$r['code']],$preview['as_of'],$free[$r['unit']]??null);
+            else fv_inv_write_qty($db,$actor,$units[$r['unit']],$r['quantity'],'exact',$preview['as_of']);
             // Only previously approved pairs are eligible; imports do not create mappings.
         }
-        fv_cat_query($db,'INSERT INTO fv_inv_imports(as_of,imported_at,actor,applied,skipped,fingerprint) VALUES(?,?,?,?,?,?)',[$preview['as_of'],fv_cat_now(),(int)$actor['id'],$preview['ready'],$preview['blocked'],$preview['fingerprint']]);
-        $db->commit();return ['applied'=>$preview['ready'],'skipped'=>$preview['blocked'],'as_of'=>$preview['as_of']];
+        $table=$preview['kind']==='free'?'fv_inv_free_imports':'fv_inv_imports';
+        fv_cat_query($db,'INSERT INTO '.$table.'(as_of,imported_at,actor,applied,skipped,fingerprint) VALUES(?,?,?,?,?,?)',[$preview['as_of'],fv_cat_now(),(int)$actor['id'],$preview['ready'],$preview['blocked'],$preview['fingerprint']]);
+        $db->commit();return ['kind'=>$preview['kind'],'applied'=>$preview['ready'],'skipped'=>$preview['blocked'],'as_of'=>$preview['as_of']];
     }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }

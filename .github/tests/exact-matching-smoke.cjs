@@ -26,5 +26,17 @@ m=suggest([row("X","Butter Oil capsules 120"),row("Y","Butter Oil capsules 120")
 m=suggest([row("A","Butter Oil capsules 120"),row("Y","Butter Oil capsules 120")],[duplicate[0]]);assert.equal(m.get("A").candidate,"a");assert.equal(m.get("Y").candidate,null);
 m=suggest([row("LINKED","Butter Oil capsules 120",{status:"linked",unit:"a"}),row("A","Butter Oil capsules 120")],[duplicate[0]]);assert.equal(m.get("A").reason,"occupied");assert.equal(m.get("LINKED").candidate,null);
 m=suggest([row("REVIEW","Updated description",{status:"review",unit:"a"}),row("IGNORE","Old",{status:"review",ignored:true})],[duplicate[0]]);assert.equal(m.get("REVIEW").reason,"review");assert.equal(m.get("REVIEW").candidate,"a");assert.equal(m.get("IGNORE").reason,"review_ignore");
-assert.equal(suggest([row("A","",{metadata:{description:"",unit_label:""}})],[duplicate[0]]).get("A").reason,"unit");
+assert.equal(suggest([row("A","",{metadata:{description:"",unit_label:""}})],[duplicate[0]]).get("A").candidate,"a");
+const dossierTarget={...duplicate[0],source_ids:[902],gtin:"001234"};
+const prepared=row("OLD","Different historical name",{hint:{kind:"strong",description:"Different historical name",source_ids:["902"],sku:"A",gtin:"001234"}});
+assert.equal(suggest([prepared],[dossierTarget]).get("OLD").reason,"dossier");
+assert.equal(suggest([prepared],[dossierTarget,{...duplicate[1],gtin:"001234"}]).get("OLD").candidate,null);
+assert.equal(suggest([{...prepared,hint:{...prepared.hint,kind:"review"}}],[dossierTarget]).get("OLD").candidate,null);
+assert.equal(suggest([{...prepared,hint:{...prepared.hint,kind:"outside"}}],[dossierTarget]).get("OLD").reason,"outside");
+const api=sandbox.window.HolomedInventory;
+const data=[["001 Test"],["Voorraadposities"],[],["Peildatum:","22-12-2026 00:00:00"],["Artikel","Artikelomschrijving","Huidige vrije voorraad"],["001","Fixture","0"]];
+const layout=api.exactLayout(data);assert.equal(layout.kind,"free");assert.equal(layout.date,"2026-12-22T00:00:00");assert.equal(api.exactRows(data,layout)[0].code,"001");
+const headers=["Exact-code","Exact-omschrijving","Woo-ID(s)","Webshop-SKU","EAN/GTIN webshop","Toelichting"];
+const hints=api.dossierRows({"Sterke voorstellen":[headers,["001","Fixture","902","A","001234","check"]],"Controleren":[headers,["002","Different","902 / 903","B","001234","verify"]],"Buiten selectie":[headers,["003","Old","","","","outside"]]});
+assert.equal(hints.length,3);assert.equal(hints[1].source_ids.length,2);assert.equal(hints[2].kind,"outside");
 console.log("Exact mapping suggestions: SKU, aliases, variant/size, ambiguity, duplicates, occupied targets and unit safeguards OK");

@@ -102,26 +102,32 @@ async function setup(context,user,role="admin"){
    const groups={websites:[{id:"finalvit",name:"FinalVit",type:"sales"},{id:"levertraan",name:"Levertraan.nl",type:"sales"}],marketplaces:[{id:"bol",name:"bol.com",type:"sales"}],wholesale:[{id:"holomed",name:"Holomed Groothandel",type:"sales"}],other:[]};
    const rules=context.__inventoryRules||{},qty=context.__stockFixture??null,revision=context.__inventoryRev||"fixture-rev";
    const unit={id:"fixture-unit",product_id:"fixture-product",sku:"FIX-1",quantity:qty,attributes:[],provenance:{source:qty===null?"unknown":"manual",as_of:qty===null?null:"2026-12-22 11:00:00",revision},rule_revision:"fixture-rules",rules,history:[]};
-   const mapView=()=>({rows:context.__exactMappingRows||[],targets:[{id:"fixture-unit",product_id:"fixture-product",name:"Fixture product",sku:"FIX-1",gtin:"00123",attributes:[],quantity:qty},{id:"fixture-alternate",product_id:"fixture-alt-product",name:"Alternative fixture",sku:"ALT-2",attributes:[],quantity:null}],counts:Object.fromEntries(["linked","pending","review","ignored"].map(s=>[s,(context.__exactMappingRows||[]).filter(r=>r.status===s).length])),revision:context.__mappingRevision||"fixture-mapping"});
+   const mapView=()=>({rows:context.__exactMappingRows||[],targets:[{id:"fixture-unit",product_id:"fixture-product",name:"Fixture product",sku:"FIX-1",gtin:"00123",source_ids:[1],attributes:[],quantity:qty},{id:"fixture-alternate",product_id:"fixture-alt-product",name:"Alternative fixture",sku:"ALT-2",source_ids:[2],attributes:[],quantity:null}],counts:Object.fromEntries(["linked","pending","review","ignored"].map(s=>[s,(context.__exactMappingRows||[]).filter(r=>r.status===s).length])),revision:context.__mappingRevision||"fixture-mapping"});
    if(u.searchParams.get("mapping")==="1")return role==="admin"?json({mapping:mapView()}):json({error:"admin_required"},403);
    if(route.request().method()==="POST"){
     assert.equal(route.request().headers()["x-holomed-request"],"inventory-v1");
     if(role!=="admin")return json({error:"admin_required"},403);
     const q=route.request().postDataJSON();
     if(q.action==="save"){assert.equal(q.unit,"fixture-unit");assert.equal(q.revision,revision);assert.equal(q.rule_revision,"fixture-rules");context.__stockFixture=q.quantity;context.__inventoryRules=q.rules;context.__inventoryRev=revision+"x";return json({ok:true})}
-    if(q.action==="mapping_register"){assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].unit_label,"stuk");assert(!("quantity" in q.rows[0]));context.__exactMappingRows=q.rows.map(({code,...metadata})=>({code,metadata,unit:null,status:"pending",ignored:false}));return json({mapping:mapView()})}
+    if(q.action==="mapping_register"){
+     assert.equal(q.rows[0].code,"FIX-1");assert(!("quantity" in q.rows[0]));
+     if(q.kind==="free"){assert.equal(q.rows[0].unit_label,undefined);context.__exactMappingRows=q.rows.map(({code,...metadata})=>{const old=(context.__exactMappingRows||[]).find(x=>x.code===code);return old?{...old,metadata:{...old.metadata,...metadata}}:{code,metadata:{group_code:"",group_name:"",source_status:"",unit_label:"",...metadata},unit:null,status:"pending",ignored:false}})}
+     else{assert.equal(q.rows[0].unit_label,"stuk");context.__exactMappingRows=q.rows.map(({code,...metadata})=>({code,metadata,unit:null,status:"pending",ignored:false}))}
+     return json({mapping:mapView()})
+    }
+    if(q.action==="mapping_hints"){assert.equal(q.revision,mapView().revision);for(const h of q.rows){const item=context.__exactMappingRows.find(r=>r.code===h.code);if(item&&item.metadata.description===h.description)item.hint=h}return json({mapping:mapView(),saved:2,skipped:1})}
     if(q.action==="mapping_save"){
      assert(q.confirmed);assert.equal(q.revision,mapView().revision);assert.equal(q.changes.length,1);const ch=q.changes[0];const item=context.__exactMappingRows.find(r=>r.code===ch.code);assert(item);
      if(!context.__mappingFirstFailure){context.__mappingFirstFailure=true;return json({error:"inventory_unavailable"},503)}
-     if(ch.decision==="link"){assert(["fixture-unit","fixture-alternate"].includes(ch.unit));assert(!context.__exactMappingRows.some(r=>r!==item&&r.unit===ch.unit));item.unit=ch.unit;item.ignored=false;item.status="linked"}
+     if(ch.decision==="link"){if(!item.metadata.unit_label){assert(ch.pieces_confirmed===true);item.metadata.unit_label="stuk"}assert(["fixture-unit","fixture-alternate"].includes(ch.unit));assert(!context.__exactMappingRows.some(r=>r!==item&&r.unit===ch.unit));item.unit=ch.unit;item.ignored=false;item.status="linked"}
      else{item.unit=null;item.ignored=ch.decision==="ignore";item.status=item.ignored?"ignored":"pending"}
      context.__mappingRevision=mapView().revision+"x";return json({mapping:mapView()})
     }
-    if(q.action==="preview"){assert.equal(context.__exactMappingRows[0].status,"linked");assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].quantity,"31");return json({preview:{as_of:"2026-12-22 12:00:00",rows:[{index:0,code:"FIX-1",quantity:31,unit:"fixture-unit",name:"Fixture product",sku:"FIX-1",current:qty,status:q.rows[0].skip?"excluded":"ready"}],ready:q.rows[0].skip?0:1,blocked:q.rows[0].skip?1:0,fingerprint:"fixture-preview"}})}
-    if(q.action==="apply"){assert(q.confirmed&&q.fingerprint==="fixture-preview");context.__stockFixture=31;context.__exactFixture=true;return json({result:{applied:1,skipped:0}})}
+    if(q.action==="preview"){assert.equal(context.__exactMappingRows[0].status,"linked");assert.equal(q.rows[0].code,"FIX-1");assert.equal(q.rows[0].quantity,q.kind==="free"?"9":"31");return json({preview:{as_of:"2026-12-22 12:00:00",rows:[{index:0,code:"FIX-1",quantity:q.kind==="free"?9:31,unit:"fixture-unit",name:"Fixture product",sku:"FIX-1",current:q.kind==="free"?null:qty,status:q.rows[0].skip?"excluded":"ready"}],ready:q.rows[0].skip?0:1,blocked:q.rows[0].skip?1:0,fingerprint:"fixture-preview"}})}
+    if(q.action==="apply"){assert(q.confirmed&&q.fingerprint==="fixture-preview");if(q.kind==="free")context.__freeFixture=9;else{context.__stockFixture=31;context.__exactFixture=true}return json({result:{applied:1,skipped:0}})}
     return json({error:"invalid_action"},400)
    }
-   const data={groups,can_edit:role==="admin",alerts:qty!==null&&rules.central?.threshold>qty?[{name:"Fixture product",sku:"FIX-1",unit_id:"fixture-unit",product_id:"fixture-product",scope:"central",quantity:qty,threshold:rules.central.threshold}]:[],import_due:!context.__exactFixture,last_import:context.__exactFixture?{as_of:"2026-12-22 12:00:00",applied:1,skipped:0}:null,units:[{...unit,name:"Fixture product"}]};
+   const data={groups,can_edit:role==="admin",alerts:qty!==null&&rules.central?.threshold>qty?[{name:"Fixture product",sku:"FIX-1",unit_id:"fixture-unit",product_id:"fixture-product",scope:"central",quantity:qty,threshold:rules.central.threshold}]:[],import_due:!context.__exactFixture,last_free_import:context.__freeFixture===9?{as_of:"2026-12-22 12:00:00",applied:1,skipped:0}:null,last_import:context.__exactFixture?{as_of:"2026-12-22 12:00:00",applied:1,skipped:0}:null,units:[{...unit,name:"Fixture product"}]};
    if(u.searchParams.has("id"))data.product={id:"fixture-product",name:"Fixture product",channels:["finalvit"]};return json(data)
   }
   if(p==="media.php"){
@@ -151,7 +157,7 @@ async function setup(context,user,role="admin"){
    const blank=()=>Object.fromEntries(["title","short_description","description","ingredients","usage","allergens","dietary","disclaimer","seo_title","seo_description"].map(k=>[k,""]));
    const records=context.__textFixture||(context.__textFixture={});
    const qty=context.__stockFixture??null,source={...blank(),title:"Fixture product",description:"Fixture description",usage:"One capsule"};
-   const central=records["|en"],product={id:"fixture-product",name:central?.state==="approved"?central.fields.title:source.title,brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty};
+   const central=records["|en"],product={id:"fixture-product",name:central?.state==="approved"?central.fields.title:source.title,brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty,free_stock:context.__freeFixture??null,free_as_of:context.__freeFixture===9?"2026-12-22 12:00:00":null};
    const row=(l,c="")=>({locale:l,status:records[c+"|"+l]?.state||(c?(l==="en"||records["|"+l]?"inherited":"missing"):l==="en"?"imported":"missing"),stale:false,required_by:["finalvit"],needs_central:!!c&&l!=="en"&&!records["|"+l]});
    const detail=()=>({product:{...product,name:records["|en"]?.state==="approved"?records["|en"].fields.title:source.title},units:[{id:"fixture-unit",sku:"FIX-1",gtin:"",attributes:[],stock:qty,stock_updated_at:checkAt}],records:[],channels:["finalvit"],texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}});
    if(route.request().method()==="POST"){
@@ -285,7 +291,7 @@ async function setup(context,user,role="admin"){
  });
 }
 
-function fixtureXlsx(){
+function fixtureXlsx(customEntries=null){
  const zlib=require("node:zlib");
  const entries={
   "xl/workbook.xml":'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Voorraad" sheetId="1" r:id="rId1"/></sheets></workbook>',
@@ -294,14 +300,25 @@ function fixtureXlsx(){
   "xl/worksheets/sheet1.xml":'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>31</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>FIX-2</t></is></c><c r="B3"><f>1+2</f><v>3</v></c></row></sheetData></worksheet>'
  };
  const local=[],central=[];let offset=0;
- for(const [name,value] of Object.entries(entries)){
+ const archiveEntries=customEntries||entries;
+ for(const [name,value] of Object.entries(archiveEntries)){
   const filename=Buffer.from(name),raw=Buffer.from(value),compressed=zlib.deflateRawSync(raw);
   let crc=0xffffffff;for(const byte of raw){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}crc=(crc^0xffffffff)>>>0;
   const l=Buffer.alloc(30);l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(8,8);l.writeUInt32LE(crc,14);l.writeUInt32LE(compressed.length,18);l.writeUInt32LE(raw.length,22);l.writeUInt16LE(filename.length,26);
   const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(8,10);c.writeUInt32LE(crc,16);c.writeUInt32LE(compressed.length,20);c.writeUInt32LE(raw.length,24);c.writeUInt16LE(filename.length,28);c.writeUInt32LE(offset,42);
   local.push(l,filename,compressed);central.push(c,filename);offset+=l.length+filename.length+compressed.length;
  }
- const directory=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(Object.keys(entries).length,8);end.writeUInt16LE(Object.keys(entries).length,10);end.writeUInt32LE(directory.length,12);end.writeUInt32LE(offset,16);return Array.from(Buffer.concat([...local,directory,end]));
+ const directory=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(Object.keys(archiveEntries).length,8);end.writeUInt16LE(Object.keys(archiveEntries).length,10);end.writeUInt32LE(directory.length,12);end.writeUInt32LE(offset,16);return Array.from(Buffer.concat([...local,directory,end]));
+}
+
+function rowsXlsx(sheets){
+ const ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+ const escape=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+ const entries={},names=Object.keys(sheets);
+ entries["xl/workbook.xml"]='<workbook xmlns="'+ns+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((n,i)=>'<sheet name="'+escape(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>';
+ entries["xl/_rels/workbook.xml.rels"]='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+names.map((n,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'</Relationships>';
+ names.forEach((name,i)=>{entries["xl/worksheets/sheet"+(i+1)+".xml"]='<worksheet xmlns="'+ns+'"><sheetData>'+sheets[name].map((row,r)=>'<row r="'+(r+1)+'">'+row.map((v,c)=>{const ref=String.fromCharCode(65+c)+(r+1);return typeof v==="number"?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+escape(v)+'</t></is></c>'}).join("")+'</row>').join("")+'</sheetData></worksheet>'});
+ return Buffer.from(fixtureXlsx(entries))
 }
 
 async function ready(page,url){
@@ -909,7 +926,7 @@ async function dailyWorkspaces(page,w,url){
    await page.getByRole("button",{name:"Artikelmapping",exact:true}).click();
    const map=page.locator(".hi-mapping-dialog");await map.waitFor();
    const mapCsv=exactCsv.replace("Voorraadwaarde :", "Obsolete article;UNKNOWN;99;Old group;Actief;stuk;4\r\nLiquid by gallon;GALLON;99;Old group;Actief;GALLO;3\r\nVoorraadwaarde :");
-   await map.locator('input[type=file]').setInputFiles({name:"fixture.csv",mimeType:"text/csv",buffer:Buffer.from(mapCsv)});
+   await map.getByLabel("Exact-export voor mapping",{exact:true}).setInputFiles({name:"fixture.csv",mimeType:"text/csv",buffer:Buffer.from(mapCsv)});
    await map.getByRole("button",{name:"Artikelbestand vastleggen"}).waitFor();
    page.once("dialog",x=>x.accept());await map.getByRole("button",{name:"Artikelbestand vastleggen"}).click();
    const row=map.locator('[data-exact-code="FIX-1"]'),unknown=map.locator('[data-exact-code="UNKNOWN"]'),gallon=map.locator('[data-exact-code="GALLON"]');
@@ -950,6 +967,34 @@ async function dailyWorkspaces(page,w,url){
    await page.waitForFunction(()=>document.querySelector(".hc-stock-number")?.textContent==="31");
    await page.waitForFunction(()=>document.querySelector(".hi-overview")?.textContent.includes("laatste peildatum"));
    await withinViewport(page,w,"Inventory "+w);
+   const freeRows=[["Fixture BV"],["Voorraadposities - Exact"],[],["Peildatum:","22-12-2026 00:00:00"],["Artikel","Artikelomschrijving","Huidige vrije voorraad"],["FIX-1","Fixture product",9],["NEW-OLD","Historical label",3],["OUTSIDE","Obsolete fixture",4]];
+   const freeXlsx=rowsXlsx({"Voorraad":freeRows});
+   await page.getByRole("button",{name:"Artikelmapping",exact:true}).click();await map.waitFor();
+   await map.locator(".hi-map-registration summary").first().click();
+   await map.getByLabel("Exact-export voor mapping",{exact:true}).setInputFiles({name:"free.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:freeXlsx});
+   page.once("dialog",x=>x.accept());await map.getByRole("button",{name:"Artikelbestand vastleggen"}).click();
+   const newRow=map.locator('[data-exact-code="NEW-OLD"]'),outside=map.locator('[data-exact-code="OUTSIDE"]');try{await newRow.waitFor();await outside.waitFor()}catch(err){console.log("Reduced Exact fixture",await map.innerText(),JSON.stringify(context.__exactMappingRows));throw err}
+   assert.equal(await row.locator(".hi-map-marker").getAttribute("data-status"),"linked");
+   const hh=["Exact-code","Exact-omschrijving","Woo-ID(s)","Webshop-SKU","EAN/GTIN webshop","Toelichting"];
+   const dossier=rowsXlsx({"Sterke voorstellen":[hh,["NEW-OLD","Historical label","2","ALT-2","","Manually checked alias"]],"Controleren":[hh,["FIX-1","Fixture product","1","FIX-1","00123","Check"]],"Buiten selectie":[hh,["OUTSIDE","Obsolete fixture","","","","Wholesale review"]]});
+   await map.locator(".hi-map-registration summary").nth(1).click();
+   await map.getByLabel("Mapping- en controledossier",{exact:true}).setInputFiles({name:"dossier.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:dossier});
+   await map.getByRole("button",{name:"Voorstellen inlezen"}).click();
+   await newRow.locator('.hi-map-marker[data-status="proposed"]').waitFor();assert.equal(await newRow.getByRole("combobox",{name:"NEW-OLD Holomed-koppeling"}).inputValue(),"fixture-alternate");
+   const newCheck=newRow.getByRole("button",{name:"NEW-OLD Koppeling bevestigen"});assert(await newCheck.isDisabled());
+   await map.locator(".hi-piece-confirm input").check();await newCheck.click();await newRow.locator('.hi-map-marker[data-status="linked"]').waitFor();
+   assert.equal(await outside.locator(".hi-map-marker").getAttribute("data-status"),"unmatched");
+   page.once("dialog",x=>x.accept());await map.getByRole("button",{name:"Buiten online selectie negeren (1)"}).click();await outside.locator('.hi-map-marker[data-status="ignored"]').waitFor();
+   await map.locator(".hc-stock-close").click();
+   await page.getByRole("button",{name:"Exact-bestand importeren"}).click();await imp.waitFor();
+   await imp.locator('input[type=file]').setInputFiles({name:"free.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:rowsXlsx({"Voorraad":freeRows.slice(0,6)})});
+   await imp.getByText("Vrije voorraad Exact · wordt afzonderlijk opgeslagen; fysieke voorraad blijft ongewijzigd.",{exact:true}).waitFor();
+   assert.equal(await imp.getByRole("combobox",{name:"Artikelcodekolom"}).inputValue(),"0");
+   assert.equal(await imp.getByRole("combobox",{name:"Voorraadkolom"}).inputValue(),"2");
+   await imp.getByRole("button",{name:"Verschillen controleren"}).click();await imp.getByText("1 gereed",{exact:true}).waitFor();
+   await imp.locator(".hi-import-confirm input").check();await imp.getByRole("button",{name:"Bevestigde rijen importeren"}).click();await imp.waitFor({state:"detached"});
+   await page.getByText("Vrij Exact: 9",{exact:true}).waitFor();assert.equal(context.__stockFixture,31);
+   assert.equal(await page.locator(".hc-stock-number").textContent(),"31");
    assert.deepEqual(await page.evaluate(()=>window.HolomedInventory.parseDelimited('\uFEFFCode;Aantal\r\n"001";"12"\r\n',';')),[["Code","Aantal"],["001","12"]]);
    if(w===1440){const parsed=await page.evaluate(async bytes=>{const file=new File([new Uint8Array(bytes)],"fixture.xlsx");const sheets=await window.HolomedInventory.xlsxSheets(file);return {name:sheets[0].name,rows:await sheets[0].read()}},fixtureXlsx());assert.deepEqual(parsed,{name:"Voorraad",rows:[["Artikel","Voorraad"],["00123","31"],["FIX-2","#UNSUPPORTED_CELL"]]});await page.evaluate(()=>selectPage("Actiecentrum"));await page.locator("#pageTitle").waitFor();assert(await page.locator("#pageScopeControl").isVisible());await page.locator("#workspaceScope").selectOption("finalvit");await page.evaluate(()=>selectPage("Bestellingen"));assert.equal(await page.locator("#workspaceScope").inputValue(),"all")}
 

@@ -3,6 +3,7 @@ declare(strict_types=1);
 ini_set('display_errors','0');
 require_once __DIR__.'/portal-auth.php';
 require_once __DIR__.'/portal-media.php';
+require_once __DIR__.'/portal-inventory.php';
 fv_headers();header('Content-Type: application/json; charset=utf-8');
 function fv_cat_reply(int $status,array $body):never{http_response_code($status);echo fv_cat_json($body);exit;}
 if(!fv_https())fv_cat_reply(403,['error'=>'https_required']);
@@ -10,7 +11,7 @@ $method=$_SERVER['REQUEST_METHOD']??'';
 if(!in_array($method,['GET','POST'],true)){header('Allow: GET, POST');fv_cat_reply(405,['error'=>'method']);}
 try{
     $u=fv_user();if(!$u||(int)$u['must_change'])fv_cat_reply(401,['error'=>'login_required']);
-    $admin=$u['role']==='admin';$dir=fv_private_dir();$db=fv_db();fv_cat_schema($db);fv_cat_content_schema($db);fv_media_schema($db);
+    $admin=$u['role']==='admin';$dir=fv_private_dir();$db=fv_db();fv_cat_schema($db);fv_cat_content_schema($db);fv_media_schema($db);fv_inv_schema($db);
     $groups=fv_cat_channels($dir);$registry=fv_cat_flat_channels($groups);
     if($method==='GET'){
         $id=$_GET['id']??null;
@@ -26,9 +27,9 @@ try{
             $detail=fv_cat_content_apply_title($detail);$detail['product']=fv_media_thumbnail($db,$detail['product']);
             $detail['content_overview']=fv_cat_content_overview($detail,$registry);
             if(!$admin)foreach($detail['records'] as &$record){unset($record['payload']['business_meta']['_woosea_cost_of_good_sold']);}unset($record);
-            fv_cat_reply(200,['detail'=>$detail]);
+            fv_cat_reply(200,['detail'=>fv_inv_free_detail($db,$detail)]);
         }
-        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db))),'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin]);
+        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_inv_free_list($db,fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))),'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin]);
     }
     if(!$admin)fv_cat_reply(403,['error'=>'admin_required']);
     $host=strtolower((string)($_SERVER['HTTP_HOST']??''));
@@ -55,7 +56,7 @@ try{
         if($action==='text_suggest')fv_cat_reply(200,['suggestion'=>fv_cat_ai_suggest($db,$u,$id,$locale,$channel,$input,$registry)]);
         fv_cat_text_save($db,$u,$id,$locale,$channel,$input,$registry);
         $detail=fv_cat_content_apply_title(fv_cat_detail($db,$id));$detail['product']=fv_media_thumbnail($db,$detail['product']);$detail['content_overview']=fv_cat_content_overview($detail,$registry);
-        fv_cat_reply(200,['detail'=>$detail]);
+        fv_cat_reply(200,['detail'=>fv_inv_free_detail($db,$detail)]);
     }
     if($action==='stock'){
         if(!is_string($input['unit']??null)||!array_key_exists('quantity',$input))throw new InvalidArgumentException('catalog_stock');

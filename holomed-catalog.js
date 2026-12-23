@@ -87,6 +87,7 @@ function stockValue(p,u=null){
  if(has)number.setAttribute("aria-label",t("Voorraad bekijken","View stock","Bestand ansehen")+" · "+p.name);
  const wrap=node("div","hc-stock-value",number);
  const missing=(u?u.stock:p.stock)==null;if(missing)wrap.append(tx("span",t("Onbekend","Unknown","Unbekannt"),"hi-stock-unknown"));
+ const f=u||p;if(f.free_stock!==null&&f.free_stock!==undefined){const free=tx("span",t("Vrij Exact: ","Free Exact: ","Frei Exact: ")+f.free_stock,"hi-free-inline");free.title=(f.free_as_of||"")+" · "+t("Vrije voorraad, geen fysieke voorraad","Free stock, not physical stock","Freier Bestand, kein physischer Bestand");wrap.append(free)}
  if(has)window.HolomedInventory.attach(inventoryConfig(),wrap,p,u);
  if(!state.data.can_edit||!has)return wrap;
  const title=t("Voorraad aanpassen","Edit stock","Bestand ändern");
