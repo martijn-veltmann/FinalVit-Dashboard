@@ -4,6 +4,7 @@ ini_set('display_errors','0');
 require_once __DIR__.'/portal-auth.php';
 require_once __DIR__.'/portal-media.php';
 require_once __DIR__.'/portal-inventory.php';
+require_once __DIR__.'/portal-catalog-native.php';
 fv_headers();header('Content-Type: application/json; charset=utf-8');
 function fv_cat_reply(int $status,array $body):never{http_response_code($status);echo fv_cat_json($body);exit;}
 if(!fv_https())fv_cat_reply(403,['error'=>'https_required']);
@@ -39,6 +40,10 @@ try{
     $input=json_decode($raw,true,12,JSON_THROW_ON_ERROR);
     if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('invalid_request');
     $action=$input['action']??'';
+    if($action==='native_draft_create'){
+        // Local concept only; no source write, publication, price, inventory or channel selection.
+        fv_cat_reply(201,['native_draft'=>fv_cat_native_draft_create($db,$u,$input['product']??[])]);
+    }
     if(in_array($action,['availability','trash','restore'],true))fv_cat_reply(200,['lifecycle'=>fv_cat_lifecycle_change($db,$u,$input)]);
     if(in_array($action,['import_start','import_step'],true)){
         $c=fv_woo_read($dir);if(!$c)fv_cat_reply(409,['error'=>'woo_not_connected']);
