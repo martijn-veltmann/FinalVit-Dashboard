@@ -843,7 +843,6 @@ async function catalogLifecycle(url,w){
  assert(await page.locator(".hc-alert").innerText().then(s=>s.includes("Controleer eerst")),"New draft blocked until explicit duplicate review");
  await page.locator(".hc-native-confirm input").check();
  await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
- await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
  await page.getByRole("heading",{name:"Fixture new simple",exact:true}).waitFor();
  await page.getByRole("button",{name:"Productnaam aanpassen",exact:true}).click();
  await page.locator(".hc-native-rename input").fill("Fixture renamed simple");
