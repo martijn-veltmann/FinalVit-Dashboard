@@ -28,11 +28,12 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
     $version=$profile['version']??null;$scope=$profile['scope']??null;$rules=$profile['rules']??null;
     if(!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules))throw new InvalidArgumentException('mapping_profile');
     foreach(['channel','account','market','product_type','locale'] as $k)if(($scope[$k]??null)!==$context[$k])throw new InvalidArgumentException('mapping_scope_mismatch');
-    $issues=[];$out=[];$provenance=[];
+    $issues=[];$out=[];$provenance=[];$targets=[];
     foreach($rules as $rule){
         if(!is_array($rule)||!fv_map_key($rule['source']??null)||!fv_map_key($rule['target']??null)||!is_string($rule['datatype']??null))throw new InvalidArgumentException('mapping_rule');
         $source=$rule['source'];$target=$rule['target'];
-        if(array_key_exists($target,$out)||array_key_exists($target,$provenance))throw new InvalidArgumentException('mapping_duplicate_target');
+        if(isset($targets[$target]))throw new InvalidArgumentException('mapping_duplicate_target');
+        $targets[$target]=true;
         if(!in_array($rule['datatype'],['string','integer','decimal','boolean','measurement'],true))throw new InvalidArgumentException('mapping_datatype');
         $required=$rule['required']??false;
         if(!is_bool($required))throw new InvalidArgumentException('mapping_required');
