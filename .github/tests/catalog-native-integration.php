@@ -6,7 +6,7 @@ require_once __DIR__.'/../../portal-catalog-native.php';
 
 function test_catalog_native_drafts(PDO $db,array $actor):void{
     fv_cat_schema($db);
-    $single=fv_cat_native_draft_create($db,$actor,['name'=>'Fixture simple capsule','form'=>'single']);
+    $single=fv_cat_native_draft_create($db,$actor,['name'=>'Fixture simple capsule','form'=>'single','request_id'=>str_repeat('a',32)]);
     verify(count($single['unit_ids'])===1&&$single['state']==='draft','One native unit for simple draft');
     verify(fv_cat_plans($db,$single['product_id'])===[],'Native draft has no automatic FinalVit channel');
     $r=fv_cat_detail($db,$single['product_id']);
@@ -15,10 +15,16 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
     verify(fv_cat_import_owner($db,'master',$single['product_id'])==='native','Native master has explicit ownership');
 
     $gel=['name'=>'Fixture gel, not published','form'=>'variants','product_type'=>'liquid',
-        'axes'=>[['key'=>'taste','label'=>'Taste','options'=>[['key'=>'neutral','label'=>'Neutral'],['key'=>'cinnamon','label'=>'Cinnamon'],['key'=>'chocolate','label'=>'Chocolate']]]],
+        'request_id'=>str_repeat('b',32),'axes'=>[['key'=>'taste','label'=>'Taste','options'=>[['key'=>'neutral','label'=>'Neutral'],['key'=>'cinnamon','label'=>'Cinnamon'],['key'=>'chocolate','label'=>'Chocolate']]]],
         'variations'=>[['taste'=>'neutral'],['taste'=>'cinnamon'],['taste'=>'chocolate']]];
     $variable=fv_cat_native_draft_create($db,$actor,$gel);
     verify(count($variable['unit_ids'])===3,'Only three declared variants, no accidental combinations');
+    $retry=fv_cat_native_draft_create($db,$actor,$gel);
+    verify($retry['product_id']===$variable['product_id']&&$retry['unit_ids']===$variable['unit_ids'],'Retry returns identical master and unit IDs');
+    $badRetry=$gel;$badRetry['name']='Changed under the same request ID';
+    try{fv_cat_native_draft_create($db,$actor,$badRetry);throw new LogicException('Conflicting reuse accepted');}
+    catch(InvalidArgumentException $e){verify($e->getMessage()==='native_idempotency_conflict','Conflicting retry blocked');}
+
     foreach($variable['unit_ids'] as $unitId){
         verify(fv_cat_import_owner($db,'unit',$unitId)==='native','Each native unit has explicit ownership');
         verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_stock WHERE unit_id=?',[$unitId])->fetchColumn()===0,'No manufactured physical stock');
