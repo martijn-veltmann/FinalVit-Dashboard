@@ -82,15 +82,17 @@ function inventoryConfig(){
  }};
 }
 function stockValue(p,u=null){
- const has=!!u||p.unit_count>0;
- const number=has?button(dash(u?u.stock:p.stock),()=>{},"hc-stock-number hi-stock-trigger"):tx("span",dash(p.stock),"hc-stock-number");
+ const has=!!u||p.unit_count>0,f=u||p,physical=u?u.stock:p.stock,exact=f.free_stock!==null&&f.free_stock!==undefined,value=exact?f.free_stock:physical;
+ const number=has?button(dash(value),()=>{},"hc-stock-number hi-stock-trigger"):tx("span",dash(value),"hc-stock-number");
  if(has)number.setAttribute("aria-label",t("Voorraad bekijken","View stock","Bestand ansehen")+" · "+p.name);
  const wrap=node("div","hc-stock-value",number);
- const missing=(u?u.stock:p.stock)==null;if(missing)wrap.append(tx("span",t("Onbekend","Unknown","Unbekannt"),"hi-stock-unknown"));
- const f=u||p;if(f.free_stock!==null&&f.free_stock!==undefined){const free=tx("span",t("Vrij Exact: ","Free Exact: ","Frei Exact: ")+f.free_stock,"hi-free-inline");free.title=(f.free_as_of||"")+" · "+t("Vrije voorraad, geen fysieke voorraad","Free stock, not physical stock","Freier Bestand, kein physischer Bestand");wrap.append(free)}
+ if(exact){const source=tx("span",t("Exact · vrije voorraad","Exact · free stock","Exact · freier Bestand"),"hi-free-inline hi-stock-source");source.title=(f.free_as_of||"")+" · "+t("Laatst geïmporteerde vrije voorraad, niet de fysieke voorraad","Last imported free stock, not physical stock","Zuletzt importierter freier Bestand, nicht physischer Bestand");wrap.append(source)}
+ else if(value==null)wrap.append(tx("span",t("Onbekend","Unknown","Unbekannt"),"hi-stock-unknown"));
+ else wrap.append(tx("span",t("Fysieke voorraad","Physical stock","Physischer Bestand"),"hi-free-inline"));
+ if(!u&&!exact&&p.free_known>0&&p.free_total>0){const partial=tx("span","Exact · "+p.free_known+"/"+p.free_total+" "+t("artikelen","items","Artikel"),"hi-free-inline");partial.title=t("Nog geen volledig totaal van dezelfde peildatum; open de varianten voor de beschikbare Exact-waarden.","No complete total for the same snapshot yet; open variants to see available Exact values.","Noch keine vollständige Summe vom gleichen Stichtag; Varianten öffnen.");wrap.append(partial)}
  if(has)window.HolomedInventory.attach(inventoryConfig(),wrap,p,u);
  if(!state.data.can_edit||!has)return wrap;
- const title=t("Voorraad aanpassen","Edit stock","Bestand ändern");
+ const title=exact?t("Fysieke voorraad aanpassen","Edit physical stock","Physischen Bestand ändern"):t("Voorraad aanpassen","Edit stock","Bestand ändern");
  const edit=button("",()=>void window.HolomedInventory.open(inventoryConfig(),p,u),"hc-stock-pencil");
  edit.setAttribute("aria-label",title+" · "+p.name+(u?" · "+(u.sku||u.id):""));edit.title=title;edit.disabled=state.busy;
  edit.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 12-12a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
