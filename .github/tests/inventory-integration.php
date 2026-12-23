@@ -73,6 +73,9 @@ function test_inventory(PDO $db,array $actor):void{
     $preview=fv_inv_import_preview($db,$free);verify($preview['ready']===2&&$preview['kind']==='free','Free stock independently eligible, signed values preserved');
     $bad=$free;$bad['rows'][0]['unit_label']='GALLO';verify(fv_inv_import_preview($db,$bad)['rows'][0]['status']==='unit_review','Explicit non-piece free source blocked');
     $bad=$free;$bad['rows'][0]['description']='Another item';verify(fv_inv_import_preview($db,$bad)['rows'][0]['status']==='source_changed','Changed free description blocked');
+    $selected=$free;$selected['rows'][1]['skip']=true;
+    $selection=fv_inv_import_preview($db,$selected);verify($selection['ready']===1&&$selection['rows'][1]['status']==='excluded'&&$selection['fingerprint']!==$preview['fingerprint'],'Changing selection generates fresh preview');
+    $rejected=false;try{fv_inv_import_apply($db,$actor,$selected+['confirmed'=>true,'fingerprint'=>$preview['fingerprint']]);}catch(RuntimeException $e){$rejected=true;}verify($rejected&&fv_inv_free_read($db)===[],'Stale selection cannot be applied');
     $res=fv_inv_import_apply($db,$actor,$free+['confirmed'=>true,'fingerprint'=>$preview['fingerprint']]);verify($res['applied']===2,'Separate free import applied');
     $obs=fv_inv_free_read($db);verify($obs[$a]['quantity']===7&&$obs[$b]['quantity']===-2,'Free values stored separately');
     $physical=fv_inv_read($db);verify($physical[$a]['quantity']===16&&$physical[$b]['quantity']===23&&$physical[$a]['rules']===$u['rules'],'Physical and channel rules unchanged');

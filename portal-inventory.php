@@ -195,7 +195,7 @@ function fv_inv_import_preview(PDO $db,array $input):array{
             }
         }
         if($status==='ready'&&$skip)$status='excluded';
-        $out[]=['index'=>$i,'code'=>$code,'quantity'=>$quantity,'unit'=>$id,'sku'=>$u['sku']??null,'name'=>$u?($productNames[$u['product_id']]??$id):null,'current'=>$kind==='free'?($freeRow['quantity']??null):($u['quantity']??null),'revision'=>$kind==='free'?($freeRow['revision']??null):($u['provenance']['revision']??null),'mapping_revision'=>$decision?fv_exact_revision([$decision]):null,'description'=>$metadata['description'],'status'=>$status];
+        $out[]=['index'=>$i,'code'=>$code,'quantity'=>$quantity,'unit'=>$id,'sku'=>$u['sku']??null,'name'=>$u?($productNames[$u['product_id']]??$id):null,'variant'=>$u?implode(' / ',array_filter(array_column($u['attributes']??[],'option'))):null,'current'=>$kind==='free'?($freeRow['quantity']??null):($u['quantity']??null),'revision'=>$kind==='free'?($freeRow['revision']??null):($u['provenance']['revision']??null),'mapping_revision'=>$decision?fv_exact_revision([$decision]):null,'description'=>$metadata['description'],'status'=>$status];
     }
     foreach($out as &$r)if(($codeCounts[$r['code']]??0)>1||($r['unit']!==null&&($candidateCounts[$r['unit']]??0)>1))$r['status']='duplicate';unset($r);
     $fingerprint=hash('sha256',fv_cat_json([$kind,$asOf,$out]));
