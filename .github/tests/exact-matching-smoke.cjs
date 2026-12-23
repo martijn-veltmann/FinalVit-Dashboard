@@ -30,6 +30,7 @@ assert.equal(suggest([row("A","",{metadata:{description:"",unit_label:""}})],[du
 const dossierTarget={...duplicate[0],source_ids:[902],gtin:"001234"};
 const prepared=row("OLD","Different historical name",{hint:{kind:"strong",description:"Different historical name",source_ids:["902"],sku:"A",gtin:"001234"}});
 assert.equal(suggest([prepared],[dossierTarget]).get("OLD").reason,"dossier");
+assert.equal(suggest([{...prepared,hint:{...prepared.hint,source_ids:["902","903"]}}],[{...dossierTarget,source_ids:[902,903]}]).get("OLD").candidate,"a");
 assert.equal(suggest([prepared],[dossierTarget,{...duplicate[1],gtin:"001234"}]).get("OLD").candidate,null);
 assert.equal(suggest([{...prepared,hint:{...prepared.hint,kind:"review"}}],[dossierTarget]).get("OLD").candidate,null);
 assert.equal(suggest([{...prepared,hint:{...prepared.hint,kind:"outside"}}],[dossierTarget]).get("OLD").reason,"outside");

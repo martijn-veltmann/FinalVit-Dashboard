@@ -62,7 +62,14 @@ function fv_exact_view(PDO $db):array{
 function fv_exact_audit(PDO $db,array $actor,string $code,array $before,array $after):void{
     fv_cat_query($db,'INSERT INTO fv_inv_exact_history(code,before_data,after_data,actor,changed_at) VALUES(?,?,?,?,?)',[$code,fv_cat_json($before),fv_cat_json($after),(int)$actor['id'],fv_cat_now()]);
 }
-function fv_exact_register(PDO $db,array $actor,array $input):array{
+function fv_exact_observed_meta(string $kind,array $m,?array $old):array{
+    if($kind!=='free')return $m;
+    $prior=$old['metadata']??fv_exact_meta([]);$desc=$m['description'];
+    if($desc==='')throw new InvalidArgumentException('exact_metadata');
+    if(($prior['description']??'')!==$desc&&!empty($prior['unit_confirmed'])){unset($prior['unit_confirmed']);$prior['unit_label']='';}
+    return array_replace($prior,['description'=>$desc]);
+}
+function fv_exact_register(PDO $db,array $actor,array $input,bool $ownTransaction=true,bool $updateSelection=true):array{
     fv_cat_admin($actor);
     $asOf=fv_inv_as_of($input['as_of']??null);$rows=$input['rows']??null;$kind=$input['kind']??'physical';
     if(!in_array($kind,['physical','free'],true))throw new InvalidArgumentException('inventory_kind');
@@ -72,32 +79,28 @@ function fv_exact_register(PDO $db,array $actor,array $input):array{
         if(!is_array($r)||!fv_exact_code($r['code']??null)||isset($meta[$r['code']]))throw new InvalidArgumentException('exact_rows');
         $meta[$r['code']]=fv_exact_meta($r);
     }
-    $db->beginTransaction();
+    if($ownTransaction)$db->beginTransaction();elseif(!$db->inTransaction())throw new LogicException('inventory_transaction');
     try{
-        fv_inv_lock($db);$before=fv_exact_records($db);
+        if($ownTransaction)fv_inv_lock($db);$before=fv_exact_records($db);
         if(!is_string($input['revision']??null)||!hash_equals(fv_exact_revision($before),$input['revision']))throw new RuntimeException('inventory_conflict');
         foreach($meta as $code=>$m){
             $old=$before[$code]??null;
             if($old&&$old['observed_at']!==null&&$old['observed_at']>$asOf)continue;
-            if($kind==='free'){
-                $prior=$old['metadata']??fv_exact_meta([]);$desc=$m['description'];if($desc==='')throw new InvalidArgumentException('exact_metadata');
-                if(($prior['description']??'')!==$desc&&!empty($prior['unit_confirmed'])){unset($prior['unit_confirmed']);$prior['unit_label']='';}
-                $m=array_replace($prior,['description'=>$desc]);
-            }
+            $m=fv_exact_observed_meta($kind,$m,$old);
             // Only observations change here, never existing decisions or stock.
             fv_cat_query($db,'INSERT INTO fv_inv_exact_articles(code,metadata,observed_at,approved_hash,ignored) VALUES(?,?,?,NULL,0) ON DUPLICATE KEY UPDATE metadata=VALUES(metadata),observed_at=VALUES(observed_at)',[(string)$code,fv_cat_json($m),$asOf]);
         }
         $last=$db->query('SELECT as_of FROM fv_inv_exact_selection WHERE id=1')->fetchColumn();
-        if($last===false||$last<=$asOf)fv_cat_query($db,'INSERT INTO fv_inv_exact_selection(id,codes,as_of,kind) VALUES(1,?,?,?) ON DUPLICATE KEY UPDATE codes=VALUES(codes),as_of=VALUES(as_of),kind=VALUES(kind)',[fv_cat_json(array_map('strval',array_keys($meta))),$asOf,$kind]);
-        $db->commit();return fv_exact_view($db);
-    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        if($updateSelection&&($last===false||$last<=$asOf))fv_cat_query($db,'INSERT INTO fv_inv_exact_selection(id,codes,as_of,kind) VALUES(1,?,?,?) ON DUPLICATE KEY UPDATE codes=VALUES(codes),as_of=VALUES(as_of),kind=VALUES(kind)',[fv_cat_json(array_map('strval',array_keys($meta))),$asOf,$kind]);
+        if($ownTransaction)$db->commit();return fv_exact_view($db);
+    }catch(Throwable $e){if($ownTransaction&&$db->inTransaction())$db->rollBack();throw $e;}
 }
-function fv_exact_save(PDO $db,array $actor,array $input):array{
+function fv_exact_save(PDO $db,array $actor,array $input,bool $ownTransaction=true):array{
     fv_cat_admin($actor);$changes=$input['changes']??null;
     if(!is_array($changes)||!array_is_list($changes)||!count($changes)||count($changes)>1500||($input['confirmed']??false)!==true)throw new InvalidArgumentException('exact_changes');
-    $db->beginTransaction();
+    if($ownTransaction)$db->beginTransaction();elseif(!$db->inTransaction())throw new LogicException('inventory_transaction');
     try{
-        fv_inv_lock($db);$before=fv_exact_records($db);$after=$before;$targets=fv_exact_targets($db);$touched=[];
+        if($ownTransaction)fv_inv_lock($db);$before=fv_exact_records($db);$after=$before;$targets=fv_exact_targets($db);$touched=[];
         if(!is_string($input['revision']??null)||!hash_equals(fv_exact_revision($before),$input['revision']))throw new RuntimeException('inventory_conflict');
         foreach($changes as $r){
             if(!is_array($r)||!fv_exact_code($r['code']??null)||!isset($after[$r['code']])||isset($touched[$r['code']]))throw new InvalidArgumentException('exact_code');
@@ -129,8 +132,8 @@ function fv_exact_save(PDO $db,array $actor,array $input):array{
                 }
             }
         }
-        $db->commit();return fv_exact_view($db);
-    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        if($ownTransaction)$db->commit();return fv_exact_view($db);
+    }catch(Throwable $e){if($ownTransaction&&$db->inTransaction())$db->rollBack();throw $e;}
 }
 
 function fv_exact_save_hints(PDO $db,array $actor,array $input):array{
