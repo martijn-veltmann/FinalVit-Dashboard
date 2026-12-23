@@ -81,6 +81,10 @@ function test_inventory(PDO $db,array $actor):void{
     $obs=fv_inv_free_read($db);verify($obs[$a]['quantity']===7&&$obs[$b]['quantity']===-2,'Free values stored separately');
     $physical=fv_inv_read($db);verify($physical[$a]['quantity']===16&&$physical[$b]['quantity']===23&&$physical[$a]['rules']===$u['rules'],'Physical and channel rules unchanged');
     verify(fv_inv_free_aggregate([$a,$b],$obs)['free_stock']===5,'Same-snapshot total only');
+    $partial=fv_inv_free_aggregate([$a,$b],[$a=>$obs[$a]]);
+    verify($partial['free_stock']===null&&$partial['free_known']===1&&$partial['free_total']===2,'Partial free stock must not invent a total');
+    $mixed=$obs;$mixed[$b]['as_of']='2000-01-01 00:00:00';$partial=fv_inv_free_aggregate([$a,$b],$mixed);
+    verify($partial['free_stock']===null&&$partial['free_known']===2,'Mixed-date free stock must not invent a total');
     verify(fv_inv_import_preview($db,$free)['rows'][0]['status']==='already_imported','Free import idempotence');
     $freeOld=$free;$freeOld['as_of']=$when;verify(fv_inv_import_preview($db,$freeOld)['rows'][0]['status']==='newer_local','Older free snapshot rejected');
     $correct=fv_exact_save($db,$actor,['revision'=>$mapped['revision'],'confirmed'=>true,'changes'=>[['code'=>'reduced-new','decision'=>'clear']]]);

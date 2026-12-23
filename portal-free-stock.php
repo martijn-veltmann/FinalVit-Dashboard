@@ -19,10 +19,10 @@ function fv_inv_free_write(PDO $db,array $actor,array $r,array $decision,string 
     fv_inv_event($db,$actor,$r['unit'],'exact_free',$old??[],['quantity'=>$r['quantity'],'code'=>$r['code'],'as_of'=>$asOf]);
 }
 function fv_inv_free_aggregate(array $units,array $free):array{
-    $qty=0;$date=null;
-    if(!$units)return ['free_stock'=>null,'free_as_of'=>null];
-    foreach($units as $id){$r=$free[$id]??null;if(!$r||$r['quantity']===null||($date!==null&&$date!==$r['as_of']))return ['free_stock'=>null,'free_as_of'=>null];$qty+=$r['quantity'];$date=$r['as_of'];}
-    return ['free_stock'=>$qty,'free_as_of'=>$date];
+    $qty=0;$date=null;$known=0;$same=true;$total=count($units);
+    foreach($units as $id){$r=$free[$id]??null;if(!$r||$r['quantity']===null)continue;$known++;$qty+=$r['quantity'];if($date!==null&&$date!==$r['as_of'])$same=false;$date=$r['as_of'];}
+    $complete=$total>0&&$known===$total&&$same;
+    return ['free_stock'=>$complete?$qty:null,'free_as_of'=>$complete?$date:null,'free_known'=>$known,'free_total'=>$total];
 }
 function fv_inv_free_list(PDO $db,array $products):array{
     $free=fv_inv_free_read($db);$groups=[];

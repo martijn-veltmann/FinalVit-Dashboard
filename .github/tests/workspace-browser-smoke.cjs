@@ -229,11 +229,11 @@ async function setup(context,user,role="admin"){
    assert.equal(route.request().headers()["x-holomed-request"],"notifications-v1");
    const q=route.request().postDataJSON();assert(!("user_id" in q));
    const state=noticePrefs[user];
-   if(q.action==="save"){state.types=q.types;state.configured=true}
-   const items=state.types.map(type=>({id:(type==="low_stock"?"a":type==="exact_due"?"b":"c").repeat(64),type,at:"2026-12-23 09:00:00",count:2,names:["Fixture product"],kind:"free",skipped:0,as_of:"2026-12-22 00:00:00"}));
+   if(q.action==="save"){state.types=q.types;state.configured=true;state.sound=q.sound??"silent";state.volume=q.volume??60}
+   const items=state.types.map(type=>({id:(type==="low_stock"?"a":type==="exact_due"?"b":type==="new_order"?"d":"c").repeat(64),type,at:"2026-12-23 09:00:00",count:2,names:["Fixture product"],kind:"free",skipped:0,as_of:"2026-12-22 00:00:00",reference:"TEST-7001",currency:"EUR",total:"24.50",channel:"finalvit"}));
    if(q.action==="read")state.read.push(q.id);if(q.action==="read_all")state.read=items.map(x=>x.id);
    for(const r of items)r.read=state.read.includes(r.id);
-   return json({configured:state.configured,types:state.types,available:true,items,unread:items.filter(x=>!x.read).length});
+   return json({configured:state.configured,types:state.types,available:true,items,sound:state.sound??"silent",volume:state.volume??60,sound_count:0,order_scan:{status:"ready",last_success:new Date().toISOString().slice(0,19).replace("T"," ")},unread:items.filter(x=>!x.read).length});
   }
   if(p==="settings-admin.php"&&u.searchParams.get("section")==="users"){
    if(role!=="admin")return json({error:"Forbidden"},403);
@@ -787,17 +787,24 @@ async function dailyWorkspaces(page,w,url){
    await settings.click();
    const stock=nd.getByRole("checkbox",{name:/Voorraad onder minimum/}),due=nd.getByRole("checkbox",{name:/Wekelijkse voorraadimport nodig/});
    await stock.check();await due.check();
+   await nd.getByRole("checkbox",{name:/Nieuwe betaalde bestelling/}).check();
+   await nd.getByRole("combobox",{name:"Geluid bij bestelling",exact:true}).selectOption("register");
+   await nd.getByRole("slider",{name:"Geluidsvolume",exact:true}).evaluate(el=>{el.value="75";el.dispatchEvent(new Event("input",{bubbles:true}))});
+   await nd.getByRole("button",{name:"Beluister geluid",exact:true}).click();
+   await nd.getByText("Geluid is op dit apparaat geactiveerd.",{exact:true}).waitFor();
    await nd.getByRole("button",{name:"Mijn voorkeuren opslaan"}).click();
    await nd.getByText("Jouw voorkeuren zijn opgeslagen.",{exact:true}).waitFor();
-   await nd.locator(".hn-item").first().waitFor();assert.equal(await nd.locator(".hn-item").count(),2);
+   await nd.locator(".hn-item").first().waitFor();assert.equal(await nd.locator(".hn-item").count(),3);
+   assert.equal(noticePrefs.martijn.sound,"register");assert.equal(noticePrefs.martijn.volume,75);
+   await nd.getByRole("button",{name:"Naar bestellingen",exact:true}).waitFor();
    await nd.getByRole("button",{name:"Alles gelezen",exact:true}).click();
    await page.waitForFunction(()=>document.getElementById("holomedNoticeBadge").hidden);
-   assert.equal(await nd.locator(".hn-item.is-read").count(),2);
+   assert.equal(await nd.locator(".hn-item.is-read").count(),3);
    await page.screenshot({path:"browser-qa/notifications-"+w+".png"});
    await nd.locator(".hn-close").click();
    await withinViewport(page,w,"Notifications "+w);
    if(w===1440){
-    await ready(page,url+"?settings=users");await page.getByText("Voorraad onder minimum · Wekelijkse voorraadimport nodig",{exact:true}).waitFor();
+    await ready(page,url+"?settings=users");await page.getByText("Voorraad onder minimum · Wekelijkse voorraadimport nodig · Nieuwe betaalde bestelling",{exact:true}).waitFor();
     await page.getByText("Nog niet ingesteld",{exact:true}).waitFor();await ready(page,url)
    }
   }
@@ -1148,8 +1155,8 @@ async function dailyWorkspaces(page,w,url){
    await approve.waitFor();assert(await approve.isEnabled());assert.equal(context.__importApplyCount,applyBefore);
    await withinViewport(page,w,"Exact preview "+w);
    await approve.click();await imp.waitFor({state:"detached"});
-   await page.getByText("Vrij Exact: 9",{exact:true}).waitFor();assert.equal(context.__stockFixture,31);
-   assert.equal(await page.locator(".hc-stock-number").textContent(),"31");
+   await page.getByText("Exact · vrije voorraad",{exact:true}).first().waitFor();assert.equal(context.__stockFixture,31);
+   assert.equal(await page.locator(".hc-stock-number").textContent(),"9");
    const nextFreeRows=[...freeRows.slice(0,6),["ALT-NEW","Alternative fixture",5]];
    await page.getByRole("button",{name:"Exact-bestand importeren"}).click();await imp.waitFor();
    await imp.getByLabel("Exact-exportbestand",{exact:true}).setInputFiles({name:"next-free.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:rowsXlsx({"Voorraad":nextFreeRows})});
