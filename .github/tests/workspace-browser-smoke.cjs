@@ -842,6 +842,8 @@ async function catalogLifecycle(url,w){
  await page.getByRole("heading",{name:"Fixture variants",exact:true}).waitFor();
  assert.equal(context.__nativeDrafts.length,2,"Variant draft created once");
  await page.getByRole("button",{name:/Terug naar assortiment/}).click();
+ // Restore the unrelated stock/lifecycle fixture to its original catalogue size.
+ context.__nativeDrafts=[];await ready(page,url+"?report=catalog");
  const row=()=>page.locator('tr[data-product-id="fixture-product"]');
  await row().waitFor();
  assert.equal((await row().locator(".hc-stock-value").innerText()).trim(),"9","Table contains only the effective stock number");
