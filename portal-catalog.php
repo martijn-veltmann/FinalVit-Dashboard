@@ -311,18 +311,20 @@ function fv_cat_start(PDO $db,string $dir):array{
         return fv_cat_status($db);
     });
 }
+// Only Woo-source-backed identities are retired; a native-only draft survives Woo refreshes.
+// Must be called under the import commit transaction, never as a standalone live operation.
+function fv_cat_retire_imported(PDO $db):void{
+    $db->exec('UPDATE fv_catalog_master SET active=0 WHERE active=1 AND id IN (SELECT product_id FROM (SELECT DISTINCT product_id FROM fv_catalog_records) AS source_products)');
+    $db->exec('UPDATE fv_catalog_units SET active=0 WHERE active=1 AND id IN (SELECT unit_id FROM (SELECT DISTINCT unit_id FROM fv_catalog_records WHERE unit_id IS NOT NULL) AS source_units)');
+    $db->exec('UPDATE fv_catalog_records SET active=0 WHERE active=1');
+}
 function fv_cat_commit(PDO $db):void{
     $rows=[];foreach($db->query('SELECT kind,payload FROM fv_catalog_stage ORDER BY source_id') as $r)$rows[]=['kind'=>$r['kind'],'payload'=>fv_cat_decode($r['payload'])];
     $previous=[];foreach($db->query('SELECT source_id,product_id,unit_id FROM fv_catalog_records') as $r)$previous[(int)$r['source_id']]=$r;
     $built=fv_cat_build($rows,fv_gsc_product_catalog()['products'],$previous);$now=fv_cat_now();
     // Never delete source mappings, approved text, channel selections or physical stock on a reimport.
     $db->beginTransaction();try{
-        // AS-01: an imported Woo snapshot may only retire identities that have Woo source records.
-        // Native masters/units have no Woo record; a full Woo refresh must never deactivate them.
-        // Existing Woo-owned identities still retire normally when absent from this completed snapshot.
-        $db->exec('UPDATE fv_catalog_master SET active=0 WHERE active=1 AND id IN (SELECT product_id FROM (SELECT DISTINCT product_id FROM fv_catalog_records) AS source_products)');
-        $db->exec('UPDATE fv_catalog_units SET active=0 WHERE active=1 AND id IN (SELECT unit_id FROM (SELECT DISTINCT unit_id FROM fv_catalog_records WHERE unit_id IS NOT NULL) AS source_units)');
-        $db->exec('UPDATE fv_catalog_records SET active=0 WHERE active=1');
+        fv_cat_retire_imported($db);
         foreach($built['masters'] as $key=>$m)fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1,updated_at=VALUES(updated_at)',[$key,fv_cat_json($m),$now]);
         foreach($built['units'] as $key=>$m)fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1',[$key,$m['product_id'],fv_cat_json($m)]);
         foreach($built['records'] as $id=>$r)fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE unit_id=VALUES(unit_id),locale=VALUES(locale),kind=VALUES(kind),payload=VALUES(payload),active=1,observed_at=VALUES(observed_at)',[$id,$r['product_id'],$r['unit_id'],$r['locale'],$r['kind'],fv_cat_json($r['payload']),$now]);
