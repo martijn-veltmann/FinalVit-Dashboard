@@ -66,3 +66,18 @@
 .hc-ai-controls{display:flex;align-items:center;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
 .hc-ai-controls input{flex:1;min-width:150px!important}
 @media(max-width:600px){.hc-text-dialog{padding:14px}.hc-content-toolbar{align-items:flex-start}.hc-ai-controls{align-items:stretch;flex-direction:column}.hc-text-dialog .hc-actions>button{flex:1}}
+
+/* Native draft editor: narrow readable form inside wide catalogue workspace. */
+.hc-native-form{width:min(720px,100%);display:flex;flex-direction:column;gap:14px;margin:18px 0 6px}
+.hc-native-label{display:flex;flex-direction:column;gap:6px;color:var(--ink);font-weight:600;font-size:13px}
+.hc-native-form input,.hc-native-form select{min-width:0;width:100%;max-width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+.hc-native-form input:focus-visible,.hc-native-form select:focus-visible,.hc-native-form button:focus-visible{outline:2px solid var(--accent,#238b83);outline-offset:3px}
+.hc-native-form button{min-height:36px}
+.hc-native-options{display:flex;flex-direction:column;gap:8px;margin:9px 0}
+.hc-native-option{display:flex;align-items:center;gap:8px}
+.hc-native-option input{flex:1}
+.hc-native-option button{flex:none}
+.hc-primary{border:1px solid var(--accent-border,#397f80);border-radius:8px;background:var(--green2,#e3f2ed);color:var(--ink);padding:10px 15px;font-weight:700;cursor:pointer}
+.hc-primary:hover{filter:brightness(.97)}
+.hc-primary:disabled{opacity:.55;cursor:wait}
+@media(max-width:540px){.hc-native-option{align-items:stretch}.hc-native-option button{max-width:105px}.hc-native-form .hc-product-tools{width:100%;justify-content:space-between}}
