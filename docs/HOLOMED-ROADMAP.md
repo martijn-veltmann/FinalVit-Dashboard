@@ -26,6 +26,10 @@ Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt 
 - Sluit af met werkpakket, bewijs, openstaande blokkades en volgende stap. Houd ontwikkeld, getest, samengevoegd, uitgerold en live geverifieerd apart. Markeer een prioriteit pas afgerond met passend bewijs.
 
 
+### Lopende gerichte opdracht · H03 / notificaties · 23 december 2026
+
+De eigenaar vraagt een intuïtieve wekelijkse Excel-import en een echt ouderwets kassageluid. Dit is een gerichte taak binnen de bestaande prioriteiten. Live rc.32 is in de aangesloten Chrome-browser alleen-lezen bevestigd; de huidige vrije voorraad is aanwezig, maar twee concurrerende ingangen leiden naar technisch mappingbeheer. rc.33 maakt Voorraad bijwerken de hoofdroute, met automatische herkenning, alleen noodzakelijke keuzes en een gewone kassaopname. Zie [onderzoek en acceptatie](HOLOMED-STOCK-IMPORT-UX.md) en de laatste logregel. Deployment door eigenaar; geen productievoorraad of artikelkoppelingen gewijzigd tijdens dit werk.
+
 H02 · Productinformatiecontrole (23 december 2026) — [controleverslag](FINALVIT-PRODUCTCONTROLE.md). rc.30 onderscheidt tekstgoedkeuring van kanaalvrijgave. Geen automatische publicatie. Eerst de gel 188 ml, daarna alle overige Green Pasture NL/EN per EU-variant. Staging retourtermijn en beelden gecontroleerd in opslag. Open: etiketbewijs, visuele controle en afzonderlijke livegoedkeuring.
 
 ### Vaste startprompt voor een nieuwe sessie
@@ -351,3 +355,16 @@ Rc.31 gemerged (#50, 7b51a3ff0bc1cd5849d01e5304bbc3f31c830ac8). Eigenaar akkoord
 ### 2026-12-23 · Besluit werkvolgorde
 
 De [zeven prioriteiten](#bindende-prioriteiten-vanaf-23-december-2026) sturen alle vervolgsessies. AGENTS.md verwijst naar dezelfde afspraak. Geen wijziging aan software of productie.
+
+
+### 2026-12-23 · H03 / notificaties · rc.33 dagelijkse import en kassageluid
+
+**Aanleiding en onderzoek.** Eigenaar ervaart Exact-artikelmapping, controledossier en dropdowns als onbegrijpelijk voor collega's; verwacht een echte oude kassa. Actuele main en bestaande backend/CI gelezen; rc.32 live alleen-lezen gezien in aangesloten Chrome. De vrije Exact-voorraad is aanwezig; het dagelijkse werk komt via twee gelijkwaardige knoppen in het beheerscherm terecht. [Onderzoek](HOLOMED-STOCK-IMPORT-UX.md) onderbouwt één ingang, hergebruik van bestandscontext, beperkte eerste keuzes en controle vóór toepassen.
+
+**Ontwikkeld.** Eén primaire Voorraad bijwerken; bewaarde koppelingen in secundair beheer. Geen dossier of dubbele registratiestap tijdens normale import. Herkende bronkolommen/datum automatisch, bestand behouden tijdens keuze/herstel. Nu in Holomed / Uit Excel, websitevoorraad optioneel, zoekbare artikelkeuze zonder lange selectielijst; uitzonderingen, niet aanwezige artikelen en overige Excel-regels gescheiden. Bekende dubbele/ongeldige regels blijven controlepunten. Zelfde aantal met nieuwe datum wordt geactualiseerd; al verwerkt plus uitgevinkte wijzigingen geeft geen onterechte gereedmelding. Eerlijke bevestiging dat artikelkeuzes al bewaard zijn vóór de uiteindelijke voorraadimport. Bestaande backendtransacties, fingerprints, historie, rechten en vrije/fysieke scheiding behouden.
+
+**Geluid.** Lokaal gehoste CC0-opname van oude kassa vervangt alleen de bestaande register-keuze. Geen externe audioaanvraag tijdens gebruik, geen abonnement, persoonlijke stilte/volume en claims behouden. Laden blokkeert meldingen niet; alleen afspeelbare audio claimt geluid. Annuleren tijdens previewladen voorkomt later onverwacht geluid. Bron/licentie vastgelegd in assets/audio/README.md.
+
+**Verificatie tijdens bouw.** Onafhankelijke codebeoordeling van import en audio; gesignaleerde datum-, dubbele-regel-, complete-melding- en async-audioproblemen gecorrigeerd. Lokale PHP-syntax en 17 bestaande offline PHP-smokes geslaagd; audio volledig door FFmpeg gedecodeerd; JavaScript-syntax en gerichte async-audiocontracten gecontroleerd. Een echte lokale browserstart is door de executor geblokkeerd (socket-permission); verplichte GitHub browser- en MariaDB-checks blijven de releasepoort. Responsieve browserfixtures omvatten import, bronactualiteit, herkenning, uitsluiten, vervangen en audio. Testgegevens zijn fictieve testfixtures, geen live bedrijfsgegevens.
+
+**Nog te bewijzen.** CI op de uiteindelijke PR, samenvoegen, Cloud86-uitrol door eigenaar en daarna een collega die het oorspronkelijke Excel-bestand via één route kan verwerken. Werkelijke voorraadimport en beoordeling van het hoorbare geluid volgen in productie met de eigenaar/operator. Geen live gegevens door ons aangepast. De staande zeven prioriteiten blijven gelden.

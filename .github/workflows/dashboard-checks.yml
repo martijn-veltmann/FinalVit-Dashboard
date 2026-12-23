@@ -41,6 +41,7 @@ jobs:
           node .github/tests/exact-matching-smoke.cjs
           node --check holomed-media.js
           node --check holomed-notifications.js
+          node --check .github/tests/notification-audio-smoke.cjs
       - name: Channel navigation and report scope
         run: |
           node .github/tests/channel-navigation-smoke.cjs
@@ -96,6 +97,10 @@ jobs:
         run: |
           export NODE_PATH="$RUNNER_TEMP/holomed-browser/node_modules"
           node .github/tests/workspace-browser-smoke.cjs
+      - name: Notification audio browser test
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/holomed-browser/node_modules"
+          node .github/tests/notification-audio-smoke.cjs
       - name: Browser QA screenshots
         if: always()
         uses: actions/upload-artifact@v4

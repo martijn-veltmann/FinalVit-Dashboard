@@ -654,20 +654,21 @@ async function importDialog(config,overview,initial=null){
  const d=createDialog(t("Voorraad bijwerken","Update stock","Bestand aktualisieren"),"hi-import-dialog hi-preview-dialog hi-guided-dialog");
  const feedback=e("div",null,"hc-stock-feedback hi-preview-feedback");feedback.setAttribute("role","status");
  const file=e("input");file.type="file";file.accept=".csv,.tsv,.txt,.xlsx";file.setAttribute("aria-label",t("Exact-exportbestand","Exact export file","Exact-Exportdatei"));
- const filename=e("strong",t("Nog geen bestand gekozen","No file selected","Keine Datei ausgewählt"));
- file.hidden=true;const chooseFile=btn(t("Kies Excel-bestand","Choose Excel file","Excel-Datei auswählen"),()=>file.click(),"hc-tag");
- const sourceNote=muted(t("Het originele bestand is voldoende. Je hoeft niets aan te passen.","Use the original file. No manual edits needed.","Originaldatei verwenden. Keine manuellen Änderungen nötig."));
+ const filename=e("strong",t("Kies je voorraadbestand uit Exact","Choose your stock file from Exact","Bestandsdatei aus Exact auswählen"));
+ file.hidden=true;const chooseFile=btn(t("Kies Excel-bestand","Choose Excel file","Excel-Datei auswählen"),()=>file.click(),"primary");
+ const sourceNote=muted(t("Gebruik het originele Excel-bestand. We herkennen de artikelen en bewaren je eerdere keuzes.","Use the original Excel file. We recognise the items and remember your earlier choices.","Originale Excel-Datei verwenden. Artikel werden erkannt und bisherige Zuordnungen beibehalten."));
  const delim=e("select");delim.setAttribute("aria-label",t("Scheidingsteken CSV","CSV delimiter","CSV-Trennzeichen"));for(const [v,l] of [[";",";"],[",",","],["\t","Tab"]]){const o=e("option",l);o.value=v;delim.append(o)}
  const date=e("input");date.type="datetime-local";date.step="1";date.required=true;date.setAttribute("aria-label",t("Peildatum en tijd","Snapshot date and time","Stichtag und Uhrzeit"));
  const sheet=e("select");sheet.hidden=true;sheet.setAttribute("aria-label",t("Werkblad","Worksheet","Tabellenblatt"));
  const sheetLabel=n("label","",e("span",t("Werkblad","Worksheet","Tabellenblatt")),sheet);sheetLabel.hidden=true;
+ const sourceDetails=n("details","hi-source-details",e("summary",t("Bestandsgegevens","File details","Dateiangaben")),n("label","hi-preview-date",e("span",t("Voorraad op deze datum","Stock on this date","Bestand zu diesem Datum")),date),sheetLabel);sourceDetails.hidden=true;
  const code=e("select"),quantity=e("select");code.setAttribute("aria-label",t("Artikelcodekolom","Article code column","Artikelcodespalte"));quantity.setAttribute("aria-label",t("Voorraadkolom","Stock column","Bestandsspalte"));
  const delimLabel=n("label","",e("span",t("CSV-scheidingsteken","CSV delimiter","CSV-Trennzeichen")),delim);
- const advanced=n("details","hi-preview-advanced",e("summary",t("Geavanceerde importinstellingen","Advanced import settings","Erweiterte Importeinstellungen")),n("div","hi-import-fields",delimLabel,n("label","",e("span",t("Artikelcode","Article code","Artikelcode")),code),n("label","",e("span",t("Voorraadkolom","Stock column","Bestandsspalte")),quantity)));advanced.hidden=true;
+ const advanced=n("details","hi-preview-advanced",e("summary",t("Welke kolommen staan in dit bestand?","Which columns are in this file?","Welche Spalten enthält diese Datei?")),muted(t("Dit bestand heeft een andere indeling. Wijs eenmalig de artikelcode en het voorraadaantal aan.","This file has a different layout. Select the item code and stock quantity columns.","Diese Datei hat einen anderen Aufbau. Artikelcode und Bestandsmenge auswählen.")),n("div","hi-import-fields",delimLabel,n("label","",e("span",t("Artikelcode","Article code","Artikelcode")),code),n("label","",e("span",t("Voorraadaantal","Stock quantity","Bestandsmenge")),quantity)));advanced.hidden=true;
  const results=e("div",null,"hi-import-results");
  const footerNote=muted(t("Er is nog niets opgeslagen.","Nothing has been saved yet.","Noch nichts gespeichert."));
- let rows=null,sheets=[],layout=null,excluded={},last=null,requestData=null,sourceFile=null,lastGuide=null,mappingsChanged=false,applied=false,guideSearch="",guideFilter="all",guidePage=0,guideFocus=null;
- const manualChoices=new Map(),openEditors=new Set(),localHints=new Map();
+ let rows=null,sheets=[],layout=null,excluded={},last=null,requestData=null,sourceFile=null,lastGuide=null,mappingsChanged=false,applied=false,guideSearch="",guideFilter="relevant",guidePage=0,guideFocus=null;
+ const manualChoices=new Map(),openEditors=new Set();
  d.addEventListener("close",()=>{if(mappingsChanged&&!applied)void config.changed?.(null)});
  const check=btn(t("Voorbeeld vernieuwen","Refresh preview","Vorschau aktualisieren"),()=>void preview(),"hc-tag");check.hidden=true;
  const mapping=btn(t("Koppelingen controleren","Review mappings","Zuordnungen prüfen"),()=>{
@@ -675,7 +676,7 @@ async function importDialog(config,overview,initial=null){
   const handoff={file:sourceFile,rows,date:date.value,delimiter:delim.value,sheetIndex:Number(sheet.value)||0,excluded:{...excluded}};
   d.addEventListener("close",()=>void mappingDialog(config,overview,handoff),{once:true});d.close()
  },"hc-tag");mapping.hidden=true;
- const apply=btn(t("OK, importeren","OK, import","OK, importieren"),async()=>{
+ const apply=btn(t("Voorraad bijwerken","Update stock","Bestand aktualisieren"),async()=>{
   if(pending||!last||!requestData||!last.ready)return;
   // A click on the final, count-labelled action is the explicit confirmation.
   const snapshot=requestData,fingerprint=last.fingerprint;
@@ -683,7 +684,7 @@ async function importDialog(config,overview,initial=null){
   try{
    const r=await request({...snapshot,action:"apply",fingerprint,confirmed:true});
    applied=true;lock(d,false);d.close();try{await config.changed?.(null)}catch{}
-   config.notify?.(r.result.applied+" "+t("artikelen geïmporteerd; ","items imported; ","Artikel importiert; ")+r.result.skipped+" "+t("overgeslagen.","skipped.","übersprungen."))
+   config.notify?.(t("Voorraad bijgewerkt voor ","Stock updated for ","Bestand aktualisiert für ")+r.result.applied+" "+(r.result.applied===1?t("artikel.","item.","Artikel."):t("artikelen.","items.","Artikel."))+(r.result.skipped?" "+r.result.skipped+" "+t("Excel-regels niet meegenomen.","Excel rows not included.","Excel-Zeilen nicht übernommen."):""))
   }catch(err){
    lock(d,false);invalidate();check.hidden=false;
    feedback.textContent=errorText(err)+" "+t("Vernieuw het voorbeeld en bevestig opnieuw.","Refresh the preview and confirm again.","Vorschau aktualisieren und erneut bestätigen.")
@@ -691,12 +692,15 @@ async function importDialog(config,overview,initial=null){
  },"primary hi-preview-apply");
  const footer=n("div","hi-preview-footer",footerNote,n("div","hi-preview-actions",mapping,check,apply));
  function invalidate(){
-  last=null;lastGuide=null;requestData=null;apply.disabled=true;apply.hidden=true;apply.textContent=t("OK, importeren","OK, import","OK, importieren");
-  footerNote.textContent=t("Er is nog niets opgeslagen.","Nothing has been saved yet.","Noch nichts gespeichert.")
+  last=null;lastGuide=null;requestData=null;apply.disabled=true;apply.hidden=true;apply.textContent=t("Voorraad bijwerken","Update stock","Bestand aktualisieren");
+  footerNote.textContent=mappingsChanged?t("Artikelkeuze bewaard. De voorraadaantallen uit Excel zijn nog niet overgenomen.","Item choice saved. Stock quantities from Excel have not been applied yet.","Artikelzuordnung gespeichert. Bestandsmengen aus Excel noch nicht übernommen."):t("Je bekijkt eerst een voorbeeld. Daarna kies je wat je bijwerkt.","You will see a preview first. Then choose what to update.","Zuerst wird eine Vorschau angezeigt. Danach auswählen, was aktualisiert wird.")
  }
  function clear(reset=true){
   invalidate();results.replaceChildren();mapping.hidden=true;
-  if(reset){excluded={};manualChoices.clear();openEditors.clear();guidePage=0;guideFilter="all";guideSearch="";localHints.clear();dossierFile.value="";dossierInfo.textContent=t("Optioneel: gebruik het eerder voorbereide controledossier.","Optional: use the previously prepared review workbook.","Optional: vorbereitetes Prüfdossier verwenden.")}
+  if(reset){excluded={};manualChoices.clear();openEditors.clear();guidePage=0;guideFilter="relevant";guideSearch=""}
+ }
+ function updateSourceNote(){
+  sourceNote.textContent=layout?(layout.kind==="free"?t("Vrije voorraad uit Exact","Free stock from Exact","Freier Bestand aus Exact"):t("Fysieke voorraad uit Exact","Physical stock from Exact","Physischer Bestand aus Exact"))+(date.value?" · "+new Date(date.value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):""):t("Nog twee gegevens nodig om dit bestand te herkennen.","Two details are needed to recognise this file.","Zwei Angaben sind erforderlich, um diese Datei zu erkennen.")
  }
  function populate(resetDate=true){
   clear();layout=exactLayout(rows);
@@ -709,19 +713,19 @@ async function importDialog(config,overview,initial=null){
   if(layout){code.value=String(layout.columns.code);quantity.value=String(layout.columns.quantity);if(resetDate)date.value=layout.date||""}
   else if(resetDate)date.value="";
   code.disabled=quantity.disabled=!!layout;
-  advanced.hidden=false;advanced.open=!layout;
+  advanced.hidden=!!layout;advanced.open=!layout;sourceDetails.hidden=false;sourceDetails.open=!date.value;
   delimLabel.hidden=/\.xlsx$/i.test(sourceFile?.name||"");
   check.hidden=!!layout;
-  sourceNote.textContent=layout?(layout.kind==="free"?t("Exact herkend · Vrije voorraad. Fysieke voorraad blijft ongewijzigd.","Exact recognized · Free stock. Physical stock remains unchanged.","Exact erkannt · Freier Bestand. Physischer Bestand bleibt unverändert."):t("Exact herkend · Fysieke voorraad.","Exact recognized · Physical stock.","Exact erkannt · Physischer Bestand.")):t("Kies de juiste kolommen onder geavanceerde instellingen.","Choose the correct columns in advanced settings.","Richtige Spalten in erweiterten Einstellungen wählen.")
+  updateSourceNote()
  }
  function failedFile(err){
-  rows=null;layout=null;clear();advanced.hidden=true;check.hidden=true;
+  rows=null;layout=null;clear();advanced.hidden=true;sourceDetails.hidden=true;check.hidden=true;
   sourceNote.textContent=t("Bestand niet ingelezen.","File not loaded.","Datei nicht eingelesen.");
   feedback.textContent=err?.message==="csv_encoding"?t("Sla het bestand op als CSV UTF-8.","Save the file as CSV UTF-8.","Datei als CSV UTF-8 speichern."):t("Bestand niet leesbaar. Gebruik Excel (.xlsx) of CSV UTF-8 zonder formules in de voorraadkolommen.","File unreadable. Use Excel (.xlsx) or UTF-8 CSV without formulas in stock columns.","Datei nicht lesbar. Excel (.xlsx) oder UTF-8 CSV ohne Formeln in Bestandsspalten verwenden.")
  }
  async function readFile(f,restore=null){
-  rows=null;layout=null;sourceFile=f||null;clear();advanced.hidden=true;check.hidden=true;sheetLabel.hidden=true;sheet.hidden=true;sheet.replaceChildren();sheets=[];
-  filename.textContent=f?f.name:t("Nog geen bestand gekozen","No file selected","Keine Datei ausgewählt");chooseFile.textContent=f?t("Ander bestand kiezen","Choose another file","Andere Datei auswählen"):t("Kies Excel-bestand","Choose Excel file","Excel-Datei auswählen");
+  rows=null;layout=null;sourceFile=f||null;clear();advanced.hidden=true;sourceDetails.hidden=true;check.hidden=true;sheetLabel.hidden=true;sheet.hidden=true;sheet.replaceChildren();sheets=[];
+  filename.textContent=f?f.name:t("Kies je voorraadbestand uit Exact","Choose your stock file from Exact","Bestandsdatei aus Exact auswählen");chooseFile.textContent=f?t("Ander bestand kiezen","Choose another file","Andere Datei auswählen"):t("Kies Excel-bestand","Choose Excel file","Excel-Datei auswählen");chooseFile.className=f?"hc-tag":"primary";d.classList.toggle("hi-file-selected",!!f);
   if(!f){sourceNote.textContent=t("Kies een bestand om het voorbeeld te zien.","Choose a file to see the preview.","Datei für Vorschau auswählen.");return}
   feedback.textContent=t("Bestand lezen…","Reading file…","Datei lesen…");
   if(restore?.delimiter)delim.value=restore.delimiter;
@@ -755,29 +759,38 @@ async function importDialog(config,overview,initial=null){
   const targets=guide.targets,all=guide.rows,byCode=new Map(all.map(r=>[r.code,r]));
   const fileRows=all.filter(r=>r.in_file),available=fileRows.filter(r=>!r.ignored&&!r.stale&&!r.incompatible&&possibleUnit(r));
   const resultRows=new Map(res.rows.map(r=>[r.code,r]));
-  const hints=localHints;
-  const forMatching=all.map(r=>{const h=hints.get(r.code);const row=h&&h.description===r.metadata.description?{...r,hint:h}:r;return !r.in_file||r.stale||r.incompatible?{...row,status:"ignored"}:row});
+  // Saved hints arrive with the preview. A colleague never needs a second workbook.
+  const forMatching=all.map(r=>!r.in_file||r.stale||r.incompatible?{...r,status:"ignored"}:r);
   const suggestions=matchingSuggestions(forMatching,targets);
   const proposed=new Map(),claimedDrafts=new Set(Array.from(manualChoices.values()).filter(Boolean));
   for(const r of available){const s=suggestions.get(r.code);if(s?.candidate&&!claimedDrafts.has(r.code)&&!proposed.has(s.candidate))proposed.set(s.candidate,r)}
   const byUnit=new Map(all.filter(r=>r.unit).map(r=>[r.unit,r]));
   const entries=targets.map(x=>{
    const old=byUnit.get(x.id),choice=manualChoices.get(x.id),r=choice!==undefined?byCode.get(choice):old?.in_file?old:old?null:proposed.get(x.id)||null;
-   const source=r?.in_file?r:null,pr=source?resultRows.get(source.code):null;
+   // Invalid/duplicate rows are excluded from matching, but still need a clear warning
+   // beside an existing mapped item rather than looking like an absent workbook row.
+   const source=r?.in_file?r:null,pr=source?resultRows.get(source.code):old?resultRows.get(old.code):null;
    const linked=!!(source?.unit===x.id&&source.status==="linked"&&pr?.unit===x.id);
-   const state=source?linked?pr.status==="ready"?"ready":pr.status==="excluded"||pr.status==="already_imported"?"unchanged":"blocked":source.stale||source.incompatible||!possibleUnit(source)||source.ignored||source.unit&&source.unit!==x.id?"blocked":"proposed":"missing";
+   const state=source?linked?pr.status==="ready"?"ready":pr.status==="excluded"?"excluded":pr.status==="already_imported"?"unchanged":"blocked":source.stale||source.incompatible||!possibleUnit(source)||source.ignored||source.unit&&source.unit!==x.id?"blocked":"proposed":pr&&!['excluded','ignored'].includes(pr.status)?"blocked":"missing";
    return {x,old,source,pr,linked,state}
   });
-  const stat=(value,label,cls="")=>n("div","hi-preview-stat "+cls,e("strong",value),muted(label));
-  const proposedCount=entries.filter(a=>a.state==="proposed").length,missing=entries.filter(a=>a.state==="missing").length,blocked=entries.filter(a=>a.state==="blocked").length;
-  const stats=n("div","hi-preview-stats",stat(targets.length,t("Assortimentsartikelen","Catalogue items","Sortimentsartikel")),stat(res.ready,t("Klaar voor import","Ready to import","Importbereit"),"hi-preview-good"),stat(proposedCount,t("Klopt dit artikel?","Confirm these items","Artikel bestätigen"),proposedCount?"hi-preview-review":""),stat(missing+blocked,t("Geen match / controleren","No match / review","Kein Treffer / prüfen"),missing+blocked?"hi-preview-review":""));
-  const heading=n("div","hi-preview-heading",e("h3",t("Importvoorbeeld","Import preview","Importvorschau")),muted(res.rows.length+" "+t("regels in dit Excel-bestand","rows in this workbook","Zeilen in dieser Datei")));
-  results.replaceChildren(heading,stats);
-  const instruction=proposedCount||missing||blocked?t("Controleer of de Exact-benaming bij het websiteproduct hoort. Klik op Klopt of kies een ander artikel. Alleen groene, aangevinkte regels worden bijgewerkt.","Check whether the Exact name belongs to the website item. Confirm or choose another item. Only green, selected rows will be updated.","Prüfen, ob der Exact-Name zum Website-Artikel gehört. Bestätigen oder anderen Artikel wählen. Nur grüne, ausgewählte Zeilen werden aktualisiert."):t("Controleer de nieuwe voorraadwaarden en klik op OK. Vink een artikel uit als je het nu niet wilt bijwerken.","Review the new quantities and click OK. Untick an item to skip it.","Neue Bestände prüfen und OK anklicken. Nicht zu aktualisierende Artikel abwählen.");
-  results.append(n("div","hi-guide-instruction",e("strong",t("2. Controleer je websiteproducten","2. Review your website items","2. Website-Artikel prüfen")),muted(instruction),input.kind==="free"&&available.some(missingUnit)?muted(t("Het Excel-bestand vermeldt geen eenheid. Met ‘Klopt, stuks’ bevestig je ook dat het aantal verkoopverpakkingen klopt.","The workbook has no unit. ‘Correct, pieces’ also confirms that it counts retail packs.","Die Datei enthält keine Einheit. ‘Stimmt, Stück’ bestätigt auch die Anzahl Verkaufspackungen.")):null));
+  const proposedCount=entries.filter(a=>a.state==="proposed").length,missing=entries.filter(a=>a.state==="missing").length,blocked=entries.filter(a=>a.state==="blocked").length,done=entries.filter(a=>a.state==="unchanged").length;
+  const heading=n("div","hi-preview-heading",e("h3",t("Controleer de voorraad","Review stock","Bestand prüfen")),muted(res.ready+" "+(res.ready===1?t("artikel klaar om bij te werken","item ready to update","Artikel zur Aktualisierung bereit"):t("artikelen klaar om bij te werken","items ready to update","Artikel zur Aktualisierung bereit"))));
+  results.replaceChildren(heading);
+  const instruction=proposedCount||blocked?t("Bekende artikelen zijn al herkend. Bij ‘Even controleren’ vragen we alleen om de keuzes die nog nodig zijn. Je kunt de overige artikelen alvast bijwerken.","Known items have been recognised. ‘Needs a look’ only shows choices that still need your attention. You can already update the other items.","Bekannte Artikel wurden erkannt. Unter ‘Kurz prüfen’ stehen nur noch offene Entscheidungen. Die übrigen Artikel können bereits aktualisiert werden."):t("Je eerdere artikelkeuzes zijn hergebruikt. Vergelijk de aantallen en klik onderaan op Voorraad bijwerken.","Your earlier item choices have been reused. Compare the quantities, then update stock below.","Bisherige Artikelzuordnungen wurden übernommen. Mengen vergleichen und unten den Bestand aktualisieren.");
+  results.append(n("div","hi-guide-instruction",muted(instruction)));
   const search=e("input");search.type="search";search.placeholder=t("Zoek op productnaam, merk of artikelcode","Search product, brand or item code","Produkt, Marke oder Artikelcode suchen");search.setAttribute("aria-label",t("Zoek websiteproduct","Search website item","Website-Artikel suchen"));search.value=guideSearch;
-  const filter=e("select");filter.setAttribute("aria-label",t("Toon artikelen","Show items","Artikel anzeigen"));
-  for(const [key,label] of [["all",t("Alle websiteartikelen","All website items","Alle Website-Artikel")],["proposed",t("Te bevestigen","To confirm","Zu bestätigen")],["missing",t("Geen match","No match","Kein Treffer")],["blocked",t("Te controleren","Needs review","Zu prüfen")],["ready",t("Klaar voor import","Ready to import","Importbereit")],["unchanged",t("Niet bijwerken / al verwerkt","Skip / already imported","Überspringen / bereits importiert")]]){const o=e("option",label);o.value=key;filter.append(o)}filter.value=guideFilter;
+  const filters=n("div","hi-guide-tabs");filters.setAttribute("aria-label",t("Artikelen bekijken","View items","Artikel anzeigen"));
+  const groups=[
+   ["relevant",t("Bijwerken","Update","Aktualisieren"),entries.filter(a=>["ready","excluded"].includes(a.state)).length],
+   ["review",t("Even controleren","Needs a look","Kurz prüfen"),proposedCount+blocked],
+   ["other",t("Niet bijwerken","Not updating","Nicht aktualisieren"),missing+done],
+   ["all",t("Alles","All","Alle"),entries.length]
+  ];
+  // First visits show the choices that matter, without treating absent articles as errors.
+  if(guideFilter==="relevant"&&!entries.some(a=>["ready","excluded"].includes(a.state))&&(proposedCount||blocked))guideFilter="review";
+  if(guideFilter==="review"&&!proposedCount&&!blocked&&res.ready)guideFilter="relevant";
+  for(const [key,label,count] of groups){const tab=btn(label+" · "+count,()=>{guideFilter=key;guidePage=0;draw()},"hc-tag");tab.dataset.guideFilter=key;filters.append(tab)}
   const list=n("div","hi-guide-list"),pages=n("div","hi-guide-pages");
   const sourceLabel=x=>({instock:t("Op voorraad","In stock","Auf Lager"),outofstock:t("Niet op voorraad","Out of stock","Nicht auf Lager"),onbackorder:t("Nabestelling","Backorder","Nachbestellung"),conflict:t("Verschilt per taal","Differs by language","Je Sprache unterschiedlich")})[x.website_status]||t("Geen voorraadgetal bekend","No quantity known","Keine Bestandsmenge bekannt");
   function valueBox(label,value,note=""){return n("div","hi-guide-value",muted(label),e("strong",dash(value)),note?muted(note):null)}
@@ -789,7 +802,7 @@ async function importDialog(config,overview,initial=null){
    feedback.textContent=t("Artikelkoppeling opslaan…","Saving item link…","Artikelzuordnung speichern…");
    try{
     await request({...snapshot,action:"guided_confirm",code:r.code,unit:a.x.id,replace_code:previous,pieces_confirmed:missingUnit(r),confirmed:true,review_revision:guide.revision});
-    mappingsChanged=true;manualChoices.delete(a.x.id);openEditors.delete(a.x.id);
+    mappingsChanged=true;manualChoices.delete(a.x.id);openEditors.delete(a.x.id);guideFocus=a.x.id;
     lock(d,false);await preview();
    }catch(err){
     lock(d,false);invalidate();check.hidden=false;
@@ -797,10 +810,12 @@ async function importDialog(config,overview,initial=null){
    }
   }
   function draw(){
-   const q=guideSearch.trim().toLowerCase();
-   const filtered=entries.filter(a=>(guideFilter==="all"||a.state===guideFilter)&&(!q||[a.x.name,a.x.brand,a.x.sku,a.x.gtin,...(a.x.attributes||[]).map(b=>b.option),a.source?.code,a.source?.metadata.description].filter(Boolean).join(" ").toLowerCase().includes(q)));
+   const q=guideSearch.trim().toLowerCase(),requestedFocus=guideFocus;
+   for(const tab of filters.children)tab.setAttribute("aria-pressed",String(tab.dataset.guideFilter===guideFilter));
+   const inGroup=a=>guideFilter==="all"||(guideFilter==="relevant"?["ready","excluded"].includes(a.state):guideFilter==="review"?["proposed","blocked"].includes(a.state):["missing","unchanged"].includes(a.state));
+   const filtered=entries.filter(a=>inGroup(a)&&(!q||[a.x.name,a.x.brand,a.x.sku,a.x.gtin,...(a.x.attributes||[]).map(b=>b.option),a.source?.code,a.source?.metadata.description].filter(Boolean).join(" ").toLowerCase().includes(q)));
    // First-time review starts with suggestions, not a collapsed list of unknown Exact records.
-   if(guideFilter==="all"&&!q)filtered.sort((a,b)=>({proposed:0,ready:1,blocked:2,missing:3,unchanged:4})[a.state]-({proposed:0,ready:1,blocked:2,missing:3,unchanged:4})[b.state]||a.x.name.localeCompare(b.x.name));
+   if(guideFilter==="all"&&!q)filtered.sort((a,b)=>({proposed:0,ready:1,excluded:2,blocked:3,missing:4,unchanged:5})[a.state]-({proposed:0,ready:1,excluded:2,blocked:3,missing:4,unchanged:5})[b.state]||a.x.name.localeCompare(b.x.name));
    const lastPage=Math.max(0,Math.ceil(filtered.length/25)-1);if(guideFocus){const index=filtered.findIndex(a=>a.x.id===guideFocus);if(index>=0)guidePage=Math.floor(index/25);guideFocus=null}guidePage=Math.min(guidePage,lastPage);
    list.replaceChildren();
    for(const a of filtered.slice(guidePage*25,guidePage*25+25)){
@@ -812,71 +827,80 @@ async function importDialog(config,overview,initial=null){
     const websiteNote=sourceLabel(x)+(x.website_as_of?" · "+dateLabel(x.website_as_of):"");
     const isFree=input.kind==="free",current=isFree?x.free_stock:x.physical_stock;
     const currentNote=isFree?(x.free_as_of?dateLabel(x.free_as_of):t("Nog niet ingelezen","Not imported yet","Noch nicht importiert")):t("Fysieke voorraad","Physical stock","Physischer Bestand");
-    const values=n("div","hi-guide-values",valueBox(t("FinalVit · laatst opgehaald","FinalVit · last fetched","FinalVit · zuletzt abgerufen"),x.website_stock,websiteNote),valueBox(isFree?t("Holomed · vrije voorraad","Holomed · free stock","Holomed · freier Bestand"):t("Holomed · fysiek","Holomed · physical","Holomed · physisch"),current,currentNote),valueBox(isFree?t("Excel · vrije voorraad","Excel · free stock","Excel · freier Bestand"):t("Excel · fysiek","Excel · physical","Excel · physisch"),pr?.quantity,pr&&current!==null&&current!==undefined&&pr.quantity!==null?((pr.quantity-current>0?"+":"")+(pr.quantity-current)+" "+t("verschil","difference","Differenz")):""));
+    const delta=pr&&current!==null&&current!==undefined&&pr.quantity!==null&&pr.quantity!==undefined?pr.quantity-current:null;
+    const deltaNote=delta===0?(state==="ready"&&isFree?t("Zelfde aantal · nieuwe peildatum","Same quantity · new snapshot date","Gleiche Menge · neuer Stichtag"):t("Zelfde aantal","Same quantity","Gleiche Menge")):delta!==null?(delta>0?"+":"")+delta+" "+t("verschil","difference","Differenz"):"";
+    const values=n("div","hi-guide-values hi-guide-compare",valueBox(t("Nu in Holomed","Now in Holomed","Aktuell in Holomed"),current,currentNote),valueBox(t("Uit Excel","From Excel","Aus Excel"),pr?.quantity,deltaNote));
+    const website=n("details","hi-guide-website",e("summary",t("Websitevoorraad vergelijken","Compare website stock","Website-Bestand vergleichen")),valueBox(t("FinalVit · laatst opgehaald","FinalVit · last fetched","FinalVit · zuletzt abgerufen"),x.website_stock,websiteNote),muted(t("Dit is de afzonderlijke websitevoorraad. Deze import werkt de voorraad in Holomed bij.","This is the separate website stock. This import updates stock in Holomed.","Dies ist der separate Website-Bestand. Dieser Import aktualisiert den Bestand in Holomed.")));
     const status=a.linked?"linked":state==="proposed"?"proposed":"unmatched";
-    const statusText=state==="ready"?t("Gekoppeld · klaar","Linked · ready","Verknüpft · bereit"):state==="proposed"?t("Klopt dit?","Is this correct?","Stimmt das?"):state==="missing"?t("Geen match in Excel","No match in Excel","Kein Treffer in Excel"):a.linked?t("Gekoppeld · ","Linked · ","Verknüpft · ")+importStatus(pr.status):t("Controle nodig","Needs review","Prüfung nötig");
+    const statusText=state==="ready"?t("Herkend","Recognised","Erkannt"):state==="proposed"?t("Hoort deze Excel-regel bij dit artikel?","Does this Excel row belong to this item?","Gehört diese Excel-Zeile zu diesem Artikel?"):state==="missing"?t("Niet gevonden in dit bestand","Not found in this file","In dieser Datei nicht gefunden"):a.linked?importStatus(pr.status):t("Controle nodig","Needs review","Prüfung nötig");
     const mark=n("span","hi-map-lamp-label",e("span",null,"hi-map-lamp hi-map-"+status),e("span",statusText));
-    const exactName=source?source.metadata.description:t("Nog geen passend Exact-artikel","No matching Exact item yet","Noch kein passender Exact-Artikel");
-    const match=n("div","hi-guide-match",n("div","hi-guide-match-title",mark,e("strong",exactName)),source?muted(source.code):old?muted(t("Vorige code ontbreekt in dit bestand: ","Previous code is missing in this file: ","Bisheriger Code fehlt in dieser Datei: ")+old.code):null);
+    const exactName=source?source.metadata.description:state==="blocked"?pr?.description||old?.metadata.description||old?.code:t("De bestaande voorraad blijft behouden.","Existing stock is retained.","Der bisherige Bestand bleibt erhalten.");
+    const match=n("div","hi-guide-match",n("div","hi-guide-match-title",mark,e("strong",exactName)),source?muted(source.code):old?muted((pr?"":t("Vorige code ontbreekt in dit bestand: ","Previous code is missing in this file: ","Bisheriger Code fehlt in dieser Datei: "))+old.code):null);
     if(source&&state==="proposed"){
-     const reason=suggestions.get(source.code)?.reason;
-     if(reason&&!manualChoices.has(x.id))match.append(muted(mappingReason(reason)));
      if(old&&old.code!==source.code)match.append(muted(t("Vervangt koppeling met ","Replaces link to ","Ersetzt Zuordnung mit ")+old.code));
+     if(missingUnit(source))match.append(muted(t("Excel vermeldt geen eenheid. Bevestig alleen als dit aantal stuks/verkoopverpakkingen is, geen doos- of bulkverpakking.","Excel does not specify a unit. Confirm only if the quantity counts individual retail packs, not cases or bulk packs.","Excel nennt keine Einheit. Nur bestätigen, wenn die Menge einzelne Verkaufspackungen zählt, keine Kartons oder Großgebinde.")));
     }
     if(state==="blocked"&&pr)match.append(muted(importStatus(pr.status)));
-    if(source?.hint?.note)match.append(muted(source.hint.note));
+    if(source?.hint?.note&&["proposed","blocked"].includes(state))match.append(muted(source.hint.note));
     const actions=n("div","hi-guide-row-actions");
     if(state==="proposed"){
      const text=old&&old.code!==source.code?(missingUnit(source)?t("Vervang · stuks","Replace · pieces","Ersetzen · Stück"):t("Vervang koppeling","Replace link","Zuordnung ersetzen")):missingUnit(source)?t("Klopt, stuks","Correct, pieces","Stimmt, Stück"):t("Klopt","Correct","Stimmt");
      const check=btn("✓ "+text,()=>void confirm(a,check),"hi-guide-confirm");check.setAttribute("aria-label",x.name+" · "+text);actions.append(check)
     }
-    const edit=btn(t("Ander artikel","Choose another item","Anderen Artikel wählen"),()=>{if(openEditors.has(x.id))openEditors.delete(x.id);else openEditors.add(x.id);draw()},"hc-tag hi-guide-edit");edit.setAttribute("aria-label",x.name+" · "+t("Ander artikel","Choose another item","Anderen Artikel wählen"));actions.append(edit);
+    const edit=btn(t("Ander artikel kiezen","Choose another item","Anderen Artikel wählen"),()=>{if(openEditors.has(x.id))openEditors.delete(x.id);else openEditors.add(x.id);draw();Array.from(list.children).find(row=>row.dataset.guideUnit===String(x.id))?.querySelector(".hi-guide-editor input")?.focus()},"hc-tag hi-guide-edit");edit.setAttribute("aria-label",x.name+" · "+t("Ander artikel kiezen","Choose another item","Anderen Artikel wählen"));edit.setAttribute("aria-expanded",String(openEditors.has(x.id)));actions.append(edit);
     if(a.linked&&(state==="ready"||pr?.status==="excluded")){
      const include=e("input");include.type="checkbox";include.checked=pr.status==="ready";include.setAttribute("aria-label",pr.code+" "+t("importeren","import","importieren"));
-     include.onchange=()=>{excluded[pr.index]=!include.checked;void preview()};
+     include.onchange=()=>{excluded[pr.index]=!include.checked;guideFocus=x.id;void preview()};
      actions.append(n("label","hi-guide-include",include,e("span",t("Meenemen","Include","Mitnehmen"))))
     }
     const editor=n("div","hi-guide-editor");
     if(openEditors.has(x.id)){
      const find=e("input");find.type="search";find.placeholder=t("Zoek in dit Excel-bestand","Search this workbook","In dieser Excel-Datei suchen");find.setAttribute("aria-label",x.name+" · "+find.placeholder);
-     const select=e("select");select.setAttribute("aria-label",x.name+" · Exact");
+     const choices=n("div","hi-guide-choices");
      const items=available.filter(r=>(!r.unit||r.unit===x.id)&&(!Array.from(manualChoices.entries()).some(([id,code])=>id!==x.id&&code===r.code)));
      function fill(){
-      const q=find.value.toLowerCase().trim(),prev=select.value||source?.code||"";
-      select.replaceChildren();const blank=e("option",t("Kies het juiste artikel","Choose the correct item","Richtigen Artikel wählen"));blank.value="";select.append(blank);
-      for(const r of items.filter(r=>!q||[r.code,r.metadata.description].join(" ").toLowerCase().includes(q))){const rr=resultRows.get(r.code);const o=e("option",r.metadata.description+" · "+r.code+" · "+dash(rr?.quantity));o.value=r.code;select.append(o)}
-      if(Array.from(select.options).some(o=>o.value===prev))select.value=prev;
+      const q=find.value.toLowerCase().trim(),matches=items.filter(r=>!q||[r.code,r.metadata.description].join(" ").toLowerCase().includes(q));
+      choices.replaceChildren();
+      for(const r of matches.slice(0,8)){
+       const rr=resultRows.get(r.code),choice=btn("",()=>{
+        manualChoices.set(x.id,r.code);openEditors.delete(x.id);guideFocus=x.id;guideFilter="all";
+        // A replacement draft must not silently import the old confirmed code.
+        if(old&&old.code!==r.code){const previous=resultRows.get(old.code);if(previous)excluded[previous.index]=true}
+        void preview()
+       },"hi-guide-choice");
+       choice.dataset.exactCode=r.code;choice.append(n("span","",e("strong",r.metadata.description),muted(r.code)),n("span","",e("strong",dash(rr?.quantity)),muted(t("in Excel","in Excel","in Excel"))));choices.append(choice)
+      }
+      if(matches.length>8)choices.append(muted(t("Typ een naam of artikelcode om gerichter te zoeken.","Type a name or item code to narrow the results.","Name oder Artikelcode eingeben, um die Suche einzugrenzen.")));
+      if(!matches.length)choices.append(muted(t("Geen beschikbaar artikel gevonden. Probeer een andere naam of code.","No available item found. Try another name or code.","Kein verfügbarer Artikel gefunden. Anderen Namen oder Code versuchen.")));
      }
      fill();find.oninput=fill;
-     select.onchange=()=>{
-      manualChoices.set(x.id,select.value);openEditors.delete(x.id);guideFocus=x.id;guideFilter="all";
-      // A replacement draft must not silently import the old confirmed code.
-      if(old&&old.code!==select.value){const previous=resultRows.get(old.code);if(previous)excluded[previous.index]=true}
-      void preview()
-     };
-     editor.append(find,select,muted(t("Kies een Exact-artikel; controleer daarna naam, verpakking en aantal.","Choose an Exact item, then check name, pack and quantity.","Exact-Artikel wählen; danach Name, Packung und Menge prüfen.")))
+     editor.append(find,choices,muted(t("Kies een artikel. Je bevestigt de nieuwe keuze daarna bij het product.","Choose an item. Then confirm the new choice next to the product.","Artikel auswählen. Die neue Auswahl anschließend beim Produkt bestätigen.")))
     }
-    const row=n("section","hi-guide-row",product,values,n("div","hi-guide-matcharea",match,actions),editor);
+    const row=n("section","hi-guide-row",product,values,n("div","hi-guide-matcharea",match,actions),editor,website);
     row.dataset.guideUnit=x.id;row.dataset.status=state;list.append(row)
    }
    if(!filtered.length)list.append(muted(t("Geen producten in deze selectie.","No items in this selection.","Keine Artikel in dieser Auswahl.")));
    const prev=btn("‹",()=>{guidePage--;draw()},"hc-tag"),next=btn("›",()=>{guidePage++;draw()},"hc-tag");prev.disabled=guidePage===0;next.disabled=guidePage===lastPage;
-   pages.replaceChildren(muted(filtered.length+" "+t("artikelen · pagina ","items · page ","Artikel · Seite ")+(guidePage+1)+" / "+(lastPage+1)),prev,next)
+   pages.replaceChildren(muted(filtered.length+" "+t("artikelen","items","Artikel")));if(lastPage)pages.append(muted(t("Pagina ","Page ","Seite ")+(guidePage+1)+" / "+(lastPage+1)),prev,next);
+   if(requestedFocus){const focusedRow=Array.from(list.children).find(row=>row.dataset.guideUnit===String(requestedFocus));(focusedRow?.querySelector(".hi-guide-confirm,.hi-guide-include input")||list.querySelector(".hi-guide-confirm")||focusedRow?.querySelector(".hi-guide-edit"))?.focus()}
   }
-  search.oninput=()=>{guideSearch=search.value;guidePage=0;draw()};filter.onchange=()=>{guideFilter=filter.value;guidePage=0;draw()};
-  results.append(n("div","hi-guide-filters",search,filter),list,pages);draw();
-  const shown=new Set(entries.map(a=>a.source?.code).filter(Boolean)),outside=res.rows.filter(r=>!shown.has(r.code));
+  search.oninput=()=>{guideSearch=search.value;guidePage=0;draw()};
+  results.append(filters,n("div","hi-guide-filters hi-guide-search",search),list,pages);draw();
+  const shown=new Set(entries.map(a=>a.source?.code||a.pr?.code).filter(Boolean)),outside=res.rows.filter(r=>!shown.has(r.code));
   if(outside.length){
-   const details=n("details","hi-preview-exceptions",e("summary",outside.length+" "+t("overige regels uit Exact (niet verwerkt)","other Exact rows (not imported)","weitere Exact-Zeilen (nicht importiert)")));
+   const details=n("details","hi-preview-exceptions",e("summary",outside.length+" "+t("overige Excel-regels · niet meegenomen","other Excel rows · not included","weitere Excel-Zeilen · nicht übernommen")));
    const body=n("div","hi-guide-outside");for(const r of outside)body.append(n("div","hi-guide-outside-row",n("div","",e("strong",r.description||r.code),muted(r.code)),e("span",dash(r.quantity)),muted(importStatus(r.status))));
-   details.append(muted(t("Deze regels worden niet automatisch aan websiteproducten gekoppeld. Er wordt niets verwijderd.","These rows are not automatically linked to website items. Nothing is deleted.","Diese Zeilen werden nicht automatisch Website-Artikeln zugeordnet. Nichts wird gelöscht.")),body);results.append(details)
+   details.append(muted(t("Deze Excel-regels worden nu niet meegenomen. Hieronder zie je waarom. Dit kunnen bijvoorbeeld groothandelsartikelen zijn. Wil je een regel aan een product koppelen? Zoek het product hierboven bij Alles en kies Ander artikel kiezen.","These Excel rows are not being included. The reasons are shown below. They may be wholesale items, for example. To link a row to a product, find the product under All above and choose another item.","Diese Excel-Zeilen werden jetzt nicht übernommen. Die Gründe stehen unten. Dies können zum Beispiel Großhandelsartikel sein. Um eine Zeile zuzuordnen, das Produkt oben unter Alle suchen und einen anderen Artikel wählen.")),body);results.append(details)
   }
   if(!targets.length)results.append(n("div","hi-preview-empty",e("strong",t("Er zijn nog geen websiteproducten opgehaald.","No website items have been fetched yet.","Noch keine Website-Artikel abgerufen.")),muted(t("Sluit dit venster en actualiseer eerst FinalVit in Assortiment.","Close this window and refresh FinalVit in Catalogue first.","Fenster schließen und zuerst FinalVit im Sortiment aktualisieren."))));
-  footerNote.textContent=res.ready?res.ready+" "+t("artikelen worden bijgewerkt in Holomed; FinalVit blijft ongewijzigd.","items will be updated in Holomed; FinalVit remains unchanged.","Artikel werden in Holomed aktualisiert; FinalVit bleibt unverändert."):t("Bevestig een passend artikel of kies een andere koppeling. Er is nog geen voorraad gewijzigd.","Confirm a matching item or choose another link. No stock has changed.","Passenden Artikel bestätigen oder andere Zuordnung wählen. Bestand unverändert.");
-  apply.textContent=res.ready?t("OK, importeer ","OK, import ","OK, importiere ")+res.ready+" "+(res.ready===1?t("artikel","item","Artikel"):t("artikelen","items","Artikel")):t("Geen artikelen gereed","No items ready","Keine Artikel bereit");
+  const alreadyComplete=done>0&&!entries.some(a=>["ready","excluded","proposed","blocked"].includes(a.state));
+  if(alreadyComplete)results.prepend(n("div","hi-preview-empty hi-preview-complete",e("strong",t("Deze voorraad staat al in Holomed.","This stock is already in Holomed.","Dieser Bestand ist bereits in Holomed.")),muted(t("Dezelfde aantallen en datum zijn al verwerkt. Je kunt dit venster sluiten.","The same quantities and date have already been processed. You can close this window.","Dieselben Mengen und dasselbe Datum wurden bereits verarbeitet. Dieses Fenster kann geschlossen werden."))));
+  const saved=mappingsChanged?t("Artikelkeuze bewaard. ","Item choice saved. ","Artikelzuordnung gespeichert. "):"";
+  footerNote.textContent=saved+(res.ready?t("Je werkt de geselecteerde voorraad bij in Holomed.","You are updating the selected stock in Holomed.","Der ausgewählte Bestand wird in Holomed aktualisiert.")+(proposedCount+blocked?" "+(proposedCount+blocked)+" "+t("artikelen wachten nog op controle.","items still need a review.","Artikel müssen noch geprüft werden."):""):alreadyComplete?t("Geen nieuwe voorraad om over te nemen.","No new stock to apply.","Kein neuer Bestand zu übernehmen."):proposedCount||blocked?t("Bekijk Even controleren. De voorraadaantallen zijn nog niet overgenomen.","Open Needs a look. Stock quantities have not been applied yet.","Kurz prüfen öffnen. Bestandsmengen noch nicht übernommen."):t("Selecteer een artikel om bij te werken. De bestaande voorraad blijft behouden.","Select an item to update. Existing stock is retained.","Artikel zum Aktualisieren auswählen. Der bisherige Bestand bleibt erhalten."));
+  apply.textContent=res.ready?t("Voorraad van ","Update stock for ","Bestand für ")+res.ready+" "+(res.ready===1?t("artikel bijwerken","item","Artikel aktualisieren"):t("artikelen bijwerken","items","Artikel aktualisieren")):t("Geen artikelen geselecteerd","No items selected","Keine Artikel ausgewählt");
   const visible=new Set(entries.filter(a=>a.linked&&a.pr?.status==="ready").map(a=>a.x.id));
   const complete=res.rows.filter(r=>r.status==="ready").every(r=>visible.has(r.unit));
-  apply.disabled=!res.ready||!complete;apply.hidden=!res.ready||!complete;mapping.hidden=true;
+  apply.disabled=!res.ready||!complete;apply.hidden=!complete||alreadyComplete;mapping.hidden=true;
   if(!complete)footerNote.textContent=t("Niet alle importregels zijn zichtbaar bij de websiteproducten. Vernieuw het voorbeeld of kies de juiste artikelen.","Not all import rows are visible among the website items. Refresh or choose the correct items.","Nicht alle Importzeilen sind bei Website-Artikeln sichtbar. Vorschau aktualisieren oder Artikel wählen.");
  }
 
@@ -919,15 +943,16 @@ async function importDialog(config,overview,initial=null){
    results.append(n("div","hi-preview-empty",e("strong",t("Er is nog niets om te importeren.","Nothing is ready to import yet.","Noch nichts importbereit.")),muted(mapping.hidden?t("Er zijn geen nieuwe, geldige voorraadregels geselecteerd.","No new valid stock rows are selected.","Keine neuen gültigen Bestandszeilen ausgewählt."):t("Bevestig eerst de juiste artikelkoppelingen. Het bestand gaat mee naar de mapping.","Confirm the correct item links first. The file is carried over to mapping.","Zuerst die richtigen Artikelzuordnungen bestätigen. Die Datei wird übernommen."))))
   }
   footerNote.textContent=res.ready?res.ready+" "+t("artikelen worden verwerkt; ","items will be imported; ","Artikel werden importiert; ")+res.blocked+" "+t("blijven ongewijzigd.","remain unchanged.","bleiben unverändert."):t("Er is niets gewijzigd.","Nothing has changed.","Nichts geändert.");
-  apply.textContent=res.ready?t("OK, importeer ","OK, import ","OK, importiere ")+res.ready+" "+(res.ready===1?t("artikel","item","Artikel"):t("artikelen","items","Artikel")):t("Geen artikelen gereed","No items ready","Keine Artikel bereit");
+  apply.textContent=res.ready?t("Voorraad van ","Update stock for ","Bestand für ")+res.ready+" "+(res.ready===1?t("artikel bijwerken","item","Artikel aktualisieren"):t("artikelen bijwerken","items","Artikel aktualisieren")):t("Geen artikelen geselecteerd","No items selected","Keine Artikel ausgewählt");
   apply.disabled=!res.ready;apply.hidden=false
  }
  async function preview(){
   if(pending)return;
   invalidate();check.hidden=true;mapping.hidden=true;
-  if(!rows||code.value===""||quantity.value===""||code.value===quantity.value){check.hidden=false;feedback.textContent=t("Kies de artikelcode en voorraadkolom onder geavanceerde instellingen.","Choose the item code and stock columns in advanced settings.","Artikelcode und Bestandsspalte in erweiterten Einstellungen wählen.");return}
-  if(!date.value){feedback.textContent=t("Vul de peildatum van het Exact-bestand in. Daarna verschijnt het voorbeeld automatisch.","Enter the snapshot date from Exact. The preview will appear automatically.","Stichtag aus Exact eintragen. Vorschau erscheint automatisch.");date.focus();return}
+  if(!rows||code.value===""||quantity.value===""||code.value===quantity.value){check.hidden=false;feedback.textContent=t("Kies de kolom met de artikelcode en de kolom met het voorraadaantal.","Choose the item code column and the stock quantity column.","Spalten für Artikelcode und Bestandsmenge auswählen.");return}
+  if(!date.value){sourceDetails.open=true;feedback.textContent=t("Op welke datum is deze voorraad geteld? Die datum ontbreekt in het bestand.","On which date was this stock counted? The date is missing from the file.","An welchem Datum wurde dieser Bestand erfasst? Das Datum fehlt in der Datei.");date.focus();return}
   const when=new Date(date.value);if(Number.isNaN(when.valueOf())){feedback.textContent=errorText(Error("invalid_selection"));return}
+  updateSourceNote();
   lock(d,true);feedback.textContent=t("Voorraad en koppelingen vergelijken…","Comparing stock and mappings…","Bestand und Zuordnungen vergleichen…");
   try{
    const c=Number(code.value),q=Number(quantity.value);
@@ -936,27 +961,12 @@ async function importDialog(config,overview,initial=null){
    const response=await request({action:layout?"guided_preview":"preview",...input});const res=response.preview;
    lock(d,false);code.disabled=quantity.disabled=!!layout;last=res;lastGuide=response.guide||null;requestData=input;
    if(lastGuide)renderGuided(res,input,lastGuide);else renderPreview(res,input);
-   feedback.textContent=mappingsChanged?t("Koppelingen opgeslagen. Voorraad nog niet gewijzigd.","Links saved. Stock not yet changed.","Zuordnungen gespeichert. Bestand noch unverändert."):t("Voorbeeld klaar. Er is nog niets opgeslagen.","Preview ready. Nothing has been saved.","Vorschau fertig. Noch nichts gespeichert.")
+   feedback.textContent=mappingsChanged?t("Artikelkeuze bewaard. De voorraadaantallen uit Excel zijn nog niet overgenomen.","Item choice saved. Stock quantities from Excel have not been applied yet.","Artikelzuordnung gespeichert. Bestandsmengen aus Excel noch nicht übernommen."):""
   }catch(err){if(pending)lock(d,false);invalidate();results.replaceChildren();check.hidden=false;feedback.textContent=errorText(err)}
  }
 
- const dossierFile=e("input");dossierFile.type="file";dossierFile.accept=".xlsx";dossierFile.setAttribute("aria-label",t("Eerder voorbereid controledossier","Previously prepared review workbook","Vorbereitetes Prüfdossier"));
- const dossierInfo=muted(t("Alleen nodig als je de eerder voorbereide matches wilt gebruiken. Je kunt ook direct met het voorraadbestand verder.","Only needed if you want to use previously prepared matches. You can continue with the stock file alone.","Nur bei Bedarf vorbereitete Vorschläge nutzen. Die Bestandsdatei allein genügt."));
- const dossier=n("details","hi-preview-advanced",e("summary",t("Eerdere matchvoorstellen (optioneel)","Previous match suggestions (optional)","Frühere Zuordnungsvorschläge (optional)")),dossierInfo,dossierFile);
- dossierFile.onchange=async()=>{
-  if(pending||!dossierFile.files[0]||!lastGuide)return;
-  lock(d,true);
-  try{
-   const workbook=await xlsxSheets(dossierFile.files[0]),sheets={};
-   for(const s of workbook)if(["Sterke voorstellen","Controleren","Buiten selectie"].includes(s.name))sheets[s.name]=await s.read();
-   const hints=dossierRows(sheets);localHints.clear();for(const h of hints)localHints.set(h.code,h);
-   lock(d,false);dossierInfo.textContent=hints.length+" "+t("voorstellen gelezen; alleen passende codes en omschrijvingen worden getoond.","suggestions read; only matching codes and descriptions are shown.","Vorschläge gelesen; nur passende Codes und Beschreibungen werden angezeigt.");
-   manualChoices.clear();if(last&&requestData&&lastGuide)renderGuided(last,requestData,lastGuide)
-  }catch(err){lock(d,false);dossierInfo.textContent=errorText(err)}
- };
-
  invalidate();
- d.append(n("div","hi-preview-source",n("div","hi-preview-file",e("span",t("1. Bestand","1. File","1. Datei"),"hi-preview-step"),filename,file,n("div","hi-preview-choose",chooseFile),sourceNote),n("label","hi-preview-date",e("span",t("Peildatum","Snapshot date","Stichtag")),date),sheetLabel),advanced,dossier,feedback,results,footer);
+ d.append(n("div","hi-preview-source",n("div","hi-preview-file",filename,file,n("div","hi-preview-choose",chooseFile),sourceNote),sourceDetails),advanced,feedback,results,footer);
  if(initial?.file)void readFile(initial.file,initial)
 }
 async function mountOverview(container,config,kind="stock"){
@@ -964,15 +974,21 @@ async function mountOverview(container,config,kind="stock"){
  let v;try{v=await request()}catch{if(host.isConnected)host.replaceChildren(muted(t("Voorraadstatus niet beschikbaar.","Inventory status unavailable.","Bestandsstatus nicht verfügbar.")));return}
  if(!host.isConnected)return;
  host.replaceChildren();
+ const controls=()=>{
+  const actions=n("div","hi-import-buttons");
+  if(!v.can_edit)return actions;
+  const manage=n("details","hi-stock-manage",e("summary",t("Meer voorraadopties","More stock options","Weitere Bestandsoptionen")),muted(t("Een bewaarde artikelkeuze aanpassen? Dat kan hier. Gebruik Voorraad bijwerken voor je volgende Excel-bestand.","Need to change a saved item choice? Do it here. Use Update stock for your next Excel file.","Eine gespeicherte Artikelzuordnung ändern? Das ist hier möglich. Für die nächste Excel-Datei Bestand aktualisieren verwenden.")),btn(t("Bewaarde artikelkoppelingen","Saved item links","Gespeicherte Artikelzuordnungen"),()=>void mappingDialog(config,v),"hc-tag hi-mapping-button"));
+  actions.append(btn(t("Voorraad bijwerken","Update stock","Bestand aktualisieren"),()=>void importDialog(config,v),"primary"),manage);return actions
+ };
  if(kind==="catalog"){
-  const known=v.units.filter(u=>u.quantity!==null).length,exact=v.units.filter(u=>u.quantity!==null&&u.provenance?.source==="exact").length,freeKnown=v.units.filter(u=>u.free?.quantity!==null&&u.free?.quantity!==undefined).length;
-  const summary=n("div","hi-catalog-summary",e("strong",t("Voorraad Holomed","Holomed stock","Holomed-Bestand")),muted(freeKnown+" / "+v.units.length+" "+t("artikelen met vrije Exact-voorraad","items with free Exact stock","Artikel mit freiem Exact-Bestand")),muted(known+" / "+v.units.length+" "+t("artikelen met fysieke voorraad","items with physical stock","Artikel mit physischem Bestand")+" · "+exact+" "+t("uit Exact","from Exact","aus Exact")),muted(v.last_import?t("Fysiek Exact · laatste peildatum: ","Physical Exact · last snapshot: ","Physisch Exact · letzter Stichtag: ")+dateLabel(v.last_import.as_of):t("Fysiek Exact · nog geen import","Physical Exact · not imported yet","Physisch Exact · noch kein Import")),muted(v.last_free_import?t("Vrij Exact · ","Free Exact · ","Frei Exact · ")+dateLabel(v.last_free_import.as_of):t("Vrij Exact · nog geen import","Free Exact · not imported yet","Frei Exact · noch kein Import")));
-  const actions=n("div","hi-import-buttons");const mapping=btn(t("Artikelmapping","Article mapping","Artikelzuordnung"),()=>void mappingDialog(config,v),"hi-mapping-button");mapping.setAttribute("aria-label",t("Artikelmapping","Article mapping","Artikelzuordnung"));
-  if(v.can_edit){actions.append(mapping,btn(t("Exact-bestand importeren","Import Exact file","Exact-Datei importieren"),()=>void importDialog(config,v),"primary"));void request(null,null,true).then(r=>{if(!host.isConnected)return;const counts=r.mapping.counts;mapping.textContent=t("Artikelmapping","Article mapping","Artikelzuordnung")+(counts.linked?" · "+counts.linked+" "+t("gekoppeld","linked","verknüpft"):" · "+t("start","start","Start"));if(!counts.linked)mapping.classList.add("hi-map-first");summary.append(muted(counts.linked+counts.pending+counts.review+counts.ignored===0?t("Lees eerst het Exact-bestand in","Read the Exact file first","Zuerst Exact-Datei einlesen"):(counts.pending+counts.review)+" "+t("te controleren / koppelen","to review / match","zu prüfen / zuordnen")))}).catch(()=>{})}
-  host.classList.add("hi-catalog-overview");host.append(summary,actions);return;
+  const known=v.units.filter(u=>u.quantity!==null).length,freeKnown=v.units.filter(u=>u.free?.quantity!==null&&u.free?.quantity!==undefined).length;
+  const summary=n("div","hi-catalog-summary",e("strong",t("Voorraad Holomed","Holomed stock","Holomed-Bestand")),muted(freeKnown+" / "+v.units.length+" "+t("artikelen met vrije voorraad uit Exact","items with free stock from Exact","Artikel mit freiem Bestand aus Exact")),muted(v.last_free_import?t("Voorraad van ","Stock as of ","Bestand vom ")+dateLabel(v.last_free_import.as_of):t("Kies je Excel-bestand om de voorraad over te nemen.","Choose your Excel file to import stock.","Excel-Datei auswählen, um den Bestand zu übernehmen.")));
+  const detail=n("details","hi-stock-sources",e("summary",t("Andere voorraadbronnen","Other stock sources","Weitere Bestandsquellen")),muted(known+" / "+v.units.length+" "+t("artikelen met fysieke voorraad","items with physical stock","Artikel mit physischem Bestand")),muted(v.last_import?t("Fysieke voorraad van ","Physical stock as of ","Physischer Bestand vom ")+dateLabel(v.last_import.as_of):t("Nog geen fysieke voorraad uit Exact ingelezen.","No physical stock imported from Exact yet.","Noch kein physischer Bestand aus Exact eingelesen.")));
+  summary.append(detail);host.classList.add("hi-catalog-overview");host.append(summary,controls());return
  }
  if(kind==="stock"){
-  host.append(n("div","hi-overview-head",n("div","",e("h2",t("Exact-voorraadimport","Exact stock import","Exact-Bestandsimport")),muted(v.last_import?t("Laatste peildatum: ","Last snapshot: ","Letzter Stichtag: ")+dateLabel(v.last_import.as_of)+(v.last_import.actor_name?" · "+v.last_import.actor_name:"")+" · "+v.last_import.applied+" "+t("artikelen","items","Artikel")+(Number(v.last_import.skipped)>0?" · "+v.last_import.skipped+" "+t("overgeslagen","skipped","übersprungen"):""):t("Nog geen Exact-bestandsimport uitgevoerd.","No Exact file imported yet.","Noch kein Exact-Import durchgeführt."))),v.can_edit?n("div","hi-import-buttons",btn(t("Artikelmapping","Article mapping","Artikelzuordnung"),()=>void mappingDialog(config,v),"hc-tag"),btn(t("Exact-bestand importeren","Import Exact file","Exact-Datei importieren"),()=>void importDialog(config,v),"primary")):null));
+  const latest=v.last_free_import||v.last_import;
+  host.append(n("div","hi-overview-head",n("div","",e("h2",t("Voorraad bijwerken","Update stock","Bestand aktualisieren")),muted(latest?t("Voorraad van ","Stock as of ","Bestand vom ")+dateLabel(latest.as_of):t("Kies je Excel-bestand uit Exact.","Choose your Excel file from Exact.","Excel-Datei aus Exact auswählen."))),controls()));
  }
  if(v.import_due||v.alerts.length){
   const alert=n("div","hi-alerts",e("h3",t("Voorraadwaarschuwingen","Inventory alerts","Bestandswarnungen")));
