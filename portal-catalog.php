@@ -320,6 +320,11 @@ function fv_cat_start(PDO $db,string $dir):array{
 function fv_cat_retire_imported(PDO $db):void{
     // Existing source relationships are migrated once, without changing an explicit native owner.
     // These writes run in the same commit transaction as the import.
+    // Repair a missing ownership marker from the durable native draft/selector records first.
+    // This prevents a legacy/backfill gap from silently reclassifying a linked native product as Woo.
+    $db->exec("INSERT INTO fv_catalog_identity_owners(entity_type,entity_id,origin) SELECT 'master',d.product_id,'native' FROM fv_catalog_native_drafts d ON DUPLICATE KEY UPDATE origin='native'");
+    $db->exec("INSERT INTO fv_catalog_identity_owners(entity_type,entity_id,origin) SELECT 'unit',u.unit_id,'native' FROM fv_catalog_native_unit_selectors u JOIN fv_catalog_native_drafts d ON d.product_id=u.product_id ON DUPLICATE KEY UPDATE origin='native'");
+
     $db->exec("INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) SELECT 'master',product_id,'woo' FROM fv_catalog_records GROUP BY product_id");
     $db->exec("INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) SELECT 'unit',unit_id,'woo' FROM fv_catalog_records WHERE unit_id IS NOT NULL GROUP BY unit_id");
     $db->exec("UPDATE fv_catalog_master m JOIN fv_catalog_identity_owners o ON o.entity_type='master' AND o.entity_id=m.id AND o.origin='woo' SET m.active=0 WHERE m.active=1");
