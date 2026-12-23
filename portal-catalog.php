@@ -444,6 +444,38 @@ function fv_cat_save_stock(PDO $db,array $u,string $unit,mixed $quantity):void{
     fv_cat_admin($u);if(!fv_cat_id($unit)||!fv_cat_query($db,'SELECT 1 FROM fv_catalog_units u JOIN fv_catalog_master m ON m.id=u.product_id WHERE u.id=? AND u.active=1 AND '.fv_cat_usable_sql(),[$unit])->fetchColumn()||($quantity!==null&&(!is_int($quantity)||$quantity<0||$quantity>100000000)))throw new InvalidArgumentException('catalog_stock');
     fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity),updated_at=VALUES(updated_at),updated_by=VALUES(updated_by)',[$unit,$quantity,fv_cat_now(),(int)$u['id']]);
 }
+// Read-only candidate search across current and historical masters/units.
+// Name, SKU and GTIN are match hints, never authorization to merge identities.
+function fv_cat_candidates(PDO $db,string $raw):array{
+    $needle=trim($raw);
+    if(strlen($needle)<2||strlen($needle)>120||preg_match('//u',$needle)!==1)throw new InvalidArgumentException('catalog_lookup');
+    $fold=static fn(string $v):string=>function_exists('mb_strtolower')?mb_strtolower($v,'UTF-8'):strtolower($v);
+    $query=$fold($needle);$masters=[];$matches=[];
+    foreach($db->query('SELECT m.id,m.summary,m.active,l.state lifecycle_state FROM fv_catalog_master m LEFT JOIN fv_catalog_lifecycle l ON l.product_id=m.id') as $row){
+        $p=fv_cat_decode($row['summary']);$name=(string)($p['name']??'');$normalized=$fold($name);
+        $masters[$row['id']]=['id'=>$row['id'],'name'=>$name,'status'=>($row['lifecycle_state']??'')==='trashed'?'trashed':((int)$row['active']===1?'available':'source_missing')];
+        $score=$normalized===$query?100:(str_starts_with($normalized,$query)?65:(str_contains($normalized,$query)?35:0));
+        if($score>0)$matches[$row['id']]=[$score,'name','','',''];
+    }
+    foreach($db->query('SELECT product_id,summary FROM fv_catalog_units') as $row){
+        $id=$row['product_id'];if(!isset($masters[$id]))continue;
+        $unit=fv_cat_decode($row['summary']);
+        $sku=(string)($unit['sku']??'');$gtin=(string)($unit['gtin']??'');
+        $score=0;$kind='';
+        if($gtin!==''&&$gtin===$needle){$score=140;$kind='gtin';}
+        elseif($sku!==''&&$fold($sku)===$query){$score=130;$kind='sku';}
+        elseif($sku!==''&&str_contains($fold($sku),$query)){$score=55;$kind='sku';}
+        $label=implode(' · ',array_values(array_filter(array_map(static fn($a)=>is_array($a)?(string)($a['option']??''):'',(array)($unit['attributes']??[])))));
+        if($score>($matches[$id][0]??0))$matches[$id]=[$score,$kind,$sku,$gtin,$label];
+    }
+    $out=[];
+    foreach($matches as $id=>$v)$out[]=[...$masters[$id],'matched_by'=>$v[1],'sku'=>$v[2],'gtin'=>$v[3],'variant'=>$v[4],'score'=>$v[0]];
+    usort($out,static fn($a,$b)=>[$b['score'],$a['name'],$a['id']]<=>[$a['score'],$b['name'],$b['id']]);
+    // Strip internal ranking score, return only the top candidates with a truthful total.
+    $total=count($out);$out=array_slice($out,0,10);
+    foreach($out as &$entry)unset($entry['score']);unset($entry);
+    return ['total'=>$total,'rows'=>$out];
+}
 function fv_cat_list(PDO $db):array{
     $plans=[];foreach($db->query('SELECT product_id,channels FROM fv_catalog_plans') as $r)$plans[$r['product_id']]=fv_cat_decode($r['channels']);
     $stock=[];foreach($db->query('SELECT u.product_id,COUNT(*) n,COUNT(s.quantity) known,SUM(s.quantity) qty FROM fv_catalog_units u LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id WHERE u.active=1 GROUP BY u.product_id') as $r)$stock[$r['product_id']]=((int)$r['known']===(int)$r['n'])?(int)$r['qty']:null;
