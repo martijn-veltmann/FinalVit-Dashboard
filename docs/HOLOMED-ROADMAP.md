@@ -4,6 +4,28 @@
 
 ## Start hier in ChatGPT Work
 
+### Bindende prioriteiten vanaf 23 december 2026
+
+Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt de keuze bij ‘ga door’ en bij concurrerend werk. Zij vervangt eerdere afwijkende planningsvolgordes. Bestaande eisen voor veiligheid, toestemming, testen en productie blijven gelden. Een gerichte opdracht geldt voor die taak. Wijzig de structurele volgorde alleen na een expliciet besluit van Martijn en noteer datum, reden en gevolgen hier.
+
+| Volgorde | Werk | Wanneer is de stap voldoende onderbouwd? |
+|---|---|---|
+| 1 | FinalVit-afbeeldingen en Google Shopping live afronden (D04, #51) | Controleer 11 producten en varianten in NL en EN, alle 22 koppelingen en publieke beelden. Controleer per taal de gegenereerde feed, actuele prijzen en voorraad, verwerking en afkeuringen in Merchant Center. Leg uitzonderingen per artikel vast. Verdere beeldoptimalisatie volgt later in Holomed. |
+| 2 | Concrete trackingproblemen oplossen (T01–T05) | Vergelijk betaalde WooCommerce-orders met GA4 per transactie, waarde en periode. Controleer toestemming, dubbelen, betaalterugkeer, Stape en Ads-toeschrijving. Test herstel over meerdere meetperioden. Leg onverklaarde verschillen vast. Volledige GA4-dekking is geen voorwaarde voor veilige verbeteringen. |
+| 3 | SEO-herstel en commerciële groei (S01–S05) | Controleer oude domeinen en redirects, meet vindbaarheid per land en taal en toets verbeteringen aan verkeer, conversie en betaalde omzet. Geen budgetverhoging op basis van onbevestigde cijfers. |
+| 4 | Centraal assortiment en voorraad in Holomed (H) | Eén productidentiteit met varianten, betrouwbare voorraadbron en gecontroleerde prijzen, teksten en zichtbaarheid per verkoopkanaal. Verifieer synchronisatie en uitzonderingen. |
+| 5 | Automatische marketinganalyse in het Actiecentrum (D, T05, A03) | Dagelijkse controle van bronactualiteit en afwijkingen. Maak per bevinding één opvolgbare actie met bewijs, advies, eigenaar en resultaat. Respecteer persoonlijke meldingsvoorkeuren en goedkeuringsgrenzen. |
+| 6 | Levertraan.nl als eerste eigen webshop realiseren (L) | Start met Green Pasture. Toets de zelfstandig uitrolbare shop met Holomed-koppeling, voorraad, checkout, betaling, orders en metingen. Bewijs werking in de praktijk. |
+| 7 | Mogelijke overstap van FinalVit evalueren | Pas na praktijkbewijs bij Levertraan.nl prestaties, beheerlast, kosten, conversie, meertaligheid, SEO-risico en terugval vergelijken. FinalVit blijft op WordPress/WooCommerce tot een afzonderlijk migratiebesluit. |
+
+**Werkwijze per sessie**
+
+- Controleer eerst main, open PR’s, laatste log en productiebewijs. Benoem het hoogste open punt, de eerstvolgende uitvoerbare stap en het bewijs dat nog ontbreekt. Controleer bij punt 1 eerst de bestaande herstelactie voor vijf producten. Voer een eerdere opdracht nooit blind opnieuw uit.
+- Werk bij een blokkade door aan het eerstvolgende veilige onderdeel en hervat het hogere punt zodra dat kan. Holomed en de voorbereiding van Levertraan.nl mogen parallel doorgaan. Een incident met direct risico voor klanten, betalingen of gegevens gaat voor.
+- Bouw herbruikbare bedrijfslogica in Holomed. Beperk WordPress-maatwerk tot wat de huidige winkel nodig heeft. Houd de bestaande WooCommerce-winkel tijdens alle fasen operationeel.
+- Sluit af met werkpakket, bewijs, openstaande blokkades en volgende stap. Houd ontwikkeld, getest, samengevoegd, uitgerold en live geverifieerd apart. Markeer een prioriteit pas afgerond met passend bewijs.
+
+
 H02 · Productinformatiecontrole (23 december 2026) — [controleverslag](FINALVIT-PRODUCTCONTROLE.md). rc.30 onderscheidt tekstgoedkeuring van kanaalvrijgave. Geen automatische publicatie. Eerst de gel 188 ml, daarna alle overige Green Pasture NL/EN per EU-variant. Staging retourtermijn en beelden gecontroleerd in opslag. Open: etiketbewijs, visuele controle en afzonderlijke livegoedkeuring.
 
 ### Vaste startprompt voor een nieuwe sessie
@@ -22,7 +44,7 @@ Deze samenvatting vervangt oudere statusmeldingen voor dezelfde onderdelen. De l
 
 - **1A · Dagelijkse gegevens.** FinalVit automatisch 19 en 20 december 13/13. Op 21 december mislukte Woo om 05.00 uur. Handmatig hersteld om 10.15 uur op rc.15. Detailstatus hieronder.
 - **1B · D04/T03.** [PR #30](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/30) gemerged, alle CI-jobs geslaagd, rc.15 live bevestigd door eigenaar. Historische lijnen 2023–2025 en actuele 2026-reeks elk 12/12 zichtbaar. Dagronde 05:00 als success zichtbaar; onafhankelijke Woo-databasecontrole van gisteren en vandaag op dezelfde peildatum sluit aan. Jaarbedrag blijft bekend deel; volledige reconciliatie, Mollie en persoonlijke opslagmelding open.
-- **1B · T01–T04 blijft prioriteit.** Laatst vastgelegd zijn GTM web v23 en server v5, met vier webconcepten en drie serverconcepten. Controleer eerst of dit nog klopt. Consent, ontdubbeling en aansluiting WooCommerce, GA4 en Ads blijven open. Laat concepten geparkeerd tot gecontroleerde tests en akkoord. Zie [trackingaudit](FINALVIT-TRACKING-AUDIT.md).
+- **1B · T01–T04 valt onder prioriteit 2.** Laatst vastgelegd zijn GTM web v23 en server v5, met vier webconcepten en drie serverconcepten. Controleer eerst of dit nog klopt. Consent, ontdubbeling en aansluiting WooCommerce, GA4 en Ads blijven open. Laat concepten geparkeerd tot gecontroleerde tests en akkoord. Zie [trackingaudit](FINALVIT-TRACKING-AUDIT.md).
 - **1C, 2, 3.** SEO deels voorbereid. Bereid AI-analyse en Actiecentrum voor. Productieautomatisering en advertentiesturing op onbewezen cijfers blijven uit.
 
 ### Eerstvolgende controle en parallelle planning
@@ -325,3 +347,7 @@ Afstemming parallelle productinformatie-werkstroom: rc.30 is inmiddels gemerged 
 ### 2026-12-23 · rc.32 · Exact-hoofdgetal en bestelgeluid
 
 Rc.31 gemerged (#50, 7b51a3ff0bc1cd5849d01e5304bbc3f31c830ac8). Eigenaar akkoord met prominent Exact vrije voorraadgetal en vraagt persoonlijke bestelnotificatie met kassageluid en minuutcontrole. Alleen geldige vrije voorraad als hoofdgetal; fysiek apart, onvolledige varianttotalen niet optellen, bestaande kanaallimieten en voorraadregels ongewijzigd. Nieuwe betaalde FinalVit-bestellingen (processing/completed + betaalmoment), persoonlijke opt-in, stil/kassa/bel/subtiel, volume, testgeluid, eenmalige geluidsclaim per gebruiker. Eén gedeelde read-only Woo scan per minuut, minimale velden, overlap en deduplicatie, onvolledige scan schuift peildatum niet op. Browsercontrole bij open portaal, afzonderlijke CLI-minuuttaak voorbereid voor gesloten portaal; hostingtaak en echte geluidstest nog uitvoeren. Geen externe writes, geen AI of wijzigingen in voorraad/mapping. Andere kanalen later.
+
+### 2026-12-23 · Besluit werkvolgorde
+
+De [zeven prioriteiten](#bindende-prioriteiten-vanaf-23-december-2026) sturen alle vervolgsessies. AGENTS.md verwijst naar dezelfde afspraak. Geen wijziging aan software of productie.
