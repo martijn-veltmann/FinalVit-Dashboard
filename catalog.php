@@ -15,6 +15,11 @@ try{
     $admin=$u['role']==='admin';$dir=fv_private_dir();$db=fv_db();fv_cat_schema($db);fv_cat_content_schema($db);fv_media_schema($db);fv_inv_schema($db);
     $groups=fv_cat_channels($dir);$registry=fv_cat_flat_channels($groups);
     if($method==='GET'){
+        if(array_key_exists('lookup',$_GET)){
+            if(!$admin)fv_cat_reply(403,['error'=>'admin_required']);
+            if(!is_string($_GET['lookup']))throw new InvalidArgumentException('catalog_lookup');
+            fv_cat_reply(200,['lookup'=>fv_cat_candidates($db,$_GET['lookup'])]);
+        }
         $id=$_GET['id']??null;
         if($id!==null){
             if(!is_string($id))throw new InvalidArgumentException('catalog_product');
