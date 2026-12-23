@@ -492,7 +492,7 @@ async function nativeSave(){
   const result=await request({action:"native_draft_create",product:spec});
   const id=result.native_draft?.product_id;
   if(!id)throw Error("catalog_unavailable");
-  state.newProduct=null;await load(true);await openProduct(id);
+  state.newProduct=null;await load(true);state.busy=false;await openProduct(id);
   state.notice=t("Concept bewaard in Holomed. Er is niets gepubliceerd.","Draft saved in Holomed. Nothing was published.","Entwurf in Holomed gespeichert. Nichts wurde veröffentlicht.");
  }catch(e){state.error=message(e)}
  finally{state.busy=false;redraw()}
