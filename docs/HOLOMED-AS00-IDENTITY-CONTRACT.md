@@ -103,6 +103,14 @@ Geen van de vier velddefinities is als verplicht geconfigureerd (`required=0`). 
 
 **Gevolg voor B02/B03:** behoud de originele ACF-gegevens ongewijzigd als bronlaag; normaliseer claims, ingrediënten en gebruik pas na expliciete betekenis- en bewijsregels. Kanaalmapping mag geen commercieel/medisch feit afleiden uit de aanwezigheid van een checkbox.
 
+## 4e. Onderzochte subvelden: geen ingrediëntendatabase
+
+De repeater `key_ingredients` bestaat uit drie aangetroffen subvelden: `ki_afbeelding` (**image**), `ki_titel` (**text**) en `ki_tekst` (**textarea**). Het is daarmee een *presentatieblok* voor geselecteerde ingrediënten, geen bewezen volledige samenstellingslijst. De toekomstige PIM-ingrediënten/etiketbron mag niet automatisch uit deze marketingrepeater worden gevuld.
+
+De repeater `faq_items_product` bestaat uit `faq_question` (**text**) en `faq_answer` (**textarea**). Bewaar rijstructuur, volgorde en taal; kopieer geen Nederlandse FAQ als Duitse vertaling.
+
+De volledige definitie van `dieet_beperkingen` bevestigt naast de eerder genoemde opties onder meer `Gekweekt zonder hormonen`, `Gekweekt zonder antibiotica`, `In de wei gekweekt`, `Grasgevoerd`, `Duurzaam geproduceerd`, `BPA-vrij` en `NON-GMO getest`. Dit zijn verschillende typen product-, herkomst-, productie- en materiaalclaims. **B02-grens:** sla de oorspronkelijke keuze als bronwaarneming op; alleen afzonderlijk gevalideerde claims met bewijs en marktregels krijgen een genormaliseerde, publiceerbare betekenis.
+
 ## 5. Open technische keuzes (met voorlopige voorkeur)
 
 - **B01:** eenvoudige producten en echte varianten als eerste native *concept*-scope; bestaande bundels intact en alleen lezen zolang P03 niet is bewezen.
