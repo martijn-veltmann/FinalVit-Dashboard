@@ -27,7 +27,7 @@ async function request(action=null,query=""){
  let d;try{d=await res.json()}catch{throw Error("catalog_unavailable")}
  if(!res.ok)throw Error(d.error||"catalog_unavailable");return d;
 }
-function message(e){const code=e?.message||"";return({invalid_selection:t("Controleer de ingevoerde velden.","Check the entered fields.","Eingabefelder prüfen."),catalog_busy:t("Er loopt al een importstap. Probeer opnieuw.","An import step is running. Try again.","Ein Importschritt läuft. Erneut versuchen."),woo_not_connected:t("Koppel eerst WooCommerce met leesrechten.","Connect WooCommerce read access first.","WooCommerce zuerst mit Lesezugriff verbinden."),catalog_unavailable:t("Catalogus tijdelijk niet bereikbaar.","Catalogue temporarily unavailable.","Katalog vorübergehend nicht verfügbar."),catalog_native_conflict:t("Dit concept is intussen gewijzigd. Bewaar je tekst elders en open het product opnieuw.","This draft has changed. Save your text elsewhere and reopen the product.","Dieser Entwurf wurde inzwischen geändert. Text sichern und Produkt erneut öffnen."),admin_required:t("Alleen beheerders kunnen wijzigen.","Only administrators can edit.","Nur Administratoren können Änderungen vornehmen.")})[code]||t("Actie niet uitgevoerd. Probeer opnieuw.","Action not completed. Try again.","Aktion nicht ausgeführt. Erneut versuchen.")}
+function message(e){const code=e?.message||"";return({invalid_selection:t("Controleer de ingevoerde velden.","Check the entered fields.","Eingabefelder prüfen."),catalog_busy:t("Er loopt al een importstap. Probeer opnieuw.","An import step is running. Try again.","Ein Importschritt läuft. Erneut versuchen."),woo_not_connected:t("Koppel eerst WooCommerce met leesrechten.","Connect WooCommerce read access first.","WooCommerce zuerst mit Lesezugriff verbinden."),catalog_unavailable:t("Catalogus tijdelijk niet bereikbaar.","Catalogue temporarily unavailable.","Katalog vorübergehend nicht verfügbar."),catalog_native_disabled:t("Nieuwe concepten zijn nog niet vrijgegeven.","Native drafts are not enabled yet.","Neue Entwürfe sind noch nicht freigegeben."),catalog_native_conflict:t("Dit concept is intussen gewijzigd. Bewaar je tekst elders en open het product opnieuw.","This draft has changed. Save your text elsewhere and reopen the product.","Dieser Entwurf wurde inzwischen geändert. Text sichern und Produkt erneut öffnen."),admin_required:t("Alleen beheerders kunnen wijzigen.","Only administrators can edit.","Nur Administratoren können Änderungen vornehmen.")})[code]||t("Actie niet uitgevoerd. Probeer opnieuw.","Action not completed. Try again.","Aktion nicht ausgeführt. Erneut versuchen.")}
 function redraw(){if(root?.isConnected)draw()}
 async function load(force=false){
  if(state.load)return state.load;
@@ -472,7 +472,7 @@ function detailView(body){
 
 function nativeToken(){const bytes=new Uint8Array(16);if(!globalThis.crypto?.getRandomValues)throw Error("catalog_unavailable");crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")}
 function nativeStart(){
- if(state.busy||!state.data?.can_edit)return;
+ if(state.busy||!state.data?.can_native_create)return;
  state.newProduct={name:"",form:"single",axisLabel:"",values:[],request_id:nativeToken()};
  state.detail=null;state.error="";state.notice="";redraw();root?.querySelector(".hc-native-form input")?.focus();
 }
@@ -559,7 +559,7 @@ function draw(){
   const back=button(t("‹ Terug naar assortiment","‹ Back to catalogue","‹ Zurück zum Sortiment"),()=>{if(hasChanges()&&!window.confirm(t("Niet-opgeslagen kanaalkeuze verwerpen?","Discard unsaved channel selection?","Nicht gespeicherte Kanalauswahl verwerfen?")))return;state.detail=null;state.draft=null;state.error="";state.notice="";redraw()},"hc-back");
   const native=p.flags?.includes("native_draft");
   const tools=node("div","hc-product-tools",native?tx("span",t("Concept · alleen Holomed","Draft · Holomed only","Entwurf · nur Holomed"),"hc-tag"):availabilityControl(p));
-  if(native&&state.data.can_edit&&state.detail.native_draft&&!state.renameDraft){
+  if(native&&state.data.can_native_create&&state.detail.native_draft&&!state.renameDraft){
    const edit=button(t("Productnaam aanpassen","Change product name","Produktname ändern"),()=>{state.renameDraft={name:p.name,revision:state.detail.native_draft.revision};redraw();root?.querySelector(".hc-native-rename input")?.focus()},"hc-tag");
    tools.append(edit);
   }
@@ -569,7 +569,7 @@ function draw(){
  }else{
   const items=[["products",t("Producten","Products","Produkte")],["channels",t("Verkoopkanalen","Sales channels","Vertriebskanäle")],["publications",t("Publicaties","Publications","Veröffentlichungen")]];if(state.data.can_edit)items.push(["trash",t("Prullenbak","Trash","Papierkorb")]);
   root.append(importHeader(),tabs(items,state.tab,changeTab));
-  if(state.tab==="products"&&state.data.can_edit&&!state.newProduct)root.append(node("div","hc-product-tools",button(t("+ Nieuw product","+ New product","+ Neues Produkt"),nativeStart,"hc-primary")));
+  if(state.tab==="products"&&state.data.can_native_create&&!state.newProduct)root.append(node("div","hc-product-tools",button(t("+ Nieuw product","+ New product","+ Neues Produkt"),nativeStart,"hc-primary")));
   if(state.tab==="products"){overviewRoot=tx("div",null,"hi-catalog-strip");root.append(overviewRoot);void window.HolomedInventory.mountOverview(overviewRoot,inventoryConfig(),"catalog")}
  }
  const body=tx("div",null,"hc-body");root.append(body);
