@@ -38,6 +38,7 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
     $version=$profile['version']??null;$scope=$profile['scope']??null;$rules=$profile['rules']??null;
     if(!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules)||count($rules)===0)throw new InvalidArgumentException('mapping_profile');
     foreach(['channel','account','market','product_type','locale'] as $k)if(($scope[$k]??null)!==$context[$k])throw new InvalidArgumentException('mapping_scope_mismatch');
+    $profileHash=hash('sha256',json_encode(['version'=>$version,'scope'=>$scope,'rules'=>$rules],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     $issues=[];$out=[];$provenance=[];$targets=[];
     foreach($rules as $rule){
         if(!is_array($rule)||!fv_map_key($rule['source']??null)||!fv_map_key($rule['target']??null)||!is_string($rule['datatype']??null)||!is_string($rule['output_type']??null))throw new InvalidArgumentException('mapping_rule');
@@ -65,6 +66,9 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
         if(!is_string($fact['origin']??null)||trim($fact['origin'])===''){
             fv_map_issue($issues,$target,$source,'missing_provenance');continue;
         }
+        if(!is_string($fact['revision']??null)||!preg_match('/^[a-f0-9]{64}$/D',$fact['revision'])){
+            fv_map_issue($issues,$target,$source,'missing_source_revision');continue;
+        }
         if(($fact['review']??null)!=='approved'){
             fv_map_issue($issues,$target,$source,'not_reviewed');continue;
         }
@@ -89,7 +93,7 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
         }
         if(!fv_map_valid_type($v,$rule['output_type'])){fv_map_issue($issues,$target,$source,'invalid_output_type');continue;}
         $out[$target]=$v;
-        $provenance[$target]=['source'=>$source,'origin'=>$fact['origin'],'source_state'=>$fact['state'],'profile_version'=>$version];
+        $provenance[$target]=['source'=>$source,'origin'=>$fact['origin'],'source_state'=>$fact['state'],'source_revision'=>$fact['revision'],'profile_version'=>$version,'profile_hash'=>$profileHash];
     }
-    return ['ready'=>$issues===[],'outbound'=>$out,'issues'=>$issues,'provenance'=>$provenance,'profile_version'=>$version,'context'=>$context];
+    return ['ready'=>$issues===[],'outbound'=>$out,'issues'=>$issues,'provenance'=>$provenance,'profile_version'=>$version,'profile_hash'=>$profileHash,'context'=>$context];
 }
