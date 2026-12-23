@@ -29,3 +29,14 @@ In `fv_cat_commit()` deactiveerde de bestaande import alle records in `fv_catalo
 De eerste vier zijn voor deze beperkte wijziging; 5 en 6 blijven harde **AS-01 releasegates**. Zonder hun oplossing mag niemand deze patch als volledig werkend native productbeheer presenteren.
 
 **Releasebeleid:** deze branch is nog geen afzonderlijke portalrelease en krijgt pas bij bundeling met de definitieve AS-01-functionaliteit en geslaagde tests een passend, in alle bestanden consistent versienummer conform AGENTS.md. Live data, Cloud86 en issue #56/B10 blijven onaangeroerd.
+
+## Aanvullende ontwikkelproef · native conceptkern
+
+Dezelfde concept-PR bevat inmiddels een **niet-gepubliceerde** `portal-catalog-native.php`-kern met getypeerde, expliciet geselecteerde variantopties, native product-/unitidentiteiten, onbekende voorraad en lege kanaalselectie. De aanvraag wordt per beheerder met een 32-tekens token gededupliceerd: exact herhalen retourneert dezelfde identiteiten, een afwijkend tweede verzoek met dezelfde token wordt geweigerd. Verborgen/ongeldige extra productvelden worden niet stilzwijgend genegeerd.
+
+De bestaande `catalog.php`-authenticatie en Origin/headercontroles blijven van toepassing op een nieuwe `native_draft_create`-actie. De voorgestelde interface in `holomed-catalog.js` gebruikt een begrijpelijke eenvoudige of variabele conceptflow in NL/EN/DE; huidige interfaceproef is **nog geen volwaardige editor of medewerkeracceptatie**. Geen publicatie, import naar Woo, prijs-/voorraadaanpassing of marktplaatskoppeling.
+
+**Nieuwe checks:** de bestaande MariaDB-auth-test draait ook de native-only bronisolatie-, linkbehoud-, getypeerde variant- en request-id-retryproeven; de responsive Chrome-workflow controleert een eenvoudig en een variabel concept met uitsluitend fixtures. Werkelijke testuitkomsten zijn uitsluitend de groene status van de *laatste* PR-head, niet van eerdere commits.
+
+**Nog noodzakelijk vóór release:** eigen herstelbare conceptbewerking met revisie-/conflictcontrole, organisatie-/connector-scope, meertalig feitenmodel, volledige import-/rollback- en historische compatibiliteitstests, een echte keuze voor veldverantwoordelijkheden, medewerkerbediening op desktop/tablet/mobiel, readback en versiebeheer. Een demo-flow bewijst geen gereed assortiment.
+
