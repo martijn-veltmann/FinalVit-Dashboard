@@ -25,6 +25,7 @@ try{
     if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('inventory_request');
     switch($input['action']??''){
         case 'mapping_register':fv_inv_reply(200,['mapping'=>fv_exact_register($db,$u,$input)]);
+        case 'mapping_hints':fv_inv_reply(200,fv_exact_save_hints($db,$u,$input));
         case 'mapping_save':fv_inv_reply(200,['mapping'=>fv_exact_save($db,$u,$input)]);
         case 'save':fv_inv_save($db,$u,$input,$groups);fv_inv_reply(200,['ok'=>true]);
         case 'preview':fv_inv_reply(200,['preview'=>fv_inv_import_preview($db,$input)]);
