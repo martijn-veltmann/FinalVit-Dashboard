@@ -2,6 +2,8 @@
 
 22 december 2026 · Alleen voorbereiding. Geen vrijgave voor productie. Werk per taal en op SKU, nooit op gekopieerde post-ID’s. De live webshop blijft leidend voor prijs, voorraad, productlinks en bestellingen.
 
+23 december 2026 · Na expliciet akkoord beide Merchant Center-bronnen GS-feed-en-FinalVit en GS-feed-NL-FinalVit van 00.00 naar dagelijks 03.00 Europe/Amsterdam gezet. Beide schema’s na herladen bevestigd. Geen handmatige ophaling of webshopwijziging. Eerste verwerking nog onbevestigd. Controle gepland 24 december 06.15, inclusief voorraad PectaSol-C 454 g in beide talen. Bij terugval van alleen deze planningswijziging na akkoord beide tijden terug naar 00.00. Behoud 03.00 bij een afzonderlijke feedrollback.
+
 ### 23 december 2026 · Controle na de nachtelijke generatie
 
 AdTribes live NL 00.16.37 en EN 00.16.45, elk 39 unieke XML-artikelen. Staging nog 37 per taal uit de generatie van 22 december. De twee automatische acties staan gepland voor 23 december 10.42.56 UTC (11.42.56 Amsterdam). Controle na afloop blijft open. De AdTribes-tellers 224 en 222 komen niet overeen met de XML-aantallen. Tel de unieke g:id-waarden.
