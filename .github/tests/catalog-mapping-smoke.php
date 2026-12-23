@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Synthetic fixtures only. No live product IDs, connections, prices or API writes.
 require_once __DIR__.'/../../portal-catalog-mapping.php';
 function map_assert(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
-function map_fact(mixed $value,string $state='confirmed',string $review='approved'):array{return ['state'=>$state,'value'=>$value,'origin'=>'synthetic:test-fixture','review'=>$review];}
+function map_fact(mixed $value,string $state='confirmed',string $review='approved'):array{return ['state'=>$state,'value'=>$value,'origin'=>'synthetic:test-fixture','revision'=>str_repeat('a',64),'review'=>$review];}
 function map_fixture_profile(array $context):array{
  return ['version'=>'test.1','scope'=>array_intersect_key($context,array_flip(['channel','account','market','product_type','locale'])),
  'rules'=>[
@@ -37,9 +37,13 @@ $bad=$values;$bad['taste']=map_fact('vanilla');
 map_assert(in_array('unmapped_value',array_column(fv_map_dryrun($ctx,$bad,$profile)['issues'],'code'),true),'Unknown option cannot be passed through');
 $bad=$values;$bad['name']=map_fact('Unreviewed','confirmed','pending');
 map_assert(in_array('not_reviewed',array_column(fv_map_dryrun($ctx,$bad,$profile)['issues'],'code'),true),'AI or employee proposal not confirmed');
+$bad=$values;unset($bad['name']['revision']);
+map_assert(in_array('missing_source_revision',array_column(fv_map_dryrun($ctx,$bad,$profile)['issues'],'code'),true),'Missing source revision blocks mapping');
+$changed=$profile;$changed['rules'][2]['value_map']['neutral']='unflavored';
+map_assert(fv_map_dryrun($ctx,$values,$changed)['profile_hash']!==$done['profile_hash'],'Rule change invalidates prior profile hash even with same version label');
 $bad=$values;$bad['name']['origin']='';
 map_assert(in_array('missing_provenance',array_column(fv_map_dryrun($ctx,$bad,$profile)['issues'],'code'),true),'No source means no valid outbound text');
-$bad=$values;$bad['identifier']=['state'=>'not_applicable','value'=>null,'origin'=>'synthetic:test-fixture','review'=>'approved'];
+$bad=$values;$bad['identifier']=['state'=>'not_applicable','value'=>null,'origin'=>'synthetic:test-fixture','revision'=>str_repeat('a',64),'review'=>'approved'];
 map_assert(in_array('not_applicable',array_column(fv_map_dryrun($ctx,$bad,$profile)['issues'],'code'),true),'Not applicable cannot bypass a required marketplace field');
 $badProfile=$profile;$badProfile['rules'][3]['conversion']['verified']=false;
 map_assert(in_array('mapping_unverified_conversion',array_column(fv_map_dryrun($ctx,$values,$badProfile)['issues'],'code'),true),'Unverified conversion blocks shipment');
