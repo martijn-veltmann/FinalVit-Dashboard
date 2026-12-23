@@ -28,6 +28,14 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     $now=fv_cat_now();
     fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?)',[$nativeUnit,7,$now,(int)$actor['id']]);
     fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?)',['woo-p-992011:unit',5,$now,(int)$actor['id']]);
+    // A malformed/incomplete snapshot with an orphaned variant is not evidence that an existing product vanished.
+    fv_cat_query($db,'DELETE FROM fv_catalog_stage');
+    fv_cat_query($db,'INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,?,?)',[992099,'variation',fv_cat_json(['id'=>992099,'parent_id'=>992098,'attributes'=>[]])]);
+    try{fv_cat_commit($db);throw new LogicException('Incomplete snapshot committed');}
+    catch(RuntimeException $e){verify($e->getMessage()==='missing_variant_parent','Incomplete variant snapshot rejected');}
+    verify(fv_cat_product_exists($db,'woo-p-992011'),'Rejected import cannot retire prior source product');
+    verify(fv_cat_product_exists($db,$nativeProduct),'Rejected import cannot retire native product');
+    verify((int)fv_cat_query($db,'SELECT active FROM fv_catalog_records WHERE source_id=?',[992011])->fetchColumn()===1,'Source observation remains active after rejected snapshot');
     // Incomplete staging is just a candidate: before the commit, the last complete usable snapshot survives.
     fv_cat_query($db,'DELETE FROM fv_catalog_stage');
     fv_cat_query($db,'INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,?,?)',[992012,'product',fv_cat_json($fixture(992012,'Synthetic Woo replacement'))]);
