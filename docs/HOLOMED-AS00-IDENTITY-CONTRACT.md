@@ -80,6 +80,14 @@ Werkelijke actieve versies op 23-12-2026: WooCommerce **11.4.1**, WPML Multiling
 
 Deze lezing bevestigt huidige bronidentiteiten, maar nog geen veilige cross-language write-route, ACF-veldsemantiek of meertalige publicatie.
 
+## 4c. ACF-/metadata-aanwezigheid uit proefset (read-only)
+
+Op 23-12 is zonder inhoud te exporteren voor P01/P02/P03 de aanwezigheid en ruwe byte-lengte van geselecteerde metavelden onderzocht. Bij gel-parent 10726 zijn `gebruik` (231 bytes), `dieet_beperkingen` (277), `feed_title` (53), `key_ingredients` (1) en `faq_items_product` (2) aanwezig; bij NL-parent 18437 zijn respectievelijk 257, 277, 49, 1 en 2 bytes aangetroffen. Op zes gel-varianten staat `_wcml_duplicate_of_variation`; verdere sleutelwaarden en duplicaatsemantiek moeten samen met WPML worden gecontroleerd. De gel-varianten tonen in deze **beperkte veldset** geen `gebruik`/`dieet_beperkingen`-waarden, wat niet bewijst dat alle variantgegevens gelijk zijn.
+
+Bij P01 Maca staat `gebruik` (112 bytes) en een **lege** `dieet_beperkingen`-waarde. Bij P03 DUOPACK staat `gebruik` (847 bytes) en ook een lege `dieet_beperkingen`-waarde. Beide lege velden mogen niet naar de productclaim 'geen allergenen/beperkingen' worden omgezet. `key_ingredients` met lengte 1 mag evenmin zonder type-/waardevalidatie als echte ingrediëntenlijst worden geïnterpreteerd. `_woosea_ean` is op de onderzochte ouders leeg, ook bij Maca met een WooCommerce product-GTIN; feed-veld en productidentificatie zijn aparte bronvelden.
+
+**AS-00 vervolg:** ACF-veldtype, repeaterstructuur, echte betekenis, getoetste inhoudelijke eigenaar en relevante variant-uitzonderingen onderzoeken vóór consolidatie. Deze deelproef bevestigt uitsluitend veldpresentie en byte-lengtes.
+
 ## 5. Open technische keuzes (met voorlopige voorkeur)
 
 - **B01:** eenvoudige producten en echte varianten als eerste native *concept*-scope; bestaande bundels intact en alleen lezen zolang P03 niet is bewezen.
