@@ -41,7 +41,7 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
     $profileHash=hash('sha256',json_encode(['version'=>$version,'scope'=>$scope,'rules'=>$rules],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     $issues=[];$out=[];$provenance=[];$targets=[];
     foreach($rules as $rule){
-        if(!is_array($rule)||!fv_map_key($rule['source']??null)||!fv_map_key($rule['target']??null)||!is_string($rule['datatype']??null)||!is_string($rule['output_type']??null))throw new InvalidArgumentException('mapping_rule');
+        if(!is_array($rule)||array_diff(array_keys($rule),['source','target','datatype','output_type','required','required_if','passthrough','value_map','conversion'])||!fv_map_key($rule['source']??null)||!fv_map_key($rule['target']??null)||!is_string($rule['datatype']??null)||!is_string($rule['output_type']??null))throw new InvalidArgumentException('mapping_rule');
         $source=$rule['source'];$target=$rule['target'];
         if(isset($targets[$target]))throw new InvalidArgumentException('mapping_duplicate_target');
         $targets[$target]=true;
@@ -52,7 +52,7 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
             $condition=$rule['required_if'];
             if(!is_array($condition)||!fv_map_key($condition['source']??null)||!array_key_exists('equals',$condition))throw new InvalidArgumentException('mapping_condition');
             $when=$values[$condition['source']]??null;
-            if(!is_array($when)||!in_array($when['state']??null,['confirmed','inherited','overridden'],true)){
+            if(!is_array($when)||!in_array($when['state']??null,['confirmed','inherited','overridden'],true)||($when['review']??null)!=='approved'||!is_string($when['origin']??null)||trim($when['origin'])===''||!is_string($when['revision']??null)||!preg_match('/^[a-f0-9]{64}$/D',$when['revision'])){
                 fv_map_issue($issues,$target,$condition['source'],'condition_unknown');
                 continue;
             }
