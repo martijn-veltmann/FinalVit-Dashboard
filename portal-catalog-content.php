@@ -49,6 +49,32 @@ function fv_cat_text_saved(array $detail,string $locale,string $channel=''):?arr
 }
 function fv_cat_text_hash(array $v):string{return hash('sha256',fv_cat_json($v));}
 function fv_cat_text_revision(?array $row):?string{return $row===null?null:fv_cat_text_hash([$row['fields'],$row['state'],$row['source_hash'],$row['updated_at']]);}
+// H02: editorial approval alone is never permission to distribute a product.
+function fv_cat_release_reason(array $detail,string $channel,string $locale,array $fields,bool $reviewed):string{
+    $product=$detail['product'];
+    $identity=[$product['brand']??'', $product['name']??'', $product['source_ids']??[], $fields['title']??''];
+    foreach($detail['records'] as $record){
+        $p=$record['payload']??[];
+        $identity[]=[$p['name']??'', $p['brands']??[], $p['sku']??''];
+    }
+    $gp=preg_match('/green[\s-]*pasture|GPR-FCOB-|\b(?:10726|18437)\b/i',fv_cat_json($identity));
+    if($gp&& !$reviewed)return 'eu_label';
+    if($channel===''||!$reviewed||empty($product['id'])||trim($fields['title']??'')==='')return 'review';
+    // Reviewed via PR only. No client-supplied approvals. Include raw product
+    // records (including nutrition tables) and variant data in the fingerprint.
+    $dossiers=[];
+    $key=fv_cat_text_hash([$product['id'],$channel,$locale,$fields,$detail['records'],$detail['units']??[],$detail['texts']]);
+    $proof=$dossiers[$key]??null;
+    if(empty($proof['eu_label_revision'])||empty($proof['reviewer'])||empty($proof['checked_at']))return $gp?'eu_label':'dossier';
+    return 'verified';
+}
+
+function fv_cat_channel_payload(array $detail,string $locale,string $channel,array $registry):?array{
+    if($channel==='')return null;
+    $ctx=fv_cat_text_context($detail,$locale,$channel,$registry);
+    return ($ctx['release_reason']??null)==='verified'?$ctx['fields']:null;
+}
+
 function fv_cat_text_context(array $detail,string $locale,string $channel,array $registry):array{
     $source=$detail['product']['source_locale'];
     if(!fv_cat_locale($locale)&&!($locale==='und'&&$source==='und'&&$channel===''))throw new InvalidArgumentException('catalog_locale');
@@ -85,7 +111,9 @@ function fv_cat_text_context(array $detail,string $locale,string $channel,array 
     $legacyStale=$locale!==$source&&$imported!==null&&$sourceSaved!==null&&!hash_equals($sourceImportHash,$canonicalHash);
     $centralStale=$central!==null?!hash_equals($central['source_hash'],$centralBasisHash):$legacyStale;
     $stale=$channel===''?$centralStale:($centralStale||($row!==null&&!hash_equals($row['source_hash'],$basisHash)));
-    return ['locale'=>$locale,'channel'=>$channel,'fields'=>$fields,'basis_fields'=>$basisFields,'basis_locale'=>$basisLocale,'source_locale'=>$source,'status'=>$status,'stale'=>$stale,'basis_hash'=>$basisHash,'revision'=>fv_cat_text_revision($row),'updated_at'=>$row['updated_at']??null,'needs_central'=>$needsCentral,'can_suggest'=>$source!=='und'&&$locale!=='und'&&!$needsCentral&&($channel!==''||$locale!==$source)&&trim((string)($basisFields['title']??''))!==''];
+    $reviewed=!$needsCentral&&!$stale&&$status==='approved'&&($central['state']??null)==='approved'
+        &&($sourceSaved['state']??null)==='approved'&&hash_equals($sourceSaved['source_hash'],$sourceImportHash);
+    return ['release_reason'=>fv_cat_release_reason($detail,$channel,$locale,$fields,$reviewed),'locale'=>$locale,'channel'=>$channel,'fields'=>$fields,'basis_fields'=>$basisFields,'basis_locale'=>$basisLocale,'source_locale'=>$source,'status'=>$status,'stale'=>$stale,'basis_hash'=>$basisHash,'revision'=>fv_cat_text_revision($row),'updated_at'=>$row['updated_at']??null,'needs_central'=>$needsCentral,'can_suggest'=>$source!=='und'&&$locale!=='und'&&!$needsCentral&&($channel!==''||$locale!==$source)&&trim((string)($basisFields['title']??''))!==''];
 }
 function fv_cat_content_overview(array $detail,array $registry):array{
     $source=$detail['product']['source_locale'];
@@ -97,7 +125,7 @@ function fv_cat_content_overview(array $detail,array $registry):array{
     $available=array_values(array_unique([...$locales,'en','nl','de','fr','it','es','pl','sv','tr','ar','hi','ja','cs','sk','hu','pt','da','fi','no','ro','el','bg','hr','sl','et','lv','lt','uk','ko','zh','id','th','vi']));
     $summary=static function(string $l,string $c)use($detail,$registry,$required):array{
         $v=fv_cat_text_context($detail,$l,$c,$registry);
-        return ['locale'=>$l,'status'=>$v['status'],'stale'=>$v['stale'],'required_by'=>$required[$l]??[],'needs_central'=>$v['needs_central']];
+        return ['release_reason'=>$v['release_reason'],'locale'=>$l,'status'=>$v['status'],'stale'=>$v['stale'],'required_by'=>$required[$l]??[],'needs_central'=>$v['needs_central']];
     };
     $scopes=[['channel'=>'','rows'=>array_map(static fn($l)=>$summary($l,''),$locales)]];
     foreach($detail['channels'] as $id){
