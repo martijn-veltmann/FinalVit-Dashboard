@@ -2,6 +2,14 @@
 
 22 december 2026 · Alleen voorbereiding. Geen vrijgave voor productie. Werk per taal en op SKU, nooit op gekopieerde post-ID’s. De live webshop blijft leidend voor prijs, voorraad, productlinks en bestellingen.
 
+### 23 december 2026 · Controle na de nachtelijke generatie
+
+AdTribes live NL 00.16.37 en EN 00.16.45, elk 39 unieke XML-artikelen. Staging nog 37 per taal uit de generatie van 22 december. De twee automatische acties staan gepland voor 23 december 10.42.56 UTC (11.42.56 Amsterdam). Controle na afloop blijft open. De AdTribes-tellers 224 en 222 komen niet overeen met de XML-aantallen. Tel de unieke g:id-waarden.
+
+Enige afwijking buiten de afgesproken verschillen is ECO-PEC-C-POW-454GR in beide talen. Zowel WooCommerce-productmeta als de opzoektabel en de twee livefeeds melden uitverkocht. Staging meldt beschikbaar. Neem bij proefvergelijking de actuele productiestatus over en blokkeer bij afwijking tussen WooCommerce en de nieuwe uitvoer. Nooit de beschikbaarheid van staging kopiëren.
+
+Met custom_label_0 vastgehouden en de twee uitsluitingen toegepast zijn 79 EN- en 97 NL-veldwijzigingen lokaal gesimuleerd. Resultaat 37 per taal, behoud van prijs, voorraadstatus, GTIN, beide links en label, inclusief uitverkochte PectaSol-C. Dit controleert de veldwaarden, geen mediabereikbaarheid of verwerking door Google. Geen productiehandeling.
+
 ## Gecontroleerde uitgangssituatie
 
 | Kenmerk | EN | NL |
