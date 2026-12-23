@@ -76,5 +76,16 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     verify(fv_cat_product_exists($db,$nativeProduct),'Native product survives both blocked imports');
     verify(fv_cat_native_draft_read($db,$nativeProduct)['revision']===$nativeVersion,'Accepted native edit survives rejected snapshots');
     $db->exec('DELETE FROM fv_catalog_stage');
+    // Count mismatch remains a hard stop, even if a candidate has a valid product.
+    for($i=0;$i<22;$i++){
+        $id=993000+$i;
+        fv_cat_query($db,"INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,'product',?)",[$id,fv_cat_json($fixture($id,'Synthetic full source '.$i))]);
+    }
+    fv_cat_query($db,"UPDATE fv_catalog_import SET phase='commit',expected=23 WHERE id=1");
+    try{fv_cat_commit($db);throw new LogicException('Expected-count mismatch committed');}
+    catch(RuntimeException $e){verify($e->getMessage()==='source_snapshot_mismatch','Mismatched import count rejected');}
+    verify(fv_cat_product_exists($db,'woo-p-993000'),'Mismatched count leaves last known-good source active');
+    fv_cat_query($db,"UPDATE fv_catalog_import SET phase='complete',expected=22 WHERE id=1");
+    $db->exec('DELETE FROM fv_catalog_stage');
 
 }
