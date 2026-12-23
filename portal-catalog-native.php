@@ -3,6 +3,7 @@ declare(strict_types=1);
 // AS-01/AS-02 experimental native concept kernel: never publishes or changes external sources.
 require_once __DIR__.'/portal-catalog.php';
 
+function fv_cat_native_enabled():bool{return getenv('HOLOMED_NATIVE_DRAFTS')==='1';}
 function fv_cat_native_spec(array $input):array{
     foreach(array_keys($input) as $key)if(!in_array($key,['name','form','product_type','axes','variations','request_id'],true))throw new InvalidArgumentException('native_unhandled_field');
     $name=$input['name']??null;$form=$input['form']??null;$type=$input['product_type']??null;
