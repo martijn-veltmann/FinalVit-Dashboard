@@ -12,7 +12,7 @@ De bestaande FinalVit-bronprojectie gebruikt WooCommerce-integer-IDs. Een multif
 
 `organization_id + connector + account_id + object_type + external_id`.
 
-- `external_id` is een exacte, hoofdlettergevoelige UTF-8-string; voorloopnullen blijven behouden.
+- `external_id` is een op geldige UTF-8 gecontroleerde, **byte-exacte** string in een `VARBINARY(191)`-sleutel. Hoofdletters, voorloopnullen en zelfs afsluitende spaties blijven onderscheiden, zonder afhankelijkheid van databasecollaties.
 - `internal_kind` is `master` of `unit`; `internal_id` is een stabiele Holomed-identiteit.
 - Bestaande koppelingen zijn idempotent opnieuw vast te leggen en behouden eerste waarneming. Een verzoek om dezelfde bronidentiteit stilzwijgend naar een ánder Holomed-artikel te verplaatsen geeft `source_ref_conflict`.
 - De functie voert geen online bronactie uit, leest geen klantgegevens, koppelt niet op SKU/GTIN en maakt geen nieuwe interne producten aan.
@@ -21,7 +21,7 @@ De bestaande FinalVit-bronprojectie gebruikt WooCommerce-integer-IDs. Een multif
 
 ## Synthetische MariaDB-proeven
 
-`.github/tests/catalog-source-refs-integration.php`, uitgevoerd via de bestaande `auth-smoke.php`, controleert gescheiden organisaties, Woo-/Amazon-connectoren, verschillende accounts, `product` versus `variation`, behoud van voorloopnullen/hoofdletters, idempotentie, conflicten zonder overschrijving en afwijzen van ongeldige scopes.
+`.github/tests/catalog-source-refs-integration.php`, uitgevoerd via de bestaande `auth-smoke.php`, controleert gescheiden organisaties, Woo-/Amazon-connectoren, verschillende accounts, `product` versus `variation`, behoud van voorloopnullen/hoofdletters/afsluitende spaties, idempotentie, conflicten zonder overschrijving en afwijzen van ongeldige scopes.
 
 ## Niet afgeleid of vrijgegeven
 
