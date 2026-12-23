@@ -343,8 +343,21 @@ function fv_cat_upsert_imported(PDO $db,array $masters,array $units,string $now)
             fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('unit',?,'woo')",[$key]);
         }
  }
+// Fail closed when a candidate full-source snapshot is empty or unexpectedly much smaller.
+// A substantial catalogue reduction needs an explicit, independently reviewed import workflow;
+// the ordinary unattended importer must never mass-retire records on a partial response.
+function fv_cat_assert_snapshot_safe(PDO $db,array $rows):void{
+    $incoming=0;
+    foreach($rows as $row)if(($row['kind']??null)==='product')$incoming++;
+    if($incoming<1)throw new RuntimeException('source_snapshot_empty');
+    $baseline=(int)$db->query("SELECT COUNT(DISTINCT source_id) FROM fv_catalog_records WHERE kind='product' AND active=1")->fetchColumn();
+    if($baseline>=20&&$incoming*2<$baseline)throw new RuntimeException('source_snapshot_shrink');
+    $import=$db->query('SELECT phase,expected FROM fv_catalog_import WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+    if(is_array($import)&&($import['phase']??null)==='commit'&&$import['expected']!==null&&(int)$import['expected']!==$incoming)throw new RuntimeException('source_snapshot_mismatch');
+}
 function fv_cat_commit(PDO $db):void{
     $rows=[];foreach($db->query('SELECT kind,payload FROM fv_catalog_stage ORDER BY source_id') as $r)$rows[]=['kind'=>$r['kind'],'payload'=>fv_cat_decode($r['payload'])];
+    fv_cat_assert_snapshot_safe($db,$rows);
     $previous=[];foreach($db->query('SELECT source_id,product_id,unit_id FROM fv_catalog_records') as $r)$previous[(int)$r['source_id']]=$r;
     $built=fv_cat_build($rows,fv_gsc_product_catalog()['products'],$previous);$now=fv_cat_now();
     // Never delete source mappings, approved text, channel selections or physical stock on a reimport.
