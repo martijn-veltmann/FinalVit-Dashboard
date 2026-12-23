@@ -1,6 +1,14 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
-## v0.7.0-rc.30
+## v0.7.0-rc.33 — Voorraad bijwerken en echt kassageluid
+
+- Eén dagelijkse voorraadroute: **Assortiment → Voorraad bijwerken → Excel kiezen → controleren → Voorraad van N artikelen bijwerken**. Bestaande bevestigde artikelkeuzes worden hergebruikt. Een bekend bestand vraagt geen tweede upload, controledossier of kolomkeuzes. Datum en werkblad staan onder Bestandsgegevens; alleen ontbrekende of onbekende gegevens vragen invoer.
+- Vergelijk **Nu in Holomed** en **Uit Excel**. Uitzonderingen staan onder Even controleren; niet aanwezige/al verwerkte artikelen en overige Excel-regels blijven apart inzichtelijk. Andere artikelkeuze via zoeken en herkenbare resultaten, gevolgd door expliciete bevestiging. Websitevoorraad is afzonderlijk inklapbaar. Bewaarde artikelkoppelingen blijven onder Meer voorraadopties beschikbaar voor uitzonderlijk beheer.
+- Voorbeeld lezen verandert niets. Artikelkeuze bevestigen bewaart die keuze direct; de interface zegt eerlijk dat de aantallen nog niet zijn overgenomen. Alleen de eindknop importeert aantallen. Dezelfde aantallen met nieuwere datum worden opnieuw geactualiseerd; identieke aantallen én datum zijn al verwerkt. Servervalidatie, revisies, historie en scheiding vrije/fysieke voorraad blijven ongewijzigd.
+- Geluidskeuze **Kassa** gebruikt nu een lokale echte opname van een oude kassa (CC0), met behoud van persoonlijke opt-in, volume, stil/bel/subtiel en eenmalige serverclaims. Sample wordt asynchroon geladen en hergebruikt; een laadfout blokkeert geen meldingen en claimt geen onbespeelbaar geluid. Een gesloten voorbeeldvenster annuleert een nog ladende preview. Zie [bron en licentie](assets/audio/README.md).
+- Onderzoek en acceptatiescenario's: [voorraadimport UX](docs/HOLOMED-STOCK-IMPORT-UX.md). De release voegt geen schemawijziging, nieuwe provider of betaalde dienst toe. Cloud86-uitrol blijft bij de eigenaar; daadwerkelijke collega-acceptatie en geluidsvoorkeur worden daarna in productie gecontroleerd. De release zelf importeert geen live voorraad.
+
+### Eerder: v0.7.0-rc.30
 
 H02 · Productinformatiecontrole (23 december 2026) — [controleverslag](docs/FINALVIT-PRODUCTCONTROLE.md). rc.30 onderscheidt tekstgoedkeuring van kanaalvrijgave. Geen automatische publicatie.
 
