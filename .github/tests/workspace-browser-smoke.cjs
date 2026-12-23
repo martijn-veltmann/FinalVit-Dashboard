@@ -836,6 +836,8 @@ async function catalogLifecycle(url,w){
  await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
  await page.locator(".hc-native-option input").nth(0).fill("Neutral");
  await page.locator(".hc-native-option input").nth(1).fill("Chocolate");
+ await withinViewport(page,w,"Native draft editor "+w);
+ await page.screenshot({path:"browser-qa/native-draft-"+w+".png"});
  await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
  await page.getByRole("heading",{name:"Fixture variants",exact:true}).waitFor();
  assert.equal(context.__nativeDrafts.length,2,"Variant draft created once");
