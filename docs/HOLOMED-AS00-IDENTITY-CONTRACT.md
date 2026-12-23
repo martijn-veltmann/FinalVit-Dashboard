@@ -53,7 +53,9 @@ Via de bestaande geverifieerde WPVibe-verbinding van FinalVit is de **read-only*
 | P02 variant | Woo-ID 10739, Chocolate, SKU `GPR-FCOB-CHO-GEL-188ML`, GTIN `196852864348` | GTIN is bronwaarde, identificatie/etiket niet onafhankelijk bevestigd |
 | P02 variant | Woo-ID 10740, Cinnamon, SKU `GPR-FCOB-CIN-GEL-188ML`, GTIN `196852085866` | Idem |
 | P02 variant | Woo-ID 10741, Neutral, SKU `GPR-FCOB-UNF-GEL-188ML`, GTIN `196852293599` | Idem |
-| P03 bestaande bundel | Collagen peptides - 454 g - Great Lakes Wellness - DUOPACK, Woo-ID 19516, type `bundle`, SKU `GLW-COL-HYD-POW-454GR-455` | Componenten, aantallen, bundelprijs-/voorraadmodel **nog niet** aangetoond |
+| P03 bestaande bundel | Collagen peptides - 454 g - Great Lakes Wellness - DUOPACK, Woo-ID 19516, type `bundle`, SKU `GLW-COL-HYD-POW-454GR-455` | REST bewijst twee verplichte bundled-itemregels (ID 21 en 23), beide verwijzen naar componentproduct Woo-ID 19328, elk aantal 1; beide `priced_individually=false`, `shipped_individually=false`; bundel `manage_stock=true`. Orderaantallen, boekingslogica, fysieke voorraad en terugval nog niet end-to-end bewezen |
+
+P03 is dus een werkelijk samengesteld WooCommerce Product Bundles-product, niet slechts een promotionele cross-sell. Omdat de twee afzonderlijke bundle-itemrecords dezelfde product-ID hebben, mag Holomed componentidentiteit niet afleiden uit unieke product-IDs alleen; aantallen moeten per componentregel en vervolgens per product worden geaggregeerd. De bundel-stockinstelling bewijst op zichzelf geen correcte gedeelde voorraadberekening.
 
 De WooCommerce-query met exacte Engelse gelnaam en `lang=nl` leverde geen match op. Dit is **geen** bewijs dat een Nederlandse vertaling ontbreekt; zoekgedrag, naamverschillen en expliciete WPML-relaties moeten nog worden gecontroleerd. De WPVibe-verbinding is als geauthenticeerd read-only geverifieerd; het bestaan ervan bewijst geen productie-schrijftoegang vanuit Holomed.
 
