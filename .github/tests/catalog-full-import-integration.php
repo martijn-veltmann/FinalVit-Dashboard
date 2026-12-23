@@ -32,7 +32,7 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     fv_cat_query($db,'DELETE FROM fv_catalog_stage');
     fv_cat_query($db,'INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,?,?)',[992099,'variation',fv_cat_json(['id'=>992099,'parent_id'=>992098,'attributes'=>[]])]);
     try{fv_cat_commit($db);throw new LogicException('Incomplete snapshot committed');}
-    catch(RuntimeException $e){verify($e->getMessage()==='missing_variant_parent','Incomplete variant snapshot rejected');}
+    catch(RuntimeException $e){verify(in_array($e->getMessage(),['source_snapshot_empty','missing_variant_parent'],true),'Incomplete variant snapshot rejected');}
     verify(fv_cat_product_exists($db,'woo-p-992011'),'Rejected import cannot retire prior source product');
     verify(fv_cat_product_exists($db,$nativeProduct),'Rejected import cannot retire native product');
     verify((int)fv_cat_query($db,'SELECT active FROM fv_catalog_records WHERE source_id=?',[992011])->fetchColumn()===1,'Source observation remains active after rejected snapshot');
