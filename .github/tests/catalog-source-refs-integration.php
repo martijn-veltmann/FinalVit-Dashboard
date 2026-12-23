@@ -32,6 +32,11 @@ function test_catalog_source_refs(PDO $db):void{
     verify(fv_source_ref_find($db,$leading)!==null,'Leading zeros and case preserved in source ID');
     $upper=$make('holomed','amazon','seller-eu','offer','0000ABC');
     verify(fv_source_ref_find($db,$upper)===null,'Case-sensitive external identifiers not coalesced');
+    $spaced=$make('holomed','amazon','seller-eu','offer','0000AbC ');
+    verify(fv_source_ref_find($db,$spaced)===null,'Trailing-space byte is not merged into existing source ID');
+    fv_source_ref_bind($db,$spaced,'unit','nativeu-source-test-7');
+    verify(fv_source_ref_find($db,$spaced)['internal_id']==='nativeu-source-test-7','Exact trailing-space source ID retained as distinct reference');
+
     foreach([
         array_replace($a,['external_id'=>'']),
         array_replace($a,['account_id'=>'']),
@@ -42,5 +47,5 @@ function test_catalog_source_refs(PDO $db):void{
         try{fv_source_ref_normalize($invalid);throw new LogicException('Invalid scope accepted');}
         catch(InvalidArgumentException $ex){verify(str_starts_with($ex->getMessage(),'source_ref_'),'Bad scoped reference rejected');}
     }
-    verify((int)$db->query('SELECT COUNT(*) FROM fv_catalog_external_refs')->fetchColumn()===6,'Exact fixture links, no duplicated insertion');
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_catalog_external_refs')->fetchColumn()===7,'Exact fixture links, no duplicated insertion');
 }
