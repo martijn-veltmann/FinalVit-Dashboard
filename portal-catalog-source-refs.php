@@ -11,7 +11,7 @@ function fv_source_ref_schema(PDO $db):void{
         connector VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
         account_id VARCHAR(160) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
         object_type VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-        external_id VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+        external_id VARBINARY(191) NOT NULL,
         internal_kind VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
         internal_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
         first_seen_at DATETIME NOT NULL,
