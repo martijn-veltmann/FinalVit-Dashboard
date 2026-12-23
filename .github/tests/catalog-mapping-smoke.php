@@ -7,12 +7,12 @@ function map_fact(mixed $value,string $state='confirmed',string $review='approve
 function map_fixture_profile(array $context):array{
  return ['version'=>'test.1','scope'=>array_intersect_key($context,array_flip(['channel','account','market','product_type','locale'])),
  'rules'=>[
-  ['source'=>'name','target'=>'title','datatype'=>'string','required'=>true,'passthrough'=>true],
-  ['source'=>'identifier','target'=>'external_identifier','datatype'=>'string','required'=>true,'passthrough'=>true],
-  ['source'=>'taste','target'=>'flavor','datatype'=>'string','required'=>true,'value_map'=>['neutral'=>'neutral','chocolate'=>'chocolate']],
-  ['source'=>'content','target'=>'pack_size','datatype'=>'measurement','required'=>true,'conversion'=>['from'=>'ml','to'=>'l','numerator'=>1,'denominator'=>1000,'precision'=>3,'verified'=>true]],
-  ['source'=>'eligible','target'=>'eligible','datatype'=>'boolean','required'=>true,'passthrough'=>true],
-  ['source'=>'count','target'=>'count','datatype'=>'integer','required'=>true,'passthrough'=>true],
+  ['source'=>'name','target'=>'title','datatype'=>'string','output_type'=>'string','required'=>true,'passthrough'=>true],
+  ['source'=>'identifier','target'=>'external_identifier','datatype'=>'string','output_type'=>'string','required'=>true,'passthrough'=>true],
+  ['source'=>'taste','target'=>'flavor','datatype'=>'string','output_type'=>'string','required'=>true,'value_map'=>['neutral'=>'neutral','chocolate'=>'chocolate']],
+  ['source'=>'content','target'=>'pack_size','datatype'=>'measurement','output_type'=>'measurement','required'=>true,'conversion'=>['from'=>'ml','to'=>'l','numerator'=>1,'denominator'=>1000,'precision'=>3,'verified'=>true]],
+  ['source'=>'eligible','target'=>'eligible','datatype'=>'boolean','output_type'=>'boolean','required'=>true,'passthrough'=>true],
+  ['source'=>'count','target'=>'count','datatype'=>'integer','output_type'=>'integer','required'=>true,'passthrough'=>true],
  ]];
 }
 $ctx=['channel'=>'synthetic','account'=>'sandbox','market'=>'NL','product_type'=>'gel','locale'=>'nl','unit_id'=>'test-unit'];
@@ -40,11 +40,13 @@ $badProfile=$profile;$badProfile['rules'][3]['conversion']['verified']=false;
 map_assert(in_array('mapping_unverified_conversion',array_column(fv_map_dryrun($ctx,$values,$badProfile)['issues'],'code'),true),'Unverified conversion blocks shipment');
 $badProfile=$profile;$badProfile['rules'][3]['conversion']['precision']=1;
 map_assert(in_array('mapping_precision_loss',array_column(fv_map_dryrun($ctx,$values,$badProfile)['issues'],'code'),true),'Precision loss must be visible');
+$badProfile=$profile;$badProfile['rules'][1]['output_type']='boolean';
+map_assert(in_array('invalid_output_type',array_column(fv_map_dryrun($ctx,$values,$badProfile)['issues'],'code'),true),'Invalid destination type must be blocked');
 $badProfile=$profile;$badProfile['rules'][1]['target']='title';
 try{fv_map_dryrun($ctx,$values,$badProfile);throw new LogicException('Duplicate outbound target accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_duplicate_target','Duplicate target rejected');}
 $wrongCtx=$ctx;$wrongCtx['channel']='other-marketplace';
 try{fv_map_dryrun($wrongCtx,$values,$profile);throw new LogicException('Cross-account profile accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_scope_mismatch','Channel/account/market scoped');}
-$conditional=$profile;$conditional['rules'][]=['source'=>'family','target'=>'variation_family','datatype'=>'string','required_if'=>['source'=>'has_variants','equals'=>true],'passthrough'=>true];
+$conditional=$profile;$conditional['rules'][]=['source'=>'family','target'=>'variation_family','datatype'=>'string','output_type'=>'string','required_if'=>['source'=>'has_variants','equals'=>true],'passthrough'=>true];
 map_assert(in_array('condition_unknown',array_column(fv_map_dryrun($ctx,$values,$conditional)['issues'],'code'),true),'Unknown condition not silently false');
 $values['has_variants']=map_fact(false);
 map_assert(fv_map_dryrun($ctx,$values,$conditional)['ready'],'Known false condition makes family optional');
