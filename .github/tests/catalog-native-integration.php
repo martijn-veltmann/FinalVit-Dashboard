@@ -29,6 +29,11 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
         'variations'=>[['taste'=>'neutral'],['taste'=>'cinnamon'],['taste'=>'chocolate']]];
     $variable=fv_cat_native_draft_create($db,$actor,$gel);
     verify(count($variable['unit_ids'])===3,'Only three declared variants, no accidental combinations');
+    $found=fv_cat_candidates($db,'Fixture gel');
+    verify($found['total']>=1&&in_array($variable['product_id'],array_column($found['rows'],'id'),true),'Existing native candidate found by name');
+    try{fv_cat_candidates($db,'x');throw new LogicException('Too-short product lookup accepted');}
+    catch(InvalidArgumentException $e){verify($e->getMessage()==='catalog_lookup','Short lookup rejected');}
+
     $retry=fv_cat_native_draft_create($db,$actor,$gel);
     verify($retry['product_id']===$variable['product_id']&&$retry['unit_ids']===$variable['unit_ids'],'Retry returns identical master and unit IDs');
     $badRetry=$gel;$badRetry['name']='Changed under the same request ID';
