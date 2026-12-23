@@ -10,6 +10,7 @@ function fv_cat_schema(PDO $db):void{
         "CREATE TABLE IF NOT EXISTS fv_catalog_master (id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, summary LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, updated_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_units (id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, summary LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, INDEX(product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_records (source_id BIGINT UNSIGNED PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, unit_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NULL, locale VARCHAR(12) CHARACTER SET ascii NOT NULL, kind VARCHAR(12) CHARACTER SET ascii NOT NULL, payload LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, observed_at DATETIME NOT NULL, INDEX(product_id,active), INDEX(unit_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_identity_owners (entity_type VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, entity_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, origin VARCHAR(12) CHARACTER SET ascii NOT NULL, PRIMARY KEY(entity_type,entity_id), INDEX(origin)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_plans (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, channels LONGTEXT NOT NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_lifecycle (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, state VARCHAR(12) CHARACTER SET ascii NOT NULL, inactive_mode VARCHAR(12) CHARACTER SET ascii NULL, redirect_product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NULL, restore_state VARCHAR(12) CHARACTER SET ascii NULL, revision CHAR(64) CHARACTER SET ascii NOT NULL, changed_at DATETIME NOT NULL, changed_by BIGINT UNSIGNED NOT NULL, INDEX(state), INDEX(redirect_product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_lifecycle_history (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, action VARCHAR(16) CHARACTER SET ascii NOT NULL, before_data LONGTEXT NOT NULL, after_data LONGTEXT NOT NULL, actor BIGINT UNSIGNED NOT NULL, changed_at DATETIME NOT NULL, INDEX(product_id,id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -314,9 +315,17 @@ function fv_cat_start(PDO $db,string $dir):array{
 // Only Woo-source-backed identities are retired; a native-only draft survives Woo refreshes.
 // Must be called under the import commit transaction, never as a standalone live operation.
 function fv_cat_retire_imported(PDO $db):void{
-    $db->exec('UPDATE fv_catalog_master SET active=0 WHERE active=1 AND id IN (SELECT product_id FROM (SELECT DISTINCT product_id FROM fv_catalog_records) AS source_products)');
-    $db->exec('UPDATE fv_catalog_units SET active=0 WHERE active=1 AND id IN (SELECT unit_id FROM (SELECT DISTINCT unit_id FROM fv_catalog_records WHERE unit_id IS NOT NULL) AS source_units)');
+    // Existing source relationships are migrated once, without changing an explicit native owner.
+    // These writes run in the same commit transaction as the import.
+    $db->exec("INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) SELECT 'master',product_id,'woo' FROM fv_catalog_records GROUP BY product_id");
+    $db->exec("INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) SELECT 'unit',unit_id,'woo' FROM fv_catalog_records WHERE unit_id IS NOT NULL GROUP BY unit_id");
+    $db->exec("UPDATE fv_catalog_master m JOIN fv_catalog_identity_owners o ON o.entity_type='master' AND o.entity_id=m.id AND o.origin='woo' SET m.active=0 WHERE m.active=1");
+    $db->exec("UPDATE fv_catalog_units u JOIN fv_catalog_identity_owners o ON o.entity_type='unit' AND o.entity_id=u.id AND o.origin='woo' SET u.active=0 WHERE u.active=1");
     $db->exec('UPDATE fv_catalog_records SET active=0 WHERE active=1');
+}
+function fv_cat_import_owner(PDO $db,string $entityType,string $id):?string{
+    $owner=fv_cat_query($db,'SELECT origin FROM fv_catalog_identity_owners WHERE entity_type=? AND entity_id=?',[$entityType,$id])->fetchColumn();
+    return is_string($owner)?$owner:null;
 }
 function fv_cat_commit(PDO $db):void{
     $rows=[];foreach($db->query('SELECT kind,payload FROM fv_catalog_stage ORDER BY source_id') as $r)$rows[]=['kind'=>$r['kind'],'payload'=>fv_cat_decode($r['payload'])];
@@ -325,8 +334,16 @@ function fv_cat_commit(PDO $db):void{
     // Never delete source mappings, approved text, channel selections or physical stock on a reimport.
     $db->beginTransaction();try{
         fv_cat_retire_imported($db);
-        foreach($built['masters'] as $key=>$m)fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1,updated_at=VALUES(updated_at)',[$key,fv_cat_json($m),$now]);
-        foreach($built['units'] as $key=>$m)fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1',[$key,$m['product_id'],fv_cat_json($m)]);
+        foreach($built['masters'] as $key=>$m){
+            if(fv_cat_import_owner($db,'master',$key)==='native')continue; // Native facts never overwritten by a source refresh.
+            fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1,updated_at=VALUES(updated_at)',[$key,fv_cat_json($m),$now]);
+            fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('master',?,'woo')",[$key]);
+        }
+        foreach($built['units'] as $key=>$m){
+            if(fv_cat_import_owner($db,'unit',$key)==='native')continue;
+            fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1',[$key,$m['product_id'],fv_cat_json($m)]);
+            fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('unit',?,'woo')",[$key]);
+        }
         foreach($built['records'] as $id=>$r)fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE unit_id=VALUES(unit_id),locale=VALUES(locale),kind=VALUES(kind),payload=VALUES(payload),active=1,observed_at=VALUES(observed_at)',[$id,$r['product_id'],$r['unit_id'],$r['locale'],$r['kind'],fv_cat_json($r['payload']),$now]);
         fv_cat_query($db,"UPDATE fv_catalog_import SET phase='complete',finished_at=?,error_code=NULL WHERE id=1",[$now]);$db->commit();
     }catch(Throwable $e){$db->rollBack();throw $e;}
