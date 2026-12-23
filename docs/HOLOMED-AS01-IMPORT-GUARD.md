@@ -8,14 +8,15 @@ In `fv_cat_commit()` deactiveerde de bestaande import alle records in `fv_catalo
 
 ## Deze beperkte codewijziging
 
-- Master- en unit-deactivatie wordt beperkt tot identiteiten die *al* een Woo-bronrecord in `fv_catalog_records` hebben.
+- Een additieve `fv_catalog_identity_owners`-tabel markeert eigenaren van masters/units expliciet als `woo` of `native`. Bestaande source-recordrelaties krijgen bij import binnen dezelfde transactie een `woo`-markering, zonder een bestaande `native`-markering te vervangen.
+- Master- en unit-deactivatie wordt beperkt tot expliciet door Woo beheerde identiteiten. Native records blijven bewaard, ook wanneer ze later een Woo-bronrelatie hebben.
 - Deactiveren van `fv_catalog_records` zelf blijft bestaan: een volledige, gecommitteerde bronaanlevering vervangt de bronaanwezigheid.
-- Een native product **zonder** Woo-bronrecord blijft bij een Woo-herimport actief.
+- Een expliciet `native`-product **met of zonder** Woo-bronrecord blijft actief. De import-upsert slaat centrale native master- en unit-samenvattingen over; bronrecords worden afzonderlijk bijgewerkt.
 - Er wordt **nog geen** native product aangemaakt, geen nieuw schema uitgegeven en niets gepubliceerd.
 
 ## Bewijs en grenzen
 
-**Niet bewezen:** werkelijke migratie, onafhankelijke native creatie, samengevoegde native/Woo-identiteit, gelijktijdige edits en compatibele rollback. Een native product dat later bewust met een Woo-record gekoppeld wordt, is door deze voorlopige bronrecord-filter alleen niet duurzaam beschermd; daarvoor blijft een expliciet gescopeerde eigenaars-/bronlaag noodzakelijk.
+**Niet bewezen:** werkelijke migratie, native creatie en linkflow via UI, gelijktijdige edits, onafhankelijk contract voor meerdere aansluitingen, en compatibele rollback. De toegevoegde MariaDB-proef controleert bronretirement, legacy ownership, native linkbehoud, bron-upsert en het bewaren van native samenvattingen. De testuitslag voor de actuele PR-head blijft apart te verifiëren. De expliciete lokale `native`-eigenaar beschermt de gekoppelde samenvatting tijdens de import. Een formele, gebruikersbeoordeelde native/Woo-linkflow, gescopeerde connectoridentiteiten en historische bronversies ontbreken nog. Bestaande bronrelaties blijven ook in deze versie in `fv_catalog_records` Woo-specifiek en zijn nog niet multi-account genormaliseerd.
 
 **Vereiste testmatrix vóór merge/release:**
 1. Bestaande volledige Woo-import: dezelfde actieve en afwezige masters/units/records als eerder.
