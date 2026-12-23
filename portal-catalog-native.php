@@ -43,28 +43,48 @@ function fv_cat_native_spec(array $input):array{
     return ['name'=>trim($name),'form'=>$form,'product_type'=>$type,'axes'=>$normalizedAxes,'axis_map'=>$axisMap,'selectors'=>$selectors];
 }
 
+function fv_cat_native_existing(PDO $db,array $actor,string $requestId,array $spec):?array{
+    $row=fv_cat_query($db,'SELECT product_id,spec,revision FROM fv_catalog_native_drafts WHERE updated_by=? AND request_id=?',[(int)$actor['id'],$requestId])->fetch(PDO::FETCH_ASSOC);
+    if(!$row)return null;
+    if(!hash_equals(hash('sha256',$row['spec']),hash('sha256',fv_cat_json($spec))))throw new InvalidArgumentException('native_idempotency_conflict');
+    $units=fv_cat_query($db,'SELECT unit_id FROM fv_catalog_native_unit_selectors WHERE product_id=? ORDER BY ordinal',[$row['product_id']])->fetchAll(PDO::FETCH_COLUMN);
+    return ['product_id'=>$row['product_id'],'unit_ids'=>$units,'revision'=>$row['revision'],'state'=>'draft'];
+}
+
 function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
     fv_cat_admin($actor);
+    $requestId=$input['request_id']??null;
+    if(!is_string($requestId)||!preg_match('/^[a-f0-9]{32}$/D',$requestId))throw new InvalidArgumentException('native_request_id');
     $spec=fv_cat_native_spec($input);$now=fv_cat_now();
     $masterId='native-'.bin2hex(random_bytes(16));
     $revision=hash('sha256',fv_cat_json($spec).':'.bin2hex(random_bytes(16)));
     $master=['id'=>$masterId,'name'=>$spec['name'],'brand'=>'','type'=>$spec['form']==='single'?'simple':'variable','product_type'=>$spec['product_type'],'image'=>null,'languages'=>[],'source_ids'=>[],'source_locale'=>'und','source_visibility'=>null,'unit_count'=>count($spec['selectors']),'flags'=>['native_draft']];
     $db->beginTransaction();
     try{
+        $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
+        if($previous!==null){$db->commit();return $previous;}
         fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?)',[$masterId,fv_cat_json($master),$now]);
         fv_cat_query($db,"INSERT INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('master',?,'native')",[$masterId]);
-        fv_cat_query($db,'INSERT INTO fv_catalog_native_drafts(product_id,form,product_type,spec,revision,created_at,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?)',[$masterId,$spec['form'],$spec['product_type'],fv_cat_json($spec),$revision,$now,$now,(int)$actor['id']]);
+        fv_cat_query($db,'INSERT INTO fv_catalog_native_drafts(product_id,form,product_type,request_id,spec,revision,created_at,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?)',[$masterId,$spec['form'],$spec['product_type'],$requestId,fv_cat_json($spec),$revision,$now,$now,(int)$actor['id']]);
         $unitIds=[];
-        foreach($spec['selectors'] as $sel){
+        foreach($spec['selectors'] as $ordinal=>$sel){
             $unitId='nativeu-'.bin2hex(random_bytes(16));$unitIds[]=$unitId;$attrs=[];
             foreach($sel as $axisKey=>$optionKey){$a=$spec['axis_map'][$axisKey];$attrs[]=['name'=>$a['label'],'option'=>$a['options'][$optionKey],'axis_key'=>$axisKey,'option_key'=>$optionKey];}
             $unit=['id'=>$unitId,'product_id'=>$masterId,'sku'=>'','gtin'=>'','attributes'=>$attrs,'source_ids'=>[],'languages'=>[]];
             fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,1)',[$unitId,$masterId,fv_cat_json($unit)]);
             fv_cat_query($db,"INSERT INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('unit',?,'native')",[$unitId]);
-            fv_cat_query($db,'INSERT INTO fv_catalog_native_unit_selectors(unit_id,product_id,selectors) VALUES(?,?,?)',[$unitId,$masterId,fv_cat_json($sel)]);
+            fv_cat_query($db,'INSERT INTO fv_catalog_native_unit_selectors(unit_id,product_id,ordinal,selectors) VALUES(?,?,?,?)',[$unitId,$masterId,$ordinal,fv_cat_json($sel)]);
         }
         fv_cat_query($db,'INSERT INTO fv_catalog_plans(product_id,channels,updated_at,updated_by) VALUES(?,?,?,?)',[$masterId,'[]',$now,(int)$actor['id']]);
         $db->commit();
         return ['product_id'=>$masterId,'unit_ids'=>$unitIds,'revision'=>$revision,'state'=>'draft'];
-    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    }catch(Throwable $e){
+        if($db->inTransaction())$db->rollBack();
+        // A concurrent retry can lose the unique request-id race; reuse the committed result.
+        if($e instanceof PDOException){
+            $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
+            if($previous!==null)return $previous;
+        }
+        throw $e;
+    }
 }
