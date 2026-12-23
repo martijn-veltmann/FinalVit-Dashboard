@@ -58,3 +58,11 @@ De nieuwe `catalog.php`-native schrijfroutes staan **standaard uit**. Alleen de 
 Dit is een **voorbereide veiligheidsrem, geen productie-uitrol**. Toegang en omgeving mogen pas na stagingbewijs en expliciete toestemming worden geconfigureerd. Een terugkeer naar de **ongewijzigde rc.34-applicatie** is na native creatie nog altijd **niet veilig**, omdat de oude importer native records kan deactiveren. Terugval moet naar een vooraf geteste compatibele build die deze import-/eigenaarbeveiliging behoudt, met alle ná het migratiecheckpoint geaccepteerde writes behouden. De nieuwe volledige-snapshot-MariaDB-proef controleert synthetische Woo-retirement, native-overleving, na-checkpoint geaccepteerde naamswijziging en voorraadbehoud, maar is geen complete productiehersteloefening.
 
 De huidige schakelaar dekt deze `catalog.php`-redactieroutes; andere modules met hun eigen schrijfpaden vragen nog aparte controle vóór vrijgave. Niet claimen dat alle native mutaties wereldwijd worden gepauzeerd.
+
+## Nieuwe-productcontrole op duplicaten
+
+Voor de native conceptinvoer is een **alleen-lezen kandidaatzoekroute** toegevoegd: `GET catalog.php?lookup=...` (beheerdersrechten vereist). De zoekfunctie neemt naam, SKU en GTIN mee en toont maximaal tien mogelijke treffers plus totaal aantal. Historische producten en prullenbakrecords worden herkenbaar getoond; ze worden niet automatisch samengevoegd of uit de prullenbak teruggezet. Een SKU-/GTIN-match is een kandidaat, geen bewijs dat artikel of verpakking werkelijk hetzelfde is.
+
+De nieuwe interface kan de zoekresultaten vóór conceptinvoer tonen. Zijn er kandidaten, dan is een expliciete bevestiging nodig om tóch een nieuw concept op te slaan. De huidige proef ondersteunt nog geen automatische barcodecamera of server-afgedwongen ontduping; het is een gerichte UX-controle, geen garantie dat dubbele catalogusrecords onmogelijk zijn.
+
+**Nieuwe testgrenzen:** synthetische Woo-proef op exact SKU/GTIN met voorloopnullen, historisch bronrecord na volledige herimport, native naamzoekfunctie en browserproef waarin eerst gevonden kandidaten worden beoordeeld.
