@@ -28,6 +28,11 @@ $missing=$values;$missing['identifier']=['state'=>'unknown','value'=>null];
 $blocked=fv_map_dryrun($ctx,$missing,$profile);
 map_assert(!$blocked['ready']&&in_array('missing_fact',array_column($blocked['issues'],'code'),true),'Missing identifier only blocks this context');
 map_assert(fv_map_dryrun($ctx,$values,$profile)['ready'],'Other destination with validated input stays ready');
+$other=$ctx;$other['market']='DE';$otherProfile=map_fixture_profile($other);$otherProfile['rules'][]=['source'=>'german_title','target'=>'locale_title','datatype'=>'string','output_type'=>'string','required'=>true,'passthrough'=>true];
+map_assert(!fv_map_dryrun($other,$values,$otherProfile)['ready'],'One market can be blocked by a missing language field');
+map_assert(fv_map_dryrun($ctx,$values,$profile)['ready'],'Other destination remains ready after a separate market failure');
+$emptyProfile=$profile;$emptyProfile['rules']=[];
+try{fv_map_dryrun($ctx,$values,$emptyProfile);throw new LogicException('Empty mapping profile accepted');}catch(InvalidArgumentException $e){map_assert($e->getMessage()==='mapping_profile','Empty profile never claims readiness');}
 $bad=$values;$bad['taste']=map_fact('vanilla');
 map_assert(in_array('unmapped_value',array_column(fv_map_dryrun($ctx,$bad,$profile)['issues'],'code'),true),'Unknown option cannot be passed through');
 $bad=$values;$bad['name']=map_fact('Unreviewed','confirmed','pending');
