@@ -36,6 +36,16 @@ De [status- en prullenbakafspraken](HOLOMED-ASSORTMENT-LIFECYCLE.md) blijven gel
 
 H02 · Productinformatiecontrole (23 december 2026) — [controleverslag](FINALVIT-PRODUCTCONTROLE.md). rc.30 onderscheidt tekstgoedkeuring van kanaalvrijgave. Geen automatische publicatie. Eerst de gel 188 ml, daarna alle overige Green Pasture NL/EN per EU-variant. Staging retourtermijn en beelden gecontroleerd in opslag. Open: etiketbewijs, visuele controle en afzonderlijke livegoedkeuring.
 
+### H02 voortgang assortimentsuitvoering · 23 december 2026
+
+**AS-00 deels onderbouwd:** read-only echte WooCommerce-proefproducten (één eenvoudig artikel, gel 188 ml met drie smaken en bestaande DUOPACK), WPML-vertalingen en ACF-types; documentatie via [PR #59](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/59), main `8e9e580`. [Detailcontract](HOLOMED-AS00-IDENTITY-CONTRACT.md). Verantwoordelijkheden B01-B04 en volledige bronsemantiek blijven open; AS-00 niet volledig afgerond.
+
+**AS-03 losse technische mappingproef:** versiegebonden, per bestemming gescheiden validatie, herkomst/revisie/eisen/eenheden; synthetische tests geslaagd; gemerged via [PR #61](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/61), main `9f42a1a`. [Bewijsgrenzen](HOLOMED-AS03-MAPPING-DRYRUN.md). Dit is **geen** echte kanaalverbinding, live schemaverversing, inhoudelijke toelating of publicatie.
+
+**AS-01/02 in concept:** [PR #60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) bevat native conceptproduct-/variantidentiteit, importbescherming, idempotentie, eerste NL/EN/DE invoer, revisiebewerking, kandidaatcontrole op naam/SKU/EAN en synthetische database-/browserproeven. Standaard **uitgeschakeld** voor native writes; niet samengevoegd of vrijgegeven. [AS-01 veiligheidsgrenzen](https://github.com/martijn-veltmann/FinalVit-Dashboard/blob/feature/as01-import-source-isolation-2312/docs/HOLOMED-AS01-IMPORT-GUARD.md). Open: veilige compatibele terugval, echte migratie, veld-/organisatie-/connector-scope, medewerkeracceptatie en releaseversie. **Laatste code in main blijft rc.34**; onafhankelijke productiecheck blijft rc.32 tot nieuw bewijs. Geen Cloud86-actie of externe write uitgevoerd.
+
+De bindende zeven prioriteiten blijven onveranderd en #56/B10 SEO blijft geparkeerd. Teststatus en actuele head van #60 altijd apart verifiëren vóór vervolgwerk.
+
 ### Vaste startprompt voor een nieuwe sessie
 
 > Werk verder aan Holomed Intelligent Business Management in GitHub-repository martijn-veltmann/FinalVit-Dashboard. Lees op de actuele main eerst AGENTS.md en docs/HOLOMED-ROADMAP.md, inclusief de laatste logregels. Controleer open PR’s, bestaande implementatie en het laatste productiebewijs. Lees bij tracking ook docs/FINALVIT-TRACKING-AUDIT.md. Volg mijn huidige opdracht. Meld kort wat live is, wat nog bewijs vraagt en welke stap je nu oppakt. Ga bij ‘ga door’ verder binnen de afgesproken opdracht. Houd bij een blokkade de andere goedgekeurde werkstromen in beeld. Vraag alleen om ontbrekende beslissingen of noodzakelijke toegang. Schrijf kort Nederlands. Werk na elke mijlpaal de actuele stand en het log bij met datum, werkpakket, bewijs, open punt en eerstvolgende actie. Neem geen klantgegevens of geheimen op.

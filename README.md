@@ -21,6 +21,10 @@
 
 H02 · Productinformatiecontrole (23 december 2026) — [controleverslag](docs/FINALVIT-PRODUCTCONTROLE.md). rc.30 onderscheidt tekstgoedkeuring van kanaalvrijgave. Geen automatische publicatie.
 
+## Uitvoering assortimentsroadmap · 23 december 2026
+
+Documentatie en echte productproeven uit AS-00 zijn gemerged via [PR #59](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/59). De onafhankelijke, synthetisch geteste mapping-dryrun is gemerged via [PR #61](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/61). De eerste native concept-/variantcode en veilige importaanpassingen staan op **draft [PR #60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60)** en zijn niet in main, niet uitgebracht en niet in productie. Detail: [AS-00](docs/HOLOMED-AS00-IDENTITY-CONTRACT.md), [AS-03](docs/HOLOMED-AS03-MAPPING-DRYRUN.md). Geen nieuwe portalversie; rc.34 blijft de laatste samengevoegde softwarecode. AS-00/01/02/03 zijn nog niet functioneel afgerond en #56/B10 blijft geparkeerd.
+
 ## Leidend ontwikkelplan
 
 Lees [AGENTS.md](AGENTS.md) en de [Holomed master-roadmap](docs/HOLOMED-ROADMAP.md) voordat je werkzaamheden hervat of code wijzigt. De roadmap onderscheidt Holomed (moederorganisatie/B2B), FinalVit (bestaande WooCommerce-shop; Aizy-advies) en Levertraan.nl (eigen AI-ontwikkelde webshop, geen Shopify). Hierin staan de fasevolgorde, datakwaliteitseisen, werkpakketten, bevoegdheden en actuele volgende stappen. Onderstaande releasehistorie blijft technische documentatie; bij gewijzigde strategische keuzes is de actuele roadmap leidend. Dit documentatieplan bevat geen productiegegevens of credentials; deployment is niet nodig voor een documentatiewijziging.
