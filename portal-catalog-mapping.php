@@ -8,6 +8,16 @@ function fv_map_key(mixed $v):bool{
 function fv_map_issue(array &$issues,string $target,string $source,string $code):void{
     $issues[]=['target'=>$target,'source'=>$source,'code'=>$code];
 }
+function fv_map_valid_type(mixed $value,string $type):bool{
+    return match($type){
+        'string'=>is_string($value)&&trim($value)!=='',
+        'integer'=>is_int($value),
+        'decimal'=>is_int($value)||is_float($value)&&is_finite($value),
+        'boolean'=>is_bool($value),
+        'measurement'=>is_array($value)&&array_key_exists('amount',$value)&&array_key_exists('unit',$value),
+        default=>false
+    };
+}
 function fv_map_measure(mixed $value,array $rule):array{
     if(!is_array($value)||!isset($value['amount'],$value['unit'])||!is_numeric($value['amount'])||!is_string($value['unit']))throw new InvalidArgumentException('mapping_measurement');
     $amount=(float)$value['amount'];
@@ -26,15 +36,15 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
         if(!is_string($context[$k]??null)||$context[$k]===''||strlen($context[$k])>128)throw new InvalidArgumentException('mapping_context');
     }
     $version=$profile['version']??null;$scope=$profile['scope']??null;$rules=$profile['rules']??null;
-    if(!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules))throw new InvalidArgumentException('mapping_profile');
+    if(!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules)||count($rules)===0)throw new InvalidArgumentException('mapping_profile');
     foreach(['channel','account','market','product_type','locale'] as $k)if(($scope[$k]??null)!==$context[$k])throw new InvalidArgumentException('mapping_scope_mismatch');
     $issues=[];$out=[];$provenance=[];$targets=[];
     foreach($rules as $rule){
-        if(!is_array($rule)||!fv_map_key($rule['source']??null)||!fv_map_key($rule['target']??null)||!is_string($rule['datatype']??null))throw new InvalidArgumentException('mapping_rule');
+        if(!is_array($rule)||!fv_map_key($rule['source']??null)||!fv_map_key($rule['target']??null)||!is_string($rule['datatype']??null)||!is_string($rule['output_type']??null))throw new InvalidArgumentException('mapping_rule');
         $source=$rule['source'];$target=$rule['target'];
         if(isset($targets[$target]))throw new InvalidArgumentException('mapping_duplicate_target');
         $targets[$target]=true;
-        if(!in_array($rule['datatype'],['string','integer','decimal','boolean','measurement'],true))throw new InvalidArgumentException('mapping_datatype');
+        if(!in_array($rule['datatype'],['string','integer','decimal','boolean','measurement'],true)||!in_array($rule['output_type'],['string','integer','decimal','boolean','measurement'],true))throw new InvalidArgumentException('mapping_datatype');
         $required=$rule['required']??false;
         if(!is_bool($required))throw new InvalidArgumentException('mapping_required');
         if(isset($rule['required_if'])){
@@ -62,14 +72,7 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
             fv_map_issue($issues,$target,$source,'missing_fact');continue;
         }
         $v=$fact['value'];
-        $type=$rule['datatype'];$valid=match($type){
-            'string'=>is_string($v)&&trim($v)!=='',
-            'integer'=>is_int($v),
-            'decimal'=>is_int($v)||is_float($v)&&is_finite($v),
-            'boolean'=>is_bool($v),
-            'measurement'=>is_array($v),
-            default=>false
-        };
+        $type=$rule['datatype'];$valid=fv_map_valid_type($v,$type);
         if(!$valid){fv_map_issue($issues,$target,$source,'invalid_type');continue;}
         if(array_key_exists('value_map',$rule)){
             $mapped=$rule['value_map'];
@@ -84,7 +87,7 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
         }elseif(($rule['passthrough']??false)!==true){
             fv_map_issue($issues,$target,$source,'unmapped_value');continue;
         }
-        if($v===null){fv_map_issue($issues,$target,$source,'null_output');continue;}
+        if(!fv_map_valid_type($v,$rule['output_type'])){fv_map_issue($issues,$target,$source,'invalid_output_type');continue;}
         $out[$target]=$v;
         $provenance[$target]=['source'=>$source,'origin'=>$fact['origin'],'source_state'=>$fact['state'],'profile_version'=>$version];
     }
