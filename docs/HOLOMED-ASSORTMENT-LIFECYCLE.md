@@ -1,5 +1,7 @@
 # H02/H03 · Assortimentsstatus en prullenbak
 
+**Vervolgcontext:** dit document beschrijft de bestaande lokale rc.34-werking. De [bredere assortimentsroadmap](HOLOMED-ASSORTMENT-ROADMAP.md) werkt zelfstandig productbeheer en kanaalpublicatie als voorstel uit. SEO-afhandeling bij verwijderen blijft afzonderlijk geparkeerd voor rc.35 in [issue #56](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/56); daadwerkelijke webshopuitvoering is nog niet gerealiseerd.
+
 ## Opdracht · 23 december 2026
 
 De eigenaar mist productverwijdering en vraagt daarna actief/inactief met twee keuzes: tijdelijk niet op voorraad of doorverwijzen naar een ander product. Aanvullend: geen toelichting onder het voorraadgetal, details pas na klikken, en sorteren van meeste naar minste voorraad of andersom. Dit is een gerichte uitbreiding op rc.33; de staande zeven prioriteiten blijven gelden.

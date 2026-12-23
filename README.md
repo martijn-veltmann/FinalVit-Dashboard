@@ -25,6 +25,8 @@ H02 · Productinformatiecontrole (23 december 2026) — [controleverslag](docs/F
 
 Lees [AGENTS.md](AGENTS.md) en de [Holomed master-roadmap](docs/HOLOMED-ROADMAP.md) voordat je werkzaamheden hervat of code wijzigt. De roadmap onderscheidt Holomed (moederorganisatie/B2B), FinalVit (bestaande WooCommerce-shop; Aizy-advies) en Levertraan.nl (eigen AI-ontwikkelde webshop, geen Shopify). Hierin staan de fasevolgorde, datakwaliteitseisen, werkpakketten, bevoegdheden en actuele volgende stappen. Onderstaande releasehistorie blijft technische documentatie; bij gewijzigde strategische keuzes is de actuele roadmap leidend. Dit documentatieplan bevat geen productiegegevens of credentials; deployment is niet nodig voor een documentatiewijziging.
 
+**Assortiment/productbeheer, 23 december 2026:** [roadmap en bewijsvoorwaarden](docs/HOLOMED-ASSORTMENT-ROADMAP.md), [onderzoeksdossier](docs/HOLOMED-ASSORTMENT-RESEARCH.md), [FinalVit-veldmatrix en productproeven](docs/HOLOMED-ASSORTMENT-FIELD-MATRIX.md), [voortgang #57](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/57). Nieuwe conceptproducten, varianten, kanaalvalidatie en publicatie zijn geplande uitbreidingen, geen bestaande rc.34-functionaliteit. SEO bij verwijderen blijft apart geparkeerd voor rc.35 in [#56](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/56). Geen nieuwe portalrelease door deze documentatie.
+
 Private application repository. Initial setup only. No business data or credentials. Deployment remains manual until access protection has been verified.
 
 ## v0.6.7 — secure portal login migration
