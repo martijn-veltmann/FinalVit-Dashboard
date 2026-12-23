@@ -473,7 +473,7 @@ function nativeToken(){const bytes=new Uint8Array(16);if(!globalThis.crypto?.get
 function nativeStart(){
  if(state.busy||!state.data?.can_edit)return;
  state.newProduct={name:"",form:"single",axisLabel:"",values:[],request_id:nativeToken()};
- state.detail=null;state.error="";state.notice="";redraw();
+ state.detail=null;state.error="";state.notice="";redraw();root?.querySelector(".hc-native-form input")?.focus();
 }
 async function nativeSave(){
  const v=state.newProduct;if(!v||state.busy)return;
@@ -505,7 +505,7 @@ function nativeEditor(body){
  const form=tx("form",null,"hc-native-form");form.onsubmit=e=>{e.preventDefault();void nativeSave()};
  const row=(caption,control)=>{const label=tx("label",caption,"hc-native-label");label.append(control);return label};
  const name=tx("input");name.required=true;name.maxLength=480;name.value=v.name;name.placeholder=t("Bijvoorbeeld: productnaam","For example: product name","Zum Beispiel: Produktname");name.oninput=()=>v.name=name.value;form.append(row(t("Productnaam","Product name","Produktname"),name));
- const kind=tx("select");for(const [value,text] of [["single",t("Eén uitvoering","One item","Eine Ausführung")],["variants",t("Meerdere uitvoeringen","Multiple variants","Mehrere Ausführungen")]]){const opt=tx("option",text);opt.value=value;kind.append(opt)}kind.value=v.form;kind.onchange=()=>{v.form=kind.value;state.error="";redraw()};form.append(row(t("Hoe wordt dit product verkocht?","How is this product sold?","Wie wird dieses Produkt verkauft?"),kind));
+ const kind=tx("select");for(const [value,text] of [["single",t("Eén uitvoering","One item","Eine Ausführung")],["variants",t("Meerdere uitvoeringen","Multiple variants","Mehrere Ausführungen")]]){const opt=tx("option",text);opt.value=value;kind.append(opt)}kind.value=v.form;kind.onchange=()=>{v.form=kind.value;state.error="";redraw();root?.querySelector(v.form==="variants"?".hc-native-form input:nth-of-type(1)":".hc-native-form input")?.focus()};form.append(row(t("Hoe wordt dit product verkocht?","How is this product sold?","Wie wird dieses Produkt verkauft?"),kind));
  if(v.form==="variants"){
   const axis=tx("input");axis.required=true;axis.maxLength=160;axis.value=v.axisLabel;axis.placeholder=t("Bijvoorbeeld: smaak of maat","For example: flavor or size","Zum Beispiel: Geschmack oder Größe");axis.oninput=()=>v.axisLabel=axis.value;form.append(row(t("Wat verschilt per uitvoering?","What differs between variants?","Was unterscheidet die Ausführungen?"),axis));
   const optionsWrap=tx("div",null,"hc-native-options");
@@ -514,7 +514,7 @@ function nativeEditor(body){
    const remove=button(t("Verwijder","Remove","Entfernen"),()=>{v.values.splice(i,1);redraw()},"hc-tag");
    optionsWrap.append(node("div","hc-native-option",inp,remove));
   });form.append(node("div","",tx("strong",t("Uitvoeringen","Variants","Ausführungen")),optionsWrap));
-  form.append(button(t("+ Uitvoering toevoegen","+ Add variant","+ Ausführung hinzufügen"),()=>{v.values.push({key:"option-"+nativeToken().slice(0,12),label:""});redraw()},"hc-tag"));
+  form.append(button(t("+ Uitvoering toevoegen","+ Add variant","+ Ausführung hinzufügen"),()=>{v.values.push({key:"option-"+nativeToken().slice(0,12),label:""});redraw();root?.querySelector(".hc-native-option:last-child input")?.focus()},"hc-tag"));
  }
  const cancel=button(t("Annuleren","Cancel","Abbrechen"),()=>{if(v.name.trim()||v.values.some(x=>x.label.trim())){if(!window.confirm(t("Dit onbewaarde concept verlaten?","Discard this unsaved draft?","Diesen ungespeicherten Entwurf verwerfen?")))return}state.newProduct=null;state.error="";redraw()},"hc-tag");
  const save=tx("button",t("Opslaan als concept","Save as draft","Als Entwurf speichern"),"hc-primary");save.type="submit";save.disabled=state.busy;
