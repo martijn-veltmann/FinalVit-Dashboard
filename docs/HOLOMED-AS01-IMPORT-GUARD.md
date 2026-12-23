@@ -50,3 +50,11 @@ De eerste beheeractie `native_draft_rename` beperkt zich bewust tot de gedeelde 
 De productdetail-API levert voor native records een afzonderlijke conceptrevisie; de invoerinterface kan deze naam onder hetzelfde product bewerken. Dit is niet het eindontwerp: volgende stappen zijn herstelbare bewerking van bewezen kenmerken, gecontroleerd toevoegen/verwijderen van echte varianten met historische identiteit, organisatierechten, revisiecontrole voor alle wijzigingen en medewerkersacceptatie.
 
 **Geen release- of productiebewijs:** deze code is voorlopig uitsluitend een concept-PR. De actuele browser-/MariaDB-CI moet op de definitieve head worden beoordeeld.
+
+## Afgeschermde uitrol en compatibele terugval
+
+De nieuwe `catalog.php`-native schrijfroutes staan **standaard uit**. Alleen de expliciete serveromgevingvariabele `HOLOMED_NATIVE_DRAFTS=1` opent deze routes voor geautoriseerde beheerders; anders levert de API `catalog_native_disabled` en toont het assortiment geen knop voor nieuwe native concepten. Bij een pauze blijven bestaande native identiteiten, conceptgegevens, varianten en historie leesbaar; de catalogus-API weigert ook overige op een native product gerichte redactiewijzigingen. WooCommerce-bronimports blijven werken met de veilige expliciete eigenaarslaag.
+
+Dit is een **voorbereide veiligheidsrem, geen productie-uitrol**. Toegang en omgeving mogen pas na stagingbewijs en expliciete toestemming worden geconfigureerd. Een terugkeer naar de **ongewijzigde rc.34-applicatie** is na native creatie nog altijd **niet veilig**, omdat de oude importer native records kan deactiveren. Terugval moet naar een vooraf geteste compatibele build die deze import-/eigenaarbeveiliging behoudt, met alle ná het migratiecheckpoint geaccepteerde writes behouden. De nieuwe volledige-snapshot-MariaDB-proef controleert synthetische Woo-retirement, native-overleving, na-checkpoint geaccepteerde naamswijziging en voorraadbehoud, maar is geen complete productiehersteloefening.
+
+De huidige schakelaar dekt deze `catalog.php`-redactieroutes; andere modules met hun eigen schrijfpaden vragen nog aparte controle vóór vrijgave. Niet claimen dat alle native mutaties wereldwijd worden gepauzeerd.
