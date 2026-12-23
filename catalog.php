@@ -29,7 +29,7 @@ try{
             if(!$admin)foreach($detail['records'] as &$record){unset($record['payload']['business_meta']['_woosea_cost_of_good_sold']);}unset($record);
             fv_cat_reply(200,['detail'=>fv_inv_free_detail($db,$detail)]);
         }
-        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_inv_free_list($db,fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))),'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin]);
+        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_inv_free_list($db,fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))),'trash'=>$admin?fv_cat_content_list($db,fv_cat_trash_list($db)):[],'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin]);
     }
     if(!$admin)fv_cat_reply(403,['error'=>'admin_required']);
     $host=strtolower((string)($_SERVER['HTTP_HOST']??''));
@@ -39,6 +39,7 @@ try{
     $input=json_decode($raw,true,12,JSON_THROW_ON_ERROR);
     if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('invalid_request');
     $action=$input['action']??'';
+    if(in_array($action,['availability','trash','restore'],true))fv_cat_reply(200,['lifecycle'=>fv_cat_lifecycle_change($db,$u,$input)]);
     if(in_array($action,['import_start','import_step'],true)){
         $c=fv_woo_read($dir);if(!$c)fv_cat_reply(409,['error'=>'woo_not_connected']);
         $status=$action==='import_start'?fv_cat_start($db,$dir):fv_cat_step($db,$dir,$c);
@@ -67,7 +68,7 @@ try{
 }catch(InvalidArgumentException|JsonException $e){fv_cat_reply(400,['error'=>'invalid_selection']);}
 catch(Throwable $e){
     $code=$e->getMessage();
-    if(in_array($code,['catalog_busy','catalog_text_conflict'],true))fv_cat_reply(409,['error'=>$code]);
+    if(in_array($code,['catalog_busy','catalog_text_conflict','catalog_lifecycle_conflict','catalog_source_missing','catalog_product_trashed','catalog_redirect_invalid','catalog_redirect_in_use','catalog_redirect_scope'],true))fv_cat_reply(409,['error'=>$code]);
     if($code==='catalog_ai_limit')fv_cat_reply(429,['error'=>$code]);
     if(in_array($code,['catalog_ai_not_configured','catalog_ai_source_long','catalog_ai_incomplete','catalog_ai_unavailable'],true))fv_cat_reply(503,['error'=>$code]);
     fv_cat_reply(503,['error'=>'catalog_unavailable']);

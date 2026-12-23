@@ -82,6 +82,8 @@ function fv_media_cached(PDO $db,array $detail):array{
 function fv_media_source_for(PDO $db,array $detail):array{return fv_media_source($detail,fv_media_cached($db,$detail));}
 function fv_media_refresh_source(PDO $db,array $actor,array $detail):array{
     fv_cat_admin($actor);
+    $id=$detail['product']['id']??null;if(!fv_cat_id($id))throw new InvalidArgumentException('media_product');
+    fv_cat_assert_usable($db,$id);
     $ids=array_slice(fv_media_detail_ids($detail),0,100);
     if(!$ids)return ['requested'=>0,'resolved'=>0];
     // Fixed public WordPress route and product-derived attachment IDs only. No credentials, redirects or arbitrary URL input.
@@ -92,14 +94,19 @@ function fv_media_refresh_source(PDO $db,array $actor,array $detail):array{
     if($ok===false||$status!==200)throw new RuntimeException('media_source_unavailable');
     $rows=json_decode($body,true,16,JSON_THROW_ON_ERROR);
     if(!is_array($rows)||!array_is_list($rows))throw new RuntimeException('media_source_unavailable');
-    $resolved=0;
-    foreach($rows as $r){
-        if(!is_array($r)||!is_int($r['id']??null)||!in_array($r['id'],$ids,true))continue;
-        $safe=fv_order_thumbnail($r['source_url']??null);if($safe===null)continue;
-        $alt=fv_cat_text_plain($r['alt_text']??'');if(strlen($alt)>1500)$alt='';
-        fv_cat_query($db,'INSERT INTO fv_media_source_attachments(source_id,url,alt_text,observed_at) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE url=VALUES(url),alt_text=VALUES(alt_text),observed_at=VALUES(observed_at)',[$r['id'],$safe,$alt,fv_cat_now()]);$resolved++;
-    }
-    return ['requested'=>count($ids),'resolved'=>$resolved];
+    $resolved=0;$db->beginTransaction();
+    try{
+        // Do not keep a catalogue lock during HTTP; recheck after it before cache writes.
+        if(!fv_cat_query($db,'SELECT id FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn())throw new InvalidArgumentException('media_product');
+        fv_cat_assert_usable($db,$id);
+        foreach($rows as $r){
+            if(!is_array($r)||!is_int($r['id']??null)||!in_array($r['id'],$ids,true))continue;
+            $safe=fv_order_thumbnail($r['source_url']??null);if($safe===null)continue;
+            $alt=fv_cat_text_plain($r['alt_text']??'');if(strlen($alt)>1500)$alt='';
+            fv_cat_query($db,'INSERT INTO fv_media_source_attachments(source_id,url,alt_text,observed_at) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE url=VALUES(url),alt_text=VALUES(alt_text),observed_at=VALUES(observed_at)',[$r['id'],$safe,$alt,fv_cat_now()]);$resolved++;
+        }
+        $db->commit();return ['requested'=>count($ids),'resolved'=>$resolved];
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
 
 function fv_media_source(array $detail,array $cached=[]):array{
@@ -237,6 +244,7 @@ function fv_media_save(PDO $db,array $actor,array $input,array $registry):array{
     $db->beginTransaction();
     try{
         if(!fv_cat_query($db,'SELECT id FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn())throw new InvalidArgumentException('media_product');
+        fv_cat_assert_usable($db,$id);
         $detail=fv_cat_detail($db,$id);[$unit,$channel,$locale]=fv_media_scope($detail,$registry,$input['unit']??null,$input['channel']??null,$input['locale']??null);
         $saved=fv_media_profile($db,$id);
         if(!array_key_exists('revision',$input)||$saved['revision']!==$input['revision'])throw new RuntimeException('media_conflict');
@@ -282,6 +290,7 @@ function fv_media_upload(PDO $db,array $actor,array $input):array{
     $db->beginTransaction();
     try{
         if(!fv_cat_query($db,'SELECT id FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn())throw new InvalidArgumentException('media_product');
+        fv_cat_assert_usable($db,$id);
         if(fv_cat_query($db,'SELECT 1 FROM fv_media_assets WHERE product_id=? AND id=?',[$id,$asset])->fetchColumn()){$db->commit();return ['id'=>$asset,'duplicate'=>true];}
         $limits=fv_cat_query($db,'SELECT COUNT(*) n,COALESCE(SUM(bytes),0) bytes FROM fv_media_assets WHERE product_id=?',[$id])->fetch();
         if((int)$limits['n']>=80||(int)$limits['bytes']+strlen($data)>83886080)throw new InvalidArgumentException('media_limit');
@@ -301,6 +310,11 @@ function fv_media_thumbnail(PDO $db,array $p,?array $saved=null):array{
 
 function fv_media_list(PDO $db,array $products):array{
     $profiles=[];foreach($db->query('SELECT product_id,profile,revision FROM fv_media_profiles') as $r)$profiles[$r['product_id']]=['profile'=>fv_cat_decode($r['profile']),'revision'=>$r['revision']];
-    foreach($products as &$p)if(isset($profiles[$p['id']]))$p=fv_media_thumbnail($db,$p,$profiles[$p['id']]);unset($p);
-    return $products;
+    $out=[];foreach($products as $p){
+        try{if(isset($profiles[$p['id']]))$p=fv_media_thumbnail($db,$p,$profiles[$p['id']]);}
+        catch(RuntimeException $e){if($e->getMessage()==='catalog_product_trashed')continue;throw $e;}
+        $out[]=$p;
+    }
+    // A concurrent trash action must not make every other product disappear behind an error.
+    return $out;
 }

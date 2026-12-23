@@ -36,4 +36,4 @@ try{
         default:throw new InvalidArgumentException('inventory_action');
     }
 }catch(InvalidArgumentException|JsonException $e){fv_inv_reply(400,['error'=>'invalid_selection']);}
-catch(Throwable $e){if(in_array($e->getMessage(),['inventory_conflict','inventory_mapping_duplicate'],true))fv_inv_reply(409,['error'=>$e->getMessage()]);fv_inv_reply(503,['error'=>'inventory_unavailable']);}
+catch(Throwable $e){if(in_array($e->getMessage(),['inventory_conflict','inventory_mapping_duplicate','catalog_product_trashed'],true))fv_inv_reply(409,['error'=>$e->getMessage()]);fv_inv_reply(503,['error'=>'inventory_unavailable']);}

@@ -34,6 +34,12 @@ function fv_exact_records(PDO $db):array{
     ksort($out,SORT_STRING);return $out;
 }
 function fv_exact_revision(array $r):string{return hash('sha256',fv_cat_json($r));}
+function fv_exact_review_revision(PDO $db,array $rows):string{
+    // Retain every raw pair. A local trash/restore cycle must still invalidate its old review.
+    // Source refreshes do not change these local tokens.
+    $lifecycle=$db->query('SELECT product_id,revision FROM fv_catalog_lifecycle ORDER BY product_id')->fetchAll(PDO::FETCH_KEY_PAIR);
+    return $lifecycle?hash('sha256',fv_cat_json([$rows,$lifecycle])):fv_exact_revision($rows);
+}
 function fv_exact_targets(PDO $db):array{
     $products=fv_inv_products($db);$out=[];
     foreach(fv_inv_read($db) as $u){
@@ -44,20 +50,22 @@ function fv_exact_targets(PDO $db):array{
     return $out;
 }
 function fv_exact_view(PDO $db):array{
-    $rows=fv_exact_records($db);$targets=fv_exact_targets($db);$hints=[];
+    $rows=fv_exact_records($db);$targets=fv_exact_targets($db);$trashed=fv_cat_trashed_units($db);$hints=[];
     foreach($db->query('SELECT code,hint FROM fv_inv_exact_hints') as $h)$hints[$h['code']]=fv_cat_decode($h['hint']);
     $latest=$db->query('SELECT codes,as_of,kind FROM fv_inv_exact_selection WHERE id=1')->fetch(PDO::FETCH_ASSOC);
     $current=$latest?array_fill_keys(fv_cat_decode($latest['codes']),true):null;
     $counts=['linked'=>0,'pending'=>0,'ignored'=>0,'review'=>0];
     $list=[];
     foreach($rows as $r){
+        // Keep reserved pairs in the raw mapping and its revision, outside active management.
+        if($r['unit']!==null&&isset($trashed[$r['unit']]))continue;
         $changed=($r['unit']!==null&&$r['approved_hash']===null)||($r['approved_hash']!==null&&!hash_equals($r['approved_hash'],fv_exact_hash($r['metadata'])));
         $status=$changed||($r['unit']!==null&&!isset($targets[$r['unit']]))?'review':($r['ignored']?'ignored':($r['unit']!==null?'linked':'pending'));
         if($r['unit']!==null&&!fv_exact_verified_piece($r['metadata']))$status='review';
         $hint=$hints[$r['code']]??null;if($hint&&($hint['description']??null)===($r['metadata']['description']??null))$r['hint']=$hint;
         $r['in_latest']=$current===null||isset($current[$r['code']]);if($r['in_latest'])$counts[$status]++;$r['status']=$status;$list[]=$r;
     }
-    return ['rows'=>$list,'targets'=>array_values($targets),'counts'=>$counts,'latest'=>$latest?['as_of'=>$latest['as_of'],'kind'=>$latest['kind'],'count'=>count($current)]:null,'revision'=>fv_exact_revision($rows)];
+    return ['rows'=>$list,'targets'=>array_values($targets),'counts'=>$counts,'latest'=>$latest?['as_of'=>$latest['as_of'],'kind'=>$latest['kind'],'count'=>count($current)]:null,'revision'=>fv_exact_review_revision($db,$rows)];
 }
 function fv_exact_audit(PDO $db,array $actor,string $code,array $before,array $after):void{
     fv_cat_query($db,'INSERT INTO fv_inv_exact_history(code,before_data,after_data,actor,changed_at) VALUES(?,?,?,?,?)',[$code,fv_cat_json($before),fv_cat_json($after),(int)$actor['id'],fv_cat_now()]);
@@ -81,10 +89,11 @@ function fv_exact_register(PDO $db,array $actor,array $input,bool $ownTransactio
     }
     if($ownTransaction)$db->beginTransaction();elseif(!$db->inTransaction())throw new LogicException('inventory_transaction');
     try{
-        if($ownTransaction)fv_inv_lock($db);$before=fv_exact_records($db);
-        if(!is_string($input['revision']??null)||!hash_equals(fv_exact_revision($before),$input['revision']))throw new RuntimeException('inventory_conflict');
+        if($ownTransaction)fv_inv_lock($db);$before=fv_exact_records($db);$trashed=fv_cat_trashed_units($db);
+        if(!is_string($input['revision']??null)||!hash_equals(fv_exact_review_revision($db,$before),$input['revision']))throw new RuntimeException('inventory_conflict');
         foreach($meta as $code=>$m){
             $old=$before[$code]??null;
+            if($old&&$old['unit']!==null&&isset($trashed[$old['unit']]))continue;
             if($old&&$old['observed_at']!==null&&$old['observed_at']>$asOf)continue;
             $m=fv_exact_observed_meta($kind,$m,$old);
             // Only observations change here, never existing decisions or stock.
@@ -100,11 +109,12 @@ function fv_exact_save(PDO $db,array $actor,array $input,bool $ownTransaction=tr
     if(!is_array($changes)||!array_is_list($changes)||!count($changes)||count($changes)>1500||($input['confirmed']??false)!==true)throw new InvalidArgumentException('exact_changes');
     if($ownTransaction)$db->beginTransaction();elseif(!$db->inTransaction())throw new LogicException('inventory_transaction');
     try{
-        if($ownTransaction)fv_inv_lock($db);$before=fv_exact_records($db);$after=$before;$targets=fv_exact_targets($db);$touched=[];
-        if(!is_string($input['revision']??null)||!hash_equals(fv_exact_revision($before),$input['revision']))throw new RuntimeException('inventory_conflict');
+        if($ownTransaction)fv_inv_lock($db);$before=fv_exact_records($db);$after=$before;$targets=fv_exact_targets($db);$trashed=fv_cat_trashed_units($db);$touched=[];
+        if(!is_string($input['revision']??null)||!hash_equals(fv_exact_review_revision($db,$before),$input['revision']))throw new RuntimeException('inventory_conflict');
         foreach($changes as $r){
             if(!is_array($r)||!fv_exact_code($r['code']??null)||!isset($after[$r['code']])||isset($touched[$r['code']]))throw new InvalidArgumentException('exact_code');
             $code=$r['code'];$action=$r['decision']??null;$unit=$r['unit']??null;
+            if(($after[$code]['unit']!==null&&isset($trashed[$after[$code]['unit']]))||($action==='link'&&fv_cat_id($unit)&&isset($trashed[$unit])))throw new RuntimeException('catalog_product_trashed');
             if(!in_array($action,['link','ignore','clear'],true)||($action==='link'&&(!fv_cat_id($unit)||!isset($targets[$unit])||!fv_exact_piece($after[$code]['metadata']))))throw new InvalidArgumentException('exact_decision');
             if($action==='link'&&!fv_exact_verified_piece($after[$code]['metadata'])){
                 if(($r['pieces_confirmed']??false)!==true)throw new InvalidArgumentException('exact_unit_confirmation');
@@ -141,8 +151,8 @@ function fv_exact_save_hints(PDO $db,array $actor,array $input):array{
     if(!is_array($rows)||!array_is_list($rows)||!count($rows)||count($rows)>1500)throw new InvalidArgumentException('exact_hints');
     $db->beginTransaction();
     try{
-        fv_inv_lock($db);$existing=fv_exact_records($db);
-        if(!is_string($input['revision']??null)||!hash_equals(fv_exact_revision($existing),$input['revision']))throw new RuntimeException('inventory_conflict');
+        fv_inv_lock($db);$existing=fv_exact_records($db);$trashed=fv_cat_trashed_units($db);
+        if(!is_string($input['revision']??null)||!hash_equals(fv_exact_review_revision($db,$existing),$input['revision']))throw new RuntimeException('inventory_conflict');
         $seen=[];$saved=0;$skipped=0;
         foreach($rows as $r){
             if(!is_array($r)||!fv_exact_code($r['code']??null)||isset($seen[$r['code']])||!in_array($r['kind']??null,['strong','review','outside'],true))throw new InvalidArgumentException('exact_hints');
@@ -154,7 +164,7 @@ function fv_exact_save_hints(PDO $db,array $actor,array $input):array{
             $ids=$r['source_ids']??[];if(!is_array($ids)||!array_is_list($ids)||count($ids)>10)throw new InvalidArgumentException('exact_hints');
             foreach($ids as $id)if(!is_string($id)||!preg_match('/^[1-9][0-9]{0,11}$/D',$id))throw new InvalidArgumentException('exact_hints');
             $h['source_ids']=array_values(array_unique($ids));
-            if(!isset($existing[$code])||$h['description']!==($existing[$code]['metadata']['description']??null)){$skipped++;continue;}
+            if(!isset($existing[$code])||($existing[$code]['unit']!==null&&isset($trashed[$existing[$code]['unit']]))||$h['description']!==($existing[$code]['metadata']['description']??null)){$skipped++;continue;}
             fv_cat_query($db,'INSERT INTO fv_inv_exact_hints(code,hint) VALUES(?,?) ON DUPLICATE KEY UPDATE hint=VALUES(hint)',[$code,fv_cat_json($h)]);$saved++;
         }
         $db->commit();return ['mapping'=>fv_exact_view($db),'saved'=>$saved,'skipped'=>$skipped];
