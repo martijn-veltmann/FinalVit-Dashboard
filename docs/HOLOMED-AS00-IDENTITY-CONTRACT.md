@@ -1,0 +1,63 @@
+# AS-00 · Werkcontract productidentiteit, bronnen en proefbewijzen
+
+**23 december 2026 · H02 · werkdocument, geen vastgestelde implementatiebesluiten.** Basis: `main` commit `4b682ece2f206b2e8a8c192f49765378df488154`, bestaande [assortimentsroadmap](HOLOMED-ASSORTMENT-ROADMAP.md), [veldmatrix](HOLOMED-ASSORTMENT-FIELD-MATRIX.md) en [onderzoek](HOLOMED-ASSORTMENT-RESEARCH.md). Volgt issue #57. Geen live producten gelezen of gewijzigd voor dit document.
+
+## 1. Afbakening en bewijsstatus
+
+De bestaande rc.34-master/units, meertalige inhoud, media, Exact-koppelingen, voorraad en lifecycle zijn uitgangspunt. De huidige Woo-import kan bronrecords inactiveren en opnieuw opbouwen. **Native productcreatie is niet veilig zonder bewezen importisolatie (AS-01).** De huidige portal ondersteunt nog geen volledige eigen productcreatie, kanaalpublicatie of gezamenlijke marketplace-orderverwerking.
+
+Dit document definieert toetsbare *voorgestelde* contracten om het eerste implementatie-PR af te bakenen; het legt geen ontbrekende bedrijfsfeiten vast en mag niet worden gelezen als B01-B04-eigenaarsgoedkeuring.
+
+## 2. Minimaal identiteit- en broncontract (voorgesteld)
+
+| Object | Sleutel en invariant | Toets |
+|---|---|---|
+| Productfamilie/master | Bestaande Holomed master-ID blijft stabiel; nieuwe native master krijgt een eigen interne ID, nooit afgeleid van SKU/GTIN/Woo-ID | Herimport, hernoemen en vertaling veranderen interne identiteit niet |
+| Verkoopbare unit | Elke uitvoering heeft een stabiele eigen Holomed unit-ID en verwijst naar de master; eenvoudig product heeft ook een unit | Alleen echte verkoopbare combinaties, geen automatische cartesiaanse varianten |
+| Externe referentie | Scope: organisatie + connector + account + entiteitstype + extern ID als string; plus interne doel-ID | Hetzelfde `123` in twee accounts blijft twee referenties |
+| Bronobservatie | Snapshot/import-run-ID, connector, account, entiteitstype, externe ID, bronversie waar beschikbaar, tijd, status en expliciete volledigheid van *dezelfde* scope | Een mislukte of gedeeltelijke import markeert niets als verdwenen |
+| Beheerde veldwaarde | Sleutel + scope (master/unit/taal/bestemming) + getypeerde waarde + staat + herkomst + revisie + beoordelingsstatus | Onbekend, nul, n.v.t., geërfd en overschreven hebben verschillend gedrag |
+| Variantdefinitie | Stabiele attribuutsleutel, datatype, toegestane opties en daadwerkelijke unit/optierelaties | Smaak is geen vertaling of extra voorraadkopie |
+| Listing | Unit + kanaal + connector/account + markt + externe listing/productrelatie + verzend-/acceptatiestatus | Productfeed-acceptatie bewijst geen online verkoopbaarheid |
+
+IDs zijn intern stabiel, ondoorzichtig en niet herbruikbaar. Identifiers zoals SKU/GTIN worden als *strings* en met verificatiestatus bewaard. Een geslaagde GTIN-checkdigit controleert niet het merk, de inhoud of verpakking. Teksten en productinformatie die niet aantoonbaar zijn, blijven onbekend.
+
+## 3. Gedragscontract vóór native schrijfroute
+
+1. **Import met scope:** alleen bronobservaties binnen de aantoonbaar volledig verwerkte scope actualiseren; nooit alle native masters/unitrecords inactiveren. Bij time-out, ontbrekende pagina, onvolledige WPML-variant of onbekende volledigheid: geen afwezigheidsconclusie.
+2. **Veldeigenaarschap:** Woo-, Exact- en Holomed-writes krijgen expliciete veldscope. Externe wijzigingen overschrijven geen beoordeelde centrale waarde zonder conflictmelding; geaccepteerde broncorrecties blijven mogelijk.
+3. **Concurrency:** elke wijziging controleert de verwachte product-/veldrevisie en rechten onder dezelfde relevante lock. Bij conflict behoud beide waarden en toon de medewerker een herstelkeuze; nooit stilzwijgend 'last write wins'.
+4. **Voorraad:** fysiek, vrij, kanaalplafond en reservering gescheiden bewaren. Een nog onbekende native voorraad is geen nul. AS-02-concept aanmaken veroorzaakt geen mutatie, order of shoppublicatie.
+5. **Overerving:** gedeelde informatie eenmaal vastleggen, maar units mogen uitsluitend werkelijk afwijkende waarden overschrijven. Maak herkomst en terugkeer naar gedeelde waarde zichtbaar.
+6. **Publicatie:** concept bewaren is onafhankelijk van publicatietoestemming. Publicatietaak bindt beoordeelde revisie, units, bestemmingen, veldscope, schema-/mappingversie en adapterconfiguratie; readback bepaalt online status.
+7. **Terugval:** vóór migratie een compatibele rollbackroute testen die native data en álle na migratie geaccepteerde writes behoudt. Terugzetten van uitsluitend een oude databasebackup is onvoldoende.
+
+## 4. Proefproducten: bronbewijs nog te verzamelen
+
+| Proef | Bronbewijs dat nodig is | Beslissing die het mogelijk maakt |
+|---|---|---|
+| P01 eenvoudig bestaand FinalVit-artikel | Echt Woo-parent/unit-ID, SKU/GTIN indien aanwezig, WPML-relaties, relevante ACF-groep + *waarde/type*, verpakking, media, Exact-relatie; alleen veilige niet-persoonsgebonden gegevens | Minimaal native conceptschema, B01/B02/B03 |
+| P02 Cod Liver Oil & Butter Oil Gel 188 ml, bevestigde smaken neutraal/kaneel/chocolade | Werkelijke Woo-parent en variant-ID's; attributen en waarde-ID's; labels/ingrediënten per smaak, EN/NL-relaties, foto-rollen, GTIN per verpakking, bronupdates | Variantassen, unitverschillen, taal/beeldscope, B03 |
+| P03 bestaande bundel of bundelverwijzing | Werkelijke producttype/plugin, componentrelaties, hoeveelheden, prijs, voorraadmodel en ordergedrag; onderscheid cross-sell, virtueel pakket of fysiek pakket | B04; geen bundelvoorraad aannemen |
+
+Geen van deze regels bevestigt dat de bronrecords al volledig zijn onderzocht. Eerst read-only bronproeven (met minimaal noodzakelijke, niet-gevoelige output); pas daarna detailbesluiten en AS-01-migratiecode.
+
+## 5. Open technische keuzes (met voorlopige voorkeur)
+
+- **B01:** eenvoudige producten en echte varianten als eerste native *concept*-scope; bestaande bundels intact en alleen lezen zolang P03 niet is bewezen.
+- **B02:** Holomed eigenaar van interne identiteit, beoordeelde centrale productfeiten en concept; Woo voorlopig bron van bestaande externe product-/vertalingsstructuur; Exact-waarnemingen/voorraad volgens bestaand afzonderlijk eigenaarschap. Per veld nog definitief toetsen.
+- **B03:** eerste variant-as uit werkelijke P02-smaakwaarden; geen generiek tekstveld als ongetypeerd universeel attribuut. SKU, GTIN, unit en handelsverpakking afzonderlijk.
+- **B04:** géén afgeleide doos/stuksconversie en geen automatische voorraad-/orderbundellogica zonder bewezen samenstelling.
+
+Dit zijn implementatiehypothesen, geen stilzwijgende eigenaarsbesluiten. Voor niet-verifieerbare commerciële of juridische betekenissen is afzonderlijke bron- of eigenaarsbeoordeling nodig.
+
+## 6. Eerste AS-01 implementatie-/acceptatieslice
+
+1. Inventariseer bestaande importcode, schema en lock-/revisiepaden op actuele main; leg gericht per aangeraakte tabel/functie de bestaande invariant vast.
+2. Voeg onafhankelijke native identiteits-/bron-scope toe met additieve migratie en herhaalbaar backfill-plan; geen publicatie-API.
+3. Test T01 (volledige/onderbroken herimport), T02 (botsende externe IDs/GTIN-verpakkingsfout), T03 (gelijktijdige edits) en T12 (rollback met tussentijdse accepted writes) met geïsoleerde fixtures.
+4. Verifieer behoud van bestaande Woo-ID, master/unit-ID, EN/NL-relaties, beelden, Exact-koppelingen, fysieke/vrije voorraad, prullenbak/lifecycle en historische revisies op vóór/na-snapshots.
+5. Hergebruik de bestaande Inter/teal/donkere zijbalk en componenten; pas na geslaagde AS-01-kern het AS-02 editorprototype testen op desktop/tablet/mobiel.
+6. Merge uitsluitend volgens AGENTS.md en groene toepasselijke controles; geen live schrijfacties, deployment of externe publicatie.
+
+**Status 23-12:** voorbereid/gespecificeerd. Niet ontwikkeld, niet getest, niet gemerged naar main en niet gedeployed. Issue #56/B10 blijft geparkeerd. De zeven masterprioriteiten zijn ongewijzigd.
