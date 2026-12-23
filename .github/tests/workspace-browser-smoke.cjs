@@ -1304,9 +1304,9 @@ async function dailyWorkspaces(page,w,url){
    const missingDate=imp.getByLabel("Peildatum en tijd",{exact:true});assert(await missingDate.isVisible());
    assert.equal(await imp.locator(".hi-source-details").evaluate(el=>el.open),true);
    assert.equal(await imp.locator("select:visible").count(),0);assert.equal(context.__previewRequests,datePreviewBefore);
-   await missingDate.fill("2026-12-24T12:00:00");
+   await missingDate.fill("2026-12-24T12:00");
    await imp.locator('[data-guide-unit="fixture-unit"][data-status="ready"]').waitFor();
-   const dateNote=await page.evaluate(()=>new Date("2026-12-24T12:00:00").toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}));
+   const dateNote=await page.evaluate(()=>new Date("2026-12-24T12:00:00").toLocaleString("nl-NL",{dateStyle:"medium",timeStyle:"short"}));
    await imp.getByText("Vrije voorraad uit Exact · "+dateNote,{exact:true}).waitFor();
    assert.equal(context.__previewRequests,datePreviewBefore+1);assert.equal(await imp.locator('input[type="file"]').count(),1);
    await imp.locator(".hc-stock-close").click();
