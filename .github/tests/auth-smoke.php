@@ -112,6 +112,7 @@ try{
     $_SERVER['HTTPS']='off';$_SERVER['SERVER_PORT']='80';verify(fv_auth_status()===403,'HTTPS required');
     require __DIR__.'/catalog-content-integration.php';test_catalog_content($db,$actor);
     require __DIR__.'/inventory-integration.php';test_inventory($db,$actor);
+    require __DIR__.'/notifications-integration.php';test_notifications($db,$actor);
     require __DIR__.'/media-integration.php';test_media($db,$actor);
     echo "MariaDB login, session, permissions and archive tests OK\n";
 }finally{foreach(glob($dir.'/*')?:[] as $f)if(is_file($f))unlink($f);rmdir($dir);}

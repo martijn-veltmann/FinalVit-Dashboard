@@ -3,6 +3,7 @@ declare(strict_types=1);
 ini_set('display_errors','0');
 require_once __DIR__.'/portal-auth.php';
 require_once __DIR__.'/portal-users.php';
+require_once __DIR__.'/portal-notifications.php';
 fv_headers();header('Content-Type: application/json; charset=utf-8');
 function settings_reply(int $status,array $payload):never{
     http_response_code($status);echo json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);exit;
@@ -20,7 +21,7 @@ try{
     $db=fv_db();
     if($method==='GET'){
         $data=['csrf'=>fv_form_token()];
-        if($section==='users')$data['users']=$db->query('SELECT id,email,name,role,active,must_change FROM fv_users ORDER BY name,id')->fetchAll();
+        if($section==='users'){$data['users']=$db->query('SELECT id,email,name,role,active,must_change FROM fv_users ORDER BY name,id')->fetchAll();fv_notice_schema($db);$data['notifications']=(object)fv_notice_admin_summary($db,$u);}
         else $data['archive']=$db->query('SELECT source,COUNT(*) AS copies,MAX(recorded_at) AS latest FROM fv_data_archive GROUP BY source ORDER BY source')->fetchAll();
         settings_reply(200,$data);
     }

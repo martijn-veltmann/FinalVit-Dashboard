@@ -40,6 +40,7 @@ jobs:
           node --check holomed-inventory.js
           node .github/tests/exact-matching-smoke.cjs
           node --check holomed-media.js
+          node --check holomed-notifications.js
       - name: Channel navigation and report scope
         run: |
           node .github/tests/channel-navigation-smoke.cjs
