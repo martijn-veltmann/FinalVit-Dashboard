@@ -41,6 +41,10 @@ try{
     $input=json_decode($raw,true,12,JSON_THROW_ON_ERROR);
     if(!is_array($input)||array_is_list($input))throw new InvalidArgumentException('invalid_request');
     $action=$input['action']??'';
+    // When native editing is paused, imported Woo products remain editable but native editorial data are read-only.
+    $targetId=$input['id']??null;
+    if(!fv_cat_native_enabled()&&is_string($targetId)&&fv_cat_id($targetId)&&fv_cat_import_owner($db,'master',$targetId)==='native')fv_cat_reply(409,['error'=>'catalog_native_disabled']);
+
     if($action==='native_draft_create'){
         if(!fv_cat_native_enabled())fv_cat_reply(409,['error'=>'catalog_native_disabled']);
         // Local concept only; no source write, publication, price, inventory or channel selection.
