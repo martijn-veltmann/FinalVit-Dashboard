@@ -88,6 +88,26 @@ Pleo Chelate 100 ml, EAN 4040341785019. De [fabrikant](https://www.biofrid.de/de
 
 Bij onleesbare XML, verkeerde producten, verkeerde prijzen, onbereikbare beelden, onverwachte targeting of nieuwe afkeuringen door de wijziging stopt de uitrol. Bevries alleen de betrokken feedgeneratie. Schakel de nieuwe productiefilter uit, herstel de vastgelegde instellingen en alleen door deze release gewijzigde waarden als ze sindsdien niet elders zijn aangepast. Genereer met actuele prijs en voorraad opnieuw op dezelfde URL. Gebruik de vorige XML alleen als tijdelijke noodkopie na controle van actuele prijzen en voorraad. De oude XML bevat acht ongeldige beeldvelden en kan de twee uitgesloten artikelen opnieuw tonen. Controleer die expliciet. Herstel de planning en verifieer de volgende import. Laat nieuwe media staan tot alle verwijzingen zijn gecontroleerd. Nooit de volledige database terugzetten. Registreer oorzaak en herstelbewijs per taal.
 
+### Controle overdrachtsbestanden 23 december
+
+De 11 Engelse mediavermeldingen op staging hebben een WebP-registratie en dezelfde bestandsgrootte als het manifest. WordPress rapporteert geen ontbrekende formaten. Zes producten gebruiken het origineel per SKU, vijf een afgeleide. Voor beide talen samen gaat het om 16 unieke paden en volgens metadata 2.030.182 bytes inclusief de vijf afgeleiden. Controleer bestandsinhoud en SHA-256 op staging vóór kopiëren. Vergelijk na kopiëren en controleer publiek ophalen apart. Geen bestanden overgedragen.
+
+| SKU | Staging-ID | Origineel | Feedbeeld | Gebruik |
+|---|---:|---:|---:|---|
+| ORG-KAL-CAP-120 | 20962 | 1080 × 1447 | 764 × 1024 | afgeleid |
+| BIO-PRO-CRM-75ML | 20961 | 1200 × 1200 | 1024 × 1024 | afgeleid |
+| BIO-LIP-VIS-CAP-120 | 20959 | 1200 × 1200 | 1024 × 1024 | afgeleid |
+| ECO-PEC-CLR-CAP-180 | 20958 | 1080 × 1080 | 1024 × 1024 | afgeleid |
+| ECO-PEC-C-POW-454GR | 20957 | 600 × 600 | 600 × 600 | origineel |
+| MED-LAU-MON-PEL-227GR | 20954 | 754 × 750 | 754 × 750 | origineel |
+| GPR-HYD-BALM-59ML | 20952 | 1783 × 1237 | 1024 × 710 | afgeleid |
+| GPR-FCLO-CIN-LIQ-176ML | 20950 | 2000 × 2000 | 2000 × 2000 | origineel |
+| GPR-FCLO-ORA-LIQ-176ML | 20949 | 1600 × 2000 | 1600 × 2000 | origineel |
+| GPR-FCLO-UNF-CAP-120 | 20947 | 1643 × 1447 | 1643 × 1447 | origineel |
+| GPR-FCLO-UNF-LIQ-176ML | 20943 | 1254 × 1254 | 1254 × 1254 | origineel |
+
+Gebruik deze ID’s alleen op staging. Laat bestaande productie-ID’s ongemoeid. Controleer bij afgeleide beelden dat de doel-URL uit het manifest bestaat na het genereren van formaten.
+
 ## Beeldoverdracht
 
 [Concept voor beeldoverdracht en veldwijzigingen](FINALVIT-SHOPPING-CONCEPT.json) · 22 december 2026 · Alleen documentatie, geen uitvoerbare configuratie. De XML is met een onafhankelijke XML-parser gelezen. Proefvergelijking na normalisatie van de host en uitsluiting van twee SKU’s per taal geeft 37/37 overeenkomende vermeldingen per taal. De terugtest van 116 EN- en 134 NL-veldwijzigingen herstelde alle oorspronkelijke veldwaarden in het geheugen. Geen herstel op WordPress getest.
