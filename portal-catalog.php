@@ -327,6 +327,19 @@ function fv_cat_import_owner(PDO $db,string $entityType,string $id):?string{
     $owner=fv_cat_query($db,'SELECT origin FROM fv_catalog_identity_owners WHERE entity_type=? AND entity_id=?',[$entityType,$id])->fetchColumn();
     return is_string($owner)?$owner:null;
 }
+// Keep source-derived data separate from explicitly native-owned summary values.
+function fv_cat_upsert_imported(PDO $db,array $masters,array $units,string $now):void{
+        foreach($masters as $key=>$m){
+            if(fv_cat_import_owner($db,'master',$key)==='native')continue; // Native facts never overwritten by a source refresh.
+            fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1,updated_at=VALUES(updated_at)',[$key,fv_cat_json($m),$now]);
+            fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('master',?,'woo')",[$key]);
+        }
+        foreach($units as $key=>$m){
+            if(fv_cat_import_owner($db,'unit',$key)==='native')continue;
+            fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1',[$key,$m['product_id'],fv_cat_json($m)]);
+            fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('unit',?,'woo')",[$key]);
+        }
+ }
 function fv_cat_commit(PDO $db):void{
     $rows=[];foreach($db->query('SELECT kind,payload FROM fv_catalog_stage ORDER BY source_id') as $r)$rows[]=['kind'=>$r['kind'],'payload'=>fv_cat_decode($r['payload'])];
     $previous=[];foreach($db->query('SELECT source_id,product_id,unit_id FROM fv_catalog_records') as $r)$previous[(int)$r['source_id']]=$r;
@@ -334,16 +347,7 @@ function fv_cat_commit(PDO $db):void{
     // Never delete source mappings, approved text, channel selections or physical stock on a reimport.
     $db->beginTransaction();try{
         fv_cat_retire_imported($db);
-        foreach($built['masters'] as $key=>$m){
-            if(fv_cat_import_owner($db,'master',$key)==='native')continue; // Native facts never overwritten by a source refresh.
-            fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1,updated_at=VALUES(updated_at)',[$key,fv_cat_json($m),$now]);
-            fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('master',?,'woo')",[$key]);
-        }
-        foreach($built['units'] as $key=>$m){
-            if(fv_cat_import_owner($db,'unit',$key)==='native')continue;
-            fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE summary=VALUES(summary),active=1',[$key,$m['product_id'],fv_cat_json($m)]);
-            fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('unit',?,'woo')",[$key]);
-        }
+        fv_cat_upsert_imported($db,$built['masters'],$built['units'],$now);
         foreach($built['records'] as $id=>$r)fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE unit_id=VALUES(unit_id),locale=VALUES(locale),kind=VALUES(kind),payload=VALUES(payload),active=1,observed_at=VALUES(observed_at)',[$id,$r['product_id'],$r['unit_id'],$r['locale'],$r['kind'],fv_cat_json($r['payload']),$now]);
         fv_cat_query($db,"UPDATE fv_catalog_import SET phase='complete',finished_at=?,error_code=NULL WHERE id=1",[$now]);$db->commit();
     }catch(Throwable $e){$db->rollBack();throw $e;}
