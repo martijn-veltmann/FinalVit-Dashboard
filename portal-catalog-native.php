@@ -48,9 +48,9 @@ function fv_cat_native_spec(array $input):array{
 }
 
 function fv_cat_native_existing(PDO $db,array $actor,string $requestId,array $spec):?array{
-    $row=fv_cat_query($db,'SELECT product_id,spec,revision FROM fv_catalog_native_drafts WHERE updated_by=? AND request_id=?',[(int)$actor['id'],$requestId])->fetch(PDO::FETCH_ASSOC);
+    $row=fv_cat_query($db,'SELECT product_id,request_hash,revision FROM fv_catalog_native_drafts WHERE updated_by=? AND request_id=?',[(int)$actor['id'],$requestId])->fetch(PDO::FETCH_ASSOC);
     if(!$row)return null;
-    if(!hash_equals(hash('sha256',$row['spec']),hash('sha256',fv_cat_json($spec))))throw new InvalidArgumentException('native_idempotency_conflict');
+    if(!hash_equals($row['request_hash'],hash('sha256',fv_cat_json($spec))))throw new InvalidArgumentException('native_idempotency_conflict');
     $units=fv_cat_query($db,'SELECT unit_id FROM fv_catalog_native_unit_selectors WHERE product_id=? ORDER BY ordinal',[$row['product_id']])->fetchAll(PDO::FETCH_COLUMN);
     return ['product_id'=>$row['product_id'],'unit_ids'=>$units,'revision'=>$row['revision'],'state'=>'draft'];
 }
@@ -69,7 +69,7 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
         if($previous!==null){$db->commit();return $previous;}
         fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?)',[$masterId,fv_cat_json($master),$now]);
         fv_cat_query($db,"INSERT INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('master',?,'native')",[$masterId]);
-        fv_cat_query($db,'INSERT INTO fv_catalog_native_drafts(product_id,form,product_type,request_id,spec,revision,created_at,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?)',[$masterId,$spec['form'],$spec['product_type'],$requestId,fv_cat_json($spec),$revision,$now,$now,(int)$actor['id']]);
+        fv_cat_query($db,'INSERT INTO fv_catalog_native_drafts(product_id,form,product_type,request_id,request_hash,spec,revision,created_at,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?)',[$masterId,$spec['form'],$spec['product_type'],$requestId,hash('sha256',fv_cat_json($spec)),fv_cat_json($spec),$revision,$now,$now,(int)$actor['id']]);
         $unitIds=[];
         foreach($spec['selectors'] as $ordinal=>$sel){
             $unitId='nativeu-'.bin2hex(random_bytes(16));$unitIds[]=$unitId;$attrs=[];
@@ -91,4 +91,35 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
         }
         throw $e;
     }
+}
+
+function fv_cat_native_draft_read(PDO $db,string $id):?array{
+    $r=fv_cat_query($db,'SELECT d.form,d.product_type,d.spec,d.revision,d.updated_at,d.updated_by FROM fv_catalog_native_drafts d JOIN fv_catalog_identity_owners o ON o.entity_type=? AND o.entity_id=d.product_id AND o.origin=? WHERE d.product_id=?',['master','native',$id])->fetch(PDO::FETCH_ASSOC);
+    if(!$r)return null;
+    return ['form'=>$r['form'],'product_type'=>$r['product_type'],'spec'=>fv_cat_decode($r['spec']),'revision'=>$r['revision'],'updated_at'=>$r['updated_at']];
+}
+
+// Only shared draft name is editable in the first version. Variant identity/axes/options stay immutable.
+function fv_cat_native_draft_rename(PDO $db,array $actor,string $id,string $name,string $expectedRevision):array{
+    fv_cat_admin($actor);
+    if(!fv_cat_id($id)||!is_string($name)||trim($name)===''||strlen($name)>480||preg_match('//u',$name)!==1||!preg_match('/^[a-f0-9]{64}$/D',$expectedRevision))throw new InvalidArgumentException('native_update_fields');
+    $name=trim($name);$now=fv_cat_now();
+    $db->beginTransaction();
+    try{
+        $row=fv_cat_query($db,'SELECT d.spec,d.revision FROM fv_catalog_native_drafts d JOIN fv_catalog_identity_owners o ON o.entity_type=? AND o.entity_id=d.product_id AND o.origin=? WHERE d.product_id=? FOR UPDATE',['master','native',$id])->fetch(PDO::FETCH_ASSOC);
+        if(!$row)throw new InvalidArgumentException('native_product_missing');
+        if(!hash_equals($row['revision'],$expectedRevision))throw new RuntimeException('catalog_native_conflict');
+        $spec=fv_cat_decode($row['spec']);
+        if($spec['name']===$name){$db->commit();return ['product_id'=>$id,'revision'=>$row['revision'],'state'=>'draft'];}
+        $master=fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn();
+        if(!is_string($master))throw new InvalidArgumentException('native_product_missing');
+        $before=$row['spec'];$spec['name']=$name;
+        $summary=fv_cat_decode($master);$summary['name']=$name;$after=fv_cat_json($spec);
+        $revision=hash('sha256',$after.':'.bin2hex(random_bytes(16)));
+        fv_cat_query($db,'UPDATE fv_catalog_master SET summary=?,updated_at=? WHERE id=?', [fv_cat_json($summary),$now,$id]);
+        fv_cat_query($db,'UPDATE fv_catalog_native_drafts SET spec=?,revision=?,updated_at=?,updated_by=? WHERE product_id=?',[$after,$revision,$now,(int)$actor['id'],$id]);
+        fv_cat_query($db,'INSERT INTO fv_catalog_native_history(product_id,old_revision,new_revision,before_spec,after_spec,changed_at,changed_by) VALUES(?,?,?,?,?,?,?)',[$id,$row['revision'],$revision,$before,$after,$now,(int)$actor['id']]);
+        $db->commit();
+        return ['product_id'=>$id,'revision'=>$revision,'state'=>'draft'];
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
