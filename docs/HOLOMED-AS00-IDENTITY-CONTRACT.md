@@ -61,6 +61,25 @@ De WooCommerce-query met exacte Engelse gelnaam en `lang=nl` leverde geen match 
 
 De proef bevestigt dat de drie smaakuitvoeringen afzonderlijke verkoopbare Woo-variantrecords zijn. Zij bevestigt niet zonder aanvullend leverancier-/etiketbewijs dat alle productfeiten per smaak gelijk zijn.
 
+## 4b. WPML-identiteit en actuele pluginversies (read-only)
+
+Een gerichte SELECT op `icl_translations`, **met `element_type` gecontroleerd**, bevestigde:
+
+| Object | EN Woo-ID | NL Woo-ID | WPML TRID |
+|---|---:|---:|---:|
+| Gel-parent | 10726 | 18437 | 10726 |
+| Gel Chocolate | 10739 | 18458 | 10739 |
+| Gel Cinnamon | 10740 | 18459 | 10740 |
+| Gel Neutral | 10741 | 18460 | 10741 |
+| Maca eenvoudig | 19230 | 20021 | 122082 |
+| Collagen DUOPACK | 19516 | 19517 | 122163 |
+
+**Belangrijk:** WooCommerce-ID `19230` en `19516` komen óók voor als `element_type=comment` met andere `trid`-waarden. Een vertaalquery op `element_id` zonder `element_type` kan foutief mappen. Een exacte Engelse zoekterm met `lang=nl` had eerder geen resultaat, ondanks bestaande NL-relaties; zoeken is dus geen vertaalrelatiebewijs.
+
+Werkelijke actieve versies op 23-12-2026: WooCommerce **11.4.1**, WPML Multilingual CMS **5.4.2**, WPML Multilingual & Multicurrency for WooCommerce **5.9.3**, ACF Pro **6.8.13.1**, ACF Multilingual **5.4.1**, WooCommerce Product Bundles **8.9.2**. Gelezen met WPVibe `plugin list --status=active`; geen plugins gewijzigd.
+
+Deze lezing bevestigt huidige bronidentiteiten, maar nog geen veilige cross-language write-route, ACF-veldsemantiek of meertalige publicatie.
+
 ## 5. Open technische keuzes (met voorlopige voorkeur)
 
 - **B01:** eenvoudige producten en echte varianten als eerste native *concept*-scope; bestaande bundels intact en alleen lezen zolang P03 niet is bewezen.
