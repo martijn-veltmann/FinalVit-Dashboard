@@ -277,6 +277,11 @@ async function setup(context,user,role="admin"){
     if(q.action==="text_suggest"){assert(q.consent===true);context.__aiFixtureCalls=(context.__aiFixtureCalls||0)+1;return json({suggestion:{...blank(),title:"AI testvoorstel",description:"Voorbeeldtekst",usage:"Een capsule"}})}
     return json({error:"invalid_action"},400);
    }
+   if(u.searchParams.has("lookup")){
+    const lookup=u.searchParams.get("lookup").toLowerCase();
+    const rows=all.filter(p=>p.name.toLowerCase().includes(lookup)).map(p=>({id:p.id,name:p.name,status:p.lifecycle.state==="trashed"?"trashed":"available",matched_by:"name",sku:"",gtin:"",variant:""}));
+    return json({lookup:{total:rows.length,rows:rows.slice(0,10)}});
+   }
    if(u.searchParams.has("locale")){
     const l=u.searchParams.get("locale"),c=u.searchParams.get("channel")||"",s=records[c+"|"+l],r=row(l,c);
     return json({editor:{locale:l,channel:c,status:r.status,stale:false,revision:s?"fixture-version":null,basis_hash:"fixture-basis",fields:s?.fields||(l==="en"?source:records["|"+l]?.fields||blank()),basis_fields:source,basis_locale:"en",source_locale:"en",needs_central:r.needs_central,can_suggest:l!=="en",ai_ready:role==="admin"}});
@@ -829,7 +834,15 @@ async function catalogLifecycle(url,w){
  await ready(page,url+"?report=catalog");
  // AS-02 native draft browser task: simple and variable product, in real portal and responsive layouts.
  await page.getByRole("button",{name:"+ Nieuw product",exact:true}).click();
+ await page.locator(".hc-native-lookup input").fill("Fixture product");
+ await page.getByRole("button",{name:"Zoeken",exact:true}).click();
+ await page.locator(".hc-native-result").first().waitFor();
+ assert(await page.locator(".hc-native-results").innerText().then(s=>s.includes("Fixture product")),"Existing catalogue product is presented before creation");
  await page.locator(".hc-native-form input").first().fill("Fixture new simple");
+ await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ assert(await page.locator(".hc-alert").innerText().then(s=>s.includes("Controleer eerst")),"New draft blocked until explicit duplicate review");
+ await page.locator(".hc-native-confirm input").check();
+ await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
  await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
  await page.getByRole("heading",{name:"Fixture new simple",exact:true}).waitFor();
  await page.getByRole("button",{name:"Productnaam aanpassen",exact:true}).click();
