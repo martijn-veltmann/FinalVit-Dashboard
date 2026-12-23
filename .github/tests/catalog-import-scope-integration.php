@@ -37,6 +37,21 @@ function test_catalog_import_scope(PDO $db):void{
         verify($get('fv_catalog_units','native-99003:unit')===1,'Native linked unit survived Woo import');
         verify(fv_cat_import_owner($db,'master','native-99003')==='native','Native owner not overwritten by source association');
         verify(fv_cat_import_owner($db,'master','woo-p-99001')==='woo','Legacy Woo owner backfilled');
+        // Source upsert must restore Woo records but not overwrite a linked native product's accepted facts.
+        fv_cat_upsert_imported($db,[
+            'woo-p-99001'=>['id'=>'woo-p-99001','name'=>'Imported revised'],
+            'native-99003'=>['id'=>'native-99003','name'=>'Imported must not replace native']
+        ],[
+            'woo-p-99001:unit'=>['id'=>'woo-p-99001:unit','product_id'=>'woo-p-99001','sku'=>'FIX-WOO'],
+            'native-99003:unit'=>['id'=>'native-99003:unit','product_id'=>'native-99003','sku'=>'BAD-OVERWRITE']
+        ],$now);
+        verify($get('fv_catalog_master','woo-p-99001')===1,'Woo master restored by incoming full snapshot');
+        verify($get('fv_catalog_units','woo-p-99001:unit')===1,'Woo unit restored by incoming snapshot');
+        $nativeMaster=fv_cat_decode((string)fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=?',['native-99003'])->fetchColumn());
+        $nativeUnit=fv_cat_decode((string)fv_cat_query($db,'SELECT summary FROM fv_catalog_units WHERE id=?',['native-99003:unit'])->fetchColumn());
+        verify($nativeMaster['name']==='Fixture native linked','Native master facts not overwritten');
+        verify(!array_key_exists('sku',$nativeUnit),'Native unit identifiers not overwritten');
+
     }finally{
         if($db->inTransaction())$db->rollBack();
     }
