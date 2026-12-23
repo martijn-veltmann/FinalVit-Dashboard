@@ -228,13 +228,26 @@ async function setup(context,user,role="admin"){
    const lifecycle=id=>lifecycles[id]||(lifecycles[id]={state:"active",inactive_mode:null,redirect_product_id:null,restore_state:null,revision:"0".repeat(64),changed_at:null,publication_state:"local_only"});
    const enrich=p=>({...p,lifecycle:{...lifecycle(p.id)},lifecycle_revision:lifecycle(p.id).revision});
    const central=records["|en"],product=enrich({id:"fixture-product",name:central?.state==="approved"?central.fields.title:source.title,brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty,free_stock:context.__freeFixture??null,free_as_of:context.__freeAsOf??null});
-   const all=[product,...(context.__catalogExtraProducts||[]).map(enrich)];
+   const all=[product,...(context.__catalogExtraProducts||[]).map(enrich),...(context.__nativeDrafts||[]).map(enrich)];
    const row=(l,c="")=>({locale:l,status:records[c+"|"+l]?.state||(c?(l==="en"||records["|"+l]?"inherited":"missing"):l==="en"?"imported":"missing"),stale:false,required_by:["finalvit"],needs_central:!!c&&l!=="en"&&!records["|"+l]});
    // Like catalog.php, project the saved title after text_save has changed records.
    const detail=(id="fixture-product")=>{const p=all.find(p=>p.id===id);assert(p,"Known fixture detail");const saved=records["|en"],name=id==="fixture-product"?(saved?.state==="approved"?saved.fields.title:source.title):p.name;return {product:{...p,name},units:[{id:id==="fixture-product"?"fixture-unit":id+"-unit",sku:"FIX-1",gtin:"",attributes:[],stock:p.stock,stock_updated_at:checkAt}],records:[],channels:p.channels,texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}}};
    if(route.request().method()==="POST"){
     if(role!=="admin")return json({error:"admin_required"},403);
     const q=route.request().postDataJSON();assert.equal(route.request().headers()["x-holomed-request"],"catalog-v1");
+    if(q.action==="native_draft_create"){
+     assert.equal(q.product.request_id.length,32);
+     assert(!("stock" in q.product)&&!("price" in q.product)&&!("channel" in q.product),"Draft never sends stock, price or channel");
+     const existing=(context.__nativeDraftRequests||(context.__nativeDraftRequests=new Map())).get(q.product.request_id);
+     if(existing)return json({native_draft:existing},201);
+     const id="native-fixture-"+(context.__nativeDrafts?.length||0);
+     const unit_count=q.product.form==="variants"?q.product.variations.length:1;
+     const draft={id,name:q.product.name,brand:"",type:q.product.form==="single"?"simple":"variable",image:null,languages:[],source_ids:[],source_locale:"und",unit_count,flags:["native_draft"],channels:[],stock:null,free_stock:null};
+     (context.__nativeDrafts||(context.__nativeDrafts=[])).push(draft);
+     const response={product_id:id,unit_ids:Array.from({length:unit_count},(_,i)=>id+"-unit-"+i),revision:"c".repeat(64),state:"draft"};
+     context.__nativeDraftRequests.set(q.product.request_id,response);
+     return json({native_draft:response},201);
+    }
     if(["availability","trash","restore"].includes(q.action)){
      (context.__lifecycleActions||(context.__lifecycleActions=[])).push(q);
      assert.equal(q.confirmed,true);assert.match(q.revision,/^[a-f0-9]{64}$/);assert.equal(q.revision,lifecycle(q.id).revision);
@@ -808,6 +821,25 @@ async function catalogLifecycle(url,w){
  );
  await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
  await ready(page,url+"?report=catalog");
+ // AS-02 native draft browser task: simple and variable product, in real portal and responsive layouts.
+ await page.getByRole("button",{name:"+ Nieuw product",exact:true}).click();
+ await page.locator(".hc-native-form input").first().fill("Fixture new simple");
+ await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ await page.getByRole("heading",{name:"Fixture new simple",exact:true}).waitFor();
+ assert.equal(context.__nativeDrafts.length,1,"Single native draft created once, without an external publication");
+ await page.getByRole("button",{name:/Terug naar assortiment/}).click();
+ await page.getByRole("button",{name:"+ Nieuw product",exact:true}).click();
+ await page.locator(".hc-native-form input").first().fill("Fixture variants");
+ await page.locator(".hc-native-form select").selectOption("variants");
+ await page.locator(".hc-native-form input").nth(1).fill("Taste");
+ await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
+ await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
+ await page.locator(".hc-native-option input").nth(0).fill("Neutral");
+ await page.locator(".hc-native-option input").nth(1).fill("Chocolate");
+ await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ await page.getByRole("heading",{name:"Fixture variants",exact:true}).waitFor();
+ assert.equal(context.__nativeDrafts.length,2,"Variant draft created once");
+ await page.getByRole("button",{name:/Terug naar assortiment/}).click();
  const row=()=>page.locator('tr[data-product-id="fixture-product"]');
  await row().waitFor();
  assert.equal((await row().locator(".hc-stock-value").innerText()).trim(),"9","Table contains only the effective stock number");
