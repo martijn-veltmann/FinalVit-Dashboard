@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/portal-catalog.php';
 
 function fv_cat_native_spec(array $input):array{
+    foreach(array_keys($input) as $key)if(!in_array($key,['name','form','product_type','axes','variations','request_id'],true))throw new InvalidArgumentException('native_unhandled_field');
     $name=$input['name']??null;$form=$input['form']??null;$type=$input['product_type']??null;
     if(!is_string($name)||trim($name)===''||strlen($name)>480||preg_match('//u',$name)!==1)throw new InvalidArgumentException('native_name');
     if(!in_array($form,['single','variants'],true))throw new InvalidArgumentException('native_form');
@@ -16,10 +17,10 @@ function fv_cat_native_spec(array $input):array{
     foreach($axes as $axis){
         if(!is_array($axis)||!is_string($axis['key']??null)||!preg_match('/^[a-z][a-z0-9_]{0,39}$/D',$axis['key'])||isset($axisMap[$axis['key']]))throw new InvalidArgumentException('native_axis');
         $label=$axis['label']??null;$options=$axis['options']??null;
-        if(!is_string($label)||trim($label)===''||strlen($label)>160||!is_array($options)||!array_is_list($options)||count($options)<1||count($options)>100)throw new InvalidArgumentException('native_axis_options');
+        if(!is_string($label)||trim($label)===''||strlen($label)>160||preg_match('//u',$label)!==1||!is_array($options)||!array_is_list($options)||count($options)<1||count($options)>100)throw new InvalidArgumentException('native_axis_options');
         $optMap=[];$normalizedOptions=[];
         foreach($options as $option){
-            if(!is_array($option)||!is_string($option['key']??null)||!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D',$option['key'])||isset($optMap[$option['key']])||!is_string($option['label']??null)||trim($option['label'])===''||strlen($option['label'])>160)throw new InvalidArgumentException('native_option');
+            if(!is_array($option)||!is_string($option['key']??null)||!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D',$option['key'])||isset($optMap[$option['key']])||!is_string($option['label']??null)||trim($option['label'])===''||strlen($option['label'])>160||preg_match('//u',$option['label'])!==1)throw new InvalidArgumentException('native_option');
             $optMap[$option['key']]=$option['label'];$normalizedOptions[]=['key'=>$option['key'],'label'=>trim($option['label'])];
         }
         $axisMap[$axis['key']]=['label'=>trim($label),'options'=>$optMap];
