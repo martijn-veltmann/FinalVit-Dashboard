@@ -15,11 +15,13 @@ function fv_cat_native_spec(array $input):array{
     if($form==='variants'&&($axes===[]||$variations===[]))throw new InvalidArgumentException('native_missing_variants');
     $axisMap=[];$normalizedAxes=[];
     foreach($axes as $axis){
+        if(!is_array($axis)||array_diff(array_keys($axis),['key','label','options']))throw new InvalidArgumentException('native_axis_fields');
         if(!is_array($axis)||!is_string($axis['key']??null)||!preg_match('/^[a-z][a-z0-9_]{0,39}$/D',$axis['key'])||isset($axisMap[$axis['key']]))throw new InvalidArgumentException('native_axis');
         $label=$axis['label']??null;$options=$axis['options']??null;
         if(!is_string($label)||trim($label)===''||strlen($label)>160||preg_match('//u',$label)!==1||!is_array($options)||!array_is_list($options)||count($options)<1||count($options)>100)throw new InvalidArgumentException('native_axis_options');
         $optMap=[];$normalizedOptions=[];
         foreach($options as $option){
+            if(!is_array($option)||array_diff(array_keys($option),['key','label']))throw new InvalidArgumentException('native_option_fields');
             if(!is_array($option)||!is_string($option['key']??null)||!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D',$option['key'])||isset($optMap[$option['key']])||!is_string($option['label']??null)||trim($option['label'])===''||strlen($option['label'])>160||preg_match('//u',$option['label'])!==1)throw new InvalidArgumentException('native_option');
             $optMap[$option['key']]=$option['label'];$normalizedOptions[]=['key'=>$option['key'],'label'=>trim($option['label'])];
         }
@@ -28,6 +30,7 @@ function fv_cat_native_spec(array $input):array{
     }
     $selectors=[];$seen=[];
     foreach($variations as $v){
+        if(!is_array($v)||array_diff(array_keys($v),array_keys($axisMap)))throw new InvalidArgumentException('native_selector_fields');
         if(!is_array($v)||count($v)!==count($axisMap))throw new InvalidArgumentException('native_selector');
         $sel=[];
         foreach($axisMap as $axisKey=>$axis){
