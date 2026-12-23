@@ -12,11 +12,11 @@ Bestand: `portal-catalog-mapping.php`. Functie `fv_map_dryrun(context, values, p
 
 - Profielscope exact op **kanaal/account/markt/producttype/taal**; de unit-ID staat afzonderlijk in de run-context. Geen hergebruik van een profiel voor een andere account zonder expliciet gelijkwaardige regels.
 - Iedere mappingregel heeft bronveld, doelveld, bron- én doeltype, verplichte of conditionele status, en expliciete doorgeef-/keuzewaarde-/eenheidsomzettingsregel. Geen stille standaard.
-- Bronwaarde vereist een getypeerde, beoordeelde toestand en herkomst. `unknown`, `not_applicable`, `cleared`, onbeoordeelde voorstellen en ontbreken van herkomst worden niet als productfeit uitgezonden.
+- Bronwaarde vereist een getypeerde, beoordeelde toestand, herkomst én exacte 64-tekens bronrevisie. `unknown`, `not_applicable`, `cleared`, onbeoordeelde voorstellen en ontbreken van herkomst worden niet als productfeit uitgezonden.
 - Een werkelijk bevestigde **nul of false** blijft geldig. Ontbrekende verplichte feiten blokkeren alleen de betrokken context.
 - Waardeopties worden uitsluitend via een expliciete tabel gemapt. Niet-ondersteunde opties blokkeren de betreffende doelwaarde.
 - Eenheidsomzetting vereist `verified=true`, exacte bron-/doeleenheid, positieve gehele teller/noemer en bewaakte precisie. Ontbrekende omzetting of precisieverlies blokkeert; geen conversie vanuit producttitels.
-- Versie en gebruikte bron worden per uitgaande veldwaarde herleidbaar gemaakt.
+- Versie, berekende SHA-256 van het gehele mappingprofiel, bronrevisie en gebruikte bron worden per uitgaande veldwaarde herleidbaar gemaakt. Als een regel verandert zonder dat de getypte versieaanduiding wordt aangepast, verandert de profielhash alsnog; eerdere publicatiebeoordeling mag dan niet worden hergebruikt.
 - Een leeg profiel, dubbele doelvelden of een profiel voor de verkeerde account/markt wordt geweigerd.
 
 ## Bewijs en grenzen
