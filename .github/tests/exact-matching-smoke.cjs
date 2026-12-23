@@ -40,3 +40,15 @@ const headers=["Exact-code","Exact-omschrijving","Woo-ID(s)","Webshop-SKU","EAN/
 const hints=api.dossierRows({"Sterke voorstellen":[headers,["001","Fixture","902","A","001234","check"]],"Controleren":[headers,["002","Different","902 / 903","B","001234","verify"]],"Buiten selectie":[headers,["003","Old","","","","outside"]]});
 assert.equal(hints.length,3);assert.equal(hints[1].source_ids.length,2);assert.equal(hints[2].kind,"outside");
 console.log("Exact mapping suggestions: SKU, aliases, variant/size, ambiguity, duplicates, occupied targets and unit safeguards OK");
+{
+ const woo=sandbox.window.HolomedInventory.wooMapping;
+ const targets=[{...dossierTarget,id:"current"},{id:"local",name:"Manual"}];
+ const rows=[prepared,row("X","Old",{in_latest:false}),row("Y","Other")];
+ const initial=woo({targets,rows});
+ assert.equal(initial.length,1);assert.equal(initial[0].row.code,"OLD");assert.equal(initial[0].state,"proposed");
+ assert.equal(woo({targets,rows:[]})[0].state,"unmatched");
+ const saved={...prepared,status:"linked",unit:"current"};
+ assert.equal(woo({targets,rows:[saved]})[0].state,"linked");
+ assert.equal(woo({targets,rows:[{...saved,in_latest:false}]})[0].state,"unmatched");
+ assert.equal(woo({targets,rows:[{...prepared,in_latest:false}]})[0].row,undefined);
+}
