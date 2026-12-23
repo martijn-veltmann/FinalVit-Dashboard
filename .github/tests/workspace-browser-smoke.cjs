@@ -111,7 +111,7 @@ async function setup(context,user,role="admin"){
     if(q.action==="save"){assert.equal(q.unit,"fixture-unit");assert.equal(q.revision,revision);assert.equal(q.rule_revision,"fixture-rules");context.__stockFixture=q.quantity;context.__inventoryRules=q.rules;context.__inventoryRev=revision+"x";return json({ok:true})}
     if(q.action==="mapping_register"){
      assert.equal(q.rows[0].code,"FIX-1");assert(!("quantity" in q.rows[0]));
-     if(q.kind==="free"){assert.equal(q.rows[0].unit_label,undefined);context.__exactMappingRows=q.rows.map(({code,...metadata})=>{const old=(context.__exactMappingRows||[]).find(x=>x.code===code);return old?{...old,metadata:{...old.metadata,...metadata}}:{code,metadata:{...metadata,unit_label:""},unit:null,status:"pending",ignored:false}})}
+     if(q.kind==="free"){assert.equal(q.rows[0].unit_label,undefined);context.__exactMappingRows=q.rows.map(({code,...metadata})=>{const old=(context.__exactMappingRows||[]).find(x=>x.code===code);return old?{...old,metadata:{...old.metadata,...metadata}}:{code,metadata:{group_code:"",group_name:"",source_status:"",unit_label:"",...metadata},unit:null,status:"pending",ignored:false}})}
      else{assert.equal(q.rows[0].unit_label,"stuk");context.__exactMappingRows=q.rows.map(({code,...metadata})=>({code,metadata,unit:null,status:"pending",ignored:false}))}
      return json({mapping:mapView()})
     }
@@ -973,7 +973,7 @@ async function dailyWorkspaces(page,w,url){
    await map.locator(".hi-map-registration summary").first().click();
    await map.getByLabel("Exact-export voor mapping",{exact:true}).setInputFiles({name:"free.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:freeXlsx});
    page.once("dialog",x=>x.accept());await map.getByRole("button",{name:"Artikelbestand vastleggen"}).click();
-   const newRow=map.locator('[data-exact-code="NEW-OLD"]'),outside=map.locator('[data-exact-code="OUTSIDE"]');await newRow.waitFor();await outside.waitFor();
+   const newRow=map.locator('[data-exact-code="NEW-OLD"]'),outside=map.locator('[data-exact-code="OUTSIDE"]');try{await newRow.waitFor();await outside.waitFor()}catch(err){console.log("Reduced Exact fixture",await map.innerText(),JSON.stringify(context.__exactMappingRows));throw err}
    assert.equal(await row.locator(".hi-map-marker").getAttribute("data-status"),"linked");
    const hh=["Exact-code","Exact-omschrijving","Woo-ID(s)","Webshop-SKU","EAN/GTIN webshop","Toelichting"];
    const dossier=rowsXlsx({"Sterke voorstellen":[hh,["NEW-OLD","Historical label","2","ALT-2","","Manually checked alias"]],"Controleren":[hh,["FIX-1","Fixture product","1","FIX-1","00123","Check"]],"Buiten selectie":[hh,["OUTSIDE","Obsolete fixture","","","","Wholesale review"]]});
