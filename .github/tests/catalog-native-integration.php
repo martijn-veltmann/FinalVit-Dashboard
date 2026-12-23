@@ -6,6 +6,12 @@ require_once __DIR__.'/../../portal-catalog-native.php';
 
 function test_catalog_native_drafts(PDO $db,array $actor):void{
     fv_cat_schema($db);
+    $previousFlag=getenv('HOLOMED_NATIVE_DRAFTS');
+    putenv('HOLOMED_NATIVE_DRAFTS');
+    verify(!fv_cat_native_enabled(),'Native writing defaults closed');
+    putenv('HOLOMED_NATIVE_DRAFTS=1');
+    verify(fv_cat_native_enabled(),'Explicit rollout flag can enable native writing');
+    if($previousFlag===false)putenv('HOLOMED_NATIVE_DRAFTS');else putenv('HOLOMED_NATIVE_DRAFTS='.$previousFlag);
     $membersBefore=(int)$db->query('SELECT COUNT(*) FROM fv_catalog_native_drafts')->fetchColumn();
     try{fv_cat_native_draft_create($db,array_replace($actor,['role'=>'member']),['name'=>'Denied fixture','form'=>'single','request_id'=>str_repeat('f',32)]);throw new LogicException('Unauthorized native draft accepted');}
     catch(RuntimeException $e){verify($e->getMessage()!=='Unauthorized native draft accepted','Member cannot create native draft');}
