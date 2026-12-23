@@ -1,5 +1,13 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.35 — Bruikbare transactiecontrole bij gedeeltelijke Woo-dekking
+
+- **T03, [code-issue #64](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/64):** één onzekere betaalgroep blokkeert niet langer de transactiecontrole voor alle andere orders. Holomed vergelijkt de eenduidige betaalde Woo-orders met exact dezelfde numerieke GA4-transactie-ID's. De bestaande uitsluiting van betaalkopieën en onzekere/ongeldige gegevens blijft behouden; er wordt geen kopie als hoofdorder gekozen.
+- Bij gedeeltelijke Woo-dekking blijft de uitkomst **Gedeeltelijk**. De bestaande trackingwerkruimte toont in NL/EN/DE welke deelverzameling wordt vergeleken en hoeveel betaalgroepen/records afzonderlijk buiten de referentie vallen. Deze aantallen kunnen overlappen. Niet gevonden betekent niet automatisch een gemiste aankoop.
+- De referentie wordt vóór de vergelijking opnieuw berekend en gecontroleerd op snapshot, periode, status, bedragen, herkomst en uitsluitingen. Afwijkende of ontbrekende gegevens blijven onbeschikbaar. GA4-dekkingswaarschuwingen blijven afzonderlijk gelden. Alleen aggregaten gaan naar rapport en export; identifiers blijven in geheugen.
+- Synthetische regressies dekken gedeeltelijke en lege deelverzamelingen, identieke/conflicterende kopieën, onzekere/ongeldige records, snapshot- en referentieconflicten, normale JSON-archivering, GA4-dekking, privacy en drietalige uitleg. Validate, MariaDB/auth en browser zijn geslaagd op codehead `0fbdc78` in [run 51413029809](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51413029809), inclusief de nieuwe NL/DE-browserproef op 320/390/820/1440 px. De toepasselijke jobs op de uiteindelijke head van [PR #65](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/65) blijven de mergepoort.
+- Geen datamigratie of nieuwe connector. Cloud86-uitrol blijft bij de eigenaar; daarna moet een nieuwe reguliere ronde de daadwerkelijke werking bewijzen. Dit herstelt een Holomed-rapportageblokkade en bewijst geen oplossing van ontbrekende live conversies. De SEO-wens in [#56](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/56), eerder voor rc.35 geparkeerd, blijft **geparkeerd** en maakt geen deel uit van deze T03-correctie.
+
 ## v0.7.0-rc.34 — Productstatus, prullenbak en compacte voorraad
 
 - **Actief / Inactief** in Assortiment. Bij inactief kiest de beheerder **Tijdelijk niet op voorraad** of **Doorverwijzen naar een ander product**. De keuze blijft staan na opnieuw inlezen uit WooCommerce. Het werkelijke fysieke of vrije voorraadaantal verandert hierdoor niet. Een inactief product blijft in Holomed bewerkbaar.
@@ -23,7 +31,7 @@ H02 · Productinformatiecontrole (23 december 2026) — [controleverslag](docs/F
 
 ## Uitvoering assortimentsroadmap · 23 december 2026
 
-Documentatie en echte productproeven uit AS-00 zijn gemerged via [PR #59](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/59). De onafhankelijke, synthetisch geteste mapping-dryrun is gemerged via [PR #61](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/61). De eerste native concept-/variantcode en veilige importaanpassingen staan op **draft [PR #60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60)** en zijn niet in main, niet uitgebracht en niet in productie. Detail: [AS-00](docs/HOLOMED-AS00-IDENTITY-CONTRACT.md), [AS-03](docs/HOLOMED-AS03-MAPPING-DRYRUN.md). Geen nieuwe portalversie; rc.34 blijft de laatste samengevoegde softwarecode. AS-00/01/02/03 zijn nog niet functioneel afgerond en #56/B10 blijft geparkeerd.
+Documentatie en echte productproeven uit AS-00 zijn gemerged via [PR #59](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/59). De onafhankelijke, synthetisch geteste mapping-dryrun is gemerged via [PR #61](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/61). De eerste native concept-/variantcode en veilige importaanpassingen staan op **draft [PR #60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60)** en zijn niet in main, niet uitgebracht en niet in productie. Detail: [AS-00](docs/HOLOMED-AS00-IDENTITY-CONTRACT.md), [AS-03](docs/HOLOMED-AS03-MAPPING-DRYRUN.md). Deze H02-bouwlaag bevat geen nieuwe portalrelease; de afzonderlijke T03-correctie staat bovenaan. AS-00/01/02/03 zijn nog niet functioneel afgerond en #56/B10 blijft geparkeerd.
 
 ## Leidend ontwikkelplan
 
