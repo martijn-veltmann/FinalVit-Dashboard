@@ -6,6 +6,10 @@ require_once __DIR__.'/../../portal-catalog-native.php';
 
 function test_catalog_native_drafts(PDO $db,array $actor):void{
     fv_cat_schema($db);
+    $membersBefore=(int)$db->query('SELECT COUNT(*) FROM fv_catalog_native_drafts')->fetchColumn();
+    try{fv_cat_native_draft_create($db,array_replace($actor,['role'=>'member']),['name'=>'Denied fixture','form'=>'single','request_id'=>str_repeat('f',32)]);throw new LogicException('Unauthorized native draft accepted');}
+    catch(RuntimeException $e){verify($e->getMessage()!=='Unauthorized native draft accepted','Member cannot create native draft');}
+    verify((int)$db->query('SELECT COUNT(*) FROM fv_catalog_native_drafts')->fetchColumn()===$membersBefore,'Denied write made no draft');
     $single=fv_cat_native_draft_create($db,$actor,['name'=>'Fixture simple capsule','form'=>'single','request_id'=>str_repeat('a',32)]);
     verify(count($single['unit_ids'])===1&&$single['state']==='draft','One native unit for simple draft');
     verify(fv_cat_plans($db,$single['product_id'])===[],'Native draft has no automatic FinalVit channel');
