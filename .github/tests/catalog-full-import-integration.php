@@ -55,4 +55,26 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     fv_cat_commit($db);
     verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_records WHERE source_id IN (992011,992012)')->fetchColumn()===2,'Reimport kept unique source identities');
     verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_master WHERE id=?',[$nativeProduct])->fetchColumn()===1,'No duplicated native master on replay');
+    // Never retire the previous complete catalogue based on an empty candidate.
+    $db->exec('DELETE FROM fv_catalog_stage');
+    try{fv_cat_commit($db);throw new LogicException('Empty snapshot accepted');}
+    catch(RuntimeException $e){verify($e->getMessage()==='source_snapshot_empty','Empty candidate rejected');}
+    verify(fv_cat_product_exists($db,'woo-p-992012'),'Empty candidate preserved the last Woo source');
+
+    // Simulate a mature catalogue with 22 active products and a truncated one-product response.
+    for($i=0;$i<22;$i++){
+        $id=993000+$i;
+        fv_cat_query($db,"INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,'product',?)",[$id,fv_cat_json($fixture($id,'Synthetic full source '.$i))]);
+    }
+    fv_cat_commit($db);
+    verify(fv_cat_product_exists($db,'woo-p-993000'),'Full 22-product snapshot accepted');
+    $db->exec('DELETE FROM fv_catalog_stage');
+    fv_cat_query($db,"INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,'product',?)",[993001,fv_cat_json($fixture(993001,'Synthetic partial source'))]);
+    try{fv_cat_commit($db);throw new LogicException('Unexpected shrink accepted');}
+    catch(RuntimeException $e){verify($e->getMessage()==='source_snapshot_shrink','Partial source rejected rather than mass-retired');}
+    verify(fv_cat_product_exists($db,'woo-p-993000'),'Previous complete Woo product survives shrinking source');
+    verify(fv_cat_product_exists($db,$nativeProduct),'Native product survives both blocked imports');
+    verify(fv_cat_native_draft_read($db,$nativeProduct)['revision']===$nativeVersion,'Accepted native edit survives rejected snapshots');
+    $db->exec('DELETE FROM fv_catalog_stage');
+
 }
