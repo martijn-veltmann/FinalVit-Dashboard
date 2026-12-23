@@ -228,13 +228,32 @@ async function setup(context,user,role="admin"){
    const lifecycle=id=>lifecycles[id]||(lifecycles[id]={state:"active",inactive_mode:null,redirect_product_id:null,restore_state:null,revision:"0".repeat(64),changed_at:null,publication_state:"local_only"});
    const enrich=p=>({...p,lifecycle:{...lifecycle(p.id)},lifecycle_revision:lifecycle(p.id).revision});
    const central=records["|en"],product=enrich({id:"fixture-product",name:central?.state==="approved"?central.fields.title:source.title,brand:"Fixture brand",type:"simple",image:null,languages:["en"],source_ids:[1],source_locale:"en",unit_count:1,flags:[],channels:["finalvit"],stock:qty,free_stock:context.__freeFixture??null,free_as_of:context.__freeAsOf??null});
-   const all=[product,...(context.__catalogExtraProducts||[]).map(enrich)];
+   const all=[product,...(context.__catalogExtraProducts||[]).map(enrich),...(context.__nativeDrafts||[]).map(enrich)];
    const row=(l,c="")=>({locale:l,status:records[c+"|"+l]?.state||(c?(l==="en"||records["|"+l]?"inherited":"missing"):l==="en"?"imported":"missing"),stale:false,required_by:["finalvit"],needs_central:!!c&&l!=="en"&&!records["|"+l]});
    // Like catalog.php, project the saved title after text_save has changed records.
-   const detail=(id="fixture-product")=>{const p=all.find(p=>p.id===id);assert(p,"Known fixture detail");const saved=records["|en"],name=id==="fixture-product"?(saved?.state==="approved"?saved.fields.title:source.title):p.name;return {product:{...p,name},units:[{id:id==="fixture-product"?"fixture-unit":id+"-unit",sku:"FIX-1",gtin:"",attributes:[],stock:p.stock,stock_updated_at:checkAt}],records:[],channels:p.channels,texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}}};
+   const detail=(id="fixture-product")=>{const p=all.find(p=>p.id===id);assert(p,"Known fixture detail");const saved=records["|en"],name=id==="fixture-product"?(saved?.state==="approved"?saved.fields.title:source.title):p.name;return {product:{...p,name},native_draft:id.startsWith("native-fixture-")?{revision:context.__nativeRevisions?.[id]||"c".repeat(64),form:p.type==="simple"?"single":"variants",spec:{name:p.name}}:undefined,units:[{id:id==="fixture-product"?"fixture-unit":id+"-unit",sku:"FIX-1",gtin:"",attributes:[],stock:p.stock,stock_updated_at:checkAt}],records:[],channels:p.channels,texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}}};
    if(route.request().method()==="POST"){
     if(role!=="admin")return json({error:"admin_required"},403);
     const q=route.request().postDataJSON();assert.equal(route.request().headers()["x-holomed-request"],"catalog-v1");
+    if(q.action==="native_draft_rename"){
+     const p=(context.__nativeDrafts||[]).find(x=>x.id===q.id);assert(p,"Known native fixture");
+     if(q.revision!==(context.__nativeRevisions?.[q.id]||"c".repeat(64)))return json({error:"catalog_native_conflict"},409);
+     p.name=q.name;(context.__nativeRevisions||(context.__nativeRevisions={}))[q.id]="d".repeat(64);
+     return json({native_draft:{product_id:q.id,revision:"d".repeat(64),state:"draft"}});
+    }
+    if(q.action==="native_draft_create"){
+     assert.equal(q.product.request_id.length,32);
+     assert(!("stock" in q.product)&&!("price" in q.product)&&!("channel" in q.product),"Draft never sends stock, price or channel");
+     const existing=(context.__nativeDraftRequests||(context.__nativeDraftRequests=new Map())).get(q.product.request_id);
+     if(existing)return json({native_draft:existing},201);
+     const id="native-fixture-"+(context.__nativeDrafts?.length||0);
+     const unit_count=q.product.form==="variants"?q.product.variations.length:1;
+     const draft={id,name:q.product.name,brand:"",type:q.product.form==="single"?"simple":"variable",image:null,languages:[],source_ids:[],source_locale:"und",unit_count,flags:["native_draft"],channels:[],stock:null,free_stock:null};
+     (context.__nativeDrafts||(context.__nativeDrafts=[])).push(draft);
+     const response={product_id:id,unit_ids:Array.from({length:unit_count},(_,i)=>id+"-unit-"+i),revision:"c".repeat(64),state:"draft"};
+     context.__nativeDraftRequests.set(q.product.request_id,response);
+     return json({native_draft:response},201);
+    }
     if(["availability","trash","restore"].includes(q.action)){
      (context.__lifecycleActions||(context.__lifecycleActions=[])).push(q);
      assert.equal(q.confirmed,true);assert.match(q.revision,/^[a-f0-9]{64}$/);assert.equal(q.revision,lifecycle(q.id).revision);
@@ -258,6 +277,11 @@ async function setup(context,user,role="admin"){
     if(q.action==="text_suggest"){assert(q.consent===true);context.__aiFixtureCalls=(context.__aiFixtureCalls||0)+1;return json({suggestion:{...blank(),title:"AI testvoorstel",description:"Voorbeeldtekst",usage:"Een capsule"}})}
     return json({error:"invalid_action"},400);
    }
+   if(u.searchParams.has("lookup")){
+    const lookup=u.searchParams.get("lookup").toLowerCase();
+    const rows=all.filter(p=>p.name.toLowerCase().includes(lookup)).map(p=>({id:p.id,name:p.name,status:p.lifecycle.state==="trashed"?"trashed":"available",matched_by:"name",sku:"",gtin:"",variant:""}));
+    return json({lookup:{total:rows.length,rows:rows.slice(0,10)}});
+   }
    if(u.searchParams.has("locale")){
     const l=u.searchParams.get("locale"),c=u.searchParams.get("channel")||"",s=records[c+"|"+l],r=row(l,c);
     return json({editor:{locale:l,channel:c,status:r.status,stale:false,revision:s?"fixture-version":null,basis_hash:"fixture-basis",fields:s?.fields||(l==="en"?source:records["|"+l]?.fields||blank()),basis_fields:source,basis_locale:"en",source_locale:"en",needs_central:r.needs_central,can_suggest:l!=="en",ai_ready:role==="admin"}});
@@ -265,7 +289,7 @@ async function setup(context,user,role="admin"){
    if(u.searchParams.has("id")){const id=u.searchParams.get("id");return lifecycle(id).state==="trashed"?json({error:"catalog_product_trashed"},409):json({detail:detail(id)})}
    if(context.__catalogListFailures>0){context.__catalogListFailures--;return json({error:"catalog_unavailable"},503)}
    const trash=all.filter(p=>p.lifecycle.state==="trashed").map(p=>{const {channels,stock,free_stock,free_as_of,...summary}=p;return {...summary,source_active:p.source_active!==false,trashed_at:p.lifecycle.changed_at}});
-   return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_import:false});
+   return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_native_create:role==="admin",can_import:false});
   }
   if(p==="notifications.php"){
    assert.equal(route.request().headers()["x-holomed-request"],"notifications-v1");
@@ -808,6 +832,41 @@ async function catalogLifecycle(url,w){
  );
  await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
  await ready(page,url+"?report=catalog");
+ // AS-02 native draft browser task: simple and variable product, in real portal and responsive layouts.
+ await page.getByRole("button",{name:"+ Nieuw product",exact:true}).click();
+ await page.locator(".hc-native-lookup input").fill("Fixture product");
+ await page.getByRole("button",{name:"Zoeken",exact:true}).click();
+ await page.locator(".hc-native-result").first().waitFor();
+ assert(await page.locator(".hc-native-results").innerText().then(s=>s.includes("Fixture product")),"Existing catalogue product is presented before creation");
+ await page.locator(".hc-native-form input").first().fill("Fixture new simple");
+ await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ assert(await page.locator(".hc-alert").innerText().then(s=>s.includes("Controleer eerst")),"New draft blocked until explicit duplicate review");
+ await page.locator(".hc-native-confirm input").check();
+ await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ await page.getByRole("heading",{name:"Fixture new simple",exact:true}).waitFor();
+ await page.getByRole("button",{name:"Productnaam aanpassen",exact:true}).click();
+ await page.locator(".hc-native-rename input").fill("Fixture renamed simple");
+ await page.getByRole("button",{name:"Wijziging opslaan",exact:true}).click();
+ await page.getByRole("heading",{name:"Fixture renamed simple",exact:true}).waitFor();
+
+ assert.equal(context.__nativeDrafts.length,1,"Single native draft created once, without an external publication");
+ await page.getByRole("button",{name:/Terug naar assortiment/}).click();
+ await page.getByRole("button",{name:"+ Nieuw product",exact:true}).click();
+ await page.locator(".hc-native-form input").first().fill("Fixture variants");
+ await page.locator(".hc-native-form select").selectOption("variants");
+ await page.locator(".hc-native-form input").nth(1).fill("Taste");
+ await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
+ await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
+ await page.locator(".hc-native-option input").nth(0).fill("Neutral");
+ await page.locator(".hc-native-option input").nth(1).fill("Chocolate");
+ await withinViewport(page,w,"Native draft editor "+w);
+ await page.screenshot({path:"browser-qa/native-draft-"+w+".png"});
+ await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ await page.getByRole("heading",{name:"Fixture variants",exact:true}).waitFor();
+ assert.equal(context.__nativeDrafts.length,2,"Variant draft created once");
+ await page.getByRole("button",{name:/Terug naar assortiment/}).click();
+ // Restore the unrelated stock/lifecycle fixture to its original catalogue size.
+ context.__nativeDrafts=[];await ready(page,url+"?report=catalog");
  const row=()=>page.locator('tr[data-product-id="fixture-product"]');
  await row().waitFor();
  assert.equal((await row().locator(".hc-stock-value").innerText()).trim(),"9","Table contains only the effective stock number");
