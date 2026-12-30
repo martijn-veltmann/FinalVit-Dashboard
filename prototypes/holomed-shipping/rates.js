@@ -66,11 +66,15 @@
     if (value == null) fail(missing);
     return value >= bounds[0] && value <= bounds[1];
   }
-  function postcodeMatches(code, address) {
+  function postcodeMatches(code, address, country) {
     code = post(code);
     const interval = /^(\d+)\.{3}(\d+)$/.exec(code);
     if (interval) {
       const bounds = range(whole(interval[1]), whole(interval[2]));
+      // Explicit Holomed convention for Dutch four-digit postal districts.
+      // Keep letters for exact matches and prefixes, and in other countries.
+      if (country === 'NL' && interval[1].length === 4 && interval[2].length === 4 &&
+          /^\d{4}[A-Z]{2}$/.test(address)) address = address.slice(0, 4);
       return /^\d+$/.test(address) && inside(whole(address), bounds);
     }
     if (/^[A-Z0-9]*\*$/.test(code)) return address.startsWith(code.slice(0, -1));
@@ -93,7 +97,7 @@
       if (!places.length) continue;
       if (codes.length) {
         if (!address) fail('postcode_required');
-        if (!codes.some(l => postcodeMatches(l.code, address))) continue;
+        if (!codes.some(l => postcodeMatches(l.code, address, country))) continue;
       }
       return z; // A matching zone owns this address, even without a rate.
     }

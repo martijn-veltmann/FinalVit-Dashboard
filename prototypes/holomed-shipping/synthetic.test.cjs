@@ -1,5 +1,5 @@
 'use strict';
-// Run with node synthetic.test.cjs. All country codes, channels, methods,
+// Run with node synthetic.test.cjs. Except for Dutch postcode syntax, country codes, channels, methods,
 // thresholds, tax rates and amounts below are invented for these tests.
 const {quote, inspect} = require('./rates.js');
 const assert = require('node:assert/strict');
@@ -163,4 +163,13 @@ const pickup=zone(715,[country('XA')],[method(891,'local_pickup',{cost:'2.40'})]
 blocked({},'no_method',[pickup]);
 eq(single({pickup:true,vat:7.25},[pickup]).cents,257);
 eq(JSON.stringify(fixtures),pristine);
+// Country-specific behaviour of an explicitly entered range, not imported policy.
+const district = zone(750,[country('NL'),postal('2000...2999')],[flat(910,'2.71')]);
+const national = zone(751,[country('NL')],[flat(911,'9.13')]);
+const districtQuote = (postcode,first=district) => run({country:'NL',postcode},[first,national]).zoneId;
+for (const code of ['2000 AA','2000aa','2345 CD','2999 zz','2999','2345-CD']) eq(districtQuote(code),750);
+for (const code of ['1999 ZZ','3000 AA','2345abc','2345X']) eq(districtQuote(code),751);
+const street = {...district,locations:[country('NL'),postal('2345 CD')]};
+eq(districtQuote('2345 CD',street),750);
+eq(districtQuote('2345 CE',street),751);
 console.log('OK '+checks+' assertions. Synthetic shipping fixtures only.');
