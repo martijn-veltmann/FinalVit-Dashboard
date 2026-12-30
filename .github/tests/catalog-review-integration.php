@@ -9,12 +9,25 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
     foreach([$db,$peer] as $connection)verify(!$connection->inTransaction()
         &&$connection->query('SELECT DATABASE()')->fetchColumn()==='finalvit_test','Disposable review fixture only');
     $cookies=$_COOKIE;$https=$_SERVER['HTTPS']??null;
-    $uid=null;$receipts=false;
+    $uid=null;$receipts=false;$versions=false;$trigger=false;
     // The grant must be visible to the second connection. Do not reuse editor grants.
     $db->exec('CREATE TABLE ci_review_grants (user_id BIGINT UNSIGNED PRIMARY KEY,organization_id VARCHAR(80) NOT NULL,
         connector VARCHAR(32) NOT NULL,account_id VARCHAR(80) NOT NULL,capability VARCHAR(32) NOT NULL,
         valid_from BIGINT NOT NULL,expires_at BIGINT NOT NULL,revoked TINYINT NOT NULL,revision INT NOT NULL) ENGINE=InnoDB');
     try{
+        // Model a per-source revision in this database only. It moves in the import
+        // transaction and ignores the importer's intermediate active=0 and timestamps.
+        $db->exec('CREATE TABLE ci_review_versions (source_id BIGINT UNSIGNED PRIMARY KEY,revision BIGINT UNSIGNED NOT NULL,
+            active TINYINT NOT NULL,locale VARCHAR(12) NOT NULL,payload LONGTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        $versions=true;
+        fv_cat_query($db,'INSERT INTO ci_review_versions SELECT source_id,1,active,locale,payload
+            FROM fv_catalog_records WHERE source_id IN (?,?)',[$en,$nl]);
+        $db->exec("CREATE TRIGGER ci_review_payload AFTER UPDATE ON fv_catalog_import FOR EACH ROW
+            UPDATE ci_review_versions v JOIN fv_catalog_records r ON r.source_id=v.source_id
+            SET v.revision=v.revision+1,v.active=r.active,v.locale=r.locale,v.payload=r.payload
+            WHERE OLD.phase='commit' AND NEW.phase='complete'
+              AND (v.active<>r.active OR BINARY v.locale<>BINARY r.locale OR BINARY v.payload<>BINARY r.payload)");
+        $trigger=true;
         $db->exec('CREATE TEMPORARY TABLE ci_review_receipts (id INT AUTO_INCREMENT PRIMARY KEY,
             user_id BIGINT UNSIGNED,product_id VARCHAR(80),unit_id VARCHAR(80)) ENGINE=InnoDB');
         $receipts=true;
@@ -42,6 +55,7 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
             foreach(['lifecycle','lifecycle_history'] as $name)
                 $result[$name]=$db->query("SELECT * FROM fv_catalog_$name ORDER BY 1")->fetchAll();
             $result['grant']=$db->query('SELECT * FROM ci_review_grants')->fetchAll();
+            $result['versions']=$db->query('SELECT * FROM ci_review_versions ORDER BY source_id')->fetchAll();
             $result['user']=fv_cat_query($db,'SELECT active,role,must_change FROM fv_users WHERE id=?',[$uid])->fetch();
             $result['sessions']=fv_cat_query($db,'SELECT * FROM fv_sessions WHERE user_id=? ORDER BY token_hash',[$uid])->fetchAll();
             return $result;
@@ -75,6 +89,8 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
         foreach([$db,$peer] as $connection)if($connection->inTransaction())$connection->rollBack();
         if($uid!==null)fv_cat_query($db,'DELETE FROM fv_users WHERE id=?',[$uid]);
         if($receipts)$db->exec('DROP TEMPORARY TABLE ci_review_receipts');
+        if($trigger)$db->exec('DROP TRIGGER ci_review_payload');
+        if($versions)$db->exec('DROP TABLE ci_review_versions');
         $db->exec('DROP TABLE ci_review_grants');
     }
 }
@@ -114,14 +130,47 @@ function test_review_changes(PDO $db,PDO $peer,array $actor,array $rows,int $en,
     }
     echo "AS-01 review: unchanged and unrelated imports accepted; NL, EN, pack and unique GTIN refused until reopened\n";
 
-    // Raw imports have no enduring per-row revision. Characterize the limit without approving a link.
+    // Measure exactly what a content-only comparison misses.
     $opened=$open();
     $changed=$rows;$changed[$nl][1]['name']='Transient translation';
     $import($changed);
     verify($open()['article']!==$opened['article'],'Intermediate change visible');
     $import($rows);
-    verify($open()['article']===$opened['article'],'Restored source contents have no persistent revision');
-    echo "AS-01 review: changed then restored source indistinguishable by content alone; no confirmation submitted\n";
+    $restored=$open();
+    $expected=$opened['article'];
+    $expected[1]['source_revision']=(int)$expected[1]['source_revision']+2;
+    verify($restored['article']===$expected,'Only the synthetic NL revision distinguishes the restored fields');
+    $decide($opened,'review_changed');
+    $decide($restored);
+    // An aborted update must leave both the contents and the revision untouched.
+    $opened=$open();
+    $peer->beginTransaction();
+    try{
+        $peer->exec("UPDATE fv_catalog_import SET phase='commit' WHERE id=1");
+        fv_cat_query($peer,'UPDATE fv_catalog_records SET payload=? WHERE source_id=?',[fv_cat_json($changed[$nl][1]),$nl]);
+        $peer->exec("UPDATE fv_catalog_import SET phase='complete' WHERE id=1");
+        $pending=fv_cat_query($peer,'SELECT revision FROM ci_review_versions WHERE source_id=?',[$nl])->fetchColumn();
+        verify((int)$pending===$expected[1]['source_revision']+1,'Uncommitted source revision visible to its writer');
+    }finally{$peer->rollBack();}
+    $decide($opened);
+    echo "AS-01 review: restored NL contents identical; synthetic revision advanced twice, stale review refused; rollback preserved revision\n";
+
+    $opened=$open();
+    $missing=$rows;
+    unset($missing[$nl]);
+    $missing[994399]=['product',test_catalog_woo_fixture(994399,'Replacement to keep the import count constant')];
+    $import($missing);
+    verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_records WHERE source_id=? AND active=0',[$nl])->fetchColumn()===1,
+        'Dutch source retired, original association retained');
+    $decide($opened,'review_changed');
+    $import($rows);
+    $fresh=$open();
+    $expected=$opened['article'];
+    $expected[1]['source_revision']=(int)$expected[1]['source_revision']+2;
+    verify($fresh['article']===$expected,'Restoring an identical source advances only its revision');
+    $decide($opened,'review_changed');
+    $decide($fresh);
+    echo "AS-01 review: missing and reactivated language refused until a fresh review\n";
 
     $id='fixture-legacy-master';
     $availability=static function(string $state)use($peer,$actor,$id):void{
@@ -130,6 +179,7 @@ function test_review_changes(PDO $db,PDO $peer,array $actor,array $rows,int $en,
         fv_cat_lifecycle_change($peer,$actor,['id'=>$id,'action'=>'availability','state'=>$state,'revision'=>$revision,
             'confirmed'=>true,'inactive_mode'=>$state==='inactive'?'temporary':null]);
     };
+    $opened=$open();
     $availability('inactive');
     $decide($opened,'review_changed');
     try{$open();throw new LogicException('Inactive product open for review');}
@@ -168,8 +218,16 @@ function test_review_permissions(PDO $db,PDO $peer,int $uid,string $otherDraft,c
     fv_end_session($peer,fv_token());
     $decide($opened,'review_denied');
     $login();
+    $key=fv_session_key(fv_token(),'admin');
+    fv_cat_query($peer,'UPDATE fv_sessions SET expires_at=? WHERE token_hash=? AND user_id=?',
+        [$opened['access']['session_end'],$key,$uid]);
+    $fresh=$open();
+    $expected=$opened;
+    $expected['access']['session']=$key;
+    verify($key!==$opened['access']['session']&&$fresh===$expected,'Only the session key changed');
     $decide($opened,'review_denied'); // Same account, different valid session.
-    $decide($open());
+    test_review_access_locks($db,$peer,$fresh['access']);
+    $decide($fresh);
     echo "AS-01 review: account disabled, demotion, password reset required, expiry, logout and session replacement refused\n";
 
     foreach(["organization_id='other-org'","connector='other'","account_id='other-shop'","capability='read'",
@@ -204,4 +262,31 @@ function test_review_permissions(PDO $db,PDO $peer,int $uid,string $otherDraft,c
         $decide($open());
     }
     echo "AS-01 review: grant and session expired separately during confirmed lock waits; both markers rolled back, fresh retries accepted\n";
+}
+
+function test_review_access_locks(PDO $db,PDO $peer,array $access):void{
+    $updates=[
+        'user'=>['UPDATE fv_users SET active=0 WHERE id=?',$access['user']],
+        'session'=>['UPDATE fv_sessions SET expires_at=0 WHERE token_hash=?',$access['session']],
+        'shop grant'=>['UPDATE ci_review_grants SET revoked=1 WHERE user_id=?',$access['user']],
+    ];
+    $db->beginTransaction();
+    try{
+        verify(test_review_access($db,fv_user(),$access['session'],true)===$access,'Current access locked');
+        foreach($updates as $name=>[$sql,$value]){
+            $peer->beginTransaction();
+            try{
+                fv_cat_query($peer,$sql,[$value]);
+                throw new LogicException('Missing confirmation lock on '.$name);
+            }catch(PDOException $e){
+                if((int)($e->errorInfo[1]??0)!==1205)throw $e;
+            }finally{if($peer->inTransaction())$peer->rollBack();}
+        }
+    }finally{if($db->inTransaction())$db->rollBack();}
+    $peer->beginTransaction();
+    try{
+        foreach($updates as $name=>[$sql,$value])
+            verify(fv_cat_query($peer,$sql,[$value])->rowCount()===1,'Released confirmation lock on '.$name);
+    }finally{if($peer->inTransaction())$peer->rollBack();}
+    echo "AS-01 review: user, session and shop grant updates blocked separately and released together\n";
 }

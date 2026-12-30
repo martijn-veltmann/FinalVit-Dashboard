@@ -32,9 +32,17 @@ De [beoordelingsproef](../.github/tests/catalog-review-integration.php) gebruikt
 | Andere organisatie, koppeling, winkel of handeling, machtiging nog niet geldig, verlopen, ingetrokken of opnieuw verleend | Controleer de huidige bevoegdheid en de versie van de oorspronkelijke machtiging. Bij tegelijk gewijzigde gegevens en ingetrokken toegang gaat de toegangscontrole voor. |
 | Sessie of machtiging verloopt tijdens het wachten op een productvergrendeling | Twee afzonderlijke proeven tonen de wachtende databaseopdracht vóór en na de eindtijd aan. Een laatste tijdcontrole draait de voorlopige bevestiging terug. |
 
-Na elke poging vergelijkt de proef onder meer de artikelgegevens, voorraad, historie, sessies en machtiging met de toestand na de wijziging door de tweede verbinding. Alleen een geldige bevestiging mag precies één nieuwe testregel achterlaten. De beperkte medewerkersrol krijgt geen winkelrechten.
+Na elke poging vergelijkt de proef onder meer de artikelgegevens, voorraad, historie, sessies en machtiging met de toestand na de wijziging door de tweede verbinding. Alleen een geldige bevestiging mag precies één nieuwe testregel achterlaten. De beperkte medewerkersrol krijgt geen winkelrechten. Bij opnieuw inloggen houdt de proef de eindtijd gelijk om de sessiewissel afzonderlijk te toetsen.
 
-Een geïmporteerde bronregel heeft nog geen eigen blijvende revisie. De proef wijzigt een Nederlandse naam en zet die via een tweede import terug. Een vergelijking van alleen de begin- en eindinhoud kan de tussenstap missen. De proef bevestigt in dit geval niets. Het importtijdstip geeft ook bij ongewijzigde inhoud een nieuwe tijd en is daarom ongeschikt als inhoudsrevisie.
+Een tweede verbinding probeert tijdens de korte vergrendeling afzonderlijk de gebruiker te blokkeren, de sessie te beëindigen en de machtiging in te trekken. Elk verzoek moet op de vergrendeling wachten en de ingestelde wachtgrens bereiken. Na vrijgave moet elk verzoek precies één rij kunnen wijzigen. De proef draait deze drie mutaties terug.
+
+### Wanneer een wijziging alweer is teruggedraaid
+
+De huidige import bewaart geen blijvende revisie per bronregel. Na een andere Nederlandse naam en een tweede import met de oorspronkelijke naam is de inhoud weer gelijk. Ook het tijdstip biedt geen uitsluitsel, want een identieke herimport vernieuwt dat eveneens.
+
+In de wegwerpdatabase houdt een proeftrigger daarom voor elk van de twee bestaande taalregels een aparte teller bij. Die vergelijkt binnen de importtransactie de eerdere en nieuwe eindstand van inhoud, taal en aanwezigheid. Zo telt het tijdelijk inactief maken van alle regels aan het begin van de import niet mee. Na wijziging en herstel moet uitsluitend de Nederlandse teller twee hoger zijn. Hetzelfde geldt als de Nederlandse regel een hele import ontbreekt en daarna ongewijzigd terugkeert. In beide gevallen moet de oude beoordeling worden geweigerd. Als de database een wijziging terugdraait, moet ook de teller teruggaan en de beoordeling geldig blijven.
+
+Dit experiment vergelijkt de opgeslagen broninhoud byte voor byte. Een andere volgorde van JSON-velden kan dus ook een nieuwe beoordeling vragen. De teller volgt alleen de twee bekende bronregels bij een volledige herimport. De proef verwijdert de trigger en testtabellen na afloop. De portaalsoftware heeft deze voorziening nog niet.
 
 ## Grens voor toepassing
 

@@ -25,12 +25,13 @@ function test_review_article(PDO $db,int $en,int $nl,bool $lock):array{
     if($lock)fv_cat_lifecycle_lock($db);
     $article=fv_cat_query($db,'SELECT r.source_id,r.kind,r.locale,r.product_id,r.unit_id,r.active,r.payload,
             m.summary AS product,m.active AS product_active,u.summary AS unit,u.active AS unit_active,
-            l.state,l.revision
+            l.state,l.revision,v.revision AS source_revision
         FROM fv_catalog_records r
+        JOIN ci_review_versions v ON v.source_id=r.source_id
         JOIN fv_catalog_master m ON m.id=r.product_id
         JOIN fv_catalog_units u ON u.id=r.unit_id AND u.product_id=m.id
         LEFT JOIN fv_catalog_lifecycle l ON l.product_id=m.id
-        WHERE r.source_id IN (?,?) ORDER BY r.source_id'.($lock?' FOR UPDATE':''),[$en,$nl])->fetchAll();
+        WHERE r.source_id IN (?,?) AND r.active=1 ORDER BY r.source_id'.($lock?' FOR UPDATE':''),[$en,$nl])->fetchAll();
     if(count($article)!==2||($article[0]['state']??'active')!=='active')throw new RuntimeException('review_changed');
     // Keep the independent assignment and collision checks, including other active sources.
     test_simple_readback($db,$en,$nl,$lock);
