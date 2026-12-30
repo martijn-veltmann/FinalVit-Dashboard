@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const input=process.argv[2];
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+const data=f=>JSON.parse(fs.readFileSync(path.join(input,f+'.json'),'utf8'));
+const assets=process.argv[3]||path.resolve(__dirname,'../../assets');
+const source=input?{snapshot:data('bron'),groups:data('groups'),taxes:data('vat')}:require('./sample.cjs');
+if(source.snapshot.currency!=='EUR'||source.snapshot.weight!=='kg'||source.snapshot.channel!=='finalvit'||!Array.isArray(source.snapshot.zones)||source.snapshot.zones.some(z=>z.channel&&z.channel!=='finalvit'))throw new Error('Gebruik uitsluitend een FinalVit-testset in EUR en kg.');
+const css=read('theme.css').replace('__FONT__',fs.readFileSync(path.join(assets,'fonts/InterVariable.woff2')).toString('base64'));
+const ofl=fs.readFileSync(path.join(assets,'fonts/OFL-Inter.txt'),'utf8');
+const mark=fs.readFileSync(path.join(assets,'logo-holomed-mark.svg'),'utf8');
+const values={'/*STYLE*/':css+'\n/* '+ofl+' */','__DATA__':JSON.stringify(source).replaceAll('<','\\u003c'),'__LOGO__':mark,'/*RATES*/':read('rates.js'),'/*APP*/':read('app.js')};
+let file=read('base.html').replace(/\/\*(?:STYLE|APP|RATES)\*\/|__(?:DATA|LOGO)__/g,key=>values[key]);
+fs.writeFileSync(process.argv[4]||'Holomed-Verzendzones.html',file,{mode:0o600});

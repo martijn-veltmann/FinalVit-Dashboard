@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · FinalVit 5.0 en verzendbeheer
+
+Voor #70 staat een aparte besloten proef op new.finalvit.com. De bestaande winkel, het productieportaal en hun metingen zijn niet gewijzigd. In de NL- en EN-proef met een Nederlands bezorgadres bevestigde Mollie in testmodus betaling en volledige terugbetaling. Per taal zijn in GA4 TEST DebugView via Stape negen winkelstappen teruggevonden, met één aankoop en één terugbetaling. Dit is bewijs voor de proefroute. De ontbrekende aankopen van de bestaande winkel bij #51 blijven afzonderlijk open.
+
+De proef bootst punten en commissies na. Controleer de algemene partnervergoeding en eventuele uitzonderingen per partner of product, minimum voor uitnodigingen, actieartikelen, verzilvering, verval en gedeeltelijke retouren voordat deze regels voor verkoop worden gebruikt. Houd de korte bestelnummers vast in klant- en medewerkersweergave. Ontwerp vanuit Holomed Beheer één afdrukactie per bestelling en voor een selectie van bestellingen. Vergelijk factuur en pakbon met het bestaande sjabloon. Behoud aparte factuurnummering, het bestelnummer op de pakbon en dezelfde nummers bij herdruk.
+
+Voor #57 en #70 staat een [lokaal ontwerp met synthetische testset](../prototypes/holomed-shipping/README.md) klaar. De besloten vergelijking met de bestaande WooCommerce-instellingen signaleert een verschil in het Nederlandse tarief en overlappende gewichtsgrenzen. Verifieer deze eerst op een afgeschermde kopie van de kassa. De proef publiceert geen tarieven en wijzigt geen winkel- of portaalbestanden. Landen, meerdere btw-tarieven per pakket en platformafspraken vragen nog bevestiging. AS-05 en B07 blijven voorwaarden voor echte voorraadovergangen.
+
 ### Centrale regie · 30 december 2026 · fase 2
 
 De eigenaar gaf na de vijf geslaagde controles van fase 1 opdracht om H02/H03 verder uit te werken en de FinalVit-koppeling te toetsen. [Dossier fase 2](HOLOMED-REGIE-FASE2.md) en [concept-PR #75](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/75) beschrijven de voorraadcontrole, de afgeschermde databaseproef en de winkelproef. Basis is de geteste code uit #74. De eerdere overdrachten hieronder blijven historische bronnen.

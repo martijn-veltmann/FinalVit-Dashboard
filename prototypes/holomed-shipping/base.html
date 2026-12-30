@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Verzendzones · Holomed Beheer</title><style>/*STYLE*/</style></head>
+<body><aside><div class="brand">__LOGO__HOLOMED</div>
+<small>Business</small><div class="nav active"><i data-icon="box"></i>Assortiment</div>
+<div class="sub">Verkoopkanalen</div><small>Verzending</small>
+<button data-page="zones" class="nav active"><i data-icon="globe"></i>Verzendzones</button>
+<button data-page="review" class="nav"><i data-icon="warn"></i>Controlepunten</button>
+<button data-page="channels" class="nav"><i data-icon="store"></i>Kanaaloverzicht</button>
+<button data-page="history" class="nav"><i data-icon="history"></i>Wijzigingen</button>
+<footer><span class="dot"></span> Lokale proef<br><p>Geen verbinding met de winkel of het portaal.</p></footer></aside>
+<main><header><div class="crumb"><span class="dot"></span> Holomed <span>›</span> Assortiment <span>›</span> Verkoopkanalen</div>
+<div class="between"><div><h1 id="pageTitle">Verzendzones</h1><p id="subtitle"></p></div>
+<div class="toolbar"><button id="backup"><i data-icon="download"></i>Bewaar concept</button><button class="primary" id="new"><i data-icon="plus"></i>Zone toevoegen</button></div></div></header>
+<div id="tabs"><button data-page="zones">Zones</button><button data-page="review">Controles</button><button data-page="channels">Kanalen</button><button data-page="history">Wijzigingen</button></div>
+<div class="scope"><label>Verkoopkanaal<select id="channel"></select></label>
+<label>Verzending door<select id="manager"><option value="self">Eigen beheer</option><option value="external">Platform of externe partij</option></select></label><div class="source" id="source"></div></div>
+<div class="work"><section id="workspace">
+<div id="stats"></div><div class="panel"><div id="actions"><label class="search"><i data-icon="search"></i><input id="query" type="search" aria-label="Zoek zone" placeholder="Zoek land, zone of vervoerder"></label>
+<select id="filter" aria-label="Filter zones"><option value="">Alle zones</option><option value="flat_rate">Vast tarief</option><option value="free_shipping">Gratis verzending</option><option value="flexible_shipping_single">Gewicht</option><option value="local_pickup">Afhalen</option><option value="overlap">Overlap</option><option value="weight_limit">Gewichtslimiet</option><option value="off">Uitgeschakeld</option></select></div>
+<div id="content"></div></div></section>
+<section class="panel calc" id="calculator"><h2><i data-icon="truck"></i>Proefbestelling</h2><div class="fields">
+<label>Bestemming<select id="country"></select></label><label>Postcode<input id="post" maxlength="16" placeholder="Optioneel"></label>
+<label>Artikelen incl. btw (€)<input id="total" type="number" step=".01" min="0" value="44.50"></label>
+<label>Korting (€)<input id="discount" type="number" step=".01" min="0" value="0"></label>
+<label>Gewicht (gram)<input id="grams" type="number" min="0" value="1000"></label>
+<label>Btw in proef (%)<input id="vat" type="number" step=".01" min="0" max="100" placeholder="Onbekend"></label>
+<label class="check full"><input type="checkbox" id="coupon"> Bon voor gratis verzending</label>
+</div><details id="more"><summary>Afhalen en werkelijke kosten</summary><div class="fields"><label class="check full"><input type="checkbox" id="pickup"> Afhalen</label><label class="full">Eigen kosten excl. btw (€)<input type="number" id="expense" step=".01" min="0" placeholder="Onbekend"></label><label class="check full" id="restbox"><input type="checkbox" id="rest"> Restzone uitsluitend doorrekenen</label></div></details>
+<div id="out" aria-live="polite"></div><div class="hint">Eén pakket in euro’s. De voorgestelde btw komt uit de standaardtabel van WooCommerce. Controleer het werkelijke tarief per mandje.</div></section></div>
+<p class="fine">Alleen dit venster wijzigt. Bewaar je concept als nieuw bestand voordat je afsluit.</p></main>
+<dialog id="edit"><form id="form"><div class="between modalhead"><h2 id="editTitle">Zone bewerken</h2><button type="button" aria-label="Sluiten" id="close">✕</button></div>
+<div class="pad"><div class="fields"><label>Zonenaam<input id="zoneName" required maxlength="70"></label><label>Volgorde<input id="priority" type="number" required min="1"></label>
+<label class="full">Landcodes, gescheiden door komma’s<input id="lands" placeholder="NL, BE" required></label>
+<label class="full">Postcodes of gebieden<input id="codes" placeholder="Bijv. 1234 AB, 10*, 2000...2999"></label>
+<label class="check"><input id="active" type="checkbox"> Zone gebruiken</label></div>
+<p class="hint">De eerste passende zone telt. Zet uitzonderingen voor postcodes boven de algemene landzone. De restzone blijft geblokkeerd voor verkoop.</p>
+<h3>Verzendmethoden</h3><div id="methods"></div><div class="toolbar"><select id="method" aria-label="Nieuwe methode"></select><button id="add" type="button">+ Methode</button></div>
+</div><div class="modalfoot"><div id="errors" role="alert"></div><div class="toolbar"><button id="cancel" type="button">Annuleer</button><button class="primary">Toepassen op concept</button></div></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>/*RATES*/</script><script>/*APP*/</script></body></html>
