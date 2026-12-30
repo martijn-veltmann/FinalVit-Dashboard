@@ -366,8 +366,10 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     $bad=$both;$bad[$enId][1]['global_unique_id']='90000000000001';
     $reject($bad,'simple_translation_conflict');
     $stage($both);
+    require_once __DIR__.'/catalog-simple-reimport.php';
     for($attempt=1;$attempt<=2;$attempt++){
         fv_cat_commit($db);
+        test_simple_readback($db,$enId,$nlId);
         $translated=fv_cat_detail($db,$legacyMaster);
         verify(array_column($translated['records'],'source_id')===[$enId,$nlId]&&array_column($translated['records'],'unit_id')===[$legacyUnit,$legacyUnit]&&
             array_column($translated['records'],'active')===[true,true],'Both translations retain one established pair on attempt '.$attempt);
@@ -411,4 +413,5 @@ function test_catalog_full_import(PDO $db,array $actor):void{
         require_once __DIR__.'/catalog-editor-integration.php';
         test_catalog_editor($db,$actor);
     }
+    test_simple_reimport($db,$actor,$both,$enId,$nlId,$nativeProduct,$state);
 }
