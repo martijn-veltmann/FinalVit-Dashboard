@@ -196,21 +196,50 @@ function fv_cat_build(array $rows,array $known,array $previous=[]):array{
     foreach($rows as $row){
         $p=$row['payload'];$id=$p['id'];
         if(isset($products[$id])||isset($variants[$id]))throw new RuntimeException('duplicate_source_id');
+        if(isset($previous[$id]['kind'])&&$previous[$id]['kind']!==$row['kind'])throw new RuntimeException('source_identity_conflict');
         if($row['kind']==='product')$products[$id]=$p;
         elseif($row['kind']==='variation')$variants[$id]=$p;
         else throw new RuntimeException('invalid_source_kind');
     }
     ksort($products);ksort($variants);
+    // A translated simple product is still one sellable item. Collect established
+    // pairs before processing either language, including a temporarily absent one.
+    // A new translation needs an existing partner in the current snapshot too.
+    $simpleGroups=[];$simpleUnits=[];$masterGroups=[];$unitParents=[];
+    foreach($previous as $sourceId=>$prior){
+        if(($prior['kind']??'product')!=='product')continue;
+        $knownProduct=$map[$sourceId]??null;
+        $type=$prior['source_type']??$prior['payload']['type']??$knownProduct['type']??$products[$sourceId]['type']??null;
+        if($type!=='simple')continue;
+        $master=fv_cat_id($prior['product_id']??null)?$prior['product_id']:'';
+        $unit=fv_cat_id($prior['unit_id']??null)?$prior['unit_id']:'';
+        $simpleUnits[$master][$unit]=true;
+        $unitParents[$unit][$master]=true;
+        if(($knownProduct['type']??null)==='simple'){
+            $group=$knownProduct['translation_group'];
+            $masterGroups[$master][$group]=true;
+            $simpleGroups[$group][$master]??=false;
+            if(($products[$sourceId]['type']??null)==='simple'&&in_array($knownProduct['language']??null,['en','nl'],true))$simpleGroups[$group][$master]=true;
+        }
+    }
     foreach($products as $id=>$p){
         $k=$map[$id]??null;$knownType=$k&&($k['type']??null)===($p['type']??null);
         $locale=$knownType&&in_array($k['language']??null,['en','nl'],true)?$k['language']:fv_cat_url_locale($p);
         $key=$knownType?'wpml-'.$k['translation_group']:'woo-p-'.$id;
+        $simple=($p['type']??null)==='simple';
+        $established=$simple&&$knownType?($simpleGroups[$k['translation_group']]??[]):[];
+        if($established&&!isset($previous[$id])){
+            $key=(string)array_key_first($established);
+            if(count($established)!==1||$key===''||!$established[$key]||!in_array($k['language']??null,['en','nl'],true))throw new RuntimeException('simple_master_conflict');
+        }
         if(isset($previous[$id])&&fv_cat_id($previous[$id]['product_id']??null)){
             $old=$previous[$id]['product_id'];if($old!==$key)fv_cat_flag($flags,$old,'identity_mapping_changed');$key=$old;
-        }else{
-            // A contradictory known translation is kept separate pending review.
+        }
+        if($simple||!isset($previous[$id])){
+            // Split a contradictory first observation for review. Never split an established pair.
             foreach($groups[$key]??[] as $other){
                 if($other['locale']===$locale||fv_cat_codes_disagree($p,$other['payload'])||($other['payload']['type']??null)!==($p['type']??null)){
+                    if($simple&&isset($simpleUnits[$key]))throw new RuntimeException('simple_translation_conflict');
                     fv_cat_flag($flags,$key,'translation_identity_conflict');$key='woo-p-'.$id;fv_cat_flag($flags,$key,'translation_identity_conflict');break;
                 }
             }
@@ -219,6 +248,12 @@ function fv_cat_build(array $rows,array $known,array $previous=[]):array{
         if($locale==='und')fv_cat_flag($flags,$key,'unknown_language');
         $unit=($p['type']??'')==='variable'?null:$key.':unit';
         if(isset($previous[$id]['unit_id'])&&fv_cat_id($previous[$id]['unit_id']))$unit=$previous[$id]['unit_id'];
+        if($simple&&isset($simpleUnits[$key])){
+            if(count($masterGroups[$key]??[])>1||(!isset($previous[$id])&&!isset($established[$key])))throw new RuntimeException('simple_master_conflict');
+            if(count($simpleUnits[$key])!==1||isset($simpleUnits[$key]['']))throw new RuntimeException('simple_unit_conflict');
+            $unit=(string)array_key_first($simpleUnits[$key]);
+            if(count($unitParents[$unit])!==1)throw new RuntimeException('simple_master_conflict');
+        }
         $rec=['product_id'=>$key,'unit_id'=>$unit,'locale'=>$locale,'kind'=>'product','payload'=>$p];
         $records[$id]=$rec;$groups[$key][]=$rec;
         if($unit!==null)$units[$unit][]=$rec;
@@ -388,8 +423,19 @@ function fv_cat_assert_snapshot_safe(PDO $db,array $rows):void{
 // may refresh a known association, never introduce a new native link or unit.
 function fv_cat_assert_import_links(PDO $db,array $records,array $previous):void{
     $native=array_fill_keys($db->query("SELECT entity_id FROM fv_catalog_identity_owners WHERE entity_type='master' AND origin='native'")->fetchAll(PDO::FETCH_COLUMN),true);
-    $units=[];
-    foreach($db->query("SELECT u.id,u.product_id,o.origin FROM fv_catalog_units u LEFT JOIN fv_catalog_identity_owners o ON o.entity_type='unit' AND o.entity_id=u.id") as $u)$units[$u['id']]=$u;
+    // Include inactive targets. Reappearing sources may reactivate an existing
+    // pair, but must never rebuild a missing target around old stock or mappings.
+    $masters=$db->query("SELECT id,JSON_VALUE(summary,'$.type') FROM fv_catalog_master ORDER BY id FOR UPDATE")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $knownMasters=[];$knownUnits=[];
+    foreach($previous as $prior){
+        $knownMasters[$prior['product_id']]=true;
+        if($prior['unit_id']!==null)$knownUnits[$prior['unit_id']][$prior['product_id']]=true;
+    }
+    $units=[];$unitCount=[];
+    foreach($db->query("SELECT u.id,u.product_id,o.origin FROM fv_catalog_units u LEFT JOIN fv_catalog_identity_owners o ON o.entity_type='unit' AND o.entity_id=u.id ORDER BY u.id FOR UPDATE") as $u){
+        $units[$u['id']]=$u;
+        $unitCount[$u['product_id']]=($unitCount[$u['product_id']]??0)+1;
+    }
     foreach($records as $sourceId=>$r){
         $old=$previous[$sourceId]??null;
         $master=$r['product_id'];$unit=$r['unit_id'];$p=$r['payload'];
@@ -398,7 +444,13 @@ function fv_cat_assert_import_links(PDO $db,array $records,array $previous):void
             if($r['kind']==='product'&&(($p['type']==='variable')!==($unit===null)||($old['source_type']!==null&&$old['source_type']!==$p['type'])))throw new RuntimeException('source_type_conflict');
             if($r['kind']==='variation'&&$old['source_parent']!==null&&(int)$old['source_parent']!==$p['parent_id'])throw new RuntimeException('existing_parent_mapping_conflict');
         }
+        $masterExists=array_key_exists($master,$masters);
+        if((isset($knownMasters[$master])&&!$masterExists)||($unit!==null&&isset($knownUnits[$unit])&&!isset($units[$unit])))throw new RuntimeException('source_target_missing');
         if($unit!==null&&isset($units[$unit])&&$units[$unit]['product_id']!==$master)throw new RuntimeException('unit_parent_conflict');
+        if($r['kind']==='product'&&$p['type']==='simple'&&($masterExists||isset($units[$unit])||isset($unitCount[$master]))){
+            if(!isset($knownMasters[$master])||!$masterExists||$masters[$master]!=='simple')throw new RuntimeException('simple_master_conflict');
+            if(!isset($knownUnits[$unit][$master],$units[$unit])||count($knownUnits[$unit])!==1||($unitCount[$master]??0)!==1)throw new RuntimeException('simple_unit_conflict');
+        }
         $nativeMaster=isset($native[$master]);
         $nativeUnit=$unit!==null&&($units[$unit]['origin']??null)==='native';
         if(($nativeMaster&&$old===null)||($unit!==null&&$nativeMaster!==$nativeUnit))throw new RuntimeException('native_source_link_conflict');

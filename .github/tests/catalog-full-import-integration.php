@@ -206,8 +206,8 @@ function test_catalog_full_import(PDO $db,array $actor):void{
         }
         return $out;
     };
-    $before=$state();
-    $reject=static function(array $candidate,string $code)use($db,$stage,$state,$before):void{
+    $reject=static function(array $candidate,string $code)use($db,$stage,$state):void{
+        $before=$state();
         $stage($candidate);
         try{fv_cat_commit($db);throw new LogicException('Unsafe candidate accepted: '.$code);}
         catch(RuntimeException $e){verify($e->getMessage()===$code,'Expected '.$code.', got '.$e->getMessage());}
@@ -226,9 +226,74 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     $bad=$rows;$bad[992020][1]['variations'][]=992024;
     $bad[992024]=['variation',['id'=>992024,'parent_id'=>992020]];
     $reject($bad,'native_source_link_conflict');
+
+    // Simulate broken historical targets in the disposable fixture, leaving the
+    // original source link and stock in place. Only the test repairs the target.
+    $simple='woo-p-992012';$article=$simple.':unit';
+    $masterRow=fv_cat_query($db,'SELECT id,summary,active,updated_at FROM fv_catalog_master WHERE id=?',[$simple])->fetch(PDO::FETCH_NUM);
+    $unitRow=fv_cat_query($db,'SELECT id,product_id,summary,active FROM fv_catalog_units WHERE id=?',[$article])->fetch(PDO::FETCH_NUM);
+    fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?)',[$article,6,$now,(int)$actor['id']]);
+    $intact=$state();
+    fv_cat_query($db,'DELETE FROM fv_catalog_units WHERE id=?',[$article]);
+    $reject($rows,'source_target_missing');
+    fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,?)',$unitRow);
+    fv_cat_query($db,'DELETE FROM fv_catalog_master WHERE id=?',[$simple]);
+    $reject($rows,'source_target_missing');
+    fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,?,?)',$masterRow);
+    fv_cat_query($db,'UPDATE fv_catalog_master SET summary=? WHERE id=?',[fv_cat_json(['type'=>'variable']),$simple]);
+    $reject($rows,'simple_master_conflict');
+    fv_cat_query($db,'UPDATE fv_catalog_master SET summary=? WHERE id=?',[$masterRow[1],$simple]);
+    fv_cat_query($db,'UPDATE fv_catalog_units SET product_id=? WHERE id=?',['woo-p-992011',$article]);
+    $reject($rows,'unit_parent_conflict');
+    fv_cat_query($db,'UPDATE fv_catalog_units SET product_id=? WHERE id=?',[$simple,$article]);
+    fv_cat_query($db,'INSERT INTO fv_catalog_units(id,product_id,summary,active) VALUES(?,?,?,0)',['ambiguous-fixture-unit',$simple,'{}']);
+    $reject($rows,'simple_unit_conflict');
+    fv_cat_query($db,'DELETE FROM fv_catalog_units WHERE id=?',['ambiguous-fixture-unit']);
+    verify($state()===$intact,'Fixture repairs restore the exact pre-failure state');
+    $rows[992012][1]['name']='Reconciled simple source';
+    $stage($rows);fv_cat_commit($db);
+    $recovered=fv_cat_detail($db,$simple);
+    verify($recovered['product']['name']==='Reconciled simple source'&&array_column($recovered['units'],'id')===[$article]&&
+        $recovered['units'][0]['stock']===6&&$recovered['records'][0]['unit_id']===$article,'Reconciled import refreshes the original sellable unit without losing stock');
     $stage($rows);fv_cat_commit($db);
     verify(array_column(fv_cat_detail($db,$family['product_id'])['units'],'id')===$expectedUnits,'Valid retry keeps exactly the linked units');
     test_catalog_paused_reimport($db,$actor,$family,$rows);
+
+    // Only the two WPML keys come from the checked-in map. All payloads and
+    // historical targets are synthetic. The new translation sorts before its partner.
+    $legacyMaster='fixture-legacy-master';$legacyUnit='fixture-legacy-article';
+    $groups=[];
+    foreach(fv_gsc_product_catalog()['products'] as $entry){
+        if(($entry['type']??null)==='simple'&&is_int($entry['translation_group']??null)&&is_int($entry['id']??null)){
+            $groups[$entry['translation_group']][$entry['language']]=$entry['id'];
+        }
+    }
+    $pair=null;
+    foreach($groups as $group)if(isset($group['en'],$group['nl'])&&$group['en']<$group['nl']){$pair=$group;break;}
+    verify($pair!==null,'An existing bilingual simple group is available for this synthetic import');
+    $enId=$pair['en'];$nlId=$pair['nl'];
+    $nl=$fixture($nlId,'Synthetic Dutch partner');
+    $en=array_replace($nl,['id'=>$enId,'name'=>'Synthetic English translation']);
+    fv_cat_upsert_imported($db,[$legacyMaster=>['id'=>$legacyMaster,'type'=>'simple','name'=>'Fixture historical master']],
+        [$legacyUnit=>['id'=>$legacyUnit,'product_id'=>$legacyMaster]],$now);
+    fv_cat_query($db,"INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,'nl','product',?,1,?)",
+        [$nlId,$legacyMaster,$legacyUnit,fv_cat_json($nl),$now]);
+    fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,?,?,?)',[$legacyUnit,8,$now,(int)$actor['id']]);
+    $newOnly=$rows+[$enId=>['product',$en]];
+    $reject($newOnly,'simple_master_conflict');
+    $both=$newOnly+[$nlId=>['product',$nl]];
+    $bad=$both;$bad[$enId][1]['global_unique_id']='90000000000001';
+    $reject($bad,'simple_translation_conflict');
+    $stage($both);
+    for($attempt=1;$attempt<=2;$attempt++){
+        fv_cat_commit($db);
+        $translated=fv_cat_detail($db,$legacyMaster);
+        verify(array_column($translated['records'],'source_id')===[$enId,$nlId]&&array_column($translated['records'],'unit_id')===[$legacyUnit,$legacyUnit]&&
+            array_column($translated['records'],'active')===[true,true],'Both translations retain one established pair on attempt '.$attempt);
+        verify(array_column($translated['units'],'id')===[$legacyUnit]&&$translated['units'][0]['stock']===8&&
+            (int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_units WHERE product_id=?',[$legacyMaster])->fetchColumn()===1,
+            'No additional active or inactive stock identity after translation import '.$attempt);
+    }
     $db->exec('DELETE FROM fv_catalog_stage');
 
     // Simulate a mature catalogue with 22 active products and a truncated one-product response.
