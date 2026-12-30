@@ -44,13 +44,13 @@ function test_resume_import(PDO $db,PDO $peer,array $valid,array $manifest,calla
 
         // One fixture row bound at start. The commit counter is transactional, including in child processes.
         $db->exec('CREATE TABLE ci_resume_proof (id INT PRIMARY KEY,stamp CHAR(64) NULL,commits INT NOT NULL,
-            inserted_rows INT NOT NULL DEFAULT 0) ENGINE=InnoDB');
+            inserted_rows INT NOT NULL DEFAULT 0,activated_rows INT NOT NULL DEFAULT 0) ENGINE=InnoDB');
         $table=true;
         $db->exec('INSERT INTO ci_resume_proof(id,stamp,commits) VALUES(1,NULL,0)');
         $db->exec("CREATE TRIGGER ci_resume_mark AFTER UPDATE ON fv_catalog_import FOR EACH ROW
             UPDATE ci_resume_proof SET
             stamp=IF(NEW.phase='products' AND NEW.page=1 AND NEW.expected IS NULL,@ci_resume_stamp,stamp),
-            commits=commits+IF(OLD.phase='commit' AND NEW.phase='complete',1,0) WHERE id=1");
+            commits=commits+IF(NEW.phase='complete',1,0) WHERE id=1");
         $trigger=true;
         $counter=static fn()=>(int)$db->query('SELECT commits FROM ci_resume_proof WHERE id=1')->fetchColumn();
         $snapshot=static fn()=>[$state(),test_resume_read($db),$db->query('SELECT * FROM fv_catalog_import')->fetchAll(),

@@ -9,11 +9,16 @@ function test_resume_races(PDO $db,PDO $peer,string $dir,array $control,array $p
         'Only the disposable import database');
     $other=sys_get_temp_dir().'/holomed-resume-'.bin2hex(random_bytes(12));
     if(!mkdir($other,0700))throw new RuntimeException('Independent lock directory');
-    $trigger=false;
+    $trigger=false;$reactivation=false;
     try{
         $db->exec('CREATE TRIGGER ci_resume_insert AFTER INSERT ON fv_catalog_stage FOR EACH ROW
             UPDATE ci_resume_proof SET inserted_rows=inserted_rows+1 WHERE id=1');
         $trigger=true;
+        // Every source in this fixture already exists. Count reactivation independently of phase and timestamps.
+        $db->exec('CREATE TRIGGER ci_resume_active AFTER UPDATE ON fv_catalog_records FOR EACH ROW
+            UPDATE ci_resume_proof SET activated_rows=activated_rows+1 WHERE id=1 AND OLD.active=0 AND NEW.active=1');
+        $reactivation=true;
+        $activations=static fn()=>(int)$db->query('SELECT activated_rows FROM ci_resume_proof WHERE id=1')->fetchColumn();
         $inserts=static fn()=>(int)$db->query('SELECT inserted_rows FROM ci_resume_proof WHERE id=1')->fetchColumn();
         $owner=static fn()=>(int)fv_cat_query($db,'SELECT IS_USED_LOCK(?)',[TEST_RESUME_LOCK])->fetchColumn();
         $start=$commits();
@@ -74,9 +79,17 @@ function test_resume_races(PDO $db,PDO $peer,string $dir,array $control,array $p
         $result=test_resume_racer($db,$dir,$control,$scan,'delayed',static function()use($db,$dir,$commits,$start):void{
             verify(test_resume_step($db,$dir,[])['phase']==='commit'&&$commits()===$start,'First scan only prepares commit');
         });
-        verify($result==='complete'&&$commits()===$start+1&&$inserts()===256,'Delayed scan actually committed A');
+        verify($result==='complete'&&$commits()===$start+1&&$inserts()===256&&$activations()===256,
+            'Delayed scan actually committed A');
         $a->check($db,$commit+1);
         echo "AS-01 overlap: shared file lock refused active rivals; a late retry fetched page 3 and a delayed final scan committed A\n";
+
+        // Positive control only. Bypass the step dispatcher once to prove that even identical writes are observable.
+        fv_cat_commit($peer);
+        $a->check($db,$commit+1);
+        $doneA=$commits();
+        verify($doneA===$start+2&&$activations()===512&&$inserts()===256,'Detect an intentional duplicate final write');
+        echo "AS-01 overlap: intentional duplicate storage detected, 2 completions and 512 reactivations for 256 identical rows\n";
 
         // A recheck under the shared lock must reject stale work even at the same numeric position.
         $late=static function(array $fixture,int $step,string $reason,callable $change)use($db,$dir,$snapshot,$owner):void{
@@ -107,7 +120,7 @@ function test_resume_races(PDO $db,PDO $peer,string $dir,array $control,array $p
         $overlap($protected,$b,$scan-1,'rollback','rollback');
         $b->advance($peer,$other,$scan-1);
         $late($protected,$scan,'wrong_position',static fn()=>$b->advance($peer,$other,$scan));
-        verify($commits()===$start+1&&$inserts()===$base+256&&test_resume_read($db,'active')===$a->expected,
+        verify($commits()===$doneA&&$activations()===512&&$inserts()===$base+256&&test_resume_read($db,'active')===$a->expected,
             'No premature commit and exactly one staged copy of B');
         echo "AS-01 overlap: rechecked run, page and final scan; interrupted variant transaction rolled back and peer resumed\n";
 
@@ -120,18 +133,20 @@ function test_resume_races(PDO $db,PDO $peer,string $dir,array $control,array $p
         };
         try{
             $late($protected,$commit,'different_stage',static fn()=>$edit($a->expected[992020][1]));
-            verify($commits()===$start+1&&test_resume_read($db,'active')===$a->expected,'Changed stage not published');
+            verify($commits()===$doneA&&test_resume_read($db,'active')===$a->expected,'Changed stage not published');
         }finally{$edit($b->expected[992020][1]);}
         $overlap($protected,$b,$commit,'rollback','rollback');
         $overlap($protected,$b,$commit,'guarded','complete');
         $done=$snapshot();
         test_review_refusal('wrong_position',static fn()=>$b->advance($peer,$other,$commit));
         verify(test_resume_step($db,$dir,[])['phase']==='complete'&&$snapshot()===$done&&$owner()===0
-            &&$inserts()===$base+256&&$commits()===$start+2,'One commit and no duplicate writes after replay');
+            &&$inserts()===$base+256&&$commits()===$doneA+1&&$activations()===512+256,
+            'One commit and no duplicate writes after replay');
         $b->check($db,$commit+1);
         verify($busy===6&&$shared===4,'All forced overlaps exercised');
         echo "AS-01 overlap: $busy file-lock overlaps, $shared across lock directories; changed stage refused, interrupted commit recovered, B staged 256 rows and committed once\n";
     }finally{
+        if($reactivation)$db->exec('DROP TRIGGER ci_resume_active');
         if($trigger)$db->exec('DROP TRIGGER ci_resume_insert');
         if(is_file($other.'/holomed-catalog-import.lock'))unlink($other.'/holomed-catalog-import.lock');
         rmdir($other);

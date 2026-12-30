@@ -37,7 +37,9 @@ De [gelijktijdige proef](../.github/tests/catalog-resume-races.php) start een [a
 | Verouderde of veranderde opdracht | De proef hield een oude ronde op dezelfde pagina, een vertraagd paginaverzoek, een dubbele eindcontrole en een gewijzigde regel vlak vóór definitieve opslag tegen. De tweede poging liet de actuele toestand intact. |
 | Eerste schrijver valt weg | Het proces eindigde tijdens het schrijven van de varianten en tijdens de definitieve opslag. Het andere proces kon de vrijgekomen vergrendeling krijgen. Een teller in de transactie bevestigde voor de beschermde ronde 256 ingevoegde bronregels en precies één definitieve verwerking. Ook een herhaling na afloop liet die aantallen intact. |
 
-De nulmeting gebruikt de bestaande importstappen. De aanvullende vergrendeling staat alleen in de proefcode. Deze beschermt uitsluitend schrijvers die dezelfde afspraak gebruiken. In de proef worden zowel de invoegingen als de definitieve verwerking binnen de transacties geteld. Teruggedraaide pogingen tellen daardoor niet mee.
+De nulmeting gebruikt de bestaande importstappen. De aanvullende vergrendeling staat alleen in de proefcode. Deze beschermt uitsluitend schrijvers die dezelfde afspraak gebruiken.
+
+**Controle van de telling.** De proef telt ingevoegde regels in de tussenopslag, definitieve verwerkingen en opnieuw geactiveerde bronregels binnen de transacties. Teruggedraaide pogingen tellen daardoor niet mee. Na de nulmeting roept de proef de opslagfunctie één keer rechtstreeks aan met dezelfde gegevens. Zo meet ze of een dubbele opslag zichtbaar zou zijn bij een gelijk eindresultaat. De tellers moeten twee verwerkingen en 512 heractiveringen bij 256 regels tonen. Deze extra aanroep is bewust afgedwongen. In de beschermde ronde moeten de tellers met één verwerking en 256 heractiveringen toenemen.
 
 ## Open vóór toepassing
 
