@@ -51,8 +51,27 @@ Een onafhankelijke verbinding zoekt de bevestigingen van pagina twee en de afron
 
 De leesopdracht controleert de huidige bevoegdheid van de oorspronkelijke aanvrager. Een verkeerde organisatie, koppeling, account, aanvrager, ronde, stap, aanvraag of versie geeft geen informatie over een eerdere verwerking. Na intrekking van de toestemming geldt hetzelfde. De proeftabellen bevatten geen artikelinhoud, inloggegevens of klantinformatie.
 
+## Ontbrekende en verlopen bevestigingen
+
+De [lees- en opruimproef](../.github/tests/catalog-receipt-retention.php) gebruikt een gedeelde proefklok. Een bevestiging is tien kunstmatige tijdstappen geldig vanaf de geslaagde verwerking. Dat is een testinstelling. Voor een tussenpagina begint de telling ook als de hele import nog geen eindtijd heeft.
+
+| Uitkomst | Wat de aanvrager kan vaststellen |
+|---|---|
+| Bevestigd | De geregistreerde stap is verwerkt. Alleen de oorspronkelijke aanvrager met actuele toegang krijgt de bijbehorende uitkomst. |
+| In behandeling | Er bestaat een aanvraag zonder bevestigde uitkomst. Succes is niet aangetoond. |
+| Verlopen | Vanaf het vervalmoment krijgt de bevoegde aanvrager geen details meer. |
+| Onbekend | Bewijs ontbreekt, is opgeruimd of is niet betrouwbaar. Bij ontbrekende toegang volgt dezelfde beperkte uitkomst. |
+
+Opvragen is altijd alleen-lezen. Geen van deze uitkomsten start of herhaalt een importstap. Een bestaande leestransactie kan een verouderde klok en oude rechten tonen. De proef weigert die context en opent voor een nieuwe opvraging een eigen leestransactie.
+
+De [databaseproef](../.github/tests/catalog-receipt-retention-integration.php) gebruikt na A en B een nieuwe ronde C met dezelfde invoer als A. De opruimfunctie vereist een afzonderlijke bevoegdheid voor dezelfde bron. Ze controleert na vergrendeling opnieuw welke resultaten verlopen zijn en bij een aantoonbaar afgeronde ronde horen. De proef vergelijkt een voorvertoning met de feitelijke verwijdering per begrensde groep. Een open aanvraag, lopende ronde, afwijkende bron of onbetrouwbare bevestiging blijft buiten de selectie.
+
+Een onderbreking na de eerste verwijdering moet de hele groep terugdraaien. Bij gelijktijdig schrijven of opruimen wijkt de tweede poging. Na vrijgave moet opnieuw opruimen alleen de resterende, in aanmerking komende details verwijderen. De proef vergelijkt de volledige toestand na elke opruimactie en leest de actieve catalogus van C terug.
+
+De proef bewaart afzonderlijk een afgeleid kenmerk van het aanvraagnummer, het kenmerk van de ronde, het stapnummer en de aanduiding of de stap de ronde afsloot. Hierdoor maakt het verwijderen van de details een verbruikt nummer of een eerdere stap niet opnieuw beschikbaar. De tijdelijke testdatabase verdwijnt na de proef.
+
 ## Open vóór toepassing
 
 Dit is alleen testcode in concept-PR #60. De volledige oorspronkelijke aanlevering is beschikbaar in de proef. Er is geen winkel benaderd. De proef bewijst geen consistente verzameling van wijzigende winkelpagina’s en geen herstel na uitval van de databaseserver.
 
-De bevestigingen en toegangsregels bestaan alleen in de tijdelijke testdatabase. Onderzoek hoe lang een bevestiging beschikbaar moet blijven en wat er bij verlopen of ontbrekend bewijs gebeurt. Voorkom dat een onbekende uitkomst een nieuwe schrijfopdracht veroorzaakt. Toets daarnaast de werkelijke bevoegdheden en welk onafhankelijk bewijs van één onveranderlijke bronversie beschikbaar is.
+De bevestigingen en toegangsregels bestaan alleen in de tijdelijke testdatabase. Bepaal afzonderlijk hoe lang details en het bewijs van eerdere verwerking nodig zijn. Test hoe een achtergebleven open aanvraag kan worden onderzocht als het oorspronkelijke proces is gestopt. Een ontbrekend antwoord alleen is geen reden voor herhaling. Toets daarnaast de werkelijke bevoegdheden en welk onafhankelijk bewijs van één onveranderlijke bronversie beschikbaar is.

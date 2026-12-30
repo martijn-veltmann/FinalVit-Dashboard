@@ -2,19 +2,12 @@
 declare(strict_types=1);
 // Disposable import history only. No portal action, real identities, payloads or credentials.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true'||getenv('GITHUB_ACTIONS')!=='true')exit(1);
+require_once __DIR__.'/catalog-receipt-retention.php';
 
 // A historical lookup is read-only. Never call start/step or fall back to the current cursor.
 // The actor and source scope represent server-side context in this synthetic experiment.
 function test_import_lookup(PDO $db,int $actor,array $scope,array $ticket):?array{
-    $q=fv_cat_query($db,'SELECT r.run_id,r.step_no,r.result,r.next_page,r.finished_at
-        FROM ci_import_receipts r JOIN ci_import_access a ON a.actor=r.actor AND a.source_key=r.source_key
-        WHERE a.active=1 AND a.actor=? AND a.source_key=? AND r.request_id=? AND r.run_id=?
-        AND r.step_no=? AND r.stamp=? AND r.result IS NOT NULL',
-        [$actor,hash('sha256',serialize($scope)),$ticket['request'],$ticket['run'],$ticket['step'],$ticket['stamp']]);
-    $r=$q->fetch(PDO::FETCH_ASSOC);
-    if(!$r)return null;
-    return ['run'=>$r['run_id'],'step'=>(int)$r['step_no'],'result'=>$r['result'],
-        'next_page'=>$r['next_page']===null?null:(int)$r['next_page'],'finished_at'=>$r['finished_at']];
+    return test_receipt_status($db,$actor,$scope,$ticket)['receipt']??null;
 }
 
 function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $second,callable $snapshot,callable $counter):void{
@@ -25,15 +18,24 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
     $scope=array_intersect_key($first[2],array_flip(['organization','connector','account']));
     $source=hash('sha256',serialize($scope));
     $start=$counter();
-    $access=false;$receipts=false;$trigger=false;
+    $access=false;$receipts=false;$trigger=false;$clock=false;$keys=false;
     try{
-        $db->exec('CREATE TABLE ci_import_access (actor INT PRIMARY KEY,source_key CHAR(64) NOT NULL,active INT NOT NULL)
+        $db->exec('CREATE TABLE ci_import_access (actor INT PRIMARY KEY,source_key CHAR(64) NOT NULL,active INT NOT NULL,can_clean INT NOT NULL)
             ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin');
         $access=true;
-        fv_cat_query($db,'INSERT INTO ci_import_access VALUES(1,?,1),(2,?,1)',[$source,$source]);
+        fv_cat_query($db,'INSERT INTO ci_import_access VALUES(1,?,1,0),(2,?,1,0),(3,?,1,1)',[$source,$source,$source]);
+        // Logical ticks only. A shared clock also covers a worker that exits before returning a response.
+        $db->exec('CREATE TABLE ci_receipt_time (id INT PRIMARY KEY,tick BIGINT NOT NULL) ENGINE=InnoDB');
+        $clock=true;
+        $db->exec('INSERT INTO ci_receipt_time VALUES(1,100)');
+        $db->exec('CREATE TABLE ci_receipt_keys (request_hash CHAR(64) PRIMARY KEY,stamp CHAR(64) NOT NULL,
+            step_no INT NOT NULL,closed INT NOT NULL,UNIQUE KEY used_step(stamp,step_no))
+            ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin');
+        $keys=true;
         $db->exec('CREATE TABLE ci_import_receipts (request_id CHAR(32) PRIMARY KEY,actor INT NOT NULL,source_key CHAR(64) NOT NULL,
             run_id VARCHAR(40) NOT NULL,step_no INT NOT NULL,stamp CHAR(64) NOT NULL,old_phase VARCHAR(20) NOT NULL,
             old_page INT NOT NULL,old_parent BIGINT NOT NULL,result VARCHAR(20),next_page INT,finished_at DATETIME,
+            confirmed_tick BIGINT,expires_tick BIGINT,KEY cleanup(source_key,expires_tick,request_id),
             UNIQUE KEY one_step(stamp,step_no)) ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin');
         $receipts=true;
         // A pending ticket alone is never success. Record the outcome in the same transaction as the real step.
@@ -41,35 +43,34 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
             BEGIN
                 IF @ci_receipt IS NOT NULL AND NEW.phase<>'failed' THEN
                     UPDATE ci_import_receipts r JOIN ci_resume_proof p ON p.id=1 AND p.stamp=r.stamp
-                    SET r.result=NEW.phase,r.next_page=IF(NEW.phase='products',NEW.page,NULL),r.finished_at=NEW.finished_at
+                    JOIN ci_receipt_time t ON t.id=1
+                    JOIN ci_import_access a ON a.actor=r.actor AND a.source_key=r.source_key AND a.active=1
+                    SET r.result=NEW.phase,r.next_page=IF(NEW.phase='products',NEW.page,NULL),r.finished_at=NEW.finished_at,
+                        r.confirmed_tick=t.tick,r.expires_tick=t.tick+10
                     WHERE r.request_id=@ci_receipt AND r.result IS NULL AND r.old_phase=OLD.phase
                     AND r.old_page=OLD.page AND r.old_parent=OLD.parent_cursor AND NEW.error_code IS NULL;
                     IF ROW_COUNT()<>1 THEN
                         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='receipt_mismatch';
                     END IF;
+                    INSERT INTO ci_receipt_keys(request_hash,stamp,step_no,closed)
+                        SELECT SHA2(request_id,256),stamp,step_no,NEW.phase='complete'
+                        FROM ci_import_receipts WHERE request_id=@ci_receipt;
                 END IF;
             END");
         $trigger=true;
-        $issue=static function(TestResumeBatch $batch,string $run,int $step)use($db,$source):array{
-            $batch->check($db,$step);
-            $stamp=$db->query('SELECT stamp FROM ci_resume_proof WHERE id=1')->fetchColumn();
-            $request=bin2hex(random_bytes(16));
-            $saved=fv_cat_query($db,'INSERT INTO ci_import_receipts
-                (request_id,actor,source_key,run_id,step_no,stamp,old_phase,old_page,old_parent)
-                SELECT ?,1,?,?,?,?,phase,page,parent_cursor FROM fv_catalog_import WHERE id=1',
-                [$request,$source,$run,$step,$stamp]);
-            verify($saved->rowCount()===1,'Register a pending fixture request before dispatch');
-            return compact('request','run','step','stamp');
-        };
+        $issue=static fn(TestResumeBatch $batch,string $run,int $step,?string $request=null)=>
+            test_receipt_issue($db,$batch,$source,$run,$step,$request??bin2hex(random_bytes(16)));
         $read=static fn(array $ticket)=>test_import_lookup($peer,1,$scope,$ticket);
         $history=static fn()=>[$snapshot(),$db->query('SELECT * FROM ci_import_receipts ORDER BY request_id')->fetchAll(),
-            $db->query('SELECT * FROM ci_import_access ORDER BY actor')->fetchAll()];
+            $db->query('SELECT * FROM ci_import_access ORDER BY actor')->fetchAll(),
+            $db->query('SELECT * FROM ci_receipt_keys ORDER BY request_hash')->fetchAll()];
         $a->begin($db,$dir);
         $a->advance($db,$dir,0);
         $page=$issue($a,$first[3],1);
         fv_cat_query($db,'SET @ci_receipt=?',[$page['request']]);
         try{$a->advance($db,$dir,1);}finally{$db->exec('SET @ci_receipt=NULL');}
         for($step=2;$step<$last;$step++)$a->advance($db,$dir,$step);
+        $db->exec('UPDATE ci_receipt_time SET tick=101 WHERE id=1');
         $final=$issue($a,$first[3],$last);
         $before=$history();
         test_resume_interrupt($db,$dir,[],'commit',$final['request']);
@@ -83,11 +84,8 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
         $checks=0;
         $recover=static function()use($peer,$history,$read,$page,$final,$expectedPage,$expectedFinal,&$checks):void{
             $before=$history();
-            $peer->exec('START TRANSACTION READ ONLY');
-            try{
-                verify($read($final)===$expectedFinal&&$read($page)===$expectedPage&&$read($final)===$expectedFinal,
-                    'Retrieve only the exact old outcomes, independently of the current run');
-            }finally{$peer->exec('ROLLBACK');}
+            verify($read($final)===$expectedFinal&&$read($page)===$expectedPage&&$read($final)===$expectedFinal,
+                'Retrieve only the exact old outcomes, independently of the current run');
             verify($history()===$before,'Lookup cannot change the active data, cursor, stage, receipts or grants');
             $checks++;
         };
@@ -113,6 +111,7 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
             if($step===count($b->pages)-1)$recover();
             $b->advance($db,$dir,$step);
         }
+        $db->exec('UPDATE ci_receipt_time SET tick=105 WHERE id=1');
         $pending=$issue($b,$second[3],$last);
         $recover();
         verify($read($pending)===null&&$counter()===$start+1&&test_resume_read($peer,'active')===$a->expected,
@@ -137,9 +136,13 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
             &&(int)$db->query('SELECT COUNT(*) FROM ci_import_receipts WHERE result IS NOT NULL')->fetchColumn()===3,
             'Exactly two completions and three distinct historical step receipts');
         echo "AS-01 receipt: $checks read-only checks including open B transaction, 9 refusals, 3 separate receipts, A and B committed once each\n";
+        require_once __DIR__.'/catalog-receipt-retention-integration.php';
+        test_receipt_retention($db,$peer,$dir,$first,$scope,[$page,$final,$pending],$issue,$history,$counter);
     }finally{
         $db->exec('SET @ci_receipt=NULL');
         if($trigger)$db->exec('DROP TRIGGER ci_import_ack');
+        if($keys)$db->exec('DROP TABLE ci_receipt_keys');
+        if($clock)$db->exec('DROP TABLE ci_receipt_time');
         if($receipts)$db->exec('DROP TABLE ci_import_receipts');
         if($access)$db->exec('DROP TABLE ci_import_access');
     }
