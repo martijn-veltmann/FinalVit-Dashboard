@@ -165,7 +165,9 @@ function test_catalog_t12_check(PDO $db,array $family,array $accepted,string $ob
     verify(fv_cat_text_context($detail,'nl','',$registry)['fields']===test_catalog_t12_fields()&&fv_media_view($db,$detail,$registry,$unit,'finalvit','nl')['effective']['main']===$accepted['media_assets'][0]['id'],'T12 local text and variant image still resolve');
     $stock=fv_inv_read($db);$free=fv_inv_free_read($db);
     verify(fv_exact_records($db)['T12-EXACT']['unit']===$unit&&$stock[$unit]['provenance']['source']==='exact'&&$stock[$unit]['quantity']===9&&$free[$unit]['quantity']===0,'T12 linked physical and free stock remain distinct');
-    verify($stock[$family['unit_ids'][1]]['quantity']===null&&!isset($free[$family['unit_ids'][1]]),'T12 untouched stock remains unknown');
+    foreach(array_slice($family['unit_ids'],1) as $untouched){
+        verify(isset($stock[$untouched])&&$stock[$untouched]['quantity']===null&&!isset($free[$untouched]),'T12 untouched stock remains unknown');
+    }
 }
 
 function test_catalog_t12_reimport(PDO $db,array $family,array $rows,array $accepted,string $observation):void{

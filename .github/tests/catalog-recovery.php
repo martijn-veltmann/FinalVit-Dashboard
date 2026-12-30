@@ -28,23 +28,56 @@ function recovery_manifest(PDO $db,string $dir):array{
     return $out;
 }
 
+function recovery_diff(array $expected,array $observed):array{
+    return array_keys(array_diff_assoc($expected,$observed)+array_diff_assoc($observed,$expected));
+}
+
 function recovery_compare(array $expected,array $observed):void{
-    $diff=array_keys(array_diff_assoc($expected,$observed)+array_diff_assoc($observed,$expected));
+    $diff=recovery_diff($expected,$observed);
     verify(!$diff,'T12 mismatch in '.implode(', ',$diff));
 }
 
-function recovery_check_new_product(PDO $db,string $dir):void{
+function recovery_check_new_product(PDO $db,string $dir,array $new):string{
     $channel=fv_channel_record('T12 next','after.example','own_shop');
     $registry=fv_cat_flat_channels(fv_cat_channels($dir));
     verify(($registry[$channel['id']]['domain']??null)===$channel['domain'],'T12 channel created after backup resolves');
     $master=fv_cat_query($db,'SELECT product_id FROM fv_catalog_native_drafts WHERE created_by=1 AND request_id=?',[str_repeat('5',32)])->fetchColumn();
-    verify(is_string($master)&&fv_cat_plans($db,$master)===[$channel['id']],'T12 new product has its original channel');
-    verify(array_values(fv_cat_trashed_units($db))===[$master]&&!fv_cat_product_exists($db,$master),'T12 new product stays in trash');
+    verify($master===$new['product_id']&&fv_cat_plans($db,$master)===[$channel['id']],'T12 new product has its original channel');
+    $unit=$new['unit_ids'][0];
+    verify(fv_cat_trashed_units($db)===[$unit=>$master]&&!fv_cat_product_exists($db,$master),'T12 new product stays in trash');
+    $saved=[];
+    foreach(['master'=>'id','units'=>'product_id','native_drafts'=>'product_id','native_unit_selectors'=>'product_id',
+             'plans'=>'product_id','lifecycle'=>'product_id','lifecycle_history'=>'product_id'] as $table=>$key){
+        $saved[$table]=fv_cat_query($db,"SELECT * FROM fv_catalog_$table WHERE $key=?",[$master])->fetchAll();
+        verify(count($saved[$table])===1,'T12 expected one saved '.$table.' row');
+    }
+    verify(fv_cat_import_owner($db,'master',$master)==='native'&&fv_cat_import_owner($db,'unit',$unit)==='native','T12 new owners retained');
+    return hash('sha256',serialize($saved));
+}
+
+function recovery_verify_freeze(PDO $db,string $dir,array $actor,array $family):void{
+    $id=$family['product_id'];$unit=$family['unit_ids'][0];
+    $revision=fv_cat_native_draft_read($db,$id)['revision'];
+    $stock=fv_inv_read($db)[$unit]['provenance']['revision'];
+    $mapping=fv_exact_view($db)['revision'];
+    $attempts=[
+        'edit'=>static fn()=>fv_cat_native_draft_rename($db,$actor,$id,'Unexpected edit',$revision),
+        'stock'=>static fn()=>fv_inv_save($db,$actor,['unit'=>$unit,'quantity'=>8,'revision'=>$stock],[]),
+        'Exact'=>static fn()=>fv_exact_register($db,$actor,['revision'=>$mapping,'as_of'=>gmdate('Y-m-d\TH:i:s\Z'),
+            'rows'=>[['code'=>'T12-BLOCKED','description'=>'Blocked fixture','unit_label'=>'stuk']]]),
+        'Woo'=>static fn()=>fv_cat_start($db,$dir)
+    ];
+    foreach($attempts as $label=>$write){
+        try{$write();throw new LogicException('T12 write during inspection: '.$label);}
+        catch(PDOException $e){
+            verify(($e->errorInfo[1]??null)===1290&&!$db->inTransaction(),'T12 expected read-only refusal and rollback for '.$label);
+        }
+    }
 }
 
 [, $work,$phase]=$argv;
 verify(preg_match('~^/tmp/holomed-t12\.[a-zA-Z0-9]{8}$~D',$work)===1&&realpath($work)===$work,'T12 requires its own CI directory');
-$source=in_array($phase,['seed','accept','fail-migration'],true);
+$source=in_array($phase,['seed','new-product','accept','fail-migration'],true);
 $dir=$work.($source?'/source':'/target');
 $socket=$dir.'/socket/mysqld.sock';
 verify(filetype($socket)==='socket'&&realpath($socket)===$socket,'T12 requires the local fixture socket');
@@ -52,6 +85,7 @@ $db=new PDO("mysql:unix_socket=$socket;dbname=holomed_recovery;charset=utf8mb4",
     PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false
 ]);
 verify((int)$db->query('SELECT @@server_id')->fetchColumn()===($source?1201:1202),'T12 server identity');
+verify((int)$db->query('SELECT @@global.read_only')->fetchColumn()===(!$source&&$phase!=='restored'?1:0),'T12 unexpected writer state');
 $actor=['id'=>1,'role'=>'admin','must_change'=>0];
 $save=static function(string $key,array $data)use($work):void{
     $json=json_encode($data,JSON_THROW_ON_ERROR);
@@ -68,7 +102,8 @@ switch($phase){
         $save('fixture',test_catalog_t12_seed($db,$actor));
         $save('base',recovery_manifest($db,$dir));
         break;
-    case 'accept':
+    case 'new-product':
+        recovery_compare($read('base'),recovery_manifest($db,$dir));
         putenv('HOLOMED_NATIVE_DRAFTS=1');
         $channels=fv_channels_add($dir,$actor,['name'=>'T12 next','domain'=>'after.example','type'=>'own_shop']);
         $new=fv_cat_native_draft_create($db,$actor,['name'=>'T12 after backup','form'=>'single','request_id'=>str_repeat('5',32)]);
@@ -76,11 +111,18 @@ switch($phase){
         fv_cat_save_plan($db,$actor,$id,[end($channels)['id']],fv_cat_flat_channels(fv_cat_channels($dir)));
         fv_cat_lifecycle_change($db,$actor,['id'=>$id,'action'=>'trash','confirmed'=>true,
             'revision'=>fv_cat_detail($db,$id)['product']['lifecycle_revision']]);
+        $save('new',[$new,recovery_check_new_product($db,$dir,$new)]);
+        $save('middle',recovery_manifest($db,$dir));
+        break;
+    case 'accept':
+        recovery_compare($read('middle'),recovery_manifest($db,$dir));
         test_catalog_paused_reimport($db,$actor,...$read('fixture'));
-        recovery_check_new_product($db,$dir);
+        [$new,$digest]=$read('new');
+        verify(recovery_check_new_product($db,$dir,$new)===$digest,'T12 source import preserved new product');
         $save('end',recovery_manifest($db,$dir));
         break;
     case 'fail-migration':
+        recovery_compare($read('end'),recovery_manifest($db,$dir));
         // A completed DDL and a bad write survive the next failing migration step.
         $db->exec('ALTER TABLE fv_catalog_master ADD COLUMN t12_partial INT NULL');
         verify($db->exec("UPDATE fv_catalog_master SET active=0 WHERE id LIKE 'native-%'")===2,'T12 damage was not applied');
@@ -99,22 +141,38 @@ switch($phase){
         }
         echo "T12 checkpoint verified, backup alone lacks the accepted edits\n";
         break;
+    case 'incomplete':
     case 'stale-registry':
         $actual=recovery_manifest($db,$dir);
-        $expected=$read('end');
-        verify($actual['channels']!==$expected['channels'],'T12 stale channel file must be detected');
-        $expected['channels']=$read('base')['channels'];
-        recovery_compare($expected,$actual);
-        echo "T12 database replay verified, stale channel registry detected\n";
+        $changes=recovery_diff($read('end'),$actual);
+        if($phase==='incomplete'){
+            $middle=$read('middle');
+            $middle['channels']=$read('base')['channels'];
+            recovery_compare($middle,$actual);
+            verify(in_array('fv_catalog_native_history',$changes,true)&&in_array('fv_inv_free',$changes,true),'T12 incomplete replay must be rejected');
+            echo "T12 incomplete log replay detected after first segment\n";
+        }else{
+            verify($changes===['channels'],'T12 only the stale channel file should remain');
+            echo "T12 database replay verified, stale channel registry detected\n";
+        }
         break;
+    case 'frozen':
     case 'restored':
         $actual=recovery_manifest($db,$dir);
         recovery_compare($read('end'),$actual);
         [$family,$rows]=$read('fixture');
         verify(fv_cat_native_paused($db,$family['product_id']),'T12 editing must remain paused');
-        recovery_check_new_product($db,$dir);
+        [$new,$digest]=$read('new');
+        verify(recovery_check_new_product($db,$dir,$new)===$digest,'T12 new product restored');
+        if($phase==='frozen'){
+            test_catalog_t12_check($db,$family,test_catalog_t12_local($db,$family),TEST_T12_OBSERVATION);
+            recovery_verify_freeze($db,$dir,$actor,$family);
+            recovery_compare($read('end'),recovery_manifest($db,$dir));
+            echo "T12 read-only inspection blocked edit, stock, Exact and Woo writes without drift\n";
+            break;
+        }
         test_catalog_t12_readback($db,$family,$rows);
-        recovery_check_new_product($db,$dir);
+        verify(recovery_check_new_product($db,$dir,$new)===$digest,'T12 new product preserved through replay');
         echo 'T12 restored '.(count($actual)-1)." tables and channel registry, excluded failed migration, verified readback and Woo replay\n";
         break;
     default:throw new LogicException('Unknown T12 phase');
