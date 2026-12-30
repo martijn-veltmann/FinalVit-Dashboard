@@ -4,6 +4,10 @@
 
 ## Start hier in ChatGPT Work
 
+### FinalVit · 30 december 2026 · D04 en T01–T04
+
+[Actuele broncontrole en hervatpunt](FINALVIT-BRONCONTROLE-2026-12-30.md) bij [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51). Hoogste open punt blijft Shopping. Acht afkeuringen sluiten exact aan op acht ontbrekende beeldbijlagen, met een aanvullende beleidsmelding in beide talen. Geen herstel uitgevoerd. GTM web v23 en server v5 opnieuw bevestigd. De privévergelijking toont ontbrekende aankopen ondanks lokale markers. [PR #67](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/67) voegt dagelijkse eventwaarden toe in rc.36. Laatste live bewijs op de inlogpagina is rc.34, de versie van de worker is nog onbekend. Cloud86 blijft een afzonderlijke eigenaarshandeling.
+
 ### Bindende prioriteiten vanaf 23 december 2026
 
 Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt de keuze bij ‘ga door’ en bij concurrerend werk. Zij vervangt eerdere afwijkende planningsvolgordes. Bestaande eisen voor veiligheid, toestemming, testen en productie blijven gelden. Een gerichte opdracht geldt voor die taak. Wijzig de structurele volgorde alleen na een expliciet besluit van Martijn en noteer datum, reden en gevolgen hier.
@@ -25,12 +29,6 @@ Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt 
 - Bouw herbruikbare bedrijfslogica in Holomed. Beperk WordPress-maatwerk tot wat de huidige winkel nodig heeft. Houd de bestaande WooCommerce-winkel tijdens alle fasen operationeel.
 - Sluit af met werkpakket, bewijs, openstaande blokkades en volgende stap. Houd ontwikkeld, getest, samengevoegd, uitgerold en live geverifieerd apart. Markeer een prioriteit pas afgerond met passend bewijs.
 
-
-### Werkoverdracht · 30 december 2026 · T02
-
-Startbasis `5fc3ce4`, rc.35 via [#65](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/65) samengevoegd, [main-controles geslaagd](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51414325012). De laatste eerder vastgelegde productiecontrole betrof rc.32. Geen deployment afleiden uit GitHub. AS-01/02 en AS-03 blijven bij #60, #63 en #66. #56 blijft geparkeerd.
-
-Prioriteit 1 blijft D04/Shopping bij [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51). De controle van bestaande feeds en beelden verloopt alleen-lezen. Parallel lost [T02](FINALVIT-TRACKING-AUDIT.md) een beperking van de meting na GTM v23 op. De eerste zeven GA4-tabellen bevatten geen uitsplitsing van eventwaarde naar dag én gebeurtenis. Na eigenaar-uitrol van rc.36 eerst de reguliere ronde en de eerste volledige dagen vanaf 16 december beoordelen. Geen publicatie of campagnebesluit op grond van de nieuwe tabel.
 
 ### Werkoverdracht · 23 december 2026 · T03-correctie en parallelle controles
 
