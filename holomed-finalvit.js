@@ -10,7 +10,13 @@ function button(label,fn,cls="hc-tag"){
  const b=el("button",cls,label);b.type="button";b.onclick=fn;return b;
 }
 const note=text=>el("div","hc-muted",text);
+// The catalogue replaces its body on return from product detail. Keep only the
+// view controls for this shell, never a stock snapshot or an unsaved decision.
+const views=new WeakMap();
 function render(root,{t,request,product,inventory}){
+ const shell=root.parentNode||root;
+ const view=views.get(shell)||{stock:false,query:"",signal:"all"};
+ views.set(shell,view);
  const names={
   draft:t("Concept","Draft","Entwurf"),withdrawn:t("Ingetrokken","Withdrawn","Zurückgezogen"),
   changed:t("Opnieuw beoordelen","Review again","Erneut prüfen"),none:t("Niet gekozen","Not selected","Nicht ausgewählt")
@@ -27,10 +33,19 @@ function render(root,{t,request,product,inventory}){
  const unknown=t("Onbekend","Unknown","Unbekannt"),num=n=>Number.isInteger(n)?String(n):unknown;
  const status=p=>el("span","hf-state hf-"+p.state,names[p.state]||unknown);
  const quantity=(qty,at)=>el("div","hf-value",num(qty),at?note(at+" UTC"):null);
+ const observed=u=>u.freeState==="observed"&&Number.isInteger(u.free);
+ const exact=u=>u.freeState==="review"?t("Controle nodig","Review needed","Prüfung nötig"):
+  observed(u)?quantity(u.free,u.freeAsOf):unknown;
  const sources={manual:t("Handmatig","Manual","Manuell"),legacy:t("Eerdere invoer","Earlier entry","Frühere Eingabe"),exact:"Exact",unknown};
+ const physical=u=>el("div","",quantity(u.physical,u.asOf),note(sources[u.source]||unknown));
+ const stockLabels=[t("Fysiek","Physical","Physisch"),t("Vrij volgens Exact","Free per Exact","Frei laut Exact"),
+  t("Plafond","Ceiling","Obergrenze"),t("Meldgrens","Alert level","Meldegrenze")];
+ const languageCheck=t("Taalkoppeling controleren","Check language mapping","Sprachzuordnung prüfen");
  const central=t("Centraal artikel","Central item","Zentraler Artikel");
  const inventoryLabel=t("Voorraadbeheer","Inventory","Bestandsverwaltung");
  const retry=t("Opnieuw laden","Reload","Neu laden");
+ const searchLabel=t("Zoek product, merk of SKU","Find product, brand or SKU","Produkt, Marke oder SKU suchen");
+ const chooseStock=(p,u)=>button(inventoryLabel,()=>inventory({id:p.id,name:p.name},{id:u.id}));
  let data,busy=false,search="",filter="all",opened=null;
  root.classList.add("hf-web");
  async function load(change=null){
@@ -57,6 +72,56 @@ function render(root,{t,request,product,inventory}){
    root.replaceChildren(msg,button(retry,()=>load()));
   }finally{busy=false}
  }
+ function stockPanel(products){
+  // Match fv_inv_view: compare the effective ceiling, not the Exact observation.
+  const signals=[
+   ["all",t("Alle artikelen","All items","Alle Artikel"),()=>true],
+   ["unknown",t("Fysiek onbekend","Physical unknown","Bestand unbekannt"),u=>!Number.isInteger(u.physical)],
+   ["zero",t("Fysiek nul","Zero physical stock","Physischer Bestand 0"),u=>u.physical===0],
+   ["low",t("Onder meldgrens","Below alert level","Unter Meldegrenze"),u=>Number.isInteger(u.ceiling)&&Number.isInteger(u.threshold)&&u.ceiling<u.threshold],
+   ["capped",t("Plafond lager dan fysiek","Ceiling below physical","Limit unter Bestand"),u=>Number.isInteger(u.physical)&&Number.isInteger(u.ceiling)&&u.ceiling<u.physical],
+   ["exact",t("Exact te controleren","Check Exact","Exact prüfen"),u=>!observed(u)],
+   ["language",languageCheck,u=>!u.linked]
+  ];
+  const items=products.flatMap(p=>p.units.map(u=>({p,u,
+   text:[p.name,p.brand,p.id,u.name,u.sku,u.id].join(" ").toLowerCase(),
+   matches:signals.filter(([,,test])=>test(u)).map(([key])=>key)
+  })));
+  const input=el("input");input.type="search";input.value=view.query;input.placeholder=searchLabel;input.setAttribute("aria-label",searchLabel);
+  const filters=el("div","hf-signals"),list=el("div","hf-list"),result=note("");
+  result.setAttribute("role","status");
+  for(const [key,label] of signals){
+   const b=button(label,()=>{view.signal=key;rows()},"hc-tag");
+   b.dataset.signal=key;b.append(el("b"));filters.append(b);
+  }
+  function rows(){
+   const q=view.query.trim().toLowerCase(),found=items.filter(item=>item.text.includes(q));
+   for(const b of filters.children){
+    b.setAttribute("aria-pressed",String(view.signal===b.dataset.signal));
+    b.lastChild.textContent=found.filter(item=>item.matches.includes(b.dataset.signal)).length;
+   }
+   const visible=found.filter(item=>item.matches.includes(view.signal));
+   result.textContent=t("Artikelen","Items","Artikel")+" · "+visible.length+" / "+items.length;
+   list.replaceChildren();
+   for(const {p,u,matches} of visible){
+    const identity=el("div","hf-identity",el("strong","",[p.name,u.name].filter(Boolean).join(" · ")),
+     note([u.sku,u.id].filter(Boolean).join(" · ")));
+    const warnings=signals.filter(([key])=>["low","capped","language"].includes(key)&&matches.includes(key));
+    if(warnings.length)identity.append(note(warnings.map(([,label])=>label).join(" · ")));
+    const values=[physical(u),exact(u),num(u.ceiling),u.threshold??"—"];
+    const flags=[matches.includes("zero")||matches.includes("unknown"),matches.includes("exact"),matches.includes("capped"),matches.includes("low")];
+    list.append(el("div","hf-stock-row",identity,
+     ...values.map((v,i)=>el("div",flags[i]?"hf-flag":"",note(stockLabels[i]),v)),
+     el("div","hf-actions",button(central,()=>product(p.id,"general")),chooseStock(p,u))));
+   }
+   if(!visible.length)list.append(el("div","hc-empty",t("Geen passende artikelen.","No matching items.","Keine passenden Artikel.")));
+  }
+  input.oninput=()=>{view.query=input.value;rows()};rows();
+  return el("div","hf-stock",el("div","hc-filters",input,result),filters,
+   note(t("De meldgrens geldt voor het FinalVit-plafond. De filters tellen artikelen en kunnen overlappen. Verkoopbare aantallen zijn onbekend.",
+    "The alert level applies to the FinalVit ceiling. Filters count items and can overlap. Sellable quantities are unknown.",
+    "Die Meldegrenze gilt für die FinalVit-Obergrenze. Filter zählen Artikel und können sich überschneiden. Verkaufbare Mengen sind unbekannt.")),list);
+ }
  function editor(p,counter){
   const form=el("form","hf-edit");
   const editable=data.rights.includes("edit")&&!p.problems.includes("inactive");
@@ -68,19 +133,15 @@ function render(root,{t,request,product,inventory}){
    note(["NL · "+(p.titles.nl||unknown),"EN · "+(p.titles.en||unknown)].join("    /    ")));
   if(p.problems.length)form.append(el("div","hc-alert",p.problems.map(k=>reasons[k]||unknown).join(" · ")));
   const head=[t("Selectie","Include","Auswahl"),t("Artikel of smaak","Item or flavour","Artikel oder Sorte"),
-   t("Fysiek","Physical","Physisch"),t("Vrij volgens Exact","Free per Exact","Frei laut Exact"),
-   t("Websites / FinalVit","Websites / FinalVit","Websites / FinalVit"),t("Plafond","Ceiling","Obergrenze"),
-   t("Meldgrens","Alert level","Meldegrenze"),""];
+   stockLabels[0],stockLabels[1],"Websites / FinalVit",stockLabels[2],stockLabels[3],""];
   const body=el("tbody"),checks=[];
   for(const u of p.units){
    const check=el("input");check.type="checkbox";check.checked=p.selected.includes(u.id);
    check.value=u.id;check.disabled=!editable;check.setAttribute("aria-label",u.sku||u.id);checks.push(check);
    const item=el("div","",u.name||u.sku||u.id,note([u.name?u.sku:"",u.id].filter(Boolean).join(" · ")));
-   if(!u.linked)item.append(note(t("Taalkoppeling controleren","Check language mapping","Sprachzuordnung prüfen")));
-   const cells=[check,item,el("div","",quantity(u.physical,u.asOf),note(sources[u.source]||unknown)),
-    u.freeState==="review"?t("Controle nodig","Review needed","Prüfung nötig"):quantity(u.free,u.freeAsOf),
-    (u.groupLimit??"—")+" / "+(u.channelLimit??"—"),num(u.ceiling),u.threshold??"—",
-    button(inventoryLabel,()=>inventory({id:p.id,name:p.name},{id:u.id}))];
+   if(!u.linked)item.append(note(languageCheck));
+   const cells=[check,item,physical(u),exact(u),(u.groupLimit??"—")+" / "+(u.channelLimit??"—"),
+    num(u.ceiling),u.threshold??"—",chooseStock(p,u)];
    body.append(el("tr","",...cells.map(c=>el("td","",c))));
   }
   form.append(el("div","hc-scroll",el("table","hc-table",el("thead","",el("tr","",...head.map(c=>el("th","",c)))),body)));
@@ -131,7 +192,7 @@ function render(root,{t,request,product,inventory}){
    const msg=el("div","hc-alert",change.action==="edit"?t("Concept opgeslagen.","Draft saved.","Entwurf gespeichert."):t("Concept ingetrokken.","Draft withdrawn.","Entwurf zurückgezogen."));
    msg.setAttribute("role","status");root.append(msg);
   }
-  const input=el("input");input.type="search";input.value=search;input.placeholder=t("Zoek product, merk of SKU","Find product, brand or SKU","Produkt, Marke oder SKU suchen");input.setAttribute("aria-label",input.placeholder);
+  const input=el("input");input.type="search";input.value=search;input.placeholder=searchLabel;input.setAttribute("aria-label",searchLabel);
   const select=el("select");select.setAttribute("aria-label",t("Filter op status","Filter by status","Status filtern"));
   const opts={all:t("Alle producten","All products","Alle Produkte"),review:metrics[3][1],...names};
   for(const [key,name] of Object.entries(opts))select.add(new Option(name,key,false,key===filter));
@@ -155,7 +216,17 @@ function render(root,{t,request,product,inventory}){
    if(!list.children.length)list.append(el("div","hc-empty",t("Geen passende producten.","No matching products.","Keine passenden Produkte.")));
   }
   input.oninput=()=>{search=input.value;rows()};select.onchange=()=>{filter=select.value;rows()};
-  root.append(el("div","hc-filters",input,select),list);rows();
+  const catalogue=el("div","hf-selection",el("div","hc-filters",input,select),list);
+  const selection=button(t("Assortiment","Catalogue","Sortiment"),()=>show(false));
+  const check=button(t("Voorraadcontrole","Stock check","Bestandsprüfung"),()=>show(true));
+  const panel=el("div","hf-panel");
+  function show(stock){
+   view.stock=stock;
+   selection.setAttribute("aria-pressed",String(!stock));check.setAttribute("aria-pressed",String(stock));
+   if(!stock&&!list.children.length)rows();
+   panel.replaceChildren(stock?stockPanel(products):catalogue);
+  }
+  root.append(el("div","hf-line hf-switch",selection,check),panel);show(view.stock);
  }
  void load();
 }

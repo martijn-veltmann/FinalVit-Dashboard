@@ -288,6 +288,10 @@ Bij iedere oplevering worden deze roadmap, de matrix en het relevante issue bijg
 | B09 | Rollen en operationele opvolging | Productfeiten, publicatie en kanaalfouten hebben benoemde eigenaren | OPEN |
 | B10 | SEO-uitvoering rc.35 | Wens geparkeerd in #56; afhankelijkheden en livegoedkeuring blijven gelden | GEPARKEERD |
 
+### Voortgang AS-04 en AS-05 · 30 december 2026
+
+[De proef van fase 2](HOLOMED-REGIE-FASE2.md) toetst de centrale voorraadcontrole, herimport, kanaalplafonds, reserveringen en gedeelde componenten met tijdelijke gegevens. De testbeslissing geldt uitsluitend voor de twee taalweergaven in de proef. B07 blijft open. De rekenproef kent geen operationele voorraad toe en legt geen orders vast.
+
 ## 12. Vastlegging van deze sessie
 
 - **23 december 2026:** eigenaar vraagt na sparren en breed online onderzoek om dit zorgvuldig vast te leggen en aanvullend onderzoek te plannen. Bestaande implementatie en primaire bronnen zijn opnieuw gecontroleerd; veldmatrix, risico's, fasen, bewijscriteria en open besluiten beschreven.

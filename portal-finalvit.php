@@ -63,11 +63,14 @@ function fv_web_rows(PDO $db,array $groups,?string $only=null): array {
         $units[$id][]=fv_web_stock($u,$free[$uid]??null,$scopes);
         $versions[$id][]=[$uid,$u['provenance']['revision'],$u['rule_revision'],$free[$uid]['revision']??null,$u['languages']??[]];
     }
-    $titles=[];$refs=[];$texts=[];
+    $titles=[];$refs=[];$texts=[];$sources=[];
     foreach ($db->query("SELECT product_id,unit_id,kind,locale,source_id,payload FROM fv_catalog_records
         WHERE active=1 AND locale IN ('nl','en') ORDER BY source_id") as $r) {
         $id=$r['product_id'];$lang=$r['locale'];
         if ($only!==null && $id!==$only) continue;
+        // Re-importing the same payload preserves approval. A changed record or
+        // language binding requires review, even if its display title is identical.
+        $sources[$id][]=hash('sha256',fv_cat_json($r));
         if ($r['kind']==='product') $titles[$id][$lang][]=fv_cat_text_plain(fv_cat_decode($r['payload'])['name']??'');
         if ($r['unit_id']!==null) $refs[$id][$r['unit_id']][$lang][]=(string)$r['source_id'];
     }
@@ -103,7 +106,7 @@ function fv_web_rows(PDO $db,array $groups,?string $only=null): array {
         }
         unset($item);
         $source=hash('sha256',fv_cat_json([FV_WEB_SCOPE,$id,$p['lifecycle_revision'],$planned,$items,
-            $versions[$id]??[],$refs[$id]??[],$texts[$id]??[],$labels,$problems]));
+            $versions[$id]??[],$refs[$id]??[],$texts[$id]??[],$labels,$problems,$sources[$id]??[]]));
         $events=$history[$id]??[];
         $latest=$events[0]??null;
         $state=$latest['state']??'none';

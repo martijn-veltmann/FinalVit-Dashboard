@@ -4,8 +4,8 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {chromium}=require("playwright-core");
 const origin="https://portal.example.invalid";
 const html=fs.readFileSync("index.html","utf8");
-assert.equal((html.match(/v0\.7\.0-rc\.39/g)||[]).length,2);
-assert.ok(fs.readFileSync("portal-view.php","utf8").includes("v0.7.0-rc.39"));
+assert.equal((html.match(/v0\.7\.0-rc\.40/g)||[]).length,2);
+assert.ok(fs.readFileSync("portal-view.php","utf8").includes("v0.7.0-rc.40"));
 const chrome=process.env.CHROME_BIN||["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium"].find(f=>fs.existsSync(f));
 const channel={id:"finalvit",name:"FinalVit",type:"woocommerce",domain:"finalvit.com"};
 const product={id:"sample",name:"Proefartikel",type:"variable",source_ids:[1],source_locale:"nl",brand:"Holomed",
@@ -26,6 +26,11 @@ const types={".html":"text/html",".css":"text/css",".js":"application/javascript
    const errors=[],posts=[];let calls=0,conflict=false;
    const row={...product,titles:{nl:"Proefartikel",en:"Sample"},units,planned:true,problems:[],selected:[],history:[],
     state:"none",version:0,position:100,source:"fixture"};
+   const limits={...row,id:"limits",name:"Verpakkingen",position:101,units:[
+    {...units[0],id:"small",sku:"L-01",name:"Klein",physical:14,channelLimit:2,ceiling:2,freeState:"observed",free:9,freeAsOf:"2026-12-29 08:00:00"},
+    {...units[0],id:"large",sku:"L-02",name:"Groot",physical:3,ceiling:3,freeState:"review",free:null},
+    {...units[0],id:"pack",sku:"L-03",name:"Pak",physical:6,groupLimit:0,ceiling:0,threshold:null,freeState:"observed",free:0,freeAsOf:"2026-12-29 08:00:00"}
+   ]};
    page.setDefaultTimeout(4500);
    page.on("pageerror",err=>errors.push(err.message));
    await page.route("**/*",route=>{
@@ -55,7 +60,7 @@ const types={".html":"text/html",".css":"text/css",".js":"application/javascript
       row.history.unshift({version:row.version,state:row.state,at:"2026-12-30 12:30:00"});
       return json({version:row.version});
      }
-     return json({products:[row],rights:["view","edit","withdraw"],csrf:"fixture",target:"new.finalvit.com"});
+     return json({products:[row,limits],rights:["view","edit","withdraw"],csrf:"fixture",target:"new.finalvit.com"});
     }
     if(name.endsWith(".php"))return json({},503);
     if(/^[a-z0-9._/-]+$/i.test(name)&&!name.includes("..")&&types[path.extname(name)]&&fs.existsSync(name))
@@ -87,6 +92,36 @@ const types={".html":"text/html",".css":"text/css",".js":"application/javascript
       await page.waitForTimeout(500);
       await page.screenshot({path:path.join(process.env.FV_SHOTS,width+".png")});
      }
+     const stock=page.locator(".hf-stock"),items=stock.locator(".hf-stock-row");
+     const signal=key=>stock.locator('[data-signal="'+key+'"]');
+     const switchView=name=>page.locator(".hf-switch").getByRole("button",{name,exact:true}).click();
+     await switchView("Voorraadcontrole");
+     assert.equal(await items.count(),5);
+     assert.equal(await stock.locator("form").count(),0);
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+     assert.equal(await items.evaluateAll(rs=>rs.every(r=>r.scrollWidth<=r.clientWidth+1&&r.getBoundingClientRect().right<=innerWidth+1)),true);
+     if(width===390)assert.equal(await items.first().evaluate(r=>r.children[3].offsetTop>r.children[1].offsetTop),true);
+     if(process.env.FV_SHOTS)await page.screenshot({path:path.join(process.env.FV_SHOTS,width+"-stock.png"),animations:"disabled",fullPage:width>600});
+     for(const [key,expected] of Object.entries({
+      zero:["FV-000"],low:["FV-000","L-01"],capped:["L-01","L-03"],exact:["FV-000","FV-001","L-02"],
+      language:["FV-001"],unknown:["FV-001"]
+     })){
+      await signal(key).click();
+      assert.equal(await signal(key).locator("b").innerText(),String(expected.length));
+      assert.deepEqual((await items.locator(".hf-identity .hc-muted:first-of-type").allTextContents()).map(s=>s.split(" · ")[0]),expected);
+      if(key==="exact")assert.match(await items.last().innerText(),/Controle nodig/);
+      if(key==="capped"){
+       assert.match(await items.first().innerText(),/2026-12-29 08:00:00 UTC/);
+       assert.match(await items.last().innerText(),/Vrij volgens Exact\s+0/);
+      }
+     }
+     await find.fill("fv-000");
+     assert.equal(await items.count(),0);
+     await stock.getByText("Geen passende artikelen.").waitFor();
+     await switchView("Assortiment");
+     assert.equal(await checks.first().isChecked(),true);
+     assert.equal(await page.locator(".hf-edit input[type=number]").inputValue(),"12");
+     assert.equal(posts.filter(p=>p==="finalvit-workspace.php").length,0);
      await page.getByText("Concept opslaan",{exact:true}).click();
      await page.getByText("Concept opgeslagen.",{exact:true}).waitFor();
      assert.equal(await checks.first().isChecked(),true);
@@ -95,7 +130,22 @@ const types={".html":"text/html",".css":"text/css",".js":"application/javascript
      await page.keyboard.press("Escape");
      await page.getByText("Centraal artikel",{exact:true}).click();
      await page.getByText("‹ FinalVit",{exact:true}).click();
-     await page.locator(".hf-product>summary").click();
+     await switchView("Voorraadcontrole");
+     await find.fill("sinaasappel");
+     await items.getByText("Voorraadbeheer",{exact:true}).click();
+     await page.locator(".hi-stock-dialog[open]").waitFor();
+     await page.keyboard.press("Escape");
+     const beforeBack=calls;
+     await items.getByText("Centraal artikel",{exact:true}).click();
+     await page.getByText("‹ FinalVit",{exact:true}).click();
+     await signal("unknown").waitFor();
+     assert.ok(calls>beforeBack);
+     assert.equal(await signal("unknown").getAttribute("aria-pressed"),"true");
+     assert.equal(await find.inputValue(),"sinaasappel");
+     assert.equal(await items.count(),1);
+     assert.match(await items.innerText(),/FV-001/);
+     await switchView("Assortiment");
+     await page.locator(".hf-product>summary").filter({hasText:"Proefartikel"}).click();
      page.once("dialog",d=>d.accept());
      await page.getByText("Concept intrekken",{exact:true}).click();
      await page.getByText("Concept ingetrokken.",{exact:true}).waitFor();

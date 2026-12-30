@@ -103,4 +103,7 @@ tested((int)$db->query("SELECT quantity FROM fv_catalog_stock WHERE unit_id='one
     !(int)$db->query('SELECT COUNT(*) FROM fv_inv_history')->fetchColumn(),'channel actions leave stock and history intact');
 $db->exec("UPDATE fv_catalog_master SET active=0 WHERE id='test-a'");
 tested(!isset($read()['test-a']),'removed master vanishes');
+require_once __DIR__.'/finalvit-workspace-chain.php';
+echo 'H03 supply checks: '.lab_contract()." OK\n";
+lab_chain($db,$actor,$groups,$rights,$access);
 unlink($file);rmdir($dir);

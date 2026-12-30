@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.40 · centrale voorraadcontrole en winkelproef
+
+- Business → Assortiment → Webshops · FinalVit → Voorraadcontrole. Filter op voorraadstatus, plafonds, Exact en vertalingen. Het centrale artikel en het bestaande voorraadvenster blijven leidend.
+- Gewijzigde bronrecords maken opnieuw beoordelen nodig. Een afgeschermde proef toetst varianten, duopakken, reserveringen en herimport met de winkellezer. Zie [gebruik, bewijs en grenzen](docs/HOLOMED-REGIE-FASE2.md).
+- Alleen als concept op basis van rc.39. Geen productiegegevens, databasemigratie, vrijgave of uitrol.
+
 ## v0.7.0-rc.39 · gezamenlijke testversie voor fase 1
 
 - Geïsoleerde integratie van de voorstellen voor assortiment, omzetcontrole en FinalVit. [Controles en afbakening](docs/HOLOMED-REGIE-FASE1.md).

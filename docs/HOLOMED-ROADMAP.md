@@ -4,6 +4,12 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 30 december 2026 · fase 2
+
+De eigenaar gaf na de vijf geslaagde controles van fase 1 opdracht om H02/H03 verder uit te werken en de FinalVit-koppeling te toetsen. [Dossier fase 2](HOLOMED-REGIE-FASE2.md) en [concept-PR #75](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/75) beschrijven de voorraadcontrole, de afgeschermde databaseproef en de winkelproef. Basis is de geteste code uit #74. De eerdere overdrachten hieronder blijven historische bronnen.
+
+De proef omvat artikelen, taalvarianten, losse en voorverpakte eenheden, virtuele duopakken, herimport en intrekking. Afzonderlijke proefgegevens leveren het reserveringsbewijs. AS-05 en B07 blijven open voor een echte voorraadbron, orderdekking en operationele reserveringen. Er is geen livekoppeling of uitrol. De overige chats blijven gepauzeerd.
+
 ### Centrale regie · 30 december 2026 · consolidatie in fase 1
 
 De eigenaar heeft de regie van Holomed en FinalVit samengebracht. De aparte webshop- en assortimentsessies blijven gepauzeerd. Deze gerichte opdracht dekt het beoordelen, combineren en samen testen van de bestaande voorstellen in een aparte branch. De onderstaande overdrachten en prioriteiten blijven beschikbaar als historie. Er is geen wijziging van de bestaande winkel of live omgeving gevraagd.
