@@ -61,7 +61,7 @@ export function transport(origin, key, timeout = 1800) {
 export async function laboratory(mapping, source = (scenario) => {
   const date = Math.floor(Date.now()/60000) * 60000;
   return publication(mapping, scenario, date);
-}) {
+}, journal) {
   const keys = new Map(scenarios.map(s => ['Bearer ' + randomBytes(32).toString('hex'), s]));
   const provider = await listen((req,res) => {
     const h = req.headers, scenario = keys.get(h.authorization);
@@ -75,7 +75,9 @@ export async function laboratory(mapping, source = (scenario) => {
   });
   const readers = new Map();
   for (const [auth,name] of keys) {
-    readers.set(name, createReader({ scope, mapping, get:transport(provider.url, auth.slice(7)) }));
+    readers.set(name, createReader({
+      scope, mapping, checkpoint:journal?.forScenario(name), get:transport(provider.url, auth.slice(7))
+    }));
   }
   return { provider, readers };
 }
