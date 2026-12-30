@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // AS-01/AS-02 experimental native concept kernel: never publishes or changes external sources.
 require_once __DIR__.'/portal-catalog.php';
+require_once __DIR__.'/portal-catalog-editor-data.php';
 
 function fv_cat_native_enabled():bool{return getenv('HOLOMED_NATIVE_DRAFTS')==='1';}
 // Draft-only definitions. A unit here measures the contents of ONE retail item,
@@ -138,16 +139,25 @@ function fv_cat_native_spec(array $input):array{
 }
 
 function fv_cat_native_existing(PDO $db,array $actor,string $requestId,array $spec):?array{
-    $row=fv_cat_query($db,'SELECT product_id,request_hash,revision FROM fv_catalog_native_drafts WHERE created_by=? AND request_id=?',[(int)$actor['id'],$requestId])->fetch(PDO::FETCH_ASSOC);
+    $args=[(int)$actor['id'],$requestId];
+    $editor=($actor['role']??null)==='catalog_editor';
+    if($editor){
+        // The authorized creator is already locked. Resolve the token without
+        // returning a draft revision until its current scope has been checked.
+        $id=fv_cat_query($db,'SELECT product_id FROM fv_catalog_native_drafts WHERE created_by=? AND request_id=? FOR UPDATE',$args)->fetchColumn();
+        if($id===false)return null;
+        fv_editor_lock_own($db,$actor,$id);
+    }
+    $row=fv_cat_query($db,'SELECT product_id,request_hash,revision FROM fv_catalog_native_drafts WHERE created_by=? AND request_id=?'.($editor?' FOR UPDATE':''),$args)->fetch(PDO::FETCH_ASSOC);
     if(!$row)return null;
-    fv_cat_assert_usable($db,$row['product_id']);
+    if(!$editor)fv_cat_assert_usable($db,$row['product_id']);
     if(!hash_equals($row['request_hash'],hash('sha256',fv_cat_json($spec))))throw new InvalidArgumentException('native_idempotency_conflict');
     $units=fv_cat_query($db,'SELECT unit_id FROM fv_catalog_native_unit_selectors WHERE product_id=? ORDER BY ordinal',[$row['product_id']])->fetchAll(PDO::FETCH_COLUMN);
     return ['product_id'=>$row['product_id'],'unit_ids'=>$units,'revision'=>$row['revision'],'state'=>'draft'];
 }
 
 function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
-    fv_cat_admin($actor);
+    $editor=fv_cat_native_editor($actor);
     $requestId=$input['request_id']??null;
     if(!is_string($requestId)||!preg_match('/^[a-f0-9]{32}$/D',$requestId))throw new InvalidArgumentException('native_request_id');
     $spec=fv_cat_native_spec($input);$now=fv_cat_now();
@@ -156,6 +166,7 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
     $master=['id'=>$masterId,'name'=>$spec['name'],'brand'=>$spec['brand']??'','type'=>$spec['form']==='single'?'simple':'variable','product_type'=>$spec['product_type'],'image'=>null,'languages'=>[],'source_ids'=>[],'source_locale'=>'und','source_visibility'=>null,'unit_count'=>count($spec['selectors']),'flags'=>['native_draft']];
     $db->beginTransaction();
     try{
+        if($editor)fv_editor_require_write($db,$actor);
         $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
         if($previous!==null){$db->commit();return $previous;}
         fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?)',[$masterId,fv_cat_json($master),$now]);
@@ -177,11 +188,25 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
         if($db->inTransaction())$db->rollBack();
         // A concurrent retry can lose the unique request-id race; reuse the committed result.
         if($e instanceof PDOException&&($e->errorInfo[1]??null)===1062){
-            $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
+            if($editor){
+                $db->beginTransaction();
+                try{
+                    fv_editor_require_write($db,$actor);
+                    $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
+                    $db->commit();
+                }catch(Throwable $retry){if($db->inTransaction())$db->rollBack();throw $retry;}
+            }else $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
             if($previous!==null)return $previous;
         }
         throw $e;
     }
+}
+
+// Other catalogue operations retain their existing administrator requirement.
+function fv_cat_native_editor(array $actor):bool{
+    if(($actor['role']??null)!=='catalog_editor'){fv_cat_admin($actor);return false;}
+    if(!function_exists('fv_editor_require_write'))throw new RuntimeException('editor_denied');
+    return true;
 }
 
 function fv_cat_native_draft_read(PDO $db,string $id):?array{
@@ -290,15 +315,19 @@ function fv_cat_native_draft_rename(PDO $db,array $actor,string $id,string $name
 }
 
 function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name,string $expectedRevision,?array $basics,?array $unitChanges=null):array{
-    fv_cat_admin($actor);
+    $editor=fv_cat_native_editor($actor);
     if(!fv_cat_id($id)||!is_string($name)||trim($name)===''||preg_match('/^.{1,480}$/uD',$name)!==1||!preg_match('/^[a-f0-9]{64}$/D',$expectedRevision))throw new InvalidArgumentException('native_update_fields');
     $name=trim($name);$now=fv_cat_now();
     $db->beginTransaction();
     try{
+        if($editor){
+            fv_editor_require_write($db,$actor);
+            fv_editor_lock_own($db,$actor,$id);
+        }
         // Use the same master lock as trash/restore before reading the draft, even for a no-op.
         $master=fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn();
         if(!is_string($master))throw new InvalidArgumentException('native_product_missing');
-        fv_cat_assert_usable($db,$id);
+        if(!$editor)fv_cat_assert_usable($db,$id);
         $row=fv_cat_query($db,'SELECT d.spec,d.revision FROM fv_catalog_native_drafts d JOIN fv_catalog_identity_owners o ON o.entity_type=? AND o.entity_id=d.product_id AND o.origin=? WHERE d.product_id=? FOR UPDATE',['master','native',$id])->fetch(PDO::FETCH_ASSOC);
         if(!$row)throw new InvalidArgumentException('native_product_missing');
         if(!hash_equals($row['revision'],$expectedRevision))throw new RuntimeException('catalog_native_conflict');

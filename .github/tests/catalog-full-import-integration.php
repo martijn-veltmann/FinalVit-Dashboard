@@ -408,5 +408,7 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     if(getenv('GITHUB_ACTIONS')==='true'){
         passthru('bash '.escapeshellarg(__DIR__.'/catalog-recovery.sh'),$exit);
         verify($exit===0,'T12 isolated MariaDB recovery failed');
+        require_once __DIR__.'/catalog-editor-integration.php';
+        test_catalog_editor($db,$actor);
     }
 }

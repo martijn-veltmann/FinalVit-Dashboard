@@ -134,7 +134,7 @@ function fv_notice_admin_summary(PDO $db,array $actor):array{
 }
 
 function fv_notice_wants_orders(PDO $db,?int $id=null):bool{
-    $sql='SELECT n.state FROM fv_user_notifications n JOIN fv_users u ON u.id=n.user_id WHERE u.active=1 AND u.must_change=0';
+    $sql="SELECT n.state FROM fv_user_notifications n JOIN fv_users u ON u.id=n.user_id WHERE u.active=1 AND u.must_change=0 AND u.role IN ('admin','member')";
     if($id!==null)$sql.=' AND u.id=?';
     $q=$db->prepare($sql);$q->execute($id===null?[]:[$id]);
     foreach($q->fetchAll(PDO::FETCH_COLUMN) as $raw){$s=fv_notice_decode($raw);if(isset($s['subscriptions']['new_order']))return true;}
