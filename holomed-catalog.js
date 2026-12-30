@@ -546,6 +546,13 @@ function nativeStart(){
  state.newProduct={...nativeValues(),name:"",form:"single",axisLabel:"",values:[],lookup:"",candidates:[],lookupPerformed:false,confirmNew:false,request_id:nativeToken()};
  state.detail=null;state.error="";state.notice="";redraw();root.querySelector(".hc-native-lookup input")?.focus();
 }
+function nativeFocusResult(){
+ const target=root.querySelector(state.error?".hc-alert":".hc-back");
+ if(!target)return;
+ // Browser focus alone can leave a control behind the fixed workspace bars.
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+}
 function nativeError(text,selector=".hc-alert"){
  state.error=text;redraw();root.querySelector(selector)?.focus();
 }
@@ -647,7 +654,7 @@ async function nativeSave(){
   }
  }finally{
   state.busy=false;redraw();
-  root.querySelector(state.error?".hc-alert":".hc-back")?.focus();
+  nativeFocusResult();
  }
 }
 function nativeEditor(body){
@@ -679,7 +686,7 @@ function nativeEditor(body){
    const code=[p.sku&&"SKU: "+p.sku,p.gtin&&"EAN: "+p.gtin,p.variant].filter(Boolean).join(" · ");
    const status=p.status==="trashed"?t("In prullenbak","In trash","Im Papierkorb"):p.status==="source_missing"?t("Bron niet aanwezig","Source missing","Quelle fehlt"):t("Bestaand product","Existing product","Bestehendes Produkt");
    const line=node("div","hc-native-result",node("div","",tx("strong",p.name),code?tx("small",code):null,tx("small",status)));
-   const open=button(t("Bekijken","View","Ansehen"),async()=>{await openProduct(p.id);root.querySelector(state.error?".hc-alert":".hc-back")?.focus()},"hc-tag");open.disabled=p.status!=="available";open.setAttribute("aria-label",open.textContent+" · "+p.name);
+   const open=button(t("Bekijken","View","Ansehen"),async()=>{await openProduct(p.id);nativeFocusResult()},"hc-tag");open.disabled=p.status!=="available";open.setAttribute("aria-label",open.textContent+" · "+p.name);
    line.append(open);found.append(line);
   }
   const alert=body.querySelector(".hc-alert");
@@ -759,7 +766,7 @@ async function nativeRenameSave(){
    state.error=t("Dit product is naar de prullenbak verplaatst. Je wijzigingen zijn niet bewaard.","The product was moved to the trash. The name was not changed.","Das Produkt ist im Papierkorb. Der Name wurde nicht geändert.");
   }else state.error=message(e);
  }finally{
-  state.busy=false;redraw();root.querySelector(state.error?".hc-alert":".hc-back")?.focus();
+  state.busy=false;redraw();nativeFocusResult();
  }
 }
 function nativeRenamePanel(body){
@@ -789,7 +796,7 @@ function draw(){
   const retry=button(t("Opgeslagen concept laden","Load saved draft","Gespeicherten Entwurf laden"),async()=>{
    if(state.busy)return;
    state.busy=true;redraw();
-   try{await nativeReadback()}finally{state.busy=false;redraw();root.querySelector(state.error?".hc-alert":".hc-back")?.focus()}
+   try{await nativeReadback()}finally{state.busy=false;redraw();nativeFocusResult()}
   },"hc-primary");
   const back=button(t("Terug naar assortiment","Back to catalogue","Zurück zum Sortiment"),async()=>{
    if(state.busy)return;

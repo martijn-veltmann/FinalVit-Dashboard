@@ -865,6 +865,17 @@ async function dailyWorkspaces(page,w,url){
  await page.locator("#personalMenu > summary").click();
  await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.textContent.includes("Tellingverschil GA4 − Woo"));
 }
+async function nativeFocusVisible(page,selector){
+ const labels=page.locator("#mobile-nav .nav-label");
+ assert(await labels.evaluateAll(nodes=>nodes.every(el=>!el.offsetHeight||getComputedStyle(el).whiteSpace==="nowrap")),"Mobile labels stay on one line");
+ const focus=await page.locator(selector).first().evaluate(el=>{
+  const box=el.getBoundingClientRect();
+  const header=document.querySelector(".workspace-top").getBoundingClientRect();
+  const nav=document.querySelector("#mobile-nav")?.getBoundingClientRect();
+  return {active:document.activeElement===el,top:box.top,bottom:box.bottom,above:header.bottom,below:nav?.height?nav.top:innerHeight};
+ });
+ assert(focus.active&&focus.top>=focus.above&&focus.bottom<=focus.below,"Focus must be visible between fixed bars: "+selector+" "+JSON.stringify(focus));
+}
 async function nativeLocalized(url,w,lang,theme,create,save){
  const context=await browser.newContext({viewport:{width:w,height:w===820?1180:844}});
  const original=prefs.martijn; prefs.martijn={...original,lang,theme};
@@ -880,7 +891,7 @@ async function nativeLocalized(url,w,lang,theme,create,save){
   await page.getByRole("button",{name:save,exact:true}).press("Enter");
   await page.locator(".hc-native-confirm input").waitFor();
   assert.equal(context.__nativePosts,undefined,"Automatic name check detects matches even without a manual search");
-  assert(await page.locator(".hc-catalog .hc-alert").evaluate(el=>el===document.activeElement),"Duplicate alert receives keyboard focus");
+  await nativeFocusVisible(page,".hc-catalog .hc-alert");
   await withinViewport(page,w,"Native duplicate check "+lang+" "+theme);
   assert.match(await page.locator(".hc-native-results").innerText(),/Fixture product/);
   assert.equal(await page.locator(".hc-native-results strong").first().innerText(),lang==="de"?"1 möglicher Treffer":lang==="nl"?"1 mogelijke overeenkomst":"1 possible match");
@@ -888,6 +899,7 @@ async function nativeLocalized(url,w,lang,theme,create,save){
   await input.fill("Fixture Prüfung "+lang);
   await page.getByRole("button",{name:save,exact:true}).press("Enter");
   await page.getByRole("heading",{name:"Fixture Prüfung "+lang,exact:true}).waitFor();
+  await nativeFocusVisible(page,".hc-catalog .hc-back");
   assert.equal(context.__nativeDrafts.length,1,"Changed name rechecked and draft stored once");
   assert.deepEqual(errors,[]);
  }finally{await context.close();prefs.martijn=original}
@@ -1003,6 +1015,7 @@ async function catalogLifecycle(url,w){
  }
  await save.click();
  await page.getByRole("heading",{name:"Fixture variants",exact:true}).waitFor();
+ await nativeFocusVisible(page,".hc-catalog .hc-back");
  assert.equal(context.__nativeDrafts.length,2,"Variant draft created once");
  assert.match(await page.locator(".hc-native-summary").innerText(),/18,5 ml/);
  assert.deepEqual(context.__nativePosts.at(-1).net_content,{value:"18.5",unit:"ml"});
