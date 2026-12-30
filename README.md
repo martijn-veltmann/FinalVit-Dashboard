@@ -1,5 +1,10 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.38 · concept voor #70 · geen uitrol
+
+- Business → Assortiment → Webshops · FinalVit. Eerste interne selectie per artikel voor new.finalvit.com. Hergebruikt de centrale voorraad en de bestaande product- en voorraadschermen. Alleen concepten opslaan en intrekken. Geen verbinding met de winkel.
+- Standaard uitgeschakeld. Vereist een afzonderlijk beoordeelde configuratie en een eigen tabel. Lees de [technische overdracht](docs/FINALVIT-NEW-REGIEOVERDRACHT.md) vóór hervatting. rc.38 is een tijdelijk branchnummer boven het voorgestelde rc.37 in #69. Geen van beide voorstellen wordt hier samengevoegd.
+
 ## v0.7.0-rc.36 — GA4 per dag en gebeurtenis (T02)
 
 - Tracking & Analytics → FinalVit → Bronnen & details → GA4 · E-commerce-events per dag. Vergelijk per datum het aantal en de som van `value` voor de zeven bestaande e-commerce-events. Een ontbrekende rij bewijst geen nul. Controleer rapporttijdzone, dekking en verwerkingsvertraging voordat je dagen vergelijkt.
