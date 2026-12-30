@@ -91,6 +91,8 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
         if(getenv('GITHUB_ACTIONS')==='true'){
             require_once __DIR__.'/catalog-review-races.php';
             test_review_races($db,$peer,$rows,$en,$nl,$uid,$open,$decide,$import,$snapshot);
+            require_once __DIR__.'/catalog-coverage-evidence.php';
+            test_coverage_import($db,$peer,$rows,$en,$nl,$open,$import,$snapshot);
         }
     }finally{
         $_COOKIE=$cookies;

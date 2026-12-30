@@ -1,0 +1,35 @@
+# AS-01 · Wat blijft zichtbaar na een Woo-import?
+
+Een complete artikelkaart kan twee onvolledige taalregels combineren. Controleer bij de beoordeling de codes en de verpakking per taal en per verkoopbare uitvoering. Kijk daarbij naar alle aangeleverde waarden van hetzelfde veld. Een lege of tegenstrijdige bron is reden om bewijs op te vragen.
+
+Deze proef geldt voor de [catalogusimport](../portal-catalog.php) in concept-PR #60. Alle gegevens zijn fictief. De proef zegt welke informatie deze code kan bewaren en gebruiken. De feitelijke veldvulling van een aangesloten winkel is daarmee nog niet vastgesteld.
+
+## Van bron naar beoordeling
+
+| Aanlevering | Na de import | Gevolg voor de controle |
+|---|---|---|
+| SKU, GTIN en fabrikantcode als tekst in `sku`, `global_unique_id`, `mpn` | Spaties aan de randen verdwijnen. Voorloopnullen blijven behouden. | Zoek op de oorspronkelijke code. Voor de vergelijking van mogelijke dubbele GTIN’s vult de proef bestaande codes van 8–14 cijfers links aan tot 14 posities. De zoekfunctie vergelijkt de opgeslagen GTIN letterlijk. |
+| Dezelfde hoofdvelden ontbreken, zijn leeg, hebben waarde `null` of komen als getal of lijst binnen | Al deze gevallen leveren lege tekst op. | Na opslag is de reden niet te reconstrueren. Controleer het oorspronkelijke gegevenstype vóór normalisatie. |
+| SKU alleen in de ene taal en GTIN alleen in de andere | De aparte taalregels zijn onvolledig. De gezamenlijke artikelsamenvatting kan beide codes tonen zonder waarschuwing voor een ontbrekende code. | Vergelijk de twee oorspronkelijke regels afzonderlijk. Een samenvatting is geen bewijs van een volledige aanlevering. |
+| `_alg_ean`, `sc_ean_code`, `_woosea_ean`, `wpseo_global_identifier_values` en `wpseo_variation_global_identifiers_values` in `meta_data` | De waarden blijven in `business_meta` staan. De gewone zoekfunctie en de controle op dubbele artikelcodes gebruiken de primaire SKU en GTIN. | Vervang een ontbrekende GTIN nooit automatisch door een alternatieve EAN. Controleer ook een afwijkende tweede waarde. Een fabrikantcode is geen GTIN. |
+| `aantal_capsules`, `volume_ml`, `dagdoseringen`, `hoeveelheid_weergave`, `hoeveelheid_per_eenheid` en `unit_pricing_base_measure` in `meta_data` | De zes sleutels uit de veldmatrix blijven met hun waarden bewaard. Ook `unit_pricing_measure` en `_google_eenheidsprijs` blijven behouden. | Onderscheid inhoud, weergave, aantal doseringen en prijsbasis. Een veldverwijzing zoals `_aantal_capsules` telt niet als verpakkingsaantal. |
+| Hetzelfde metadataveld meerdere keren | Alle waarden blijven in volgorde staan. De hulpfunctie `fv_cat_meta` leest alleen de eerste. Een rij zonder `value` valt weg. Een expliciete `null` in de lijst blijft staan. | Controleer de hele lijst. De proef onderscheidt dezelfde hoeveelheid als tekst en getal van twee verschillende hoeveelheden. |
+| Volume alleen op de productfamilie of afwijkend op één variant | De bronregels blijven afzonderlijk beschikbaar. Het volume verschijnt niet als bevestigd inhoudsveld van de geïmporteerde unit. | Neem de inhoud van de ouder niet vanzelf over. Beoordeel een ontbrekende en afwijkende variant apart. |
+| Twee Woo-bundelregels met hetzelfde onderdeel in `bundled_items` | Beide regels met hun eigen regel-ID en aantal blijven behouden. | Vergelijk per bundelregel. Dit bewijst geen voorraadberekening of fysieke verpakking. |
+| `voordeelbundel_product`, `voordeelbundel_product_id`, `voordeelbundel_items` en `product` als losse metadata | De huidige selectie bewaart alleen de sleutelnamen. Een volgende wijziging van de waarde blijft onzichtbaar. | Dit zijn bekende velddefinities. Dat Woo ze daadwerkelijk zo aanlevert en dat ze dezelfde betekenis hebben als bundelregels, staat nog niet vast. |
+| Een afzonderlijk hoofdveld `acf`, `volume_ml` of `gtin` | Valt buiten de aangevraagde velden. De normalisatie laat het ook bij rechtstreekse aanlevering weg. | Deze alternatieve aanleverroutes zijn gesimuleerd. Een reeds verdwenen waarde kan geen nieuwe beoordeling activeren. |
+
+Het beheerdetail bevat de geselecteerde bronregels. De [beperkte medewerkersrol](../portal-catalog-editor-data.php) ontvangt geen ruwe bronregels. Bij een geïmporteerd artikel blijft de inhoud voor die rol onbekend. Deze proef wijzigt geen rechten of schermen.
+
+## Wat de afgeschermde proef meet
+
+1. De [veldcontrole](../.github/tests/catalog-import-field-coverage.php) gebruikt de echte normalisatie voor producten en varianten. Hij controleert de aangevraagde hoofdvelden, de typen van de codes, het verschil tussen sleutels en waarden en herhaalde metagegevens.
+2. De [nagebootste Woo-aanlevering](../.github/tests/catalog-coverage-fetch.php) gebruikt geen HTTP of inloggegevens. De echte import verwerkt 255 producten in 26 pagina’s en vijf varianten onder twee ouders. De proef vergelijkt de bron-ID’s, soorten en gegevens in de tussenopslag en leest na afronding de catalogus terug.
+3. De [aanvullende controle](../.github/tests/catalog-coverage-evidence.php) toetst een fictief tweetalig capsuleartikel onder de bestaande vergrendeling. Zij signaleert ontbrekende primaire codes, ontbrekend of afwijkend capsuleaantal, ongelijke ingevulde fabrikantcodes en afwijkende alternatieve EAN’s. De proef vergelijkt drie losse EAN-velden ook met de primaire GTIN’s van andere actieve bronregels met een artikel. De gestructureerde SEO-velden zijn alleen op behoud getest. Dit is geen volledige controle van codegeldigheid of eigendom.
+4. Afwijkende niet-lege primaire SKU’s of GTIN’s van de twee bestaande taalpartners moeten de import stoppen. De laatste vastgelegde artikelgegevens blijven behouden. Na herstel vergelijkt de proef alle oorspronkelijk actieve bronregels, hun koppelingen, voorraad en historie. De tijdelijke database wordt na de testtaak verwijderd.
+
+Het onderzoek voegt uitsluitend tests toe. De extra signalen werken nog niet in het portaal. Voor toepassing is een controle vóór gegevensverlies nodig. Rapporteer per bekend veld de aanwezigheid, het gegevenstype, het aantal waarden en de reden van afwijzing. Bewaar niet zonder selectie alle onbekende metadata. Laat voor een afwijking de bevoegde beoordelaar de herkomst en fysieke verpakking vaststellen.
+
+## Onderbouwing
+
+De [WooCommerce-producten](https://developer.woocommerce.com/docs/apis/rest-api/v3/products/) en [varianten](https://developer.woocommerce.com/docs/apis/rest-api/v3/product-variations/) hebben eigen codevelden en metadata. De [bundeldocumentatie](https://woocommerce.com/document/bundles-rest-api-reference/) onderscheidt een regel-ID en een product-ID. De [WordPress-veldselectie](https://developer.wordpress.org/rest-api/using-the-rest-api/global-parameters/) en de [REST-instellingen van ACF](https://www.advancedcustomfields.com/resources/wp-rest-api-integration/) verklaren waarom beschikbare velden per route kunnen verschillen. Een ACF-definitie bewijst op zichzelf geen aanwezigheid in de Woo-respons. Zie ook het [identiteitsonderzoek](HOLOMED-AS00-IDENTITY-CONTRACT.md) en de [eerdere veldproef](HOLOMED-AS01-REIMPORT-CHECK.md).
