@@ -105,4 +105,8 @@ function test_preflight_import(PDO $db,PDO $peer,array $rows,int $en,int $nl,cal
     };
     verify($active($restored[0])===$active($before[0]),'All original active source rows and assignments restored');
     echo "AS-01 preflight: $blocked batches blocked before staging, $calls corrected import, 253 products, 3 variations, 5 metadata rows\n";
+    require_once __DIR__.'/catalog-resume-integration.php';
+    test_resume_import($db,$peer,$valid,$manifest,$state,static fn()=>$restore($rows));
+    test_simple_readback($db,$en,$nl);
+    verify($active($state())===$active($before[0]),'All assignments restored after the resume trial');
 }
