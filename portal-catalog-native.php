@@ -4,12 +4,52 @@ declare(strict_types=1);
 require_once __DIR__.'/portal-catalog.php';
 
 function fv_cat_native_enabled():bool{return getenv('HOLOMED_NATIVE_DRAFTS')==='1';}
+// Draft-only definitions. A unit here measures the contents of ONE retail item,
+// never an inventory conversion, shipping weight or a verified marketplace fact.
+function fv_cat_native_basics(array $input):array{
+    if(array_diff(array_keys($input),['product_type','brand','net_content']))throw new InvalidArgumentException('native_unhandled_field');
+    $type=$input['product_type']??null;
+    if($type!==null&&!in_array($type,['liquid','gel','powder','capsules','other'],true))throw new InvalidArgumentException('native_product_type');
+    $brand=$input['brand']??null;
+    if($brand!==null&&(!is_string($brand)||trim($brand)===''||!preg_match('/^.{1,160}$/uD',$brand)))throw new InvalidArgumentException('native_brand');
+    $size=$input['net_content']??null;
+    if($size!==null){
+        if(!is_array($size)||array_diff(array_keys($size),['value','unit'])||!is_string($size['value']??null)||
+           !in_array($size['unit']??null,['ml','l','mg','g','kg','piece'],true)||
+           !preg_match('/^(?:0|[1-9][0-9]{0,8})(?:[.][0-9]{1,6})?$/D',$size['value'])||
+           !preg_match('/[1-9]/',$size['value'])||($size['unit']==='piece'&&str_contains($size['value'],'.')))
+            throw new InvalidArgumentException('native_net_content');
+        $size=['value'=>$size['value'],'unit'=>$size['unit']];
+    }
+    return ['product_type'=>$type,'brand'=>$brand===null?null:trim($brand),'net_content'=>$size];
+}
+
+// Known states belong to the server. Missing optional fields stay unknown. A
+// deliberate removal on edit is auditable and never implies an external deletion.
+function fv_cat_native_apply_basics(array $spec,array $input):array{
+    foreach(fv_cat_native_basics($input) as $key=>$value){
+        if(($spec[$key]??null)===$value)continue;
+        $spec[$key]=$value;
+        $spec['provenance'][$key]=['source'=>'manual','reviewed'=>false,'state'=>$value===null?'cleared':'provided'];
+    }
+    return $spec;
+}
+
+function fv_cat_native_schema_ready(PDO $db):bool{
+    // An earlier, never released #60 prototype identified requests by last editor.
+    // Do not guess its creators or modify a populated schema on a web request.
+    $index=$db->query("SHOW INDEX FROM fv_catalog_native_drafts WHERE Key_name='native_request_actor'")->fetchAll(PDO::FETCH_ASSOC);
+    $columns=[];
+    foreach($index as $part)if((int)$part['Non_unique']===0)$columns[(int)$part['Seq_in_index']]=$part['Column_name'];
+    ksort($columns);
+    return array_values($columns)===['created_by','request_id'];
+}
+
 function fv_cat_native_spec(array $input):array{
-    foreach(array_keys($input) as $key)if(!in_array($key,['name','form','product_type','axes','variations','request_id'],true))throw new InvalidArgumentException('native_unhandled_field');
-    $name=$input['name']??null;$form=$input['form']??null;$type=$input['product_type']??null;
-    if(!is_string($name)||trim($name)===''||strlen($name)>480||preg_match('//u',$name)!==1)throw new InvalidArgumentException('native_name');
+    foreach(array_keys($input) as $key)if(!in_array($key,['name','form','product_type','brand','net_content','axes','variations','request_id'],true))throw new InvalidArgumentException('native_unhandled_field');
+    $name=$input['name']??null;$form=$input['form']??null;
+    if(!is_string($name)||trim($name)===''||preg_match('/^.{1,480}$/uD',$name)!==1)throw new InvalidArgumentException('native_name');
     if(!in_array($form,['single','variants'],true))throw new InvalidArgumentException('native_form');
-    if($type!==null&&(!is_string($type)||!preg_match('/^[a-z][a-z0-9_-]{0,79}$/D',$type)))throw new InvalidArgumentException('native_product_type');
     $axes=$input['axes']??[];$variations=$input['variations']??[];
     if(!is_array($axes)||!array_is_list($axes)||count($axes)>3||!is_array($variations)||!array_is_list($variations)||count($variations)>200)throw new InvalidArgumentException('native_variants');
     if($form==='single'&&($axes!==[]||$variations!==[]))throw new InvalidArgumentException('native_single_variants');
@@ -19,12 +59,16 @@ function fv_cat_native_spec(array $input):array{
         if(!is_array($axis)||array_diff(array_keys($axis),['key','label','options']))throw new InvalidArgumentException('native_axis_fields');
         if(!is_array($axis)||!is_string($axis['key']??null)||!preg_match('/^[a-z][a-z0-9_]{0,39}$/D',$axis['key'])||isset($axisMap[$axis['key']]))throw new InvalidArgumentException('native_axis');
         $label=$axis['label']??null;$options=$axis['options']??null;
-        if(!is_string($label)||trim($label)===''||strlen($label)>160||preg_match('//u',$label)!==1||!is_array($options)||!array_is_list($options)||count($options)<1||count($options)>100)throw new InvalidArgumentException('native_axis_options');
-        $optMap=[];$normalizedOptions=[];
+        if(!is_string($label)||trim($label)===''||preg_match('/^.{1,160}$/uD',$label)!==1||!is_array($options)||!array_is_list($options)||count($options)<1||count($options)>100)throw new InvalidArgumentException('native_axis_options');
+        $optMap=[];$normalizedOptions=[];$labels=[];
         foreach($options as $option){
             if(!is_array($option)||array_diff(array_keys($option),['key','label']))throw new InvalidArgumentException('native_option_fields');
-            if(!is_array($option)||!is_string($option['key']??null)||!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D',$option['key'])||isset($optMap[$option['key']])||!is_string($option['label']??null)||trim($option['label'])===''||strlen($option['label'])>160||preg_match('//u',$option['label'])!==1)throw new InvalidArgumentException('native_option');
-            $optMap[$option['key']]=$option['label'];$normalizedOptions[]=['key'=>$option['key'],'label'=>trim($option['label'])];
+            if(!is_array($option)||!is_string($option['key']??null)||!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D',$option['key'])||isset($optMap[$option['key']])||!is_string($option['label']??null)||trim($option['label'])===''||preg_match('/^.{1,160}$/uD',$option['label'])!==1)throw new InvalidArgumentException('native_option');
+            $value=trim($option['label']);
+            $folded=function_exists('mb_strtolower')?mb_strtolower($value,'UTF-8'):strtolower($value);
+            if(isset($labels[$folded]))throw new InvalidArgumentException('native_duplicate_option');
+            $labels[$folded]=true;
+            $optMap[$option['key']]=$value;$normalizedOptions[]=['key'=>$option['key'],'label'=>trim($option['label'])];
         }
         $axisMap[$axis['key']]=['label'=>trim($label),'options'=>$optMap];
         $normalizedAxes[]=['key'=>$axis['key'],'label'=>trim($label),'options'=>$normalizedOptions];
@@ -45,12 +89,14 @@ function fv_cat_native_spec(array $input):array{
         $seen[$sig]=true;$selectors[]=$sel;
     }
     if($form==='single')$selectors=[[]];
-    return ['name'=>trim($name),'form'=>$form,'product_type'=>$type,'axes'=>$normalizedAxes,'axis_map'=>$axisMap,'selectors'=>$selectors];
+    $spec=['name'=>trim($name),'form'=>$form,'product_type'=>null,'axes'=>$normalizedAxes,'axis_map'=>$axisMap,'selectors'=>$selectors];
+    return fv_cat_native_apply_basics($spec,array_intersect_key($input,array_flip(['product_type','brand','net_content'])));
 }
 
 function fv_cat_native_existing(PDO $db,array $actor,string $requestId,array $spec):?array{
-    $row=fv_cat_query($db,'SELECT product_id,request_hash,revision FROM fv_catalog_native_drafts WHERE updated_by=? AND request_id=?',[(int)$actor['id'],$requestId])->fetch(PDO::FETCH_ASSOC);
+    $row=fv_cat_query($db,'SELECT product_id,request_hash,revision FROM fv_catalog_native_drafts WHERE created_by=? AND request_id=?',[(int)$actor['id'],$requestId])->fetch(PDO::FETCH_ASSOC);
     if(!$row)return null;
+    fv_cat_assert_usable($db,$row['product_id']);
     if(!hash_equals($row['request_hash'],hash('sha256',fv_cat_json($spec))))throw new InvalidArgumentException('native_idempotency_conflict');
     $units=fv_cat_query($db,'SELECT unit_id FROM fv_catalog_native_unit_selectors WHERE product_id=? ORDER BY ordinal',[$row['product_id']])->fetchAll(PDO::FETCH_COLUMN);
     return ['product_id'=>$row['product_id'],'unit_ids'=>$units,'revision'=>$row['revision'],'state'=>'draft'];
@@ -63,14 +109,14 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
     $spec=fv_cat_native_spec($input);$now=fv_cat_now();
     $masterId='native-'.bin2hex(random_bytes(16));
     $revision=hash('sha256',fv_cat_json($spec).':'.bin2hex(random_bytes(16)));
-    $master=['id'=>$masterId,'name'=>$spec['name'],'brand'=>'','type'=>$spec['form']==='single'?'simple':'variable','product_type'=>$spec['product_type'],'image'=>null,'languages'=>[],'source_ids'=>[],'source_locale'=>'und','source_visibility'=>null,'unit_count'=>count($spec['selectors']),'flags'=>['native_draft']];
+    $master=['id'=>$masterId,'name'=>$spec['name'],'brand'=>$spec['brand']??'','type'=>$spec['form']==='single'?'simple':'variable','product_type'=>$spec['product_type'],'image'=>null,'languages'=>[],'source_ids'=>[],'source_locale'=>'und','source_visibility'=>null,'unit_count'=>count($spec['selectors']),'flags'=>['native_draft']];
     $db->beginTransaction();
     try{
         $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
         if($previous!==null){$db->commit();return $previous;}
         fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?)',[$masterId,fv_cat_json($master),$now]);
         fv_cat_query($db,"INSERT INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('master',?,'native')",[$masterId]);
-        fv_cat_query($db,'INSERT INTO fv_catalog_native_drafts(product_id,form,product_type,request_id,request_hash,spec,revision,created_at,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?)',[$masterId,$spec['form'],$spec['product_type'],$requestId,hash('sha256',fv_cat_json($spec)),fv_cat_json($spec),$revision,$now,$now,(int)$actor['id']]);
+        fv_cat_query($db,'INSERT INTO fv_catalog_native_drafts(product_id,form,product_type,request_id,request_hash,spec,revision,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[$masterId,$spec['form'],$spec['product_type'],$requestId,hash('sha256',fv_cat_json($spec)),fv_cat_json($spec),$revision,$now,$now,(int)$actor['id'],(int)$actor['id']]);
         $unitIds=[];
         foreach($spec['selectors'] as $ordinal=>$sel){
             $unitId='nativeu-'.bin2hex(random_bytes(16));$unitIds[]=$unitId;$attrs=[];
@@ -86,7 +132,7 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
     }catch(Throwable $e){
         if($db->inTransaction())$db->rollBack();
         // A concurrent retry can lose the unique request-id race; reuse the committed result.
-        if($e instanceof PDOException){
+        if($e instanceof PDOException&&($e->errorInfo[1]??null)===1062){
             $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
             if($previous!==null)return $previous;
         }
@@ -100,25 +146,36 @@ function fv_cat_native_draft_read(PDO $db,string $id):?array{
     return ['form'=>$r['form'],'product_type'=>$r['product_type'],'spec'=>fv_cat_decode($r['spec']),'revision'=>$r['revision'],'updated_at'=>$r['updated_at']];
 }
 
-// Only shared draft name is editable in the first version. Variant identity/axes/options stay immutable.
+// Preserve the original rename API. A name-only change cannot clear other fields.
 function fv_cat_native_draft_rename(PDO $db,array $actor,string $id,string $name,string $expectedRevision):array{
+    return fv_cat_native_draft_update($db,$actor,$id,$name,$expectedRevision,null);
+}
+
+function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name,string $expectedRevision,?array $basics):array{
     fv_cat_admin($actor);
-    if(!fv_cat_id($id)||!is_string($name)||trim($name)===''||strlen($name)>480||preg_match('//u',$name)!==1||!preg_match('/^[a-f0-9]{64}$/D',$expectedRevision))throw new InvalidArgumentException('native_update_fields');
+    if(!fv_cat_id($id)||!is_string($name)||trim($name)===''||preg_match('/^.{1,480}$/uD',$name)!==1||!preg_match('/^[a-f0-9]{64}$/D',$expectedRevision))throw new InvalidArgumentException('native_update_fields');
     $name=trim($name);$now=fv_cat_now();
     $db->beginTransaction();
     try{
+        // Use the same master lock as trash/restore before reading the draft, even for a no-op.
+        $master=fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn();
+        if(!is_string($master))throw new InvalidArgumentException('native_product_missing');
+        fv_cat_assert_usable($db,$id);
         $row=fv_cat_query($db,'SELECT d.spec,d.revision FROM fv_catalog_native_drafts d JOIN fv_catalog_identity_owners o ON o.entity_type=? AND o.entity_id=d.product_id AND o.origin=? WHERE d.product_id=? FOR UPDATE',['master','native',$id])->fetch(PDO::FETCH_ASSOC);
         if(!$row)throw new InvalidArgumentException('native_product_missing');
         if(!hash_equals($row['revision'],$expectedRevision))throw new RuntimeException('catalog_native_conflict');
         $spec=fv_cat_decode($row['spec']);
-        if($spec['name']===$name){$db->commit();return ['product_id'=>$id,'revision'=>$row['revision'],'state'=>'draft'];}
-        $master=fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn();
-        if(!is_string($master))throw new InvalidArgumentException('native_product_missing');
-        $before=$row['spec'];$spec['name']=$name;
-        $summary=fv_cat_decode($master);$summary['name']=$name;$after=fv_cat_json($spec);
+        if($basics!==null){
+            if(array_diff(['product_type','brand','net_content'],array_keys($basics)))throw new InvalidArgumentException('native_incomplete_update');
+            $spec=fv_cat_native_apply_basics($spec,$basics);
+        }
+        $before=$row['spec'];$spec['name']=$name;$after=fv_cat_json($spec);
+        if($after===$before){$db->commit();return ['product_id'=>$id,'revision'=>$row['revision'],'state'=>'draft'];}
+        $summary=fv_cat_decode($master);$summary['name']=$name;
+        $summary['brand']=$spec['brand']??'';$summary['product_type']=$spec['product_type'];
         $revision=hash('sha256',$after.':'.bin2hex(random_bytes(16)));
         fv_cat_query($db,'UPDATE fv_catalog_master SET summary=?,updated_at=? WHERE id=?', [fv_cat_json($summary),$now,$id]);
-        fv_cat_query($db,'UPDATE fv_catalog_native_drafts SET spec=?,revision=?,updated_at=?,updated_by=? WHERE product_id=?',[$after,$revision,$now,(int)$actor['id'],$id]);
+        fv_cat_query($db,'UPDATE fv_catalog_native_drafts SET spec=?,product_type=?,revision=?,updated_at=?,updated_by=? WHERE product_id=?',[$after,$spec['product_type'],$revision,$now,(int)$actor['id'],$id]);
         fv_cat_query($db,'INSERT INTO fv_catalog_native_history(product_id,old_revision,new_revision,before_spec,after_spec,changed_at,changed_by) VALUES(?,?,?,?,?,?,?)',[$id,$row['revision'],$revision,$before,$after,$now,(int)$actor['id']]);
         $db->commit();
         return ['product_id'=>$id,'revision'=>$revision,'state'=>'draft'];

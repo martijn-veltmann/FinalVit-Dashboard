@@ -11,7 +11,7 @@ function fv_cat_schema(PDO $db):void{
         "CREATE TABLE IF NOT EXISTS fv_catalog_units (id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, summary LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, INDEX(product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_records (source_id BIGINT UNSIGNED PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, unit_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NULL, locale VARCHAR(12) CHARACTER SET ascii NOT NULL, kind VARCHAR(12) CHARACTER SET ascii NOT NULL, payload LONGTEXT NOT NULL, active TINYINT NOT NULL DEFAULT 1, observed_at DATETIME NOT NULL, INDEX(product_id,active), INDEX(unit_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_identity_owners (entity_type VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, entity_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, origin VARCHAR(12) CHARACTER SET ascii NOT NULL, PRIMARY KEY(entity_type,entity_id), INDEX(origin)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-        "CREATE TABLE IF NOT EXISTS fv_catalog_native_drafts (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, form VARCHAR(12) CHARACTER SET ascii NOT NULL, product_type VARCHAR(80) CHARACTER SET ascii NULL, request_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, request_hash CHAR(64) CHARACTER SET ascii NOT NULL, spec LONGTEXT NOT NULL, revision CHAR(64) CHARACTER SET ascii NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL, UNIQUE KEY native_request_actor (updated_by,request_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS fv_catalog_native_drafts (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, form VARCHAR(12) CHARACTER SET ascii NOT NULL, product_type VARCHAR(80) CHARACTER SET ascii NULL, request_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, request_hash CHAR(64) CHARACTER SET ascii NOT NULL, spec LONGTEXT NOT NULL, revision CHAR(64) CHARACTER SET ascii NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, created_by BIGINT UNSIGNED NOT NULL, updated_by BIGINT UNSIGNED NOT NULL, UNIQUE KEY native_request_actor (created_by,request_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_native_history (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, old_revision CHAR(64) CHARACTER SET ascii NOT NULL, new_revision CHAR(64) CHARACTER SET ascii NOT NULL, before_spec LONGTEXT NOT NULL, after_spec LONGTEXT NOT NULL, changed_at DATETIME NOT NULL, changed_by BIGINT UNSIGNED NOT NULL, INDEX(product_id,changed_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_native_unit_selectors (unit_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, ordinal SMALLINT UNSIGNED NOT NULL, selectors LONGTEXT NOT NULL, INDEX(product_id,ordinal)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS fv_catalog_plans (product_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, channels LONGTEXT NOT NULL, updated_at DATETIME NOT NULL, updated_by BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -245,7 +245,7 @@ function fv_cat_build(array $rows,array $known,array $previous=[]):array{
             if($previous[$id]['product_id']!==$key||$previous[$id]['unit_id']!==$unit)fv_cat_flag($flags,$key,'identity_mapping_changed');
             $unit=$previous[$id]['unit_id'];
             if($previous[$id]['product_id']!==$key)throw new RuntimeException('existing_parent_mapping_conflict');
-        }elseif(count($others)===1&&isset($previous[$others[0]])&&$previous[$others[0]]['product_id']===$key&&fv_cat_id($previous[$others[0]]['unit_id']??null))$unit=$previous[$others[0]]['unit_id'];
+        }elseif(count($others)===1&&count($links[$others[0]])===1&&isset($previous[$others[0]])&&$previous[$others[0]]['product_id']===$key&&fv_cat_id($previous[$others[0]]['unit_id']??null))$unit=$previous[$others[0]]['unit_id'];
         $rec=['product_id'=>$key,'unit_id'=>$unit,'locale'=>$locale,'kind'=>'variation','payload'=>$p];
         $records[$id]=$rec;$units[$unit][]=$rec;
     }
@@ -348,6 +348,29 @@ function fv_cat_upsert_imported(PDO $db,array $masters,array $units,string $now)
             fv_cat_query($db,"INSERT IGNORE INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('unit',?,'woo')",[$key]);
         }
  }
+// Check the staged data again at commit, including after a resumed import. Product
+// counts alone cannot prove that every declared variation belongs to the right parent.
+function fv_cat_assert_staged_variations(array $rows):void{
+    $expected=[];$actual=[];
+    foreach($rows as $row){
+        $p=$row['payload'];$id=$p['id'];
+        if($row['kind']==='variation'){
+            if(!is_int($p['parent_id']??null)||$p['parent_id']<1)throw new RuntimeException('invalid_variant_parent');
+            $actual[$id]=$p['parent_id'];
+            continue;
+        }
+        if($row['kind']!=='product'||!is_string($p['type']??null)||$p['type']===''||$p['type']==='variation')throw new RuntimeException('invalid_product');
+        $children=$p['variations']??[];
+        if(!is_array($children)||!array_is_list($children)||($p['type']==='variable'&&$children===[])||
+           ($p['type']==='simple'&&$children!==[]))throw new RuntimeException('invalid_variant_list');
+        foreach($children as $child){
+            if(!is_int($child)||$child<1||isset($expected[$child]))throw new RuntimeException('invalid_variant_list');
+            $expected[$child]=$id;
+        }
+    }
+    ksort($expected);ksort($actual);
+    if($actual!==$expected)throw new RuntimeException('incomplete_variation_list');
+}
 // Fail closed when a candidate full-source snapshot is empty or unexpectedly much smaller.
 // A substantial catalogue reduction needs an explicit, independently reviewed import workflow;
 // the ordinary unattended importer must never mass-retire records on a partial response.
@@ -358,18 +381,48 @@ function fv_cat_assert_snapshot_safe(PDO $db,array $rows):void{
     $baseline=(int)$db->query("SELECT COUNT(DISTINCT source_id) FROM fv_catalog_records WHERE kind='product' AND active=1")->fetchColumn();
     if($baseline>=20&&$incoming*2<$baseline)throw new RuntimeException('source_snapshot_shrink');
     $import=$db->query('SELECT phase,expected FROM fv_catalog_import WHERE id=1')->fetch(PDO::FETCH_ASSOC);
-    if(is_array($import)&&($import['phase']??null)==='commit'&&$import['expected']!==null&&(int)$import['expected']!==$incoming)throw new RuntimeException('source_snapshot_mismatch');
+    if(is_array($import)&&($import['phase']??null)==='commit'&&(int)$import['expected']!==$incoming)throw new RuntimeException('source_snapshot_mismatch');
+    fv_cat_assert_staged_variations($rows);
+}
+// Run after owner recovery, inside the import transaction. A Woo observation
+// may refresh a known association, never introduce a new native link or unit.
+function fv_cat_assert_import_links(PDO $db,array $records,array $previous):void{
+    $native=array_fill_keys($db->query("SELECT entity_id FROM fv_catalog_identity_owners WHERE entity_type='master' AND origin='native'")->fetchAll(PDO::FETCH_COLUMN),true);
+    $units=[];
+    foreach($db->query("SELECT u.id,u.product_id,o.origin FROM fv_catalog_units u LEFT JOIN fv_catalog_identity_owners o ON o.entity_type='unit' AND o.entity_id=u.id") as $u)$units[$u['id']]=$u;
+    foreach($records as $sourceId=>$r){
+        $old=$previous[$sourceId]??null;
+        $master=$r['product_id'];$unit=$r['unit_id'];$p=$r['payload'];
+        if($old!==null){
+            if($old['kind']!==$r['kind']||$old['product_id']!==$master||$old['unit_id']!==$unit)throw new RuntimeException('source_identity_conflict');
+            if($r['kind']==='product'&&(($p['type']==='variable')!==($unit===null)||($old['source_type']!==null&&$old['source_type']!==$p['type'])))throw new RuntimeException('source_type_conflict');
+            if($r['kind']==='variation'&&$old['source_parent']!==null&&(int)$old['source_parent']!==$p['parent_id'])throw new RuntimeException('existing_parent_mapping_conflict');
+        }
+        if($unit!==null&&isset($units[$unit])&&$units[$unit]['product_id']!==$master)throw new RuntimeException('unit_parent_conflict');
+        $nativeMaster=isset($native[$master]);
+        $nativeUnit=$unit!==null&&($units[$unit]['origin']??null)==='native';
+        if(($nativeMaster&&$old===null)||($unit!==null&&$nativeMaster!==$nativeUnit))throw new RuntimeException('native_source_link_conflict');
+    }
 }
 function fv_cat_commit(PDO $db):void{
-    $rows=[];foreach($db->query('SELECT kind,payload FROM fv_catalog_stage ORDER BY source_id') as $r)$rows[]=['kind'=>$r['kind'],'payload'=>fv_cat_decode($r['payload'])];
+    $rows=[];
+    foreach($db->query('SELECT source_id,kind,payload FROM fv_catalog_stage ORDER BY source_id') as $r){
+        $payload=fv_cat_decode($r['payload']);
+        if(!is_int($payload['id']??null)||$payload['id']<1||$payload['id']!==(int)$r['source_id'])throw new RuntimeException('source_id_mismatch');
+        $rows[]=['kind'=>$r['kind'],'payload'=>$payload];
+    }
     fv_cat_assert_snapshot_safe($db,$rows);
-    $previous=[];foreach($db->query('SELECT source_id,product_id,unit_id FROM fv_catalog_records') as $r)$previous[(int)$r['source_id']]=$r;
-    $built=fv_cat_build($rows,fv_gsc_product_catalog()['products'],$previous);$now=fv_cat_now();
     // Never delete source mappings, approved text, channel selections or physical stock on a reimport.
     $db->beginTransaction();try{
+        // Same master-first order as the draft editor, lifecycle and stock operations.
+        fv_cat_lifecycle_lock($db);
+        $previous=[];
+        foreach($db->query("SELECT source_id,product_id,unit_id,kind,JSON_VALUE(payload,'$.type') AS source_type,JSON_VALUE(payload,'$.parent_id') AS source_parent FROM fv_catalog_records FOR UPDATE") as $r)$previous[(int)$r['source_id']]=$r;
+        $built=fv_cat_build($rows,fv_gsc_product_catalog()['products'],$previous);$now=fv_cat_now();
         fv_cat_retire_imported($db);
+        fv_cat_assert_import_links($db,$built['records'],$previous);
         fv_cat_upsert_imported($db,$built['masters'],$built['units'],$now);
-        foreach($built['records'] as $id=>$r)fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE unit_id=VALUES(unit_id),locale=VALUES(locale),kind=VALUES(kind),payload=VALUES(payload),active=1,observed_at=VALUES(observed_at)',[$id,$r['product_id'],$r['unit_id'],$r['locale'],$r['kind'],fv_cat_json($r['payload']),$now]);
+        foreach($built['records'] as $id=>$r)fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE locale=VALUES(locale),payload=VALUES(payload),active=1,observed_at=VALUES(observed_at)',[$id,$r['product_id'],$r['unit_id'],$r['locale'],$r['kind'],fv_cat_json($r['payload']),$now]);
         fv_cat_query($db,"UPDATE fv_catalog_import SET phase='complete',finished_at=?,error_code=NULL WHERE id=1",[$now]);$db->commit();
     }catch(Throwable $e){$db->rollBack();throw $e;}
 }
@@ -464,16 +517,27 @@ function fv_cat_save_stock(PDO $db,array $u,string $unit,mixed $quantity):void{
 }
 // Read-only candidate search across current and historical masters/units.
 // Name, SKU and GTIN are match hints, never authorization to merge identities.
-function fv_cat_candidates(PDO $db,string $raw):array{
+function fv_cat_candidates(PDO $db,string $raw,bool $byName=false):array{
     $needle=trim($raw);
-    if(strlen($needle)<2||strlen($needle)>120||preg_match('//u',$needle)!==1)throw new InvalidArgumentException('catalog_lookup');
+    if(preg_match('/^.{'.($byName?1:2).',480}$/usD',$needle)!==1)throw new InvalidArgumentException('catalog_lookup');
     $fold=static fn(string $v):string=>function_exists('mb_strtolower')?mb_strtolower($v,'UTF-8'):strtolower($v);
     $query=$fold($needle);$masters=[];$matches=[];
+    // Search both the internal/source name and the approved central titles.
+    // Never present a channel override or an unreviewed translation as the catalogue name.
+    $approved=[];
+    foreach($db->query("SELECT product_id,locale,fields FROM fv_catalog_texts WHERE channel_id='' AND state='approved'") as $text){
+        $title=fv_cat_decode($text['fields'])['title']??null;
+        if(is_string($title)&&trim($title)!=='')$approved[$text['product_id']][$text['locale']]=$title;
+    }
     foreach($db->query('SELECT m.id,m.summary,m.active,l.state lifecycle_state FROM fv_catalog_master m LEFT JOIN fv_catalog_lifecycle l ON l.product_id=m.id') as $row){
-        $p=fv_cat_decode($row['summary']);$name=(string)($p['name']??'');$normalized=$fold($name);
-        $masters[$row['id']]=['id'=>$row['id'],'name'=>$name,'status'=>($row['lifecycle_state']??'')==='trashed'?'trashed':((int)$row['active']===1?'available':'source_missing')];
-        $score=$normalized===$query?100:(str_starts_with($normalized,$query)?65:(str_contains($normalized,$query)?35:0));
-        if($score>0)$matches[$row['id']]=[$score,'name','','',''];
+        $p=fv_cat_decode($row['summary']);$source=(string)($p['name']??'');$id=$row['id'];
+        $names=$approved[$id]??[];$name=$names[$p['source_locale']??'']??$source;
+        $masters[$id]=['id'=>$id,'name'=>$name,'status'=>($row['lifecycle_state']??'')==='trashed'?'trashed':((int)$row['active']===1?'available':'source_missing')];
+        foreach([$source,...array_values($names)] as $candidate){
+            $normalized=$fold($candidate);
+            $score=$normalized===$query?100:(str_starts_with($normalized,$query)?65:(str_contains($normalized,$query)?35:0));
+            if($score>($matches[$id][0]??0))$matches[$id]=[$score,'name','','',''];
+        }
     }
     foreach($db->query('SELECT product_id,summary FROM fv_catalog_units') as $row){
         $id=$row['product_id'];if(!isset($masters[$id]))continue;

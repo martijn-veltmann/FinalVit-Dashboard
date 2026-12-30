@@ -188,6 +188,74 @@ $emptyMatch=fv_tracking_transaction_match(array_replace($matchActive,['rows'=>[]
 daily_assert($emptyMatch['state']==='success'&&$emptyMatch['matched_woo_orders']===0,'Confirmed empty matching period retains real zero');
 ob_start();fv_daily_ui_transaction_match('nl',$match);$matchHtml=ob_get_clean();
 daily_assert(str_contains($matchHtml,'Exacte ID-overeenkomsten')&&!str_contains($matchHtml,'900001')&&str_contains($matchHtml,'geen gemiste aankoop'),'Matching UI contains only aggregate results and caveat');
+
+// Explicit synthetic fixtures: partial Woo coverage must not discard known exact matches.
+$duplicateActive=array_replace($matchActive,['rows'=>[
+    900001=>array_replace($wooRow,['payment'=>'private-test-payment-1']),
+    900005=>array_replace($wooRow,['payment'=>'private-test-payment-copy']),
+    900006=>array_replace($wooRow,['payment'=>'private-test-payment-copy']),
+]]);
+$duplicateReference=fv_tracking_woo_reference($duplicateActive,$period);
+$duplicateGa=$matchGa;$duplicateGa['tables']['totals']['rows'][0]['ecommercePurchases']=3;
+$mockDuplicateMatch=static function($url,$token,$body,$form)use($mockMatch){
+    $d=$mockMatch($url,$token,$body,$form);
+    $d['rows']=array_map(static fn($id)=>['dimensionValues'=>[['value'=>'20261214'],['value'=>$id]],'metricValues'=>[['value'=>'1']]],['900001','900005','900006']);
+    $d['rowCount']=3;
+    return $d;
+};
+$duplicateMatch=fv_tracking_transaction_match($duplicateActive,$duplicateReference,$duplicateGa,'test-token','properties/1234',$mockDuplicateMatch);
+daily_assert($duplicateMatch['state']==='partial'&&$duplicateMatch['flags']['woo_reference_partial']&&$duplicateMatch['woo_reference_state']==='partial','Partial Woo reference can never certify a complete comparison');
+daily_assert($duplicateMatch['woo_reference_orders']===1&&$duplicateMatch['matched_woo_orders']===1&&$duplicateMatch['woo_orders_not_seen_in_rows']===0,'Known exact match retained within unambiguous subset');
+daily_assert($duplicateMatch['woo_reference_exclusions']===['ambiguous_payment_groups'=>1,'unverified_records'=>0,'invalid_records'=>0,'refunded_status_records'=>0]&&$duplicateMatch['ga4_events_outside_woo_reference']===2.0,'Both payment copies excluded without choosing an alias ID');
+$conflictActive=$duplicateActive;$conflictActive['rows'][900006]['amount']='200.00';
+$conflictMatch=fv_tracking_transaction_match($conflictActive,fv_tracking_woo_reference($conflictActive,$period),$duplicateGa,'test-token','properties/1234',$mockDuplicateMatch);
+daily_assert($conflictMatch['state']==='partial'&&$conflictMatch['matched_woo_orders']===1&&$conflictMatch['ga4_events_outside_woo_reference']===2.0,'Conflicting payment copies remain excluded with no guessed match');
+
+$uncertainActive=$duplicateActive;
+$uncertainActive['rows'][900007]=array_replace($wooRow,['payment'=>'private-test-unverified','qualifies'=>false,'uncertain'=>true]);
+$uncertainActive['rows'][900008]=array_replace($wooRow,['payment'=>'private-test-invalid','currency'=>'not-a-currency']);
+$uncertainActive['rows'][900009]=array_replace($wooRow,['payment'=>'private-test-refunded','qualifies'=>false,'refunded'=>true]);
+$uncertainReference=fv_tracking_woo_reference($uncertainActive,$period);
+$uncertainMatch=fv_tracking_transaction_match($uncertainActive,$uncertainReference,$duplicateGa,'test-token','properties/1234',$mockDuplicateMatch);
+daily_assert($uncertainMatch['state']==='partial'&&$uncertainMatch['woo_reference_orders']===1&&$uncertainMatch['matched_woo_orders']===1,'Unverified or invalid records do not discard remaining comparable orders');
+daily_assert($uncertainMatch['woo_reference_exclusions']===['ambiguous_payment_groups'=>1,'unverified_records'=>1,'invalid_records'=>1,'refunded_status_records'=>1],'Each recomputed exclusion remains separate, including refunded status');
+
+// Archived JSON can normalize 100.0 to 100. Numeric strings must still be rejected.
+$wholeActive=$duplicateActive;$wholeActive['rows'][900001]['amount']='100.00';
+$archivedReference=json_decode(json_encode(fv_tracking_woo_reference($wholeActive,$period),JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
+$archivedMatch=fv_tracking_transaction_match($wholeActive,$archivedReference,$duplicateGa,'test-token','properties/1234',$mockDuplicateMatch);
+daily_assert($archivedMatch['state']==='partial'&&$archivedMatch['matched_woo_orders']===1,'Valid archived whole monetary amounts remain comparable');
+$forgeries=[
+    ['state'=>'success'],['orders'=>2],['orders'=>'1'],['by_currency'=>['EUR'=>['orders'=>1,'gross_order_total'=>200.50]]],
+    ['by_day'=>[]],['by_recorded_origin'=>[]],['excluded_ambiguous_payment_groups'=>0],
+    ['unverified_records'=>1],['invalid_records'=>1],['refunded_status_records'=>1],
+];
+$forgedReferences=array_map(static fn($change)=>array_replace($duplicateReference,$change),$forgeries);
+$missingCoverage=$duplicateReference;unset($missingCoverage['excluded_ambiguous_payment_groups']);$forgedReferences[]=$missingCoverage;
+$forgedReferences[]=[];
+foreach($forgedReferences as $forged){
+    $calls=0;
+    $rejected=fv_tracking_transaction_match($duplicateActive,$forged,$duplicateGa,'test-token','properties/1234',static function($url,$token,$body,$form)use(&$calls,$mockDuplicateMatch){++$calls;return $mockDuplicateMatch($url,$token,$body,$form);});
+    daily_assert($calls===0&&$rejected['state']==='error'&&$rejected['reason']==='reference_not_available'&&!isset($rejected['matched_woo_orders']),'Inconsistent or missing reference rejected before querying GA4');
+}
+$changedActive=$duplicateActive;$changedActive['fetched_at']='2026-12-15T04:01:00Z';
+$calls=0;
+$changedMatch=fv_tracking_transaction_match($changedActive,$duplicateReference,$duplicateGa,'test-token','properties/1234',static function($url,$token,$body,$form)use(&$calls,$mockDuplicateMatch){++$calls;return $mockDuplicateMatch($url,$token,$body,$form);});
+daily_assert($calls===0&&$changedMatch['state']==='error','Partial coverage does not weaken snapshot consistency');
+$partialTruncated=fv_tracking_transaction_match($duplicateActive,$duplicateReference,$duplicateGa,'test-token','properties/1234',static function($url,$token,$body,$form)use($mockDuplicateMatch){$d=$mockDuplicateMatch($url,$token,$body,$form);array_pop($d['rows']);$d['metadata']['timeZone']='UTC';return $d;});
+daily_assert($partialTruncated['state']==='partial'&&$partialTruncated['flags']['woo_reference_partial']&&$partialTruncated['flags']['truncated']&&$partialTruncated['flags']['totals_mismatch']&&$partialTruncated['flags']['time_zone_mismatch'],'Woo and GA4 coverage limitations are retained independently');
+$excludedOnly=$duplicateActive;unset($excludedOnly['rows'][900001]);
+$zeroGa=$duplicateGa;$zeroGa['tables']['totals']['rows'][0]['ecommercePurchases']=0;
+$excludedOnlyMatch=fv_tracking_transaction_match($excludedOnly,fv_tracking_woo_reference($excludedOnly,$period),$zeroGa,'test-token','properties/1234',static function($url,$token,$body,$form)use($mockDuplicateMatch){$d=$mockDuplicateMatch($url,$token,$body,$form);$d['rows']=[];$d['rowCount']=0;return $d;});
+daily_assert($excludedOnlyMatch['state']==='partial'&&$excludedOnlyMatch['woo_reference_orders']===0&&$excludedOnlyMatch['woo_reference_exclusions']['ambiguous_payment_groups']===1,'Empty comparable subset never implies complete zero-order coverage');
+$encodedPartial=json_encode($uncertainMatch,JSON_THROW_ON_ERROR);
+foreach(['900001','900005','900006','900007','900008','900009','private-test','private-identity','not-a-currency','test-token'] as $raw)daily_assert(!str_contains($encodedPartial,$raw),'Partial comparison exports no identifiers or raw source values');
+foreach(['nl'=>['eenduidige deelverzameling','Uitgesloten betaalgroepen'],'en'=>['unambiguous subset','Excluded payment groups'],'de'=>['eindeutige Teilmenge','Ausgeschlossene Zahlungsgruppen']] as $lang=>$phrases){
+    ob_start();fv_daily_ui_transaction_match($lang,$uncertainMatch);$partialHtml=ob_get_clean();
+    daily_assert(str_contains($partialHtml,$phrases[0])&&str_contains($partialHtml,$phrases[1])&&!str_contains($partialHtml,'900001'),'Partial Woo subset and exclusion counts explained in each supported language');
+}
+echo "Partial Woo subset matching, independent coverage, reference consistency and multilingual explanations OK\n";
+
 $viewTag=['id'=>'777','type'=>'gaawe','paused'=>false,'signals'=>['events'=>['view_item'],'ecommerce_flag'=>false,'parameter_keys'=>['eventName','sendEcommerceData'],'fields'=>[]]];
 $viewGa=['tables'=>['events'=>['rows'=>[['eventName'=>'view_item','eventCount'=>18,'eventValue'=>0]]]]];
 ob_start();fv_daily_ui_view_item_check('nl',['tags'=>[$viewTag]],$viewGa);$warningHtml=ob_get_clean();

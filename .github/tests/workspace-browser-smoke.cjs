@@ -231,27 +231,49 @@ async function setup(context,user,role="admin"){
    const all=[product,...(context.__catalogExtraProducts||[]).map(enrich),...(context.__nativeDrafts||[]).map(enrich)];
    const row=(l,c="")=>({locale:l,status:records[c+"|"+l]?.state||(c?(l==="en"||records["|"+l]?"inherited":"missing"):l==="en"?"imported":"missing"),stale:false,required_by:["finalvit"],needs_central:!!c&&l!=="en"&&!records["|"+l]});
    // Like catalog.php, project the saved title after text_save has changed records.
-   const detail=(id="fixture-product")=>{const p=all.find(p=>p.id===id);assert(p,"Known fixture detail");const saved=records["|en"],name=id==="fixture-product"?(saved?.state==="approved"?saved.fields.title:source.title):p.name;return {product:{...p,name},native_draft:id.startsWith("native-fixture-")?{revision:context.__nativeRevisions?.[id]||"c".repeat(64),form:p.type==="simple"?"single":"variants",spec:{name:p.name}}:undefined,units:[{id:id==="fixture-product"?"fixture-unit":id+"-unit",sku:"FIX-1",gtin:"",attributes:[],stock:p.stock,stock_updated_at:checkAt}],records:[],channels:p.channels,texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}}};
+   const detail=(id="fixture-product")=>{
+    const p=all.find(p=>p.id===id);assert(p,"Known fixture detail");
+    const spec=context.__nativeSpecs?.[id];
+    if(spec){
+     const units=(spec.variations||[{}]).map((selection,i)=>({
+      id:id+"-unit-"+i,sku:"",gtin:"",stock:null,
+      attributes:(spec.axes||[]).map(axis=>({name:axis.label,option:axis.options.find(o=>o.key===selection[axis.key]).label}))
+     }));
+     const {request_id,...fields}=spec;
+     const native_draft={revision:context.__nativeRevisions?.[id]||"c".repeat(64),form:spec.form,spec:{...fields,name:p.name}};
+     return {product:p,native_draft,units,records:[],channels:p.channels,texts:[],content_overview:{source_locale:p.source_locale,scopes:[{channel:"",rows:[]}],available_locales:["en","nl","de"]}};
+    }
+    const saved=records["|en"],name=id==="fixture-product"?(saved?.state==="approved"?saved.fields.title:source.title):p.name;
+    return {product:{...p,name},units:[{id:id==="fixture-product"?"fixture-unit":id+"-unit",sku:"FIX-1",gtin:"",attributes:[],stock:p.stock,stock_updated_at:checkAt}],records:[],channels:p.channels,texts:[],content_overview:{source_locale:"en",scopes:[{channel:"",rows:[row("en"),row("nl")]},{channel:"finalvit",rows:[row("en","finalvit"),row("nl","finalvit")]}],available_locales:["en","nl","de"]}};
+   };
    if(route.request().method()==="POST"){
     if(role!=="admin")return json({error:"admin_required"},403);
     const q=route.request().postDataJSON();assert.equal(route.request().headers()["x-holomed-request"],"catalog-v1");
-    if(q.action==="native_draft_rename"){
+    if(q.action==="native_draft_update"){
+     (context.__nativeRenames||(context.__nativeRenames=[])).push(q);
      const p=(context.__nativeDrafts||[]).find(x=>x.id===q.id);assert(p,"Known native fixture");
      if(q.revision!==(context.__nativeRevisions?.[q.id]||"c".repeat(64)))return json({error:"catalog_native_conflict"},409);
-     p.name=q.name;(context.__nativeRevisions||(context.__nativeRevisions={}))[q.id]="d".repeat(64);
+     Object.assign(context.__nativeSpecs[q.id],q.basics);p.brand=q.basics.brand||"";p.name=q.name;(context.__nativeRevisions||(context.__nativeRevisions={}))[q.id]="d".repeat(64);
      return json({native_draft:{product_id:q.id,revision:"d".repeat(64),state:"draft"}});
     }
     if(q.action==="native_draft_create"){
+     (context.__nativePosts||(context.__nativePosts=[])).push(q.product);
+     if(context.__pauseNativeWrite)await context.__pauseNativeWrite;
      assert.equal(q.product.request_id.length,32);
      assert(!("stock" in q.product)&&!("price" in q.product)&&!("channel" in q.product),"Draft never sends stock, price or channel");
      const existing=(context.__nativeDraftRequests||(context.__nativeDraftRequests=new Map())).get(q.product.request_id);
-     if(existing)return json({native_draft:existing},201);
+     if(existing){
+      assert.deepEqual(q.product,context.__nativeSpecs[existing.product_id],"Retry must send the original payload");
+      return json({native_draft:existing},201);
+     }
      const id="native-fixture-"+(context.__nativeDrafts?.length||0);
      const unit_count=q.product.form==="variants"?q.product.variations.length:1;
-     const draft={id,name:q.product.name,brand:"",type:q.product.form==="single"?"simple":"variable",image:null,languages:[],source_ids:[],source_locale:"und",unit_count,flags:["native_draft"],channels:[],stock:null,free_stock:null};
+     const draft={id,name:q.product.name,brand:q.product.brand||"",type:q.product.form==="single"?"simple":"variable",image:null,languages:[],source_ids:[],source_locale:"und",unit_count,flags:["native_draft"],channels:[],stock:null,free_stock:null};
      (context.__nativeDrafts||(context.__nativeDrafts=[])).push(draft);
      const response={product_id:id,unit_ids:Array.from({length:unit_count},(_,i)=>id+"-unit-"+i),revision:"c".repeat(64),state:"draft"};
      context.__nativeDraftRequests.set(q.product.request_id,response);
+     (context.__nativeSpecs||(context.__nativeSpecs={}))[id]=q.product;
+     if(context.__lostNativeResponse){context.__lostNativeResponse=false;return json({error:"catalog_unavailable"},503)}
      return json({native_draft:response},201);
     }
     if(["availability","trash","restore"].includes(q.action)){
@@ -278,7 +300,9 @@ async function setup(context,user,role="admin"){
     return json({error:"invalid_action"},400);
    }
    if(u.searchParams.has("lookup")){
+    if(context.__lookupFailed){context.__lookupFailed=false;return json({error:"catalog_unavailable"},503)}
     const lookup=u.searchParams.get("lookup").toLowerCase();
+    (context.__nativeLookups||(context.__nativeLookups=[])).push([lookup,u.searchParams.get("name")]);
     const rows=all.filter(p=>p.name.toLowerCase().includes(lookup)).map(p=>({id:p.id,name:p.name,status:p.lifecycle.state==="trashed"?"trashed":"available",matched_by:"name",sku:"",gtin:"",variant:""}));
     return json({lookup:{total:rows.length,rows:rows.slice(0,10)}});
    }
@@ -286,7 +310,10 @@ async function setup(context,user,role="admin"){
     const l=u.searchParams.get("locale"),c=u.searchParams.get("channel")||"",s=records[c+"|"+l],r=row(l,c);
     return json({editor:{locale:l,channel:c,status:r.status,stale:false,revision:s?"fixture-version":null,basis_hash:"fixture-basis",fields:s?.fields||(l==="en"?source:records["|"+l]?.fields||blank()),basis_fields:source,basis_locale:"en",source_locale:"en",needs_central:r.needs_central,can_suggest:l!=="en",ai_ready:role==="admin"}});
    }
-   if(u.searchParams.has("id")){const id=u.searchParams.get("id");return lifecycle(id).state==="trashed"?json({error:"catalog_product_trashed"},409):json({detail:detail(id)})}
+   if(u.searchParams.has("id")){
+    if(context.__detailFailed){context.__detailFailed=false;return json({error:"catalog_unavailable"},503)}
+    const id=u.searchParams.get("id");return lifecycle(id).state==="trashed"?json({error:"catalog_product_trashed"},409):json({detail:detail(id)});
+   }
    if(context.__catalogListFailures>0){context.__catalogListFailures--;return json({error:"catalog_unavailable"},503)}
    const trash=all.filter(p=>p.lifecycle.state==="trashed").map(p=>{const {channels,stock,free_stock,free_as_of,...summary}=p;return {...summary,source_active:p.source_active!==false,trashed_at:p.lifecycle.changed_at}});
    return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_native_create:role==="admin",can_import:false});
@@ -320,7 +347,7 @@ async function setup(context,user,role="admin"){
    }
    assert.equal(u.searchParams.get("format"),"fragment");
    const pending=dailyNew&&dailyReads++<1;
-   const body=execFileSync("php",[path.join(root,".github/tests/daily-workspace-fixture.php"),u.searchParams.get("view")||"overview",u.searchParams.get("scope")||"all",u.searchParams.get("lang")||"nl",u.searchParams.get("run")||"",pending?"1":"0",dailyNew?"1":"0"],{encoding:"utf8"});
+   const body=execFileSync("php",[path.join(root,".github/tests/daily-workspace-fixture.php"),u.searchParams.get("view")||"overview",u.searchParams.get("scope")||"all",u.searchParams.get("lang")||"nl",u.searchParams.get("run")||"",pending?"1":"0",dailyNew?"1":"0",context.__dailyPartialWoo?"1":"0"],{encoding:"utf8"});
    return route.fulfill({status:200,contentType:"text/html; charset=utf-8",body});
   }
 
@@ -813,6 +840,55 @@ async function dailyWorkspaces(page,w,url){
   await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.dataset.pending==="0",{},{timeout:20000});
   assert.equal(await page.locator(".daily-queue-form button").isEnabled(),true);
  }
+ // Optional partial-reference fixture, exercised after the unchanged complete-data checks.
+ page.context().__dailyPartialWoo=true;
+ await page.locator("[data-daily-refresh]").click();
+ const match=page.locator('[data-daily-detail="transaction-match"]');
+ for(const [lang,status,subset,excluded] of [["nl","Gedeeltelijk","eenduidige deelverzameling","Uitgesloten betaalgroepen"],["de","Teilweise","eindeutige Teilmenge","Ausgeschlossene Zahlungsgruppen"]]){
+  if(lang!=="nl"){
+   await page.locator("#personalMenu > summary").click();
+   await page.locator("#portalLanguage").selectOption(lang);
+   await page.locator("#personalMenu > summary").click();
+  }
+  await match.locator("summary .daily-chip").filter({hasText:status}).waitFor();
+  assert.equal(await match.evaluate(el=>el.open),false,"Partial details initially collapsed "+lang);
+  await match.locator("summary").click();
+  assert(await match.locator(".daily-note").filter({hasText:subset}).isVisible());
+  const excludedRow=match.locator(".daily-check").filter({hasText:excluded});
+  assert.equal(await excludedRow.locator("strong").innerText(),"1");
+  await withinViewport(page,w,"Partial tracking details "+lang+" "+w);
+  await page.screenshot({path:"browser-qa/tracking-partial-"+lang+"-"+w+".png"});
+ }
+ page.context().__dailyPartialWoo=false;
+ await page.locator("#personalMenu > summary").click();
+ await page.locator("#portalLanguage").selectOption("nl");
+ await page.locator("#personalMenu > summary").click();
+ await page.waitForFunction(()=>document.querySelector(".daily-workspace")?.textContent.includes("Tellingverschil GA4 − Woo"));
+}
+async function nativeLocalized(url,w,lang,theme,create,save){
+ const context=await browser.newContext({viewport:{width:w,height:w===820?1180:844}});
+ const original=prefs.martijn; prefs.martijn={...original,lang,theme};
+ try{
+  await setup(context,"martijn");
+  const page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
+  await ready(page,url+"?report=catalog");
+  assert.equal(await page.locator("body").getAttribute("data-portal-theme"),theme);
+  await page.getByRole("button",{name:create,exact:true}).press("Enter");
+  const input=page.locator(".hc-native-name");
+  await input.fill("Fixture product");
+  await page.getByRole("button",{name:save,exact:true}).press("Enter");
+  await page.locator(".hc-native-confirm input").waitFor();
+  assert.equal(context.__nativePosts,undefined,"Automatic name check detects matches even without a manual search");
+  assert(await page.locator(".hc-catalog .hc-alert").evaluate(el=>el===document.activeElement),"Duplicate alert receives keyboard focus");
+  await withinViewport(page,w,"Native duplicate check "+lang+" "+theme);
+  await page.screenshot({path:"browser-qa/native-draft-"+lang+"-"+theme+"-"+w+".png",fullPage:true});
+  await input.fill("Fixture Prüfung "+lang);
+  await page.getByRole("button",{name:save,exact:true}).press("Enter");
+  await page.getByRole("heading",{name:"Fixture Prüfung "+lang,exact:true}).waitFor();
+  assert.equal(context.__nativeDrafts.length,1,"Changed name rechecked and draft stored once");
+  assert.deepEqual(errors,[]);
+ }finally{await context.close();prefs.martijn=original}
 }
 async function catalogLifecycle(url,w){
  const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:844}});
@@ -834,36 +910,94 @@ async function catalogLifecycle(url,w){
  await ready(page,url+"?report=catalog");
  // AS-02 native draft browser task: simple and variable product, in real portal and responsive layouts.
  await page.getByRole("button",{name:"+ Nieuw product",exact:true}).click();
- await page.locator(".hc-native-lookup input").fill("Fixture product");
- await page.getByRole("button",{name:"Zoeken",exact:true}).click();
+ const lookup=page.locator(".hc-native-lookup input[type=search]"),name=page.locator(".hc-native-name");
+ const save=page.getByRole("button",{name:"Opslaan als concept",exact:true});
+ const loadSaved=page.getByRole("button",{name:"Opgeslagen concept laden",exact:true});
+ assert(await lookup.evaluate(el=>document.activeElement===el),"Keyboard starts at duplicate check");
+ await name.fill("Fixture new simple");
+ await lookup.fill("Fixture product");await lookup.press("Enter");
  await page.locator(".hc-native-result").first().waitFor();
  assert(await page.locator(".hc-native-results").innerText().then(s=>s.includes("Fixture product")),"Existing catalogue product is presented before creation");
- await page.locator(".hc-native-form input").first().fill("Fixture new simple");
- await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
- assert(await page.locator(".hc-alert").innerText().then(s=>s.includes("Controleer eerst")),"New draft blocked until explicit duplicate review");
- await page.locator(".hc-native-confirm input").check();
- await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ const viewCandidate=page.locator(".hc-native-result button").first();
+ context.__detailFailed=true;await viewCandidate.click();
+ await page.locator(".hc-alert").filter({hasText:"tijdelijk niet bereikbaar"}).waitFor();
+ assert.equal(await name.inputValue(),"Fixture new simple","Failed preview preserves the original input");
+ await viewCandidate.click();await page.getByRole("button",{name:/Terug naar invoer/}).click();
+ assert.equal(await name.inputValue(),"Fixture new simple","Returning from a candidate keeps the draft");
+ await save.click();
+ await page.locator(".hc-alert").filter({hasText:"Controleer eerst"}).waitFor();
+ assert.equal(context.__nativePosts,undefined,"No draft before duplicate review");
+ const confirm=page.locator(".hc-native-confirm input");
+ await confirm.check();
+ await lookup.fill("Fixture product ");assert.equal(await confirm.count(),0,"Changed search invalidates review and old matches");
+ context.__lookupFailed=true;await save.click();
+ await page.locator(".hc-alert").filter({hasText:"niet controleren"}).waitFor();
+ assert.equal(context.__nativePosts,undefined,"A failed lookup cannot permit saving");
+ assert.equal(await name.inputValue(),"Fixture new simple");
+ await save.click();await confirm.check();
+ // Simulate a committed write followed by a lost response. Retrying must use the exact same request.
+ let resumeWrite;
+ context.__pauseNativeWrite=new Promise(resolve=>{resumeWrite=resolve});
+ context.__lostNativeResponse=true;
+ const posted=page.waitForRequest(r=>r.method()==="POST"&&r.url().endsWith("/catalog.php")&&r.postDataJSON().action==="native_draft_create");
+ await save.click();await posted;
+ assert(await name.isDisabled()&&await save.isDisabled(),"An in-flight save locks all edits");
+ assert(await page.locator(".hc-native-form").getByRole("button",{name:"Annuleren",exact:true}).isDisabled());
+ resumeWrite();context.__pauseNativeWrite=null;
+ const retryDraft=page.locator(".hc-native-form").getByRole("button",{name:"Opnieuw proberen",exact:true});await retryDraft.waitFor();
+ assert.equal(await name.inputValue(),"Fixture new simple");assert(await name.isDisabled(),"An uncertain POST keeps its original payload");
+ context.__catalogListFailures=1;await retryDraft.click();await loadSaved.waitFor();
+ assert.equal(context.__nativePosts.length,2);
+ assert.deepEqual(context.__nativePosts[1],context.__nativePosts[0],"The exact request is retried");
+ await loadSaved.click();
  await page.getByRole("heading",{name:"Fixture new simple",exact:true}).waitFor();
- await page.getByRole("button",{name:"Productnaam aanpassen",exact:true}).click();
- await page.locator(".hc-native-rename input").fill("Fixture renamed simple");
+ assert.equal(context.__nativePosts.length,2,"A list refresh retries GET only");
+ await page.getByRole("button",{name:"Basisgegevens aanpassen",exact:true}).click();
+ await page.locator(".hc-native-rename .hc-native-name").fill("Fixture renamed simple");
+ await page.locator(".hc-native-brand").fill("Testmerk");
+ await page.locator(".hc-native-type").selectOption("capsules");
+ await page.locator(".hc-native-amount").fill("0,5");
+ await page.locator(".hc-native-unit").selectOption("piece");
  await page.getByRole("button",{name:"Wijziging opslaan",exact:true}).click();
+ await page.locator(".hc-alert").filter({hasText:"heel aantal"}).waitFor();
+ assert.equal(context.__nativeRenames,undefined,"Invalid package count never reaches the API");
+ await page.locator(".hc-native-amount").fill("12");
+ const created=context.__nativeDrafts[0];
+ created.name="Fixture concurrent edit";context.__nativeRevisions={[created.id]:"b".repeat(64)};
+ await page.getByRole("button",{name:"Wijziging opslaan",exact:true}).click();
+ await page.getByRole("heading",{name:"Fixture concurrent edit",exact:true}).waitFor();
+ assert.equal(await page.locator(".hc-native-rename .hc-native-name").inputValue(),"Fixture renamed simple","Revision conflict preserves typed name");
+ context.__detailFailed=true;
+ await page.getByRole("button",{name:"Mijn invoer gebruiken",exact:true}).click();
+ await loadSaved.click();
  await page.getByRole("heading",{name:"Fixture renamed simple",exact:true}).waitFor();
+ assert.deepEqual(context.__nativeRenames[1].basics,{product_type:"capsules",brand:"Testmerk",net_content:{value:"12",unit:"piece"}});
+ assert.match(await page.locator(".hc-native-summary").innerText(),/12 stuks/);
+ assert.equal(context.__nativeRenames.length,2,"Refreshing the accepted rename does not submit another write");
 
  assert.equal(context.__nativeDrafts.length,1,"Single native draft created once, without an external publication");
  await page.getByRole("button",{name:/Terug naar assortiment/}).click();
  await page.getByRole("button",{name:"+ Nieuw product",exact:true}).click();
- await page.locator(".hc-native-form input").first().fill("Fixture variants");
- await page.locator(".hc-native-form select").selectOption("variants");
- await page.locator(".hc-native-form input").nth(1).fill("Taste");
+ await name.fill("Fixture variants");
+ await page.locator(".hc-native-kind").selectOption("variants");
+ await page.locator(".hc-native-axis").fill("Taste");
+ await page.locator(".hc-native-type").selectOption("gel");
+ await page.locator(".hc-native-amount").fill("18,5");
+ await page.locator(".hc-native-unit").selectOption("ml");
  await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
  await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
  await page.locator(".hc-native-option input").nth(0).fill("Neutral");
  await page.locator(".hc-native-option input").nth(1).fill("Chocolate");
  await withinViewport(page,w,"Native draft editor "+w);
- await page.screenshot({path:"browser-qa/native-draft-"+w+".png"});
- await page.getByRole("button",{name:"Opslaan als concept",exact:true}).click();
+ await page.screenshot({path:"browser-qa/native-draft-"+w+".png",fullPage:true});
+ await save.click();
  await page.getByRole("heading",{name:"Fixture variants",exact:true}).waitFor();
  assert.equal(context.__nativeDrafts.length,2,"Variant draft created once");
+ assert.match(await page.locator(".hc-native-summary").innerText(),/18,5 ml/);
+ assert.deepEqual(context.__nativePosts.at(-1).net_content,{value:"18.5",unit:"ml"});
+ assert(context.__nativeLookups.some(([term,byName])=>term==="fixture variants"&&byName==="1"),"The name is checked even when search is skipped");
+ await page.getByRole("tab",{name:"Artikelen & varianten",exact:true}).click();
+ assert.deepEqual(await page.locator(".hc-catalog .hc-table tbody tr td:first-child").allTextContents(),["Neutral","Chocolate"],"Both submitted variants survive readback");
  await page.getByRole("button",{name:/Terug naar assortiment/}).click();
  // Restore the unrelated stock/lifecycle fixture to its original catalogue size.
  context.__nativeDrafts=[];await ready(page,url+"?report=catalog");
@@ -1539,6 +1673,8 @@ async function catalogLifecycle(url,w){
   await context.close();
  }
  for(const w of [1440,390])await catalogLifecycle(url,w);
+ await nativeLocalized(url,820,"en","dark","+ New product","Save as draft");
+ await nativeLocalized(url,320,"de","dark","+ Neues Produkt","Als Entwurf speichern");
  const second=await browser.newContext({viewport:{width:1440,height:1000}});await setup(second,"willem");const p=await second.newPage();await ready(p,url);
  assert.equal(await p.locator("#favoritePage").getAttribute("aria-pressed"),"false");
  await p.locator("#holomedNoticeButton").click();await p.locator(".hn-dialog").waitFor();await p.locator(".hn-dialog").getByRole("button",{name:"Mijn instellingen",exact:true}).click();assert.equal(await p.locator(".hn-dialog input:checked").count(),0);await p.locator(".hn-close").click();

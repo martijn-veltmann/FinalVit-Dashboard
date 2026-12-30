@@ -6,6 +6,19 @@ require_once __DIR__.'/../../portal-catalog-native.php';
 
 function test_catalog_native_drafts(PDO $db,array $actor):void{
     fv_cat_schema($db);
+    verify(fv_cat_native_schema_ready($db),'New draft schema isolates requests by original creator');
+    // Shadow the real fixture table for this connection only. Never migrate its rows.
+    $db->exec('CREATE TEMPORARY TABLE fv_catalog_native_drafts (updated_by BIGINT UNSIGNED NOT NULL,request_id CHAR(32) NOT NULL,UNIQUE KEY native_request_actor (updated_by,request_id))');
+    try{
+        verify(!fv_cat_native_schema_ready($db),'Last-editor request index from the prototype cannot enable native writes');
+    }finally{$db->exec('DROP TEMPORARY TABLE fv_catalog_native_drafts');}
+    verify(fv_cat_native_schema_ready($db),'Original schema remains intact');
+    $reject=static function(string $code,callable $fn)use($db):void{
+        try{$fn();throw new LogicException('Expected refusal: '.$code);}
+        catch(InvalidArgumentException|RuntimeException $e){
+            verify($e->getMessage()===$code&&!$db->inTransaction(),'Expected '.$code.' and a closed transaction, got '.$e->getMessage());
+        }
+    };
     $previousFlag=getenv('HOLOMED_NATIVE_DRAFTS');
     putenv('HOLOMED_NATIVE_DRAFTS');
     verify(!fv_cat_native_enabled(),'Native writing defaults closed');
@@ -23,8 +36,10 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
     verify(count($r['records'])===0&&count($r['units'])===1,'Native draft has no Woo source records');
     verify($r['units'][0]['stock']===null,'Unknown native stock remains unknown');
     verify(fv_cat_import_owner($db,'master',$single['product_id'])==='native','Native master has explicit ownership');
+    $unfilled=fv_cat_native_draft_read($db,$single['product_id'])['spec'];
+    verify(!isset($unfilled['provenance']['brand'])&&!isset($unfilled['provenance']['net_content'])&&($unfilled['net_content']??null)===null,'No invented content or cleared state at creation');
 
-    $gel=['name'=>'Fixture gel, not published','form'=>'variants','product_type'=>'liquid',
+    $gel=['name'=>'Fixture gel, not published','form'=>'variants','product_type'=>'liquid','brand'=>'  Fixture Brand  ','net_content'=>['value'=>'188','unit'=>'ml'],
         'request_id'=>str_repeat('b',32),'axes'=>[['key'=>'taste','label'=>'Taste','options'=>[['key'=>'neutral','label'=>'Neutral'],['key'=>'cinnamon','label'=>'Cinnamon'],['key'=>'chocolate','label'=>'Chocolate']]]],
         'variations'=>[['taste'=>'neutral'],['taste'=>'cinnamon'],['taste'=>'chocolate']]];
     $variable=fv_cat_native_draft_create($db,$actor,$gel);
@@ -33,6 +48,21 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
     verify($found['total']>=1&&in_array($variable['product_id'],array_column($found['rows'],'id'),true),'Existing native candidate found by name');
     try{fv_cat_candidates($db,'x');throw new LogicException('Too-short product lookup accepted');}
     catch(InvalidArgumentException $e){verify($e->getMessage()==='catalog_lookup','Short lookup rejected');}
+    $unicode=str_repeat('ë',480);
+    $long=array_replace($gel,['name'=>$unicode,'brand'=>str_repeat('ü',160)]);
+    $long['axes'][0]['options'][0]['label']=str_repeat('ä',160);
+    verify(fv_cat_native_spec($long)['name']===$unicode,'Unicode names, brands and labels are limited in characters');
+    $reject('native_name',static fn()=>fv_cat_native_spec(array_replace($long,['name'=>$unicode.'a'])));
+    $reject('native_brand',static fn()=>fv_cat_native_spec(array_replace($long,['brand'=>str_repeat('ü',161)])));
+    $bad=$long;$bad['axes'][0]['options'][0]['label'].='a';
+    $reject('native_option',static fn()=>fv_cat_native_spec($bad));
+    $reject('native_product_type',static fn()=>fv_cat_native_spec(array_replace($gel,['product_type'=>'undefined-type'])));
+    $reject('catalog_lookup',static fn()=>fv_cat_candidates($db,$unicode.'a',true));
+    $bad=$gel;$bad['axes'][0]['options'][1]['label']='  NEUTRAL  ';
+    $reject('native_duplicate_option',static fn()=>fv_cat_native_spec($bad));
+    foreach([['0','ml'],['0.000','g'],['-1','g'],['1.5','piece'],['1','box'],['1,5','l'],['1.0000001','mg'],['1000000000','kg'],[188,'ml']] as [$value,$unit]){
+        $reject('native_net_content',static fn()=>fv_cat_native_spec(array_replace($gel,['net_content'=>['value'=>$value,'unit'=>$unit]])));
+    }
 
     $retry=fv_cat_native_draft_create($db,$actor,$gel);
     verify($retry['product_id']===$variable['product_id']&&$retry['unit_ids']===$variable['unit_ids'],'Retry returns identical master and unit IDs');
@@ -45,11 +75,18 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
         verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_stock WHERE unit_id=?',[$unitId])->fetchColumn()===0,'No manufactured physical stock');
     }
 
-    $beforeRevision=$variable['revision'];
-    $renamed=fv_cat_native_draft_rename($db,$actor,$variable['product_id'],'Fixture gel revised',$beforeRevision);
+    $id=$variable['product_id'];$beforeRevision=$variable['revision'];
+    $reviewer=array_replace($actor,['id'=>(int)$actor['id']+990001]);
+    $otherRequest=['name'=>$unicode,'form'=>'single','request_id'=>$gel['request_id']];
+    $other=fv_cat_native_draft_create($db,$reviewer,$otherRequest);
+    verify($other['product_id']!==$id&&fv_cat_candidates($db,$unicode,true)['rows'][0]['id']===$other['product_id'],'Two creators can independently use the same token');
+    verify(fv_cat_candidates($db,'ë',true)['rows'][0]['id']===$other['product_id'],'One-character name search allowed during creation');
+    $renamed=fv_cat_native_draft_rename($db,$reviewer,$id,'Fixture gel revised',$beforeRevision);
     verify($renamed['revision']!==$beforeRevision,'Renaming changes draft revision');
     $read=fv_cat_native_draft_read($db,$variable['product_id']);
     verify($read['spec']['name']==='Fixture gel revised','Updated native name persisted');
+    verify($read['spec']['brand']==='Fixture Brand'&&$read['product_type']==='liquid'&&$read['spec']['net_content']===$gel['net_content'],'Name-only edit preserves trimmed brand, type and content');
+    verify(fv_cat_native_draft_create($db,$reviewer,$otherRequest)===$other,'Editing another draft never changes the request association of the editor');
     $afterRetry=fv_cat_native_draft_create($db,$actor,$gel);
     verify($afterRetry['product_id']===$variable['product_id']&&$afterRetry['revision']===$renamed['revision'],'Original request remains idempotent after accepted edit');
     try{fv_cat_native_draft_rename($db,$actor,$variable['product_id'],'Stale overwrite',$beforeRevision);throw new LogicException('Stale edit accepted');}
@@ -59,6 +96,48 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
     $stored=fv_cat_query($db,'SELECT spec,revision FROM fv_catalog_native_drafts WHERE product_id=?',[$variable['product_id']])->fetch(PDO::FETCH_ASSOC);
     verify(is_array($stored)&&hash_equals($stored['revision'],$renamed['revision']),'Draft revision retained');
     verify(count(fv_cat_decode($stored['spec'])['selectors'])===3,'Typed variant selectors retained');
+
+    $bindings=static fn()=>fv_cat_query($db,'SELECT * FROM fv_catalog_native_unit_selectors WHERE product_id=? ORDER BY ordinal',[$id])->fetchAll(PDO::FETCH_ASSOC);
+    $originalBindings=$bindings();
+    $history=static fn()=>fv_cat_query($db,'SELECT * FROM fv_catalog_native_history WHERE product_id=? ORDER BY id',[$id])->fetchAll(PDO::FETCH_ASSOC);
+    $basics=['brand'=>'Changed brand','product_type'=>'gel','net_content'=>['value'=>'0.188','unit'=>'l']];
+    $name=$read['spec']['name'];
+    $edit=fv_cat_native_draft_update($db,$actor,$id,$name,$renamed['revision'],$basics);
+    $current=fv_cat_native_draft_read($db,$id);
+    $summary=fv_cat_detail($db,$id)['product'];
+    verify($current['revision']===$edit['revision']&&$edit['revision']!==$renamed['revision']&&$current['product_type']==='gel','Changed basic fields increment the revision');
+    verify($summary['brand']===$basics['brand']&&$summary['product_type']==='gel'&&$summary['name']===$name,'Summary and internal name reflect committed state');
+    foreach($basics as $key=>$value){
+        verify($current['spec'][$key]===$value&&$current['spec']['provenance'][$key]===['source'=>'manual','reviewed'=>false,'state'=>'provided'],'Unreviewed explicit value for '.$key);
+    }
+    $reject('catalog_native_conflict',static fn()=>fv_cat_native_draft_update($db,$reviewer,$id,'Stale name',$renamed['revision'],$basics));
+    $reject('native_incomplete_update',static fn()=>fv_cat_native_draft_update($db,$actor,$id,'Incomplete edit',$edit['revision'],['brand'=>null]));
+    $reject('native_unhandled_field',static fn()=>fv_cat_native_draft_update($db,$actor,$id,$name,$edit['revision'],$basics+['provenance'=>['reviewed'=>true]]));
+    $reject('native_net_content',static fn()=>fv_cat_native_draft_update($db,$actor,$id,$name,$edit['revision'],array_replace($basics,['net_content'=>['value'=>'2']])));
+    $noop=fv_cat_native_draft_update($db,$actor,$id,$name,$edit['revision'],$basics);
+    verify($noop['revision']===$edit['revision']&&fv_cat_native_draft_read($db,$id)===$current&&count($history())===2,'Rejected and unchanged edits never overwrite accepted fields or add history');
+    $empty=array_fill_keys(array_keys($basics),null);
+    $cleared=fv_cat_native_draft_update($db,$reviewer,$id,$name,$edit['revision'],$empty);
+    $after=fv_cat_native_draft_read($db,$id);
+    $summary=fv_cat_detail($db,$id)['product'];
+    verify($summary['brand']===''&&$summary['product_type']===null&&$after['product_type']===null,'Cleared values leave no stale brand or product type in summaries');
+    foreach($empty as $key=>$value){
+        verify(array_key_exists($key,$after['spec'])&&$after['spec'][$key]===null&&$after['spec']['provenance'][$key]===['source'=>'manual','reviewed'=>false,'state'=>'cleared'],'Explicit removal remains distinct from unknown for '.$key);
+    }
+    $events=$history();
+    verify(count($events)===3&&$events[2]['old_revision']===$edit['revision']&&$events[2]['new_revision']===$cleared['revision']&&
+        fv_cat_decode($events[2]['before_spec'])===$current['spec']&&fv_cat_decode($events[2]['after_spec'])===$after['spec'],'Clearing fields retains both versions in history');
+    verify($after['spec']['name']===$name&&$after['spec']['selectors']===$gel['variations']&&$bindings()===$originalBindings,'Basic edits preserve the name and all variant identities');
+    $revision=fv_cat_detail($db,$id)['product']['lifecycle_revision'];
+    $trash=fv_cat_lifecycle_change($db,$actor,['id'=>$id,'action'=>'trash','revision'=>$revision,'confirmed'=>true]);
+    $reject('catalog_product_trashed',static fn()=>fv_cat_native_draft_rename($db,$actor,$id,$name,$cleared['revision']));
+    $reject('catalog_product_trashed',static fn()=>fv_cat_native_draft_update($db,$actor,$id,'Hidden edit',$cleared['revision'],$basics));
+    $reject('catalog_product_trashed',static fn()=>fv_cat_native_draft_create($db,$actor,$gel));
+    verify(fv_cat_candidates($db,$name,true)['rows'][0]['status']==='trashed'&&$history()===$events,'Even an unchanged retry cannot edit or restore a trashed draft');
+    fv_cat_lifecycle_change($db,$reviewer,['id'=>$id,'action'=>'restore','revision'=>$trash['revision'],'confirmed'=>true]);
+    $restored=fv_cat_native_draft_create($db,$actor,$gel);
+    verify($restored['product_id']===$id&&$restored['unit_ids']===$variable['unit_ids']&&$restored['revision']===$cleared['revision']&&
+        fv_cat_native_draft_read($db,$id)===$after&&$bindings()===$originalBindings&&$history()===$events,'Explicit restore preserves the latest draft, original token, unit bindings and history');
     $unexpected=$gel;$unexpected['sku']='MUST-NOT-DROP';
     try{fv_cat_native_spec($unexpected);throw new LogicException('Unsupported input silently accepted');}
     catch(InvalidArgumentException $e){verify($e->getMessage()==='native_unhandled_field','Unknown fields rejected instead of dropped');}

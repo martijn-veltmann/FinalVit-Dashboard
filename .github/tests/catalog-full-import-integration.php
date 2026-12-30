@@ -3,6 +3,103 @@ declare(strict_types=1);
 // Synthetic full Woo snapshot proof, CI-only. No real Woo, order, stock or customer API calls.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 require_once __DIR__.'/../../portal-catalog-native.php';
+require_once __DIR__.'/../../portal-inventory.php';
+require_once __DIR__.'/../../portal-media.php';
+
+// AS-01/T12: a compatible pause in the current build, not a downgrade or backup restore.
+// The authentication smoke suite supplies a disposable MariaDB database and private directory.
+function test_catalog_paused_reimport(PDO $db,array $actor,array $family,array $rows):void{
+    $previousFlag=getenv('HOLOMED_NATIVE_DRAFTS');
+    $id=$family['product_id'];$unit=$family['unit_ids'][0];
+    $reviewer=array_replace($actor,['id'=>(int)$actor['id']+990000]); // second synthetic service-layer actor
+    $registry=['finalvit'=>['name'=>'Fixture website','type'=>'sales','locales'=>['en','nl']]];
+    try{
+        putenv('HOLOMED_NATIVE_DRAFTS=1');
+        $checkpoint=fv_cat_native_draft_read($db,$id);
+        verify(fv_cat_native_enabled()&&$checkpoint['revision']===$family['revision'],'T12 starts at the linked family checkpoint');
+        $first=fv_cat_native_draft_rename($db,$actor,$id,'T12 first edit',$checkpoint['revision']);
+        $second=fv_cat_native_draft_rename($db,$reviewer,$id,'T12 accepted name',$first['revision']);
+        fv_cat_save_plan($db,$actor,$id,['finalvit'],$registry);
+        $when=gmdate('Y-m-d\TH:i:s\Z',time()-300);
+        $article=['code'=>'T12-EXACT','description'=>'Synthetic T12 unit','unit_label'=>'stuk'];
+        $registered=fv_exact_register($db,$actor,['revision'=>fv_exact_view($db)['revision'],'as_of'=>$when,'rows'=>[$article]]);
+        fv_exact_save($db,$reviewer,['revision'=>$registered['revision'],'confirmed'=>true,'changes'=>[
+            ['code'=>$article['code'],'decision'=>'link','unit'=>$unit]
+        ]]);
+        $receipts=[];
+        foreach(['physical'=>'9','free'=>'0'] as $kind=>$qty){
+            $input=['kind'=>$kind,'as_of'=>$when,'rows'=>[$article+['quantity'=>$qty]]];
+            $preview=fv_inv_import_preview($db,$input);
+            verify($preview['ready']===1,'T12 reviewed mapping accepts '.$kind.' observation');
+            fv_inv_import_apply($db,$actor,$input+['confirmed'=>true,'fingerprint'=>$preview['fingerprint']]);
+            $receipts[$kind==='free'?'fv_inv_free_imports':'fv_inv_imports']=$preview['fingerprint'];
+        }
+        $ctx=fv_cat_text_context(fv_cat_detail($db,$id),'nl','',$registry);
+        $fields=array_replace(fv_cat_text_blank(),['title'=>'T12 ingevoerde titel','description'=>'T12 bewaard concept']);
+        fv_cat_text_save($db,$reviewer,$id,'nl','',['fields'=>$fields,'state'=>'draft','revision'=>$ctx['revision'],'basis_hash'=>$ctx['basis_hash']],$registry);
+        $image=fv_media_upload($db,$actor,['id'=>$id,'filename'=>'t12-fixture.webp','data'=>'UklGRjIAAABXRUJQVlA4ICYAAABwAQCdASoQABAAAIAOJYwCdAF1AAD+/uWlCMNGv8b/Vr5MhwAAAA==']);
+        fv_media_save($db,$reviewer,['id'=>$id,'unit'=>$unit,'channel'=>'finalvit','locale'=>'nl','action'=>'images_save',
+            'revision'=>fv_media_profile($db,$id)['revision'],'rule'=>['main'=>$image['id'],'gallery'=>[],'google'=>'website']],$registry);
+        fv_cat_lifecycle_change($db,$reviewer,['id'=>$id,'action'=>'availability','confirmed'=>true,
+            'revision'=>fv_cat_detail($db,$id)['product']['lifecycle_revision'],'state'=>'inactive','inactive_mode'=>'temporary']);
+
+        // Compare persisted rows, including binary image bytes, audit records and revision tokens.
+        // Source observations may refresh, their associations must stay identical.
+        $local=static function()use($db,$id,$unit,$article,$receipts):array{
+            $out=['master'=>fv_cat_query($db,'SELECT * FROM fv_catalog_master WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC),
+                'owners'=>fv_cat_query($db,'SELECT * FROM fv_catalog_identity_owners WHERE entity_id=? OR entity_id IN (SELECT id FROM fv_catalog_units WHERE product_id=?) ORDER BY entity_type,entity_id',[$id,$id])->fetchAll(PDO::FETCH_ASSOC),
+                'links'=>fv_cat_query($db,'SELECT source_id,product_id,unit_id,kind,locale,active FROM fv_catalog_records WHERE product_id=? ORDER BY source_id',[$id])->fetchAll(PDO::FETCH_ASSOC)];
+            foreach(['catalog_units','catalog_native_drafts','catalog_native_unit_selectors','catalog_native_history','catalog_plans',
+                     'catalog_texts','catalog_text_versions','media_profiles','media_versions','media_assets','catalog_lifecycle','catalog_lifecycle_history'] as $table){
+                $out[$table]=fv_cat_query($db,"SELECT * FROM fv_$table WHERE product_id=? ORDER BY 1,2",[$id])->fetchAll(PDO::FETCH_ASSOC);
+            }
+            foreach(['catalog_stock','inv_source','inv_free','inv_history','inv_exact_map'] as $table){
+                $out[$table]=fv_cat_query($db,"SELECT * FROM fv_$table WHERE unit_id=? ORDER BY 1",[$unit])->fetchAll(PDO::FETCH_ASSOC);
+            }
+            foreach(['inv_exact_articles','inv_exact_history'] as $table){
+                $out[$table]=fv_cat_query($db,"SELECT * FROM fv_$table WHERE code=? ORDER BY 1",[$article['code']])->fetchAll(PDO::FETCH_ASSOC);
+            }
+            foreach($receipts as $table=>$fingerprint)$out[$table]=fv_cat_query($db,"SELECT * FROM $table WHERE fingerprint=?",[$fingerprint])->fetch(PDO::FETCH_ASSOC);
+            return $out;
+        };
+        $accepted=$local();
+        foreach($accepted as $table=>$values)verify(!empty($values),'T12 fixture actually populated '.$table);
+        verify(array_column($accepted['owners'],'origin')===array_fill(0,4,'native'),'T12 master and three native unit owners present');
+        verify(array_map('intval',array_column($accepted['catalog_native_history'],'changed_by'))===[(int)$actor['id'],$reviewer['id']],'T12 both accepted edits audited in sequence');
+
+        putenv('HOLOMED_NATIVE_DRAFTS=0');
+        verify(!fv_cat_native_enabled(),'T12 compatible build has native editing paused');
+        fv_cat_schema($db);
+        $rows[992020][1]['name']='Changed Woo observation during pause';
+        $fetch=static function(array $credentials,?int $parent,int $page)use($rows):array{
+            verify($credentials===[]&&$page===1&&($parent===null||$parent===992020),'T12 fixture only, no connector credentials');
+            $batch=[];
+            foreach($rows as [$kind,$payload]){
+                if($parent===null?$kind==='product':($kind==='variation'&&$payload['parent_id']===$parent))$batch[]=$payload+['status'=>'publish'];
+            }
+            return ['rows'=>$batch,'total'=>count($batch),'pages'=>1];
+        };
+        $dir=fv_private_dir();$status=fv_cat_start($db,$dir);
+        foreach(['products','variations','variations','commit'] as $phase){
+            verify($status['phase']===$phase,'T12 expected '.$phase.' before next import step');
+            $status=fv_cat_step($db,$dir,[],$fetch);
+        }
+        verify($status['phase']==='complete'&&$status['staged_products']===2&&$status['staged_variations']===3,'T12 completed a full simulated Woo import');
+        $detail=fv_cat_detail($db,$id);
+        verify(array_column($detail['records'],null,'source_id')[992020]['payload']['name']===$rows[992020][1]['name'],'T12 new Woo observation really committed');
+        verify($local()===$accepted,'T12 paused import preserves all accepted local rows');
+        verify(fv_cat_native_draft_read($db,$id)['revision']===$second['revision']&&$detail['product']['name']==='T12 accepted name','T12 latest draft remains readable');
+        verify($detail['product']['lifecycle']['state']==='inactive'&&$detail['channels']===['finalvit'],'T12 inactive choice and channel plan retained');
+        verify(fv_cat_text_context($detail,'nl','',$registry)['fields']===$fields&&fv_media_view($db,$detail,$registry,$unit,'finalvit','nl')['effective']['main']===$image['id'],'T12 local text and variant image still resolve');
+        $stock=fv_inv_read($db);$free=fv_inv_free_read($db);
+        verify(fv_exact_records($db)[$article['code']]['unit']===$unit&&$stock[$unit]['provenance']['source']==='exact'&&$stock[$unit]['quantity']===9&&$free[$unit]['quantity']===0,'T12 linked physical and free stock remain distinct');
+        verify($stock[$family['unit_ids'][1]]['quantity']===null&&!isset($free[$family['unit_ids'][1]]),'T12 untouched stock remains unknown');
+        echo "AS-01 T12: current build paused, accepted local changes preserved through simulated full Woo reimport\n";
+    }finally{
+        if($previousFlag===false)putenv('HOLOMED_NATIVE_DRAFTS');else putenv('HOLOMED_NATIVE_DRAFTS='.$previousFlag);
+    }
+}
+
 function test_catalog_full_import(PDO $db,array $actor):void{
     fv_cat_schema($db);
     $native=fv_cat_native_draft_create($db,$actor,['name'=>'Synthetic own draft','form'=>'single','request_id'=>str_repeat('e',32)]);
@@ -69,6 +166,70 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     try{fv_cat_commit($db);throw new LogicException('Empty snapshot accepted');}
     catch(RuntimeException $e){verify($e->getMessage()==='source_snapshot_empty','Empty candidate rejected');}
     verify(fv_cat_product_exists($db,'woo-p-992012'),'Empty candidate preserved the last Woo source');
+
+    // A native family with three reviewed source links and an unrelated, ordinary Woo product.
+    // The associations are fixtures, not a workflow for creating or approving new links.
+    $family=fv_cat_native_draft_create($db,$actor,[
+        'name'=>'Synthetic central family','form'=>'variants','request_id'=>str_repeat('4',32),
+        'axes'=>[['key'=>'taste','label'=>'Taste','options'=>[
+            ['key'=>'neutral','label'=>'Neutral'],['key'=>'cinnamon','label'=>'Cinnamon'],['key'=>'chocolate','label'=>'Chocolate']
+        ]]],
+        'variations'=>[['taste'=>'neutral'],['taste'=>'cinnamon'],['taste'=>'chocolate']]
+    ]);
+    $parent=$fixture(992020,'Synthetic Woo family');
+    $parent['type']='variable';$parent['variations']=[992021,992022,992023];
+    $rows=[992012=>['product',$fixture(992012,'Ordinary Woo refresh')],992020=>['product',$parent]];
+    $link=static function(int $id,?string $unit,string $kind,array $payload)use($db,$family,$now):void{
+        fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?)',
+            [$id,$family['product_id'],$unit,'en',$kind,fv_cat_json($payload),$now]);
+    };
+    $link(992020,null,'product',$parent);
+    foreach($parent['variations'] as $i=>$sourceId){
+        $variation=['id'=>$sourceId,'parent_id'=>992020,'sku'=>'SYNTHETIC-'.$sourceId];
+        $rows[$sourceId]=['variation',$variation];
+        $link($sourceId,$family['unit_ids'][$i],'variation',$variation);
+    }
+    $stage=static function(array $rows)use($db):void{
+        $db->exec('DELETE FROM fv_catalog_stage');
+        foreach($rows as $id=>[$kind,$payload])fv_cat_query($db,'INSERT INTO fv_catalog_stage(source_id,kind,payload) VALUES(?,?,?)',[$id,$kind,fv_cat_json($payload)]);
+    };
+    $stage($rows);fv_cat_commit($db);
+    $detail=fv_cat_detail($db,$family['product_id']);
+    $expectedUnits=$family['unit_ids'];sort($expectedUnits);
+    verify(array_column($detail['units'],'id')===$expectedUnits&&$detail['product']['name']==='Synthetic central family','Source refresh leaves native family and all three unit IDs intact');
+    verify(fv_cat_detail($db,'woo-p-992012')['product']['name']==='Ordinary Woo refresh','Ordinary source-owned product still refreshes');
+    $state=static function()use($db):array{
+        $out=[];
+        foreach(['master'=>'id','units'=>'id','records'=>'source_id','identity_owners'=>'entity_type,entity_id','stock'=>'unit_id',
+                 'native_drafts'=>'product_id','native_unit_selectors'=>'unit_id','native_history'=>'id'] as $table=>$order){
+            $out[$table]=$db->query("SELECT * FROM fv_catalog_$table ORDER BY $order")->fetchAll(PDO::FETCH_ASSOC);
+        }
+        return $out;
+    };
+    $before=$state();
+    $reject=static function(array $candidate,string $code)use($db,$stage,$state,$before):void{
+        $stage($candidate);
+        try{fv_cat_commit($db);throw new LogicException('Unsafe candidate accepted: '.$code);}
+        catch(RuntimeException $e){verify($e->getMessage()===$code,'Expected '.$code.', got '.$e->getMessage());}
+        verify(!$db->inTransaction()&&$state()===$before,'Failed candidate preserves identities, owners, source observations, revisions, history and stock: '.$code);
+    };
+    $bad=$rows;unset($bad[992023]);$reject($bad,'incomplete_variation_list');
+    $bad=$rows;$bad[992021][1]['parent_id']=992012;$reject($bad,'incomplete_variation_list');
+    $bad=$rows;$bad[992020][1]['variations'][]=992022;$reject($bad,'invalid_variant_list');
+    $bad=$rows;unset($bad[992020][1]['variations'],$bad[992021],$bad[992022],$bad[992023]);$reject($bad,'invalid_variant_list');
+    $bad=$rows;$bad[992012][1]['id']=992091;$reject($bad,'source_id_mismatch');
+    $bad=$rows;$bad[992012][1]['type']='bundle';$reject($bad,'source_type_conflict');
+    $bad=$rows;$bad[992020][1]=$fixture(992020,'Cannot silently convert to simple');
+    unset($bad[992021],$bad[992022],$bad[992023]);$reject($bad,'source_identity_conflict');
+    $bad=$rows;$bad[992020][1]['variations']=[992021,992022];
+    $bad[992023]=['product',$fixture(992023,'Cannot reuse a variation as a product')];$reject($bad,'source_identity_conflict');
+    $bad=$rows;$bad[992020][1]['variations'][]=992024;
+    $bad[992024]=['variation',['id'=>992024,'parent_id'=>992020]];
+    $reject($bad,'native_source_link_conflict');
+    $stage($rows);fv_cat_commit($db);
+    verify(array_column(fv_cat_detail($db,$family['product_id'])['units'],'id')===$expectedUnits,'Valid retry keeps exactly the linked units');
+    test_catalog_paused_reimport($db,$actor,$family,$rows);
+    $db->exec('DELETE FROM fv_catalog_stage');
 
     // Simulate a mature catalogue with 22 active products and a truncated one-product response.
     for($i=0;$i<22;$i++){

@@ -13,12 +13,13 @@ if(!in_array($method,['GET','POST'],true)){header('Allow: GET, POST');fv_cat_rep
 try{
     $u=fv_user();if(!$u||(int)$u['must_change'])fv_cat_reply(401,['error'=>'login_required']);
     $admin=$u['role']==='admin';$dir=fv_private_dir();$db=fv_db();fv_cat_schema($db);fv_cat_content_schema($db);fv_media_schema($db);fv_inv_schema($db);
+    $nativeEnabled=$admin&&fv_cat_native_enabled()&&fv_cat_native_schema_ready($db);
     $groups=fv_cat_channels($dir);$registry=fv_cat_flat_channels($groups);
     if($method==='GET'){
         if(array_key_exists('lookup',$_GET)){
             if(!$admin)fv_cat_reply(403,['error'=>'admin_required']);
             if(!is_string($_GET['lookup']))throw new InvalidArgumentException('catalog_lookup');
-            fv_cat_reply(200,['lookup'=>fv_cat_candidates($db,$_GET['lookup'])]);
+            fv_cat_reply(200,['lookup'=>fv_cat_candidates($db,$_GET['lookup'],($_GET['name']??null)==='1')]);
         }
         $id=$_GET['id']??null;
         if($id!==null){
@@ -36,7 +37,7 @@ try{
             if(!$admin)foreach($detail['records'] as &$record){unset($record['payload']['business_meta']['_woosea_cost_of_good_sold']);}unset($record);
             fv_cat_reply(200,['detail'=>fv_inv_free_detail($db,$detail)]);
         }
-        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_inv_free_list($db,fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))),'trash'=>$admin?fv_cat_content_list($db,fv_cat_trash_list($db)):[],'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin,'can_native_create'=>$admin&&fv_cat_native_enabled()]);
+        fv_cat_reply(200,['status'=>fv_cat_status($db),'products'=>fv_inv_free_list($db,fv_media_list($db,fv_cat_content_list($db,fv_cat_list($db)))),'trash'=>$admin?fv_cat_content_list($db,fv_cat_trash_list($db)):[],'groups'=>$groups,'can_import'=>$admin&&fv_woo_read($dir)!==null,'can_edit'=>$admin,'can_native_create'=>$nativeEnabled]);
     }
     if(!$admin)fv_cat_reply(403,['error'=>'admin_required']);
     $host=strtolower((string)($_SERVER['HTTP_HOST']??''));
@@ -48,18 +49,23 @@ try{
     $action=$input['action']??'';
     // When native editing is paused, imported Woo products remain editable but native editorial data are read-only.
     $targetId=$input['id']??null;
-    if(!fv_cat_native_enabled()&&is_string($targetId)&&fv_cat_id($targetId)&&fv_cat_import_owner($db,'master',$targetId)==='native')fv_cat_reply(409,['error'=>'catalog_native_disabled']);
+    if(!$nativeEnabled&&is_string($targetId)&&fv_cat_id($targetId)&&fv_cat_import_owner($db,'master',$targetId)==='native')fv_cat_reply(409,['error'=>'catalog_native_disabled']);
 
     if($action==='native_draft_create'){
-        if(!fv_cat_native_enabled())fv_cat_reply(409,['error'=>'catalog_native_disabled']);
+        if(!$nativeEnabled)fv_cat_reply(409,['error'=>'catalog_native_disabled']);
         // Local concept only; no source write, publication, price, inventory or channel selection.
         if(!is_array($input['product']??null)||array_is_list($input['product']))throw new InvalidArgumentException('native_payload');
         fv_cat_reply(201,['native_draft'=>fv_cat_native_draft_create($db,$u,$input['product'])]);
     }
-    if($action==='native_draft_rename'){
-        if(!fv_cat_native_enabled())fv_cat_reply(409,['error'=>'catalog_native_disabled']);
+    if(in_array($action,['native_draft_rename','native_draft_update'],true)){
+        if(!$nativeEnabled)fv_cat_reply(409,['error'=>'catalog_native_disabled']);
         if(!is_string($input['id']??null)||!is_string($input['name']??null)||!is_string($input['revision']??null))throw new InvalidArgumentException('native_update_fields');
-        fv_cat_reply(200,['native_draft'=>fv_cat_native_draft_rename($db,$u,$input['id'],$input['name'],$input['revision'])]);
+        $basics=null;
+        if($action==='native_draft_update'){
+            if(!is_array($input['basics']??null))throw new InvalidArgumentException('native_update_fields');
+            $basics=$input['basics'];
+        }
+        fv_cat_reply(200,['native_draft'=>fv_cat_native_draft_update($db,$u,$input['id'],$input['name'],$input['revision'],$basics)]);
     }
     if(in_array($action,['availability','trash','restore'],true))fv_cat_reply(200,['lifecycle'=>fv_cat_lifecycle_change($db,$u,$input)]);
     if(in_array($action,['import_start','import_step'],true)){
@@ -78,7 +84,9 @@ try{
         $id=$input['id'];$locale=$input['locale'];$channel=$input['channel'];
         if($action==='text_suggest')fv_cat_reply(200,['suggestion'=>fv_cat_ai_suggest($db,$u,$id,$locale,$channel,$input,$registry)]);
         fv_cat_text_save($db,$u,$id,$locale,$channel,$input,$registry);
-        $detail=fv_cat_content_apply_title(fv_cat_detail($db,$id));$detail['product']=fv_media_thumbnail($db,$detail['product']);$detail['content_overview']=fv_cat_content_overview($detail,$registry);
+        $detail=fv_cat_content_apply_title(fv_cat_detail($db,$id));
+        $nativeDraft=fv_cat_native_draft_read($db,$id);if($nativeDraft!==null)$detail['native_draft']=$nativeDraft;
+        $detail['product']=fv_media_thumbnail($db,$detail['product']);$detail['content_overview']=fv_cat_content_overview($detail,$registry);
         fv_cat_reply(200,['detail'=>fv_inv_free_detail($db,$detail)]);
     }
     if($action==='stock'){
@@ -87,7 +95,10 @@ try{
         fv_cat_reply(409,['error'=>'inventory_conflict']);
     }
     throw new InvalidArgumentException('invalid_action');
-}catch(InvalidArgumentException|JsonException $e){fv_cat_reply(400,['error'=>'invalid_selection']);}
+}catch(InvalidArgumentException|JsonException $e){
+    if($e->getMessage()==='native_idempotency_conflict')fv_cat_reply(409,['error'=>'native_idempotency_conflict']);
+    fv_cat_reply(400,['error'=>'invalid_selection']);
+}
 catch(Throwable $e){
     $code=$e->getMessage();
     if(in_array($code,['catalog_busy','catalog_native_conflict','catalog_text_conflict','catalog_lifecycle_conflict','catalog_source_missing','catalog_product_trashed','catalog_redirect_invalid','catalog_redirect_in_use','catalog_redirect_scope'],true))fv_cat_reply(409,['error'=>$code]);

@@ -48,6 +48,11 @@ function test_catalog_content(PDO $db,array $actor):void{
     $save('de','',$de,'approved');
     verify(!$context('de')['stale']&&$context('de','amazon-de')['stale'],'Central review clears central stale only; channel review remains');
     verify((int)$db->query('SELECT COUNT(*) FROM fv_catalog_text_versions')->fetchColumn()===4,'Every saved text version retained');
+    foreach([$master['name'],$changed['title'],$de['title']] as $query){
+        $found=fv_cat_candidates($db,$query,true);
+        verify($found['total']===1&&$found['rows'][0]['id']===$id&&$found['rows'][0]['name']===$changed['title'],'Source name and approved central titles find the same product under its reviewed name');
+    }
+    verify(fv_cat_candidates($db,$override['title'],true)['total']===0,'A draft channel title is not a central catalogue name');
     $ctx=$context('de');$config=['key'=>'fixture-not-a-real-key-0000','model'=>'fixture-model','day'=>1,'month'=>2];
     $payload=fv_cat_ai_payload($config,$ctx,'','Keep it neutral');
     verify($payload['store']===false&&!str_contains(fv_cat_json($payload),$config['key']),'AI payload excludes secret and disables response storage');

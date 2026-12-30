@@ -336,10 +336,22 @@ function fv_tracking_transaction_match(array $active,array $woo,array $ga,string
     $out=['state'=>'error','reason'=>'reference_not_available','checked_at'=>gmdate('c')];
     try{
         $period=$ga['period']??null;$totals=$ga['tables']['totals']??[];
-        if(!is_array($period)||($woo['period']??null)!==$period||($woo['state']??null)!=='success'||($totals['state']??null)!=='success'||($totals['time_zone']??null)!=='Europe/Amsterdam'||($woo['time_zone']??null)!=='Europe/Amsterdam'||($active['fetched_at']??null)!==($woo['cache_fetched_at']??null))return $out;
+        if(!is_array($period)||($woo['period']??null)!==$period||!in_array($woo['state']??null,['success','partial'],true)||($totals['state']??null)!=='success'||($totals['time_zone']??null)!=='Europe/Amsterdam'||($woo['time_zone']??null)!=='Europe/Amsterdam'||($active['fetched_at']??null)!==($woo['cache_fetched_at']??null))return $out;
         $privateOrders=[];
         $reference=fv_tracking_woo_reference($active,$period,$privateOrders);
-        if($reference['state']!=='success'||$reference['orders']!==($woo['orders']??null)||$reference['by_currency']!==($woo['by_currency']??null))return $out;
+        // Recompute the same conservative subset, including every exclusion. A partial
+        // reference must never be promoted to complete or supplied with forged coverage.
+        // JSON preserves value types but treats 100.0 and 100 equally after archive storage.
+        foreach(['state','cache_fetched_at','period','time_zone','orders','by_currency','by_day','by_recorded_origin','excluded_ambiguous_payment_groups','unverified_records','invalid_records','refunded_status_records'] as $key){
+            if(!array_key_exists($key,$woo)||json_encode($reference[$key],JSON_THROW_ON_ERROR)!==json_encode($woo[$key],JSON_THROW_ON_ERROR))return $out;
+        }
+        $wooPartial=$reference['state']==='partial';
+        $wooExclusions=[
+            'ambiguous_payment_groups'=>$reference['excluded_ambiguous_payment_groups'],
+            'unverified_records'=>$reference['unverified_records'],
+            'invalid_records'=>$reference['invalid_records'],
+            'refunded_status_records'=>$reference['refunded_status_records'],
+        ];
         // Exact keys only: no stripping prefixes, matching on amount or guessing order IDs.
         foreach($active['rows'] as $id=>$row)if(fv_tracking_order_id($id)===null)return $out;
         $out['period']=$period;
@@ -358,6 +370,7 @@ function fv_tracking_transaction_match(array $active,array $woo,array $ga,string
         if(!is_array($rows)||!array_is_list($rows)||count($rows)>$limit||!is_int($count)||$count<count($rows)||array_column($d['dimensionHeaders']??[],'name')!==['date','transactionId']||array_column($d['metricHeaders']??[],'name')!==['ecommercePurchases'])return $out;
         $meta=$d['metadata']??[];
         $flags=[
+            'woo_reference_partial'=>$wooPartial,
             'thresholded'=>!empty($meta['subjectToThresholding']),
             'sampled'=>!empty($meta['samplingMetadatas']),
             'other_row'=>!empty($meta['dataLossFromOtherRow']),
@@ -390,6 +403,7 @@ function fv_tracking_transaction_match(array $active,array $woo,array $ga,string
         $flags['totals_mismatch']=abs($purchaseEvents-$expected)>0.001;
         $complete=!in_array(true,$flags,true);
         return ['state'=>$complete?'success':'partial','checked_at'=>gmdate('c'),'period'=>$period,'flags'=>$flags,
+            'woo_reference_state'=>$reference['state'],'woo_reference_exclusions'=>$wooExclusions,
             'woo_reference_orders'=>count($privateOrders),'ga4_purchase_events_in_rows'=>$purchaseEvents,'ga4_expected_purchase_events'=>$expected,
             'ga4_distinct_numeric_ids'=>count($seen),'matched_woo_orders'=>count($matched),
             'woo_orders_not_seen_in_rows'=>count($privateOrders)-count($matched),
@@ -398,6 +412,6 @@ function fv_tracking_transaction_match(array $active,array $woo,array $ga,string
             'ga4_events_without_usable_order_id'=>$unusableEvents,
             'ga4_events_outside_woo_reference'=>$outsideEvents,'ga4_distinct_ids_outside_woo_reference'=>count($distinctOutside),
             'ga4_events_unknown_to_woo_cache'=>$unknownEvents,'ga4_distinct_ids_unknown_to_woo_cache'=>count($distinctUnknown),
-            'definition'=>'Exacte vergelijking van numerieke Woo-order-ID met GA4 purchase transactionId binnen dezelfde 28 dagen. Niet-gevonden IDs zijn niet automatisch gemiste aankopen: eventdatum, toestemming, modellering, refunds, alternatieve ID-formaten en dekking kunnen verschillen. Geen individuele IDs opgeslagen of geëxporteerd.'];
+            'definition'=>'Exacte vergelijking van numerieke Woo-order-ID met GA4 purchase transactionId binnen dezelfde 28 dagen. Woo-aantallen betreffen alleen de eenduidige referentie; uitgesloten betaalgroepen en onzekere/ongeldige records worden niet gematcht of geschat. Een gedeeltelijke Woo-referentie geeft altijd een gedeeltelijke vergelijking. Niet-gevonden IDs zijn niet automatisch gemiste aankopen: eventdatum, toestemming, modellering, refunds, alternatieve ID-formaten en dekking kunnen verschillen. Geen individuele IDs opgeslagen of geëxporteerd.'];
     }catch(Throwable $e){return $out;}
 }

@@ -30,6 +30,13 @@ Lees samen met:
 
 Een vermelding in deze roadmap betekent niet dat een functie bestaat. Per werkpakket onderscheiden we: **onderzocht, besloten, ontwikkeld, getest, samengevoegd, gedeployed en in productie geverifieerd**. De laatste vijf statussen blijven leeg tot er aantoonbaar bewijs is.
 
+### Actualisering technische uitvoeringsstand · 23 december 2026
+
+- De AS-00-bronproeven en veldtypes staan op main via [#59](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/59); zie [AS-00 identiteits- en broncontract](HOLOMED-AS00-IDENTITY-CONTRACT.md). B01-B04 zijn **niet** definitief goedgekeurd.
+- Een *losse, niet aangesloten* AS-03-mapping-dryrun met synthetische testen staat op main via [#61](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/61); zie [AS-03 bewijsgrenzen](HOLOMED-AS03-MAPPING-DRYRUN.md). Dit bewijst geen bestaande marketplace-integratie, geen echte producttoelating en geen publicatie.
+- AS-01/02-native basis, importbescherming en eerste invoerflow staan **uitsluitend op concept-PR [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60)**, met standaard uitgeschakelde nieuwe schrijfroute. Volledige migratie/terugval, organisatorische scope, bron- en veldcontract, echte medewerkeracceptatie en consistent releaseschema blijven vrijgavevoorwaarden.
+- Geen nieuwe portalrelease of onafhankelijke productiecheck door deze ontwikkeling. B10/#56 SEO nog steeds geparkeerd; zeven masterprioriteiten onveranderd.
+
 ## 2. Nulmeting: wat bestaat daadwerkelijk?
 
 Gecontroleerde hoofdversie: **rc.34**, samengevoegd via [PR #55](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/55) in commit **acb13aebad70be38e440f9ef611140a1cd20d42b**. Validate, auth en browser slaagden op PR-head **e3c002cb4cf2501c8feaa9f29f67d86eed882fdc**, [run 51375908817](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51375908817). Dit bewijst de bestaande release, niet de toekomstige functies hieronder. Laatste onafhankelijke productiecontrole in dit werkdossier: rc.32; rc.33/rc.34-deployment niet onafhankelijk bevestigd.
