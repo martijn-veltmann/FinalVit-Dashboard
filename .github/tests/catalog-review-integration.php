@@ -93,6 +93,11 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
             test_review_races($db,$peer,$rows,$en,$nl,$uid,$open,$decide,$import,$snapshot);
             require_once __DIR__.'/catalog-coverage-evidence.php';
             test_coverage_import($db,$peer,$rows,$en,$nl,$open,$import,$snapshot);
+            require_once __DIR__.'/../assortment/catalog-preflight.php';
+            require_once __DIR__.'/catalog-preflight-smoke.php';
+            require_once __DIR__.'/catalog-preflight-integration.php';
+            test_catalog_preflight();
+            test_preflight_import($db,$peer,$rows,$en,$nl,$import,$snapshot);
         }
     }finally{
         $_COOKIE=$cookies;
