@@ -1055,7 +1055,7 @@ function draw(){
  }
  if(state.detail){
   const p=state.detail.product;
-  const back=button(state.newProduct?t("‹ Terug naar invoer","‹ Back to draft","‹ Zurück zur Eingabe"):t("‹ Terug naar assortiment","‹ Back to catalogue","‹ Zurück zum Sortiment"),()=>{
+  const back=button(!limited&&state.tab==="finalvit"?"‹ FinalVit":state.newProduct?t("‹ Terug naar invoer","‹ Back to draft","‹ Zurück zur Eingabe"):t("‹ Terug naar assortiment","‹ Back to catalogue","‹ Zurück zum Sortiment"),()=>{
    if(state.busy)return;
    if(state.renameDraft&&nativeChanged(state.renameDraft,state.detail.native_draft.spec)&&!window.confirm(t("Wijzigingen verwerpen?","Discard your changes?","Änderungen verwerfen?")))return;
    if(!limited&&hasChanges()&&!window.confirm(t("Niet-opgeslagen kanaalkeuze verwerpen?","Discard unsaved channel selection?","Nicht gespeicherte Kanalauswahl verwerfen?")))return;
@@ -1077,7 +1077,11 @@ function draw(){
   root.append(top);
  }else if(!state.newProduct){
   const items=[["products",t("Producten","Products","Produkte")],["channels",t("Verkoopkanalen","Sales channels","Vertriebskanäle")],["publications",t("Publicaties","Publications","Veröffentlichungen")]];if(state.data.can_edit)items.push(["trash",t("Prullenbak","Trash","Papierkorb")]);
-  root.append(importHeader(),tabs(items,state.tab,changeTab));
+  const web=options.admin && options.finalvitWorkspace && window.HolomedFinalVit;
+  if(web)items.splice(1,0,["finalvit",t("Webshops · FinalVit","Webshops · FinalVit","Webshops · FinalVit")]);
+  if(state.tab==="finalvit" && !web)state.tab="products";
+  if(state.tab!=="finalvit")root.append(importHeader());
+  root.append(tabs(items,state.tab,changeTab));
   if(state.tab==="products"&&state.data.can_native_create&&!state.newProduct)root.append(node("div","hc-product-tools",button(t("+ Nieuw product","+ New product","+ Neues Produkt"),nativeStart,"hc-primary")));
   if(state.tab==="products"){overviewRoot=tx("div",null,"hi-catalog-strip");root.append(overviewRoot);void window.HolomedInventory.mountOverview(overviewRoot,inventoryConfig(),"catalog")}
  }
@@ -1088,6 +1092,12 @@ function draw(){
  if(state.detail){if(state.renameDraft)nativeRenamePanel(body);else detailView(body);return}
  if(state.newProduct){nativeEditor(body);return}
  if(limited){listProducts(body);return}
+ if(state.tab==="finalvit"){
+  window.HolomedFinalVit.render(body,{request:options.request,t:options.t,
+   product:(id,tab)=>openProduct(id,tab),
+   inventory:(p,u)=>window.HolomedInventory.open(inventoryConfig(),p,u)});
+  return
+ }
  if(state.tab==="trash"){if(state.data.can_edit)listTrash(body);return}
  if(state.data.status.phase==="failed")body.append(node("div","hc-alert",tx("strong",t("Import niet voltooid","Import incomplete","Import nicht abgeschlossen")),muted(t("De vorige catalogus blijft behouden. Foutcode: ","The previous catalogue is preserved. Error code: ","Der vorherige Katalog bleibt erhalten. Fehlercode: ")+dash(state.data.status.error_code))));
  if(state.tab==="channels"){body.append(muted(t("Kandidaatkanalen, gegroepeerd voor eenvoudige selectie. Geen bevestigde API-verbindingen.","Candidate channels grouped for easy selection. No confirmed API connections.","Kandidatenkanäle für einfache Auswahl gruppiert. Keine bestätigten API-Verbindungen.")));drawGroups(body,false);return}

@@ -4,6 +4,10 @@
 
 ## Start hier in ChatGPT Work
 
+### #70 · 30 december 2026 · stop na de huidige portaalstap
+
+De eigenaar vraagt één [technische overdracht voor centrale regie](FINALVIT-NEW-REGIEOVERDRACHT.md). Deze branch bevat een standaard uitgeschakelde FinalVit-conceptselectie in het bestaande assortiment. Geen uitrol, samenvoeging, echte voorraadmutatie of publicatie. Geen volgende fase gestart. Behoud de prioriteiten van #51, het eigenaarschap van #57 en de pauze van de overdrachtschat. Hervatten en de volgorde van integratie vereisen nieuw mandaat.
+
 ### FinalVit · 30 december 2026 · D04 en T01–T04
 
 [Actuele broncontrole en hervatpunt](FINALVIT-BRONCONTROLE-2026-12-30.md) bij [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51). Hoogste open punt blijft Shopping. Acht afkeuringen sluiten exact aan op acht ontbrekende beeldbijlagen, met een aanvullende beleidsmelding in beide talen. Geen herstel uitgevoerd. GTM web v23 en server v5 opnieuw bevestigd. De privévergelijking toont ontbrekende aankopen ondanks lokale markers. [PR #67](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/67) voegt dagelijkse eventwaarden toe in rc.36. Ingelogd rc.34 bevestigd. Automatische ronde #3520 werkte de 13 FinalVit-bronnen bij. Jaaromzet blijft gedeeltelijk wegens uitgesloten records. De versie van de worker is nog onbekend. Cloud86 blijft een afzonderlijke eigenaarshandeling.
