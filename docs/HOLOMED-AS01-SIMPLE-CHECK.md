@@ -18,6 +18,14 @@ De query haalt alle artikelen van de master op, tot maximaal twee. Een tweede ar
 
 ## Test en grenzen
 
-De [MariaDB-proef](../.github/tests/catalog-simple-link-integration.php) gebruikt synthetische gegevens via de bestaande catalogustest in `catalog-lifecycle-integration.php`. Ze toetst onder meer een verkeerde organisatie, ander account, nummeralias, verkeerd producttype, ontbrekende master en verwisselde of extra artikelen. Alleen de testopstelling verandert rijen in de tijdelijke CI-database en draait haar transactie terug. Controleer de uitslag op de actuele PR-commit.
+De [MariaDB-proef](../.github/tests/catalog-simple-link-integration.php) gebruikt synthetische gegevens via de bestaande catalogustest in `catalog-lifecycle-integration.php`. Ze toetst onder meer een verkeerde organisatie, ander account, nummeralias, verkeerd producttype, ontbrekende master en verwisselde of extra artikelen. De testopstelling legt eerst vijf eigen rijen vast zodat een tweede verbinding ze kan lezen. Na afloop verwijdert de proef precies deze vijf rijen.
 
-De controle kan de betrouwbaarheid van de aangeleverde bewijsstukken en gebruikersrechten niet zelfstandig vaststellen. Het resultaat geldt voor één leesmoment. Het geeft geen toestemming om te schrijven en bewijst geen veilige migratie, herimport of herstel. De volgende stap vraagt geautoriseerde bron- en organisatietoewijzingen en toetsing onder dezelfde vergrendeling als de import. [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) en #63 blijven afzonderlijk in beoordeling.
+### Gelijktijdige wijzigingen
+
+De gewone leescontrole geeft een momentopname. De aanvullende proef gebruikt twee onafhankelijke verbindingen onder `REPEATABLE READ`. De tweede verbinding wijzigt de koppeling of voegt een inactief artikel aan hetzelfde product toe. Binnen de oorspronkelijke transactie kan een gewone lezing nog de oude situatie tonen. De nieuwe controle moet beide veranderingen direct onderkennen en de toewijzing afwijzen.
+
+De aanroeper opent en beëindigt de transactie. De controle gebruikt eerst de bestaande vergrendeling van de hele productlijst en leest daarna de bronregel en bijbehorende artikelen opnieuw met `FOR UPDATE`. Zolang de controle de rijen vasthoudt, moeten vier concurrerende wijzigingen op de wachttijdgrens stuiten. Na vrijgave moet elk van die wijzigingen alsnog lukken.
+
+De proef toont het gedrag op deze testdatabase en bij dit isolatieniveau. De brede vergrendeling kan andere gebruikers ophouden. Meet dat effect vóór eventuele integratie bij een groter assortiment. De werkelijke import en het portaal blijven ongewijzigd.
+
+Verifieer vervolgens de herkomst van de toewijzingen en de echte accountrechten. Een controle van testgegevens bewijst geen bevoegdheid om te schrijven. [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) en #63 blijven afzonderlijk in beoordeling.
