@@ -1,30 +1,27 @@
-# AS-01 · Externe bronreferenties — geïsoleerd contract
+# AS-01 · Externe bronreferenties
 
-**23 december 2026 · H02 · niet aangesloten runtime-bouwsteen.**
+**H02 · 30 december 2026 · [PR #63](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/63) · geïsoleerde proef**
 
-## Aanleiding
+De huidige FinalVit-import gebruikt numerieke WooCommerce-ID’s. Twee winkels kunnen hetzelfde nummer aan verschillende artikelen toekennen. Daarom bewaart `portal-catalog-source-refs.php` in `fv_catalog_external_refs` één koppeling per combinatie van organisatie, connector, account, objecttype en externe ID. Het portaal en de import roepen deze functies nog nergens aan.
 
-De bestaande FinalVit-bronprojectie gebruikt WooCommerce-integer-IDs. Een multifunctioneel Holomed-assortiment moet dezelfde externe ID in verschillende organisaties, connectoraccounts en objecttypen kunnen onderscheiden. Een SKU of EAN bewijst geen unieke identiteit en mag geen automatische samenvoeging starten.
+## Identiteit en organisatie
 
-## Gegevenscontract
+- De externe ID is een geldige UTF-8-tekenreeks van maximaal 191 bytes. `VARBINARY(191)` bewaart hoofdletters, voorloopnullen en afsluitende spaties exact. Lege ID’s, uitsluitend witruimte en ASCII-stuurtekens worden geweigerd.
+- Iedere verwijzing wijst naar één bestaande master of verkoopbare unit. De aanvullende tabel `fv_catalog_master_organizations` koppelt in deze proef één bestaande master aan één expliciet vastgelegde organisatie. Een verwijzing naar `fv_catalog_master.id` bewaakt het bestaan van de master. Een unit volgt de organisatie van haar master via `fv_catalog_units.product_id`.
+- De tabellen starten leeg. Er is geen standaardorganisatie of automatische toewijzing op basis van WooCommerce, SKU, EAN of bronhouder. Alleen de synthetische proef vult de organisatietabel. De inrichting en goedkeuring van werkelijke toewijzingen blijven open.
+- Bij koppelen vergrendelt de functie de doelrelatie. Een ontbrekend doel, een onbekende organisatie of een doel van een andere organisatie geeft `source_ref_target`. Bij opzoeken geeft een werkelijk ontbrekende koppeling `null`. Een bestaande koppeling waarvan de unit is verdwenen of de organisatie is veranderd geeft een fout, zodat de aanroeper geen vervangend product maakt.
+- Een toekomstige aanroeper moet de rechten van de gebruiker voor organisatie en bronaccount vooraf controleren, ook bij lezen. Deze functies vormen geen publieke API. Een geldige identiteit zegt niets over verkoopbaarheid, voorraad of publicatietoestemming.
 
-`portal-catalog-source-refs.php` introduceert een additieve, nog **niet automatisch aangeroepen** MariaDB-tabel `fv_catalog_external_refs`. De samengestelde sleutel is:
+## Transacties en herhaling
 
-`organization_id + connector + account_id + object_type + external_id`.
+Roep `fv_cat_schema()` en daarna `fv_source_ref_schema()` aan buiten de importtransactie. De laatste weigert een actieve transactie vanwege het risico op een impliciete commit door MariaDB. Gebruik de bestaande PDO-configuratie met uitzonderingen bij databasefouten.
 
-- `external_id` is een op geldige UTF-8 gecontroleerde, **byte-exacte** string in een `VARBINARY(191)`-sleutel. Hoofdletters, voorloopnullen en zelfs afsluitende spaties blijven onderscheiden, zonder afhankelijkheid van databasecollaties.
-- `internal_kind` is `master` of `unit`; `internal_id` is een stabiele Holomed-identiteit.
-- Bestaande koppelingen zijn idempotent opnieuw vast te leggen en behouden eerste waarneming. Een verzoek om dezelfde bronidentiteit stilzwijgend naar een ánder Holomed-artikel te verplaatsen geeft `source_ref_conflict`.
-- De functie voert geen online bronactie uit, leest geen klantgegevens, koppelt niet op SKU/GTIN en maakt geen nieuwe interne producten aan.
-- Organisatie-/rechtencontrole is expliciet de verantwoordelijkheid van een toekomstige geauthenticeerde aanroeper; **dit contract mag niet rechtstreeks als publieke API worden ontsloten**.
-- De functies werken transactioneel en gebruiken een unieke databasesleutel ter bescherming tegen gelijktijdige dubbele links.
+`fv_source_ref_bind()` start zelfstandig een transactie of gebruikt binnen een bestaande transactie een eigen savepoint. De aanroeper behoudt de beslissing over de volledige import. Bij een conflict moet de import stoppen en de aanroeper het geheel terugdraaien. Controleer na een databasefout of de transactie nog actief is. Een deadlock kan de hele transactie beëindigen.
 
-## Synthetische MariaDB-proeven
+Alleen een dubbele sleutel leidt tot een controle op herhaling. Dezelfde identiteit behoudt de eerste waarneming en de laatste waarneming kan niet teruglopen. Een afwijkend doel of doeltype geeft `source_ref_conflict` zonder de bestaande verwijzing te overschrijven.
 
-`.github/tests/catalog-source-refs-integration.php`, uitgevoerd via de bestaande `auth-smoke.php`, controleert gescheiden organisaties, Woo-/Amazon-connectoren, verschillende accounts, `product` versus `variation`, behoud van voorloopnullen/hoofdletters/afsluitende spaties, idempotentie, conflicten zonder overschrijving en afwijzen van ongeldige scopes.
+## Bewijs en grenzen
 
-## Niet afgeleid of vrijgegeven
+De MariaDB-proef in `.github/tests/catalog-source-refs-integration.php` draait via `auth-smoke.php`. Ze toetst gescheiden organisaties, accounts, connectoren en objecttypen, exacte ID’s, ongeldige invoer, ontbrekende doelen, organisatiewijziging, conflict, herhaling en terugdraaien binnen een grotere transactie. Controleer de testuitslag op de actuele PR-commit. Dit betreft synthetische gegevens en één databaseverbinding.
 
-Dit is **nog geen migratie van bestaande Woo-records** en biedt geen werkend marketplace-verbindingsscherm, geen source-snapshotbeheer, geen rechtenmodel per organisatie, geen Woo- of Amazon-write, geen automatische productsamenvoeging, geen terugvalbewijs en geen productie-gecontroleerde schaal. De bestaande `fv_catalog_records` blijven voorlopig leidend voor de huidige WooCommerce-import; fysieke omzetting naar een nieuwe structuur vereist een afzonderlijke geteste compatibiliteitsmigratie.
-
-De onafhankelijke bouwsteen wordt pas geïntegreerd wanneer AS-01 eigenaarschap, historiek, multi-account-importscopes en rollbacktest aantoonbaar zijn afgesloten. #56/B10 blijft geparkeerd, zeven hoofdprioriteiten blijven ongewijzigd.
+De bescherming van native concepten bij Woo-herimport is apart in [PR #60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) in ontwikkeling. Vóór integratie moet voor eenvoudige Woo-producten de relatie tussen één externe ID en zowel de master als haar unit expliciet zijn vastgelegd. De huidige `fv_catalog_records` blijven intact. Er is nog geen migratie, volledige import per bronaccount, proef met gelijktijdige verbindingen, gecontroleerde eigenaarsoverdracht of herstelbewijs met tussentijdse wijzigingen. Geen externe writes, release of Cloud86-uitrol. De zeven projectprioriteiten en de parkeerstatus van #56/B10 blijven gelden.
