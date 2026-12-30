@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { preview } from './preview.mjs';
 import { publication } from './fixture.mjs';
 import { checkpoints, initialize } from './checkpoint.mjs';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -19,8 +19,13 @@ test('private storefront', {skip:!dir}, async t => {
   t.after(() => rmSync(temp,{recursive:true,force:true}));
   initialize(...files);
   let journal = checkpoints(...files);
-  const launch = () => preview(dir,0,(scenario,links) => publication(links,
-    scenario === 'normal' ? liveCase : scenario,start,revision),journal);
+  const rehearsal = process.env.FV_PHP_REPLAY
+    ? JSON.parse(readFileSync(process.env.FV_PHP_REPLAY,'utf8')) : null;
+  const launch = () => preview(dir,0,(scenario,links) => {
+    const name=scenario === 'normal' ? liveCase : scenario;
+    if (rehearsal) return rehearsal[name][revision];
+    return publication(links,name,start,revision);
+  },journal);
   let server = await launch();
   let browser;
   try {

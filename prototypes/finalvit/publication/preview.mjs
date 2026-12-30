@@ -56,6 +56,13 @@ async function assets(dir) {
   return { html, script, mapping, data, engine };
 }
 
+// Only the approved local preview. The rehearsal producer has its own catalogue
+// and stock logic. Pass it only the matching presentation fields.
+export async function presentation(dir) {
+  const { mapping } = await assets(dir);
+  return mapping.map(({refs,title,media,priceMinor})=>({refs,title,media,priceMinor}));
+}
+
 export async function preview(dir, port = 0, source, journal) {
   const { html, script, mapping, data, engine } = await assets(dir);
   const { readers, provider } = await laboratory(mapping,source,journal);

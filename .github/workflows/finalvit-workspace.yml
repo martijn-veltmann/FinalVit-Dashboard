@@ -1,7 +1,7 @@
 name: FinalVit workspace checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, codex/holomed-fase1-regie-3012]
     paths:
       - '*finalvit*.php'
       - 'holomed-finalvit.*'
@@ -13,6 +13,7 @@ on:
       - 'portal-view.php'
       - 'index.html'
       - 'prototypes/finalvit/publication/**'
+      - 'prototypes/finalvit/holomed/**'
       - '.github/tests/finalvit-workspace*'
       - '.github/workflows/finalvit-workspace.yml'
 permissions:
@@ -53,6 +54,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
       - name: PHP and MariaDB
         run: |
           if ! php -m | grep -qi pdo_mysql; then
@@ -60,6 +64,10 @@ jobs:
             sudo apt-get install -y php-mysql
           fi
           php .github/tests/finalvit-workspace.php
+      - name: Read the two-language PHP publication in the shop
+        run: |
+          test -s "$RUNNER_TEMP/fv-lab-pair.json"
+          FV_LAB_PAIR="$RUNNER_TEMP/fv-lab-pair.json" node --test prototypes/finalvit/holomed/chain.test.mjs
       - name: Native workspace
         run: |
           node --check holomed-finalvit.js

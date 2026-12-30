@@ -21,11 +21,28 @@
 .hf-edit{padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .hf-edit input[type=number]{width:90px}
 .hf-edit input[type=checkbox]{width:17px;height:17px}
-.hf-edit .hf-value{min-width:102px;font-variant-numeric:tabular-nums}
-.hf-edit .hf-value .hc-muted{font-size:11px}
+.hf-web .hf-value{font-variant-numeric:tabular-nums}
+.hf-edit .hf-value{min-width:102px}
+.hf-web .hf-value .hc-muted{font-size:11px}
 .hf-edit td:last-child button{white-space:nowrap}
 .hf-edit .hc-muted{overflow-wrap:anywhere}
 .hf-edit summary{font-weight:600;margin-bottom:6px}
+.hf-panel,.hf-selection,.hf-stock{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.hf-signals{display:flex;flex-wrap:wrap;gap:6px}
+.hf-web .hf-switch{gap:4px;padding:3px;border-radius:8px;background:var(--surface-soft);justify-self:start}
+.hf-switch button,.hf-signals button,.hf-actions button{font-size:12px;white-space:normal;min-height:34px;padding:6px 10px}
+.hf-switch button{font-size:13px;border:1px solid transparent;background:transparent;color:inherit}
+.hf-signals b{margin-inline-start:7px;font-variant-numeric:tabular-nums}
+.hf-web button[aria-pressed=true]{color:var(--green);background:var(--green2);border-color:var(--green);font-weight:650}
+.hf-stock-row{display:grid;grid-template-columns:minmax(140px,2fr) repeat(4,minmax(90px,1fr)) auto;gap:10px;padding:14px;align-items:start;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hf-stock-row+.hf-stock-row{border-top:1px solid var(--line)}
+.hf-stock-row .hf-flag{border-inline-start:3px solid var(--amber);padding-inline-start:7px}
+.hf-stock-row .hf-actions{display:grid;gap:5px}
+@media(max-width:1100px){
+ .hf-stock-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .hf-stock-row .hf-identity,.hf-stock-row .hf-actions{grid-column:1/-1}
+ .hf-stock-row .hf-actions{display:flex;flex-wrap:wrap}
+}
 @media(max-width:720px){
  .hf-web.hc-body{padding:12px}
  .hf-web .hf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -37,4 +54,7 @@
  .hf-product>summary:after{grid-column:3;grid-row:1}
  .hf-edit{padding:12px}
  .hf-web .hc-filters input{flex-basis:100%}
+ .hf-switch button,.hf-signals button,.hf-actions button{min-height:40px}
+ .hf-stock-row{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+ .hf-stock-row .hf-actions button{flex:1}
 }
