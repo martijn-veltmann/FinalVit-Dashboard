@@ -145,6 +145,9 @@ function test_resume_import(PDO $db,PDO $peer,array $valid,array $manifest,calla
         require_once __DIR__.'/catalog-resume-races.php';
         test_resume_races($db,$peer,$dir,[array_values($valid),$manifest,$scope,'control'],
             [array_values($changed),$manifest,['revision'=>'v2']+$scope,'protected'],$snapshot,$counter);
+        require_once __DIR__.'/catalog-import-receipt.php';
+        test_import_receipts($db,$peer,$dir,[array_values($valid),$manifest,$scope,'receipt-A'],
+            [array_values($changed),$manifest,['revision'=>'v2']+$scope,'receipt-B'],$snapshot,$counter);
     }finally{
         if($trigger)$db->exec('DROP TRIGGER ci_resume_mark');
         if($table)$db->exec('DROP TABLE ci_resume_proof');

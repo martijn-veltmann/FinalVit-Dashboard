@@ -41,8 +41,18 @@ De nulmeting gebruikt de bestaande importstappen. De aanvullende vergrendeling s
 
 **Controle van de telling.** De proef telt ingevoegde regels in de tussenopslag, definitieve verwerkingen en opnieuw geactiveerde bronregels binnen de transacties. Teruggedraaide pogingen tellen daardoor niet mee. Na de nulmeting roept de proef de opslagfunctie één keer rechtstreeks aan met dezelfde gegevens. Zo meet ze of een dubbele opslag zichtbaar zou zijn bij een gelijk eindresultaat. De tellers moeten twee verwerkingen en 512 heractiveringen bij 256 regels tonen. Deze extra aanroep is bewust afgedwongen. In de beschermde ronde moeten de tellers met één verwerking en 256 heractiveringen toenemen.
 
+## Verloren bevestiging tijdens een volgende import
+
+De huidige voortgang hoort bij de lopende import. Zodra ronde B begint, verdwijnt de eindtijd van A uit die voortgang. De [proef met historische bevestigingen](../.github/tests/catalog-import-receipt.php) laat zien dat het opnieuw aanroepen van de gewone vervolgstap dan de eerste pagina van B kan verwerken. Gebruik voor het opvragen van een eerdere uitkomst alleen een leesfunctie.
+
+De proef registreert vóór een opdracht een aanvraagnummer, aanvrager, bron, ronde, stap en vergelijking met de gecontroleerde aanlevering. Een open aanvraag bewijst nog geen succes. De database legt het resultaat vast binnen dezelfde transactie als de bijbehorende importstap. Bij uitval vóór afronding ontbreekt de bevestiging. Een tweede proces dat direct na succesvolle opslag stopt, laat de bevestiging wel achter.
+
+Een onafhankelijke verbinding zoekt de bevestigingen van pagina twee en de afronding van A op. Dat gebeurt bij het begin van B, na de eerste pagina, tijdens een open schrijftransactie, vóór de varianten, vlak vóór de definitieve opslag en na afloop. De proef vergelijkt telkens alle importgegevens, de tussenopslag, positie, historie, rechten en tellers vóór en na het lezen. De twee afrondingen moeten ook bij hetzelfde stapnummer en dezelfde aantallen afzonderlijk herkenbaar blijven.
+
+De leesopdracht controleert de huidige bevoegdheid van de oorspronkelijke aanvrager. Een verkeerde organisatie, koppeling, account, aanvrager, ronde, stap, aanvraag of versie geeft geen informatie over een eerdere verwerking. Na intrekking van de toestemming geldt hetzelfde. De proeftabellen bevatten geen artikelinhoud, inloggegevens of klantinformatie.
+
 ## Open vóór toepassing
 
 Dit is alleen testcode in concept-PR #60. De volledige oorspronkelijke aanlevering is beschikbaar in de proef. Er is geen winkel benaderd. De proef bewijst geen consistente verzameling van wijzigende winkelpagina’s en geen herstel na uitval van de databaseserver.
 
-Toets vervolgens hoe een aanvrager na een verloren antwoord dezelfde ronde en stap kan herkennen, ook als iemand intussen een nieuwe ronde heeft gestart. Onderzoek welk onafhankelijk bewijs van een onveranderlijke bronversie werkelijk beschikbaar is. Een opgeslagen paginanummer alleen is onvoldoende om verder te gaan.
+De bevestigingen en toegangsregels bestaan alleen in de tijdelijke testdatabase. Onderzoek hoe lang een bevestiging beschikbaar moet blijven en wat er bij verlopen of ontbrekend bewijs gebeurt. Voorkom dat een onbekende uitkomst een nieuwe schrijfopdracht veroorzaakt. Toets daarnaast de werkelijke bevoegdheden en welk onafhankelijk bewijs van één onveranderlijke bronversie beschikbaar is.

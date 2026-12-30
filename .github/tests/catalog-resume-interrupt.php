@@ -37,9 +37,13 @@ if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
         $_SERVER['DOCUMENT_ROOT']=realpath(__DIR__.'/../..');
         require_once __DIR__.'/../../portal-auth.php';
         require_once __DIR__.'/../../portal-catalog.php';
-        [$dir,$request,$point]=json_decode(stream_get_contents(STDIN,1000001),true,64,JSON_THROW_ON_ERROR);
+        [$dir,$request,$point,$receipt]=json_decode(stream_get_contents(STDIN,1000001),true,64,JSON_THROW_ON_ERROR);
         $db=fv_db();
         test_resume_scope($db,$dir,$request,$point);
+        if($receipt!==null){
+            if(!is_string($receipt)||!preg_match('/^[a-f0-9]{32}$/D',$receipt))exit(6);
+            fv_cat_query($db,'SET @ci_receipt=?',[$receipt]);
+        }
         $db->exec('SET SESSION innodb_lock_wait_timeout=8');
         $written=false;
         $hook=static function(string $sql)use($point,&$written):void{
@@ -65,10 +69,10 @@ if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
     exit(5);
 }
 
-function test_resume_interrupt(PDO $db,string $dir,array $request,string $point):void{
+function test_resume_interrupt(PDO $db,string $dir,array $request,string $point,?string $receipt=null):void{
     test_resume_scope($db,$dir,$request,$point);
-    // Only the synthetic page, temporary lock directory and stop point cross the pipe.
-    $payload=json_encode([$dir,$request,$point],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION);
+    // The optional fixture request ID identifies a write. It never grants access.
+    $payload=json_encode([$dir,$request,$point,$receipt],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION);
     verify(strlen($payload)<=1000000,'Bounded resume fixture');
     $child=proc_open([PHP_BINARY,'-d','display_errors=0','-d','log_errors=0',__FILE__],
         [['pipe','r'],['file','/dev/null','a'],['file','/dev/null','a']],$pipes,null,
