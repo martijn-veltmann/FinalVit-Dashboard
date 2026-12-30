@@ -38,8 +38,9 @@ function test_review_article(PDO $db,int $en,int $nl,bool $lock):array{
     return $article;
 }
 
-function test_review_step(PDO $db,int $en,int $nl,?array $opened=null):array{
+function test_review_step(PDO $db,int $en,int $nl,?array $opened=null,?callable $record=null):array{
     verify($db===fv_db()&&!$db->inTransaction(),'Each review step requires its own transaction');
+    verify(($opened===null)===($record===null),'Only confirmations need a test writer');
     $actor=fv_user();
     if(!$actor)throw new RuntimeException('review_denied');
     fv_cat_admin($actor);
@@ -51,16 +52,16 @@ function test_review_step(PDO $db,int $en,int $nl,?array $opened=null):array{
         $access=test_review_access($db,$actor,$key,$confirm);
         if($confirm&&$access!==$opened['access'])throw new RuntimeException('review_denied');
         $article=test_review_article($db,$en,$nl,$confirm);
+        $result=['access'=>$access,'article'=>$article];
         if($confirm){
             if($article!==$opened['article'])throw new RuntimeException('review_changed');
-            fv_cat_query($db,'INSERT INTO ci_review_receipts(user_id,product_id,unit_id) VALUES(?,?,?)',
-                [$access['user'],$article[0]['product_id'],$article[0]['unit_id']]);
+            $result=$record($db,$result);
             // The session or grant can expire while waiting, even when the rows are locked.
             $now=(int)$db->query('SELECT UNIX_TIMESTAMP()')->fetchColumn();
             if($now>=min($access['session_end'],$access['grant']['expires_at']))
                 throw new RuntimeException('review_expired_at_commit');
         }
         $db->commit();
-        return ['access'=>$access,'article'=>$article];
+        return $result;
     }finally{if($db->inTransaction())$db->rollBack();}
 }

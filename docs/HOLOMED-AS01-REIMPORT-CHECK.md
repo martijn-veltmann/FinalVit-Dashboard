@@ -44,6 +44,27 @@ In de wegwerpdatabase houdt een proeftrigger daarom voor elk van de twee bestaan
 
 Dit experiment vergelijkt de opgeslagen broninhoud byte voor byte. Een andere volgorde van JSON-velden kan dus ook een nieuwe beoordeling vragen. De teller volgt alleen de twee bekende bronregels bij een volledige herimport. De proef verwijdert de trigger en testtabellen na afloop. De portaalsoftware heeft deze voorziening nog niet.
 
+## Twee beoordelaars en herhaalde bevestigingen
+
+De [gelijktijdige proef](../.github/tests/catalog-review-races.php) begint met een nulmeting. De voorlopige testregel uit de vorige proef wordt bij twee identieke bevestigingen tweemaal geschreven. Voor de volgende proeven gebruikt de [besluitcontrole](../.github/tests/catalog-review-decision.php) daarom twee afzonderlijke unieke sleutels in een gedeelde InnoDB-testtabel.
+
+- Eén sleutel hoort bij de organisatie, connector, winkel, handeling en beoordeelde versie van de toewijzing. Beide taalregels, het product en het artikel tellen mee. De beoordelaar en het antwoord tellen hiervoor niet mee.
+- Eén aanvraagnummer hoort bij een bevestiging. Alleen dezelfde aanvraag met dezelfde gebruiker, sessie, machtiging, artikelversie en uitkomst mag het oorspronkelijke besluitnummer terugkrijgen. De toegang en de brongegevens worden daarvoor opnieuw gecontroleerd.
+
+Twee PHP-processen lezen dezelfde versie en sluiten elk hun leestransactie. Het eerste schrijft een voorlopig besluit. Het [tweede proces](../.github/tests/catalog-review-contender.php) begint te bevestigen terwijl de eerste transactie nog openstaat. Een derde verbinding controleert in MariaDB of de tweede echt wacht op de vergrendelde rij en het voorlopige besluit nog onzichtbaar is. Pas daarna mag het eerste proces de transactie afronden of terugdraaien. Elke proef begint met een eigen bronrevisie via een volledige herimport.
+
+| Gelijktijdige aanvragen | Verwacht resultaat van de proef |
+|---|---|
+| Twee beoordelaars bevestigen hetzelfde | Eén besluit van de eerste beoordelaar. De tweede ziet dat er al een besluit is. |
+| De andere beoordelaar gaat deze keer voor en wijst af, de tweede keurt goed | De afwijzing en de oorspronkelijke beoordelaar blijven staan. |
+| De eerste transactie breekt af na het schrijven | Alleen het besluit van de tweede beoordelaar blijft staan. Opnieuw proberen door de eerste overschrijft dit niet. |
+| Dubbele klik in dezelfde sessie | Beide aanvragen krijgen hetzelfde besluitnummer terug. |
+| Dezelfde aanvraag met een ander antwoord | De tweede poging wordt geweigerd. |
+
+Een aparte proef negeert bewust het antwoord na een geslaagde bevestiging en dient dezelfde aanvraag opnieuw in. Controleer het teruggelezen nummer, de eerdere besluiten, de bijbehorende beoordelaar en de toewijzing. Weiger hergebruik bij een andere beoordelaar, een ingetrokken of opnieuw verleende machtiging of een nieuwe artikelversie. De proef vergelijkt ook de voorraad, artikelhistorie, sessies en machtigingen vóór en na de gelijktijdige pogingen.
+
+Dit is een test van servergedrag met fictieve accounts en een gesimuleerd verloren antwoord. De proef legt geen regels vast voor het heropenen of vervangen van een definitief besluit in het portaal. Na afloop worden de extra testgebruiker, sessie, winkelmachtiging en de gedeelde besluittabel verwijderd.
+
 ## Grens voor toepassing
 
 Gebruik de brede vergrendeling niet tijdens menselijke beoordeling. Onderzoek vóór aansluiting hoe de actuele koppeling kort en atomair kan worden herbevestigd bij opslaan. Behoud daarbij de controle op gewijzigde, nieuwe en opnieuw geactiveerde bronregels. De losse proef koppelt geen product aan een winkel en verleent geen bevoegdheid.

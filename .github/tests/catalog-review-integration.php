@@ -54,7 +54,7 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
             $result=$state();
             foreach(['lifecycle','lifecycle_history'] as $name)
                 $result[$name]=$db->query("SELECT * FROM fv_catalog_$name ORDER BY 1")->fetchAll();
-            $result['grant']=$db->query('SELECT * FROM ci_review_grants')->fetchAll();
+            $result['grant']=$db->query('SELECT * FROM ci_review_grants ORDER BY user_id')->fetchAll();
             $result['versions']=$db->query('SELECT * FROM ci_review_versions ORDER BY source_id')->fetchAll();
             $result['user']=fv_cat_query($db,'SELECT active,role,must_change FROM fv_users WHERE id=?',[$uid])->fetch();
             $result['sessions']=fv_cat_query($db,'SELECT * FROM fv_sessions WHERE user_id=? ORDER BY token_hash',[$uid])->fetchAll();
@@ -66,7 +66,11 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
             $markers=static fn()=>$db->query('SELECT * FROM ci_review_receipts ORDER BY id')->fetchAll();
             $expected=$markers();
             try{
-                test_review_step($db,$en,$nl,$opened);
+                test_review_step($db,$en,$nl,$opened,static function(PDO $db,array $current):array{
+                    fv_cat_query($db,'INSERT INTO ci_review_receipts(user_id,product_id,unit_id) VALUES(?,?,?)',
+                        [$current['access']['user'],$current['article'][0]['product_id'],$current['article'][0]['unit_id']]);
+                    return $current;
+                });
                 if($refusal!==null)throw new LogicException('Expected refusal '.$refusal);
             }catch(RuntimeException $e){
                 if($refusal===null||$e->getMessage()!==$refusal)throw $e;
@@ -83,6 +87,10 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
         $import=static function(array $batch)use($peer,$stage):void{$stage($batch);fv_cat_commit($peer);};
         test_review_changes($db,$peer,$actor,$rows,$en,$nl,$open,$decide,$import);
         test_review_permissions($db,$peer,$uid,$otherDraft,$open,$decide,$login);
+        if(getenv('GITHUB_ACTIONS')==='true'){
+            require_once __DIR__.'/catalog-review-races.php';
+            test_review_races($db,$peer,$rows,$en,$nl,$uid,$open,$decide,$import,$snapshot);
+        }
     }finally{
         $_COOKIE=$cookies;
         if($https===null)unset($_SERVER['HTTPS']);else $_SERVER['HTTPS']=$https;
