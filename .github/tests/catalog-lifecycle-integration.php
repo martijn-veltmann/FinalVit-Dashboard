@@ -21,7 +21,7 @@ function test_catalog_lifecycle(PDO $db,array $actor):void{
     foreach([88001=>['variable','Lifecycle fixture','en'],88002=>['simple','Redirect fixture','en'],
         88003=>['simple','Other language fixture','nl'],88004=>['simple','Other channel fixture','en']] as $sourceId=>[$type,$name,$locale]){
         $source[$sourceId]=['kind'=>'product','payload'=>fv_cat_normalize([
-            'id'=>$sourceId,'status'=>'publish','type'=>$type,'name'=>$name,'slug'=>'lifecycle-fixture-'.$sourceId,
+            'id'=>$sourceId,'status'=>'publish','type'=>$type,'name'=>$name,'variations'=>$sourceId===88001?[88011,88012]:[],'slug'=>'lifecycle-fixture-'.$sourceId,
             'permalink'=>'https://finalvit.com/'.($locale==='nl'?'nl/':'').'product/lifecycle-fixture-'.$sourceId.'/',
             'sku'=>'LIFECYCLE-P-'.$sourceId,'description'=>'Synthetic lifecycle source description',
             'short_description'=>'Synthetic fixture','brands'=>[['name'=>'Test fixture']],

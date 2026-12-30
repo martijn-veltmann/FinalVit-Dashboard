@@ -29,6 +29,38 @@ cat_check(!isset($built['masters']['wpml-100']['stock']),'Do not manufacture phy
 $prior=[10=>['product_id'=>'woo-p-10','unit_id'=>'woo-p-10:unit']];
 $rebuild=fv_cat_build([cat_row(fixture_product(10))],$known,$prior);
 cat_check(isset($rebuild['masters']['woo-p-10']),'Retain established Holomed identity');
+// The first translation in source-ID order need not be the one seen before.
+$pair=['product_id'=>'stable-master','unit_id'=>'stable-unit'];
+foreach([10,11] as $seen){
+    foreach([[$rows[0],$rows[1]],[$rows[1],$rows[0]],[$rows[$seen===10?0:1]]] as $incoming){
+        $translated=fv_cat_build($incoming,$known,[$seen=>$pair]);
+        cat_check(array_keys($translated['masters'])===['stable-master']&&array_keys($translated['units'])===['stable-unit'],'New or returning translation preserves one established pair');
+        foreach($translated['records'] as $record)cat_check($record['product_id']===$pair['product_id']&&$record['unit_id']===$pair['unit_id'],'Translated source targets both stable IDs');
+    }
+}
+$sameMaster=fv_cat_build([$rows[0],$rows[1]],$known,[10=>['product_id'=>'wpml-100','unit_id'=>'stable-unit']]);
+cat_check(array_keys($sameMaster['units'])===['stable-unit'],'An existing simple unit is never derived again from the master ID');
+$rejectSimple=static function(array $previous,string $reason,array $incoming,array $extraKnown=[])use($known):void{
+    try{fv_cat_build($incoming,array_merge($known,$extraKnown),$previous);throw new LogicException('Ambiguous simple identity accepted');}
+    catch(RuntimeException $e){cat_check($e->getMessage()===$reason,'Expected '.$reason.', received '.$e->getMessage());}
+};
+$rejectSimple([10=>$pair],'simple_master_conflict',[$rows[1]]);
+$rejectSimple([11=>$pair],'simple_master_conflict',[$rows[0]]);
+$rejectSimple([10=>$pair,11=>array_replace($pair,['unit_id'=>'other-unit'])],'simple_unit_conflict',[$rows[0]]);
+$rejectSimple([10=>$pair,11=>array_replace($pair,['product_id'=>'other-master'])],'simple_master_conflict',[$rows[1]]);
+$rejectSimple([10=>$pair,12=>$pair],'simple_master_conflict',[$rows[0]]);
+$different=$rows[0];$different['payload']['sku']='CONTRADICTORY';
+$rejectSimple([11=>$pair],'simple_master_conflict',[$different]);
+$rejectSimple([11=>$pair],'simple_translation_conflict',[$different,$rows[1]]);
+$rejectSimple([10=>$pair],'simple_translation_conflict',[$different,$rows[1]]);
+$split=fv_cat_build([$different,$rows[1]],$known);
+cat_check(count($split['masters'])===2&&count($split['units'])===2,'Keep contradictory first observations separate');
+foreach($split['masters'] as $master)cat_check(in_array('translation_identity_conflict',$master['flags'],true),'Flag both conflicting observations for review');
+$again=fv_cat_build([$different,$rows[1]],$known,$split['records']);
+cat_check($again['records']===$split['records'],'Keep two separately established pairs on replay');
+$rejectSimple($split['records'],'simple_master_conflict',[$rows[0],cat_row(fixture_product(13))],[['id'=>13,'translation_group'=>100,'language'=>'nl','type'=>'simple']]);
+$unrelated=fv_cat_build([$rows[0],$rows[1],$rows[2],cat_row(fixture_product(15,'bundle'))],$known,[10=>$pair]);
+cat_check(isset($unrelated['units']['wpml-101:unit'],$unrelated['units']['woo-p-15:unit'])&&count($unrelated['units'])===3,'Equal identifiers alone never link a separate product or bundle');
 try{fv_cat_normalize(fixture_variant(30,20,31,'en'),'variation',99);throw new LogicException('Expected invalid parent');}catch(RuntimeException $e){cat_check($e->getMessage()==='invalid_variant_parent','Reject variant of another parent');}
 $dir=sys_get_temp_dir();
 $groups=fv_cat_channels($dir);$flat=fv_cat_flat_channels($groups);
