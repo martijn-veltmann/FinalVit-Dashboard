@@ -4,6 +4,10 @@
 
 ## Start hier in ChatGPT Work
 
+### FinalVit · 30 december 2026 · D04 en T01–T04
+
+[Actuele broncontrole en hervatpunt](FINALVIT-BRONCONTROLE-2026-12-30.md) bij [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51). Hoogste open punt blijft Shopping. Acht afkeuringen sluiten exact aan op acht ontbrekende beeldbijlagen, met een aanvullende beleidsmelding in beide talen. Geen herstel uitgevoerd. GTM web v23 en server v5 opnieuw bevestigd. De privévergelijking toont ontbrekende aankopen ondanks lokale markers. [PR #67](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/67) voegt dagelijkse eventwaarden toe in rc.36. Ingelogd rc.34 bevestigd. Automatische ronde #3520 werkte de 13 FinalVit-bronnen bij. Jaaromzet blijft gedeeltelijk wegens uitgesloten records. De versie van de worker is nog onbekend. Cloud86 blijft een afzonderlijke eigenaarshandeling.
+
 ### Bindende prioriteiten vanaf 23 december 2026
 
 Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt de keuze bij ‘ga door’ en bij concurrerend werk. Zij vervangt eerdere afwijkende planningsvolgordes. Bestaande eisen voor veiligheid, toestemming, testen en productie blijven gelden. Een gerichte opdracht geldt voor die taak. Wijzig de structurele volgorde alleen na een expliciet besluit van Martijn en noteer datum, reden en gevolgen hier.
@@ -440,3 +444,7 @@ PR #55 is samengevoegd op main in `acb13aebad70be38e440f9ef611140a1cd20d42b`. De
 **Bewijs en gates.** [Code-issue #64](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/64) registreert de afgebakende acceptatie. Onafhankelijke review van bron-/render-/regressiewijzigingen zonder blocker; lokale whitespacecontrole geslaagd. PHP is niet aanwezig in deze executor: PHP/MariaDB/browserresultaten komen uit GitHub CI. Validate/auth/browser op codehead `0fbdc78a62278010655f5074db1ef9af7c82acf1` zijn geslaagd in [run 51413029809](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51413029809), inclusief de nieuwe gedeeltelijke-referentieproeven. Lokaal zijn daarnaast JavaScript-syntax, kanaal-/rapportscope, GSC-rendering, Exact-matching, 34 documentverwijzingen en de drie zichtbare versielabels gecontroleerd. [PR #65](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/65) bevat de uiteindelijke head, toepasselijke jobs en actuele merge-uitkomst; alleen groen op die head geeft toestemming voor samenvoegen. Cloud86 en productieacceptatie blijven open; geen live bestelling, conversie, voorraad, prijs, beeld of campagne gewijzigd.
 
 **Vervolg.** Na codeoplevering kan de eigenaar de release afzonderlijk uitrollen; controleer daarna een nieuwe reguliere dagelijkse ronde, deelverzameling en uitsluitingen. Alleen-lezen D04-controle liep parallel. De zeven prioriteiten en geparkeerde #56 blijven gelden.
+
+### 2026-12-30 · T02 · Rapportdekking per eventdag
+
+Branch `codex/d04-t02-broncontrole-3012` voegt binnen dezelfde worker één begrensde geaggregeerde GA4-tabel toe. De meertalige werkruimte toont de tabel onafhankelijk van de GTM-inventaris. Synthetische tests voor nul, ontbrekende waarden, dubbele rijen, tijdzones, archiefcompatibiliteit en privacy. Zie PR en CI voor de geteste head. Geen Cloud86-actie. Productieacceptatie vraagt een nieuwe reguliere ronde en vergelijking met de property. De eerste dag 16 december valt tot en met de ronde van 13 januari 2027 in het venster van 28 dagen.

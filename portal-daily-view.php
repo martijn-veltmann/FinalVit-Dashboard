@@ -117,6 +117,30 @@ function fv_daily_ui_view_item_check(string $lang,array $gtm,array $ga):void{
         }
     }
 }
+function fv_daily_ui_event_days(string $lang,array $ga):void{
+    $t=static fn($nl,$en,$de)=>fv_daily_ui_l($lang,$nl,$en,$de);
+    $table=$ga['tables']['events_by_day']??null;
+    if(!is_array($table))return; // Older runs only have 28-day event totals.
+    $state=$table['state']??'error';
+    $rows=$table['rows']??[];
+    echo '<details class="daily-report-detail" data-daily-detail="tracking-ga4-event-days"><summary><strong>GA4 · '.fv_daily_ui_e($t('E-commerce-events per dag','Daily ecommerce events','E-Commerce-Ereignisse pro Tag')).'</strong>'.fv_daily_ui_status($lang,$state).'</summary><div class="daily-detail">';
+    if(!in_array($state,['success','partial'],true)||!$rows){
+        echo '<p class="daily-muted">'.fv_daily_ui_e($t('Geen daggegevens beschikbaar. Het aantal events is onbekend.','No daily data available. The event count is unknown.','Keine Tagesdaten verfügbar. Die Anzahl der Ereignisse ist unbekannt.')).'</p>';
+    }else{
+        echo '<p class="daily-muted">'.fv_tracking_view_value($ga['period']['start']??null).' – '.fv_tracking_view_value($ga['period']['end']??null).' · '.fv_tracking_view_value($table['time_zone']??null).' · '.fv_daily_ui_e($t('Rapportvaluta','Report currency','Berichtswährung')).' '.fv_tracking_view_value($table['currency']??null).'</p>';
+        $flags=$table['flags']??[];
+        if($state==='partial'){
+            $warnings=[];
+            if(!empty($flags['time_zone_mismatch']))$warnings[]=$t('De dagen volgen een andere tijdzone dan Europe/Amsterdam.','Days use a different time zone from Europe/Amsterdam.','Die Tage folgen einer anderen Zeitzone als Europe/Amsterdam.');
+            if(!empty($flags['missing_metadata'])||!empty($flags['missing_metrics']))$warnings[]=$t('Meetwaarden of rapportgegevens ontbreken.','Metrics or report details are missing.','Messwerte oder Berichtsangaben fehlen.');
+            if(!empty($flags['thresholded'])||!empty($flags['restricted'])||!empty($flags['sampled'])||!empty($flags['other_row'])||!empty($flags['truncated']))$warnings[]=$t('GA4 geeft mogelijk een beperkt aantal events weer.','GA4 may show only part of the events.','GA4 zeigt möglicherweise nur einen Teil der Ereignisse.');
+            if($warnings)echo '<p class="daily-note daily-warn">'.fv_daily_ui_e(implode(' ',$warnings)).'</p>';
+        }
+        echo '<p class="daily-muted">'.fv_daily_ui_e($t('Alleen gemelde dagen en events staan in de tabel. Een streepje betekent onbekend. Recente cijfers kunnen nog wijzigen. De eventwaarde is geen omzet.','Only reported days and events are listed. A dash means unknown. Recent figures may change. Event value is not revenue.','Nur gemeldete Tage und Ereignisse werden angezeigt. Ein Strich bedeutet unbekannt. Aktuelle Zahlen können sich noch ändern. Der Ereigniswert ist kein Umsatz.')).'</p>';
+        fv_tracking_view_table(['date'=>$t('Dag','Day','Tag'),'eventName'=>$t('Event','Event','Ereignis'),'eventCount'=>$t('Aantal','Count','Anzahl'),'eventValue'=>$t('Som eventwaarde','Total event value','Summe der Ereigniswerte')],$rows);
+    }
+    echo '</div></details>';
+}
 function fv_daily_ui_tracking(string $lang,array $groups,string $scope,array $channelNames):void{
     $t=static fn($nl,$en,$de)=>fv_daily_ui_l($lang,$nl,$en,$de);
     if($scope==='all'){
@@ -176,6 +200,7 @@ function fv_daily_ui_tracking(string $lang,array $groups,string $scope,array $ch
         fv_daily_ui_view_item_check($lang,$gtm,is_array($ga)?$ga:[]);
     }
     echo '</section><section class="daily-card daily-wide" id="daily-tracking-details"><h2>'.fv_daily_ui_e($t('Bronnen & details','Sources & details','Quellen & Details')).'</h2><p class="daily-muted">'.fv_daily_ui_e($t('Klap alleen het rapport uit dat je wilt bekijken.','Expand only the report you want to inspect. Detailed reports are currently in Dutch.','Nur den gewünschten Bericht öffnen. Detailberichte sind derzeit auf Niederländisch.')).'</p>';
+    if(is_array($ga))fv_daily_ui_event_days($lang,$ga);
     foreach($sources as $key=>$label){
         $entry=$data[$key]??null;$report=$entry['report']??null;
         echo '<details class="daily-report-detail" data-daily-detail="tracking-'.fv_daily_ui_e($key).'"><summary><strong>'.fv_daily_ui_e($label).'</strong>'.fv_daily_ui_status($lang,(string)($entry['outcome']??'missing')).'</summary><div class="daily-detail">';

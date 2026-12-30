@@ -44,13 +44,13 @@ $mockGa4=static function(string $url,string $token,array $body,bool $form):array
     daily_assert($url==='https://analyticsdata.googleapis.com/v1beta/properties/1234:runReport'&&!$form,'Read-only assigned Analytics endpoint');
     $dims=array_column($body['dimensions']??[],'name');$metrics=array_column($body['metrics'],'name');
     $values=['date'=>'20261214','sessionDefaultChannelGroup'=>'Organic Search','sessionSource'=>'private@example.invalid','sessionMedium'=>'organic','firstUserDefaultChannelGroup'=>'Direct','countryId'=>'NL','eventName'=>'purchase'];
-    if(in_array('eventName',$dims,true))daily_assert($body['dimensionFilter']['filter']['inListFilter']['values']===FV_TRACKING_EVENTS,'Only relevant ecommerce events requested');
+    if(in_array('eventName',$dims,true))daily_assert($body['dimensionFilter']['filter']===['fieldName'=>'eventName','inListFilter'=>['values'=>FV_TRACKING_EVENTS,'caseSensitive'=>true]],'Only relevant ecommerce events requested');
     return ['dimensionHeaders'=>array_map(static fn($v)=>['name'=>$v],$dims),'metricHeaders'=>array_map(static fn($v)=>['name'=>$v],$metrics),'rowCount'=>1,'metadata'=>['currencyCode'=>'EUR','timeZone'=>'Europe/Amsterdam'],'rows'=>[
         ['dimensionValues'=>array_map(static fn($v)=>['value'=>$values[$v]],$dims),'metricValues'=>array_map(static fn($v)=>['value'=>$v==='purchaseRevenue'?'-5':($v==='eventValue'?'0':'2')],$metrics)]
     ]];
 };
 $ga=fv_tracking_ga4_report('test-token','properties/1234',$mockGa4,$trackingNow);
-daily_assert($ga['state']==='success'&&count($ga['tables'])===7,'Independent GA4 tables');
+daily_assert($ga['state']==='success'&&count($ga['tables'])===8,'Independent GA4 tables');
 daily_assert($ga['tables']['totals']['rows'][0]['ecommercePurchases']===2.0&&$ga['tables']['totals']['rows'][0]['purchaseRevenue']===-5.0,'Purchase count and signed refunded revenue distinct');
 daily_assert($ga['tables']['events']['rows'][0]['eventValue']===0.0,'Zero event value retained');
 daily_assert($ga['tables']['sessions_by_source']['labels_reduced']&&!str_contains(json_encode($ga,JSON_THROW_ON_ERROR),'private@example.invalid'),'Unknown UTM label never retained');
@@ -62,6 +62,49 @@ $partialGa=fv_tracking_ga4_report('test-token','properties/1234',static function
 },$trackingNow);
 daily_assert($partialGa['state']==='partial'&&$partialGa['tables']['countries']['state']==='error'&&$partialGa['tables']['events']['state']==='partial'&&$partialGa['tables']['totals']['state']==='success','Failure and thresholding isolated');
 daily_assert(!str_contains(json_encode($partialGa,JSON_THROW_ON_ERROR),'Mock upstream secret'),'Upstream exception not exported');
+daily_assert($partialGa['tables']['events_by_day']['flags']['thresholded']&&$partialGa['tables']['events_by_day']['state']==='partial','Daily event coverage respects GA4 thresholds');
+
+// Synthetic GA4 responses. A missing day or metric is not a reported zero.
+$eventDayRow=static fn($day,$event,$count,$value)=>['dimensionValues'=>[['value'=>$day],['value'=>$event]],'metricValues'=>[['value'=>$count],['value'=>$value]]];
+$dayCalls=[];
+$dailyGa=fv_tracking_ga4_report('test-token','properties/1234',static function($url,$token,$body,$form)use($mockGa4,$eventDayRow,&$dayCalls){
+    $d=$mockGa4($url,$token,$body,$form);
+    if(array_column($body['dimensions']??[],'name')===['date','eventName']){
+        $dayCalls[]=$body;
+        $d['rows']=[
+            $eventDayRow('20261211','view_item','7','0'),
+            $eventDayRow('20261214','view_item','3','12.50'),
+            $eventDayRow('20261214','begin_checkout','2',null),
+        ];
+        $d['rowCount']=3;
+    }
+    return $d;
+},$trackingNow);
+daily_assert(count($dayCalls)===1&&array_column($dayCalls[0]['metrics'],'name')===['eventCount','eventValue']&&$dayCalls[0]['dateRanges']===[['startDate'=>$period['start'],'endDate'=>$period['end']]]&&$dayCalls[0]['limit']==='500','One bounded day × event query in the same GA4 period');
+$dailyTable=$dailyGa['tables']['events_by_day'];
+daily_assert($dailyGa['state']==='partial'&&$dailyTable['flags']['missing_metrics']&&$dailyGa['tables']['events']['state']==='success','Missing daily metric does not discard the period report');
+daily_assert($dailyTable['rows']===[
+    ['date'=>'2026-12-14','eventName'=>'begin_checkout','eventCount'=>2.0,'eventValue'=>null],
+    ['date'=>'2026-12-14','eventName'=>'view_item','eventCount'=>3.0,'eventValue'=>12.5],
+    ['date'=>'2026-12-11','eventName'=>'view_item','eventCount'=>7.0,'eventValue'=>0.0],
+],'Newest days first, no invented rows or substitution of zero for unknown');
+foreach(['duplicate','unexpected','outside','empty','limited'] as $case){
+    $checkGa=fv_tracking_ga4_report('test-token','properties/1234',static function($url,$token,$body,$form)use($mockGa4,$case){
+        $d=$mockGa4($url,$token,$body,$form);
+        if(array_column($body['dimensions']??[],'name')!==['date','eventName'])return $d;
+        if($case==='duplicate'){$d['rows'][]=$d['rows'][0];$d['rowCount']=2;}
+        if($case==='unexpected')$d['rows'][0]['dimensionValues'][1]['value']='private-event@example.invalid';
+        if($case==='outside')$d['rows'][0]['dimensionValues'][0]['value']='20261215';
+        if($case==='empty'){$d['rows']=[];$d['rowCount']=0;}
+        if($case==='limited'){$d['rowCount']=2;$d['metadata']['timeZone']='UTC';}
+        return $d;
+    },$trackingNow);
+    $checked=$checkGa['tables']['events_by_day'];
+    daily_assert($checkGa['state']==='partial'&&$checkGa['tables']['events']['state']==='success'&&!str_contains(json_encode($checkGa,JSON_THROW_ON_ERROR),'private-event'),'Isolated daily event failure, no raw event labels');
+    if($case==='limited')daily_assert($checked['state']==='partial'&&$checked['flags']['truncated']&&$checked['flags']['time_zone_mismatch'],'Incomplete daily report and different time zone flagged separately');
+    elseif($case==='empty')daily_assert($checked['state']==='partial'&&$checked['flags']['empty']&&$checked['rows']===[],'Empty daily table remains unknown');
+    else daily_assert($checked['state']==='error'&&$checked['rows']===[],'Malformed daily event dimensions rejected');
+}
 $badMeta=$mockGa4('https://analyticsdata.googleapis.com/v1beta/properties/1234:runReport','test-token',['metrics'=>[['name'=>'sessions']]],false);
 $badMeta['rowCount']=2;
 daily_assert(fv_tracking_ga4_table($badMeta,[],['sessions'],$period)['state']==='partial','Truncated rows cannot certify complete coverage');
@@ -136,12 +179,20 @@ daily_assert($sidebarVersion[1]===$footerVersion[1]&&$sidebarVersion[1]===$pageV
 echo "Visible portal release consistency OK\n";
 
 require_once __DIR__.'/daily-workspace-fixture.php';
+foreach(['nl'=>'E-commerce-events per dag','en'=>'Daily ecommerce events','de'=>'E-Commerce-Ereignisse pro Tag'] as $lang=>$title){
+    ob_start();fv_daily_ui_tracking($lang,['finalvit'=>['ga4_detail'=>['report'=>$dailyGa,'outcome'=>'partial']]],'finalvit',['finalvit'=>'FinalVit']);$eventHtml=ob_get_clean();
+    daily_assert(str_contains($eventHtml,'data-daily-detail="tracking-ga4-event-days"><summary>')&&str_contains($eventHtml,$title)&&str_contains($eventHtml,'Europe/Amsterdam')&&str_contains($eventHtml,'EUR'),'Translated collapsed event days available independently of GTM');
+    daily_assert(str_contains($eventHtml,'<td>begin_checkout</td><td>2</td><td>—</td>')&&str_contains($eventHtml,'<td>view_item</td><td>7</td><td>0</td>')&&!str_contains($eventHtml,'2026-12-12'),'Known zero and missing event value remain distinct in the workspace');
+}
+ob_start();fv_daily_ui_event_days('nl',['tables'=>['events_by_day'=>['state'=>'partial','rows'=>[]]]]);$emptyEventHtml=ob_get_clean();
+daily_assert(str_contains($emptyEventHtml,'Geen daggegevens')&&!str_contains($emptyEventHtml,'<table'),'An empty response never implies zero events');
 ob_start();fv_daily_fixture();$dailyHtml=ob_get_clean();
 daily_assert(str_contains($dailyHtml,'data-daily-workspace')&&!str_contains($dailyHtml,'login-card'),'Report is a portal fragment, never a login layout');
 daily_assert(str_contains($dailyHtml,'Fixture &lt;controle&gt;')&&!str_contains($dailyHtml,'Fixture <controle>'),'Source messages escaped');
 daily_assert(substr_count($dailyHtml,'class="daily-source"')===count(FV_DAILY_SOURCES),'Selected channel shows only its sources');
 daily_assert(str_contains($dailyHtml,'format=json')&&str_contains($dailyHtml,'alle kanalen'),'Export retains all-channel scope label');
 ob_start();fv_daily_fixture('tracking');$trackHtml=ob_get_clean();
+daily_assert(!str_contains($trackHtml,'tracking-ga4-event-days'),'Old archives have no fabricated event days');
 daily_assert(str_contains($trackHtml,'Tellingverschil GA4 − Woo')&&str_contains($trackHtml,'Organic Search')&&str_contains($trackHtml,'Ads-categorietotalen sluiten niet aan'),'Actual comparisons and channel data rendered');
 daily_assert(!str_contains($trackHtml,'Gevalideerd')&&!str_contains($trackHtml,'12.847'),'No fabricated validation or mockup figures');
 daily_assert(!preg_match('/class="daily-report-detail"[^>]*\bopen(?:\s|>)/',$trackHtml),'Tracking detail sections collapsed initially');
