@@ -1,28 +1,28 @@
-# AS-03 · Proefkern voor bestemmingmapping (niet gepubliceerd)
+# AS-03 · Proef met kanaalvereisten
 
-**23 december 2026 · H02 · codeproef / apart werkpakket, geen kanaalverbinding.** Afgeleid van [assortimentsroadmap](HOLOMED-ASSORTMENT-ROADMAP.md), [veldmatrix](HOLOMED-ASSORTMENT-FIELD-MATRIX.md) en [AS-00-contract](HOLOMED-AS00-IDENTITY-CONTRACT.md).
+**H02 · 30 december 2026 · Losse technische proef zonder kanaalverbinding.** Zie de [assortimentsroadmap](HOLOMED-ASSORTMENT-ROADMAP.md), [veldmatrix](HOLOMED-ASSORTMENT-FIELD-MATRIX.md) en het [AS-00-contract](HOLOMED-AS00-IDENTITY-CONTRACT.md).
 
 ## Doel
 
-Holomed beheert de centrale product-/artikelwaarheid. Een afzonderlijk mappingprofiel vertaalt uitsluitend **een beoordeelde revisie voor één bestemming** naar mogelijke uitgaande velden. Een bestemming = kanaal, connectoraccount, markt, producttype, inhoudstaal en specifieke unit. Mapping overschrijft geen centraal feit en doet geen externe write.
+De functie `fv_map_dryrun(context, values, profile)` in `portal-catalog-mapping.php` toetst beoordeelde gegevens van één artikel aan één bestemmingsprofiel. Ze geeft kandidaatvelden, aandachtspunten en de gebruikte bronnen terug. `ready` betekent dat deze proef geen blokkade vond. De functie wijzigt geen productfeiten, slaat niets op en benadert geen externe dienst.
 
-## Pure technische proef
+## Bron en bestemming
 
-Bestand: `portal-catalog-mapping.php`. Functie `fv_map_dryrun(context, values, profile)` geeft `ready`, kandidaatvelden `outbound`, afzonderlijke `issues`, veldherkomst, versie en context terug. Geen database, netwerk of persoonsgegevens.
+- De bestemming in `context` bestaat uit `organization_id`, `connector`, `account_id`, `channel`, `market`, `product_type`, `locale` en `unit_id`. Het profiel herhaalt in `scope` exact dezelfde bestemming zonder `unit_id`. Zo kunnen meerdere artikelen hetzelfde profiel gebruiken. De account-ID is hoofdlettergevoelig en maximaal 160 ASCII-tekens lang, overeenkomstig AS-01.
+- Het profiel wijst in `source_scope` één centrale bron aan met organisatie, connector en account. Bron en doel kunnen verschillende aansluitingen gebruiken binnen dezelfde organisatie. Zo kan een centraal beoordeeld feit naar een webshop gaan. Voor bestaande proefaanroepen vervangt `account_id` de oude sleutel `account`. Een ontbrekende, tegenstrijdige of extra sleutel in de context of scope wordt geweigerd.
+- Elk aangeleverd feit bevat zijn eigen `source_scope` met die drie brongegevens en de specifieke `unit_id`. Gedeelde waarden moeten vooraf aantoonbaar voor dat artikel zijn bepaald. De oorspronkelijke herkomst staat in `origin`. Een bron van een ander artikel of account geeft `source_scope_mismatch`. Het betrokken veld blijft buiten de uitvoer.
+- De profielhash omvat versie, bron, bestemming en regels. Per kandidaatveld legt `provenance` ook herkomst, status en bronrevisie vast. Een wijziging van bron, bestemming of regel verandert de hash, ook bij een gelijk versielabel.
 
-- Profielscope exact op **kanaal/account/markt/producttype/taal**; de unit-ID staat afzonderlijk in de run-context. Geen hergebruik van een profiel voor een andere account zonder expliciet gelijkwaardige regels.
-- Iedere mappingregel heeft bronveld, doelveld, bron- én doeltype, verplichte of conditionele status, en expliciete doorgeef-/keuzewaarde-/eenheidsomzettingsregel. Geen stille standaard.
-- Bronwaarde vereist een getypeerde, beoordeelde toestand, herkomst én exacte 64-tekens bronrevisie. `unknown`, `not_applicable`, `cleared`, onbeoordeelde voorstellen en ontbreken van herkomst worden niet als productfeit uitgezonden.
-- Een werkelijk bevestigde **nul of false** blijft geldig. Ontbrekende verplichte feiten blokkeren alleen de betrokken context.
-- Waardeopties worden uitsluitend via een expliciete tabel gemapt. Niet-ondersteunde opties blokkeren de betreffende doelwaarde.
-- Eenheidsomzetting vereist `verified=true`, exacte bron-/doeleenheid, positieve gehele teller/noemer en bewaakte precisie. Ontbrekende omzetting of precisieverlies blokkeert; geen conversie vanuit producttitels.
-- Versie, berekende SHA-256 van het gehele mappingprofiel, bronrevisie en gebruikte bron worden per uitgaande veldwaarde herleidbaar gemaakt. Als een regel verandert zonder dat de getypte versieaanduiding wordt aangepast, verandert de profielhash alsnog; eerdere publicatiebeoordeling mag dan niet worden hergebruikt.
-- Een leeg profiel, dubbele doelvelden of een profiel voor de verkeerde account/markt wordt geweigerd.
+## Vereisten en controle
+
+Een regel heeft een bronveld, doelveld, bron- en doeltype en een expliciete bewerking. Een leeg profiel, dubbele doelvelden en onbekende opties op regelniveau worden geweigerd. Alleen beoordeelde waarden in de toestand `confirmed`, `inherited` of `overridden` met herkomst en een geldige revisie van 64 hexadecimale tekens komen in aanmerking. Onbekend, gewist en niet van toepassing blijven onderscheiden van een bekende nul of `false`. Optiewaarden vragen een expliciete vertaling. Eenheidsomzettingen vereisen de juiste eenheden, een geverifieerde verhouding en voldoende precisie.
+
+Gebruik `required` voor een vaste verplichting of `required_if` voor een voorwaarde. De proef weigert beide tegelijk. Een voorwaarde bevat alleen `source` en `equals`. De vergelijking ondersteunt booleans, gehele getallen en niet-lege tekst zonder omliggende witruimte. Beide waarden moeten hetzelfde type hebben.
+
+Een ontbrekende waarde, verkeerde bron, onbekende beoordeling of typefout bij een voorwaarde geeft `condition_unknown` en blokkeert het betrokken doelveld. De tekst `"true"` geldt dus nooit als de booleaanse waarde `true`. Bij geldige vergelijkingen bewaart `condition_provenance` ook de bron en revisie van het beslissende feit wanneer het doelveld optioneel blijkt.
 
 ## Bewijs en grenzen
 
-De bijbehorende test `.github/tests/catalog-mapping-smoke.php` werkt uitsluitend met **synthetische fixtures** en toetst verplichte gegevens, nul/false, ontbrekende bron, onbekende optie, bronbeoordeling, geïsoleerde marktuitkomst, conditionele vereisten, typebotsing en gecontroleerde conversie. De test zit onder de bestaande `catalog-smoke.php`-CI.
+De synthetische proef in `.github/tests/catalog-mapping-smoke.php` draait via `catalog-smoke.php`. Ze toetst onder meer organisatie, bron- en doelaccount, connector, markt, artikel, accountlengte, profielwijziging, ongeldige voorwaarden, ontbrekende waarden, nul, `false`, opties en eenheidsomzetting. De uitslag hoort bij de actuele commit in GitHub CI.
 
-**Niet bewezen:** actuele bol/Amazon/FinalVit-veldenschema's, accountrechten, producttoelating, automatische schemaverversing, databaseprofielbeheer, persistente versies, externe acceptatie, mediaupload, aanbod/voorraad/orders of daadwerkelijke publicatie. Profielen in tests zijn uitdrukkelijk géén echte kanaalcertificatie. Ontwikkel/merge- en productie-/medewerkeracceptatie blijven apart.
-
-**Eerstvolgende AS-03-slice:** na een bewezen onafhankelijke native productbasis (AS-01/AS-02), gecontroleerde feiten opnemen met bron-/reviewstatus; profielversies per bestemming opslaan; opnieuw valideren bij categorie-/bron-/schemawijziging; resultaten begrijpelijk bij het product tonen. Pas daarna echte kanaalschema's ophalen via passende rechten. Geen kosten of externe writes uit deze PR.
+Het profiel vergelijkt aangeleverde identificaties. Alleen een toekomstige geautoriseerde aanroeper kan bevestigen dat het artikel en de bron werkelijk bij de organisatie horen. Rechten, echte kanaalschema’s, beoordeling van productfeiten, profielopslag, externe acceptatie en publicatie blijven open. Na AS-01/02 volgt een proef met gevalideerde feiten, versiebeheer en herbeoordeling bij wijziging. Deze stap start geen verkoop, advertentie of betaalde dienst.
