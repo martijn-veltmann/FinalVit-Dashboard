@@ -162,3 +162,23 @@ function fv_sales_cached(string $dir,array $c):array {
     $history=fv_order_private_read($dir,'history',$c);
     return fv_sales_report($history['active']??[])+['building'=>is_array($history['build']??null)];
 }
+
+// Keep the latest Woo observation separate from the last finished automatic attempt.
+// A manual refresh cannot validate the schedule. An interrupted run may have no Woo row.
+function fv_sales_worker_status(PDO $db):array {
+    $q=$db->query("SELECT r.id,r.kind,r.state,r.finished_at,w.outcome,w.observed_at
+        FROM fv_daily_runs r LEFT JOIN fv_daily_reports w
+          ON w.run_id=r.id AND w.channel_id='finalvit' AND w.source='woo'
+        WHERE r.id=(SELECT MAX(run_id) FROM fv_daily_reports WHERE channel_id='finalvit' AND source='woo')
+           OR r.id=(SELECT MAX(id) FROM fv_daily_runs WHERE kind='daily' AND state NOT IN ('queued','running'))
+        ORDER BY r.id DESC");
+    $status=[];
+    $utc=static fn(?string $date):?string=>$date===null?null:str_replace(' ','T',$date).'Z';
+    foreach($q->fetchAll(PDO::FETCH_ASSOC) as $row){
+        $entry=['run_id'=>(int)$row['id'],'kind'=>$row['kind'],'outcome'=>$row['outcome']??'missing',
+            'observed_at'=>$utc($row['observed_at']),'finished_at'=>$utc($row['finished_at'])];
+        if($row['outcome']!==null)$status['last_worker']??=$entry;
+        if($row['kind']==='daily'&&!in_array($row['state'],['queued','running'],true))$status['last_daily']??=$entry;
+    }
+    return $status;
+}

@@ -4,6 +4,19 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 30 december 2026 · consolidatie in fase 1
+
+De eigenaar heeft de regie van Holomed en FinalVit samengebracht. De aparte webshop- en assortimentsessies blijven gepauzeerd. Deze gerichte opdracht dekt het beoordelen, combineren en samen testen van de bestaande voorstellen in een aparte branch. De onderstaande overdrachten en prioriteiten blijven beschikbaar als historie. Er is geen wijziging van de bestaande winkel of live omgeving gevraagd.
+
+- [Centraal dossier en besluiten per voorstel](HOLOMED-REGIE-FASE1.md) · [concept-PR #74](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/74). Basis rc.36. De testversie rc.39 brengt H02, D04 en het centrale FinalVit-beheer samen. Geen productievrijgave.
+- [Assortiment #57](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/57) blijft leidend voor artikelidentiteit en centrale voorraad. [Webshop #70](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/70) gebruikt die gegevens pas na een afzonderlijke vrijgave. Beide onderdelen delen één beheeromgeving.
+- Controleer de [gezamenlijke tests](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/74/checks) op de actuele commit. Houd eventuele verschillen met de bronbranches bij. Het eerstvolgende besluit gaat over de beoordeelde combinatie. Geen automatische samenvoeging, livekoppeling of nieuwe ontwikkelfase.
+- De open Shopping- en GA4-punten blijven geregistreerd bij #51. Ze worden tijdens deze consolidatie niet live aangepast.
+
+### #70 · 30 december 2026 · eerdere overdracht van de portaalstap
+
+De eigenaar vraagt één [technische overdracht voor centrale regie](FINALVIT-NEW-REGIEOVERDRACHT.md). Deze branch bevat een standaard uitgeschakelde FinalVit-conceptselectie in het bestaande assortiment. Geen uitrol, samenvoeging, echte voorraadmutatie of publicatie. Geen volgende fase gestart. Behoud de prioriteiten van #51, het eigenaarschap van #57 en de pauze van de overdrachtschat. Hervatten en de volgorde van integratie vereisen nieuw mandaat.
+
 ### FinalVit · 30 december 2026 · D04 en T01–T04
 
 [Actuele broncontrole en hervatpunt](FINALVIT-BRONCONTROLE-2026-12-30.md) bij [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51). Hoogste open punt blijft Shopping. Acht afkeuringen sluiten exact aan op acht ontbrekende beeldbijlagen, met een aanvullende beleidsmelding in beide talen. Geen herstel uitgevoerd. GTM web v23 en server v5 opnieuw bevestigd. De privévergelijking toont ontbrekende aankopen ondanks lokale markers. [PR #67](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/67) voegt dagelijkse eventwaarden toe in rc.36. Ingelogd rc.34 bevestigd. Automatische ronde #3520 werkte de 13 FinalVit-bronnen bij. Jaaromzet blijft gedeeltelijk wegens uitgesloten records. De versie van de worker is nog onbekend. Cloud86 blijft een afzonderlijke eigenaarshandeling.
@@ -29,6 +42,16 @@ Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt 
 - Bouw herbruikbare bedrijfslogica in Holomed. Beperk WordPress-maatwerk tot wat de huidige winkel nodig heeft. Houd de bestaande WooCommerce-winkel tijdens alle fasen operationeel.
 - Sluit af met werkpakket, bewijs, openstaande blokkades en volgende stap. Houd ontwikkeld, getest, samengevoegd, uitgerold en live geverifieerd apart. Markeer een prioriteit pas afgerond met passend bewijs.
 
+
+### Werkoverdracht · 30 december 2026 · H02 Assortiment
+
+Bij hervatting is de gerichte opdracht voor veilige ontwikkeling en tests van H02 bevestigd. De zeven prioriteiten blijven gelijk. D04/Shopping blijft het hoogste open punt. De controle van de resterende beeldkoppelingen, feeds en verwerking staat in [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51). Voor T03 blijven privétransacties buiten GitHub. Een verschil in een rapport vraagt nog onafhankelijke controle van de ontvangst in GA4.
+
+**Basis** — [#65](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/65) staat op main als `5fc3ce4`, rc.35, [main-controles geslaagd](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51414325012). Laatst onafhankelijk vastgelegde productieversie rc.32. Geen deployment of externe wijziging door deze sessie.
+
+**Ontwikkeling** — [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) bouwt voort op de bestaande invoer en import. Zie [testbewijs, gegevensbehoud en grenzen](HOLOMED-AS01-IMPORT-GUARD.md). [#63](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/63) blijft op verzoek open voor beoordeling. [#66](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/66) controleert aanvullende kanaaleisen zonder publicatie. Geen van deze onderdelen is vrijgegeven. [#56](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/56) blijft geparkeerd.
+
+**Eerstvolgende stap** — toets de relatie tussen een eenvoudig bronproduct en zijn verkoopbare artikel met de afzonderlijke organisatie- en accountregels. Werk de beoordeling van B01–B04 en de herstelproef uit voordat echte gegevens worden gemigreerd. Controleer bij hervatting de meest recente commits en testuitslagen in [#57](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/57).
 
 ### Werkoverdracht · 23 december 2026 · T03-correctie en parallelle controles
 
@@ -448,3 +471,11 @@ PR #55 is samengevoegd op main in `acb13aebad70be38e440f9ef611140a1cd20d42b`. De
 ### 2026-12-30 · T02 · Rapportdekking per eventdag
 
 Branch `codex/d04-t02-broncontrole-3012` voegt binnen dezelfde worker één begrensde geaggregeerde GA4-tabel toe. De meertalige werkruimte toont de tabel onafhankelijk van de GTM-inventaris. Synthetische tests voor nul, ontbrekende waarden, dubbele rijen, tijdzones, archiefcompatibiliteit en privacy. Zie PR en CI voor de geteste head. Geen Cloud86-actie. Productieacceptatie vraagt een nieuwe reguliere ronde en vergelijking met de property. De eerste dag 16 december valt tot en met de ronde van 13 januari 2027 in het venster van 28 dagen.
+
+### 2026-12-30 · D04 · automatische Woo-ronde en onvolledige orderaantallen
+
+**Basis.** [PR #67](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/67) is na [groene controles](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/52748177017) samengevoegd als `f06b51a` (rc.36). Aangemeld portaal laatst gezien op rc.34. [Broncontrole](FINALVIT-BRONCONTROLE-2026-12-30.md) toont waarom bronactualiteit en dekking afzonderlijk zichtbaar moeten blijven.
+
+**Werk en bewijs.** Branch `codex/d04-omzetdekking-3012` (rc.37) gebruikt de bestaande omzetroute en dezelfde betaalde-orderdefinitie. Onderscheid automatische en handmatige Woo-rapporten, één kanaalgebonden actie bij ontbrekend of mislukt rapport. Gebruik dezelfde telling voor gedeeltelijke periodes als op het Dashboard. Synthetische regressies voor taal, kanaal, herstel, onbekend versus nul en ontbreken van de Woo-regel. Bewijs per commit in de PR. Geen wijziging in catalogus, bronplanning of financiële registratie.
+
+**Open.** Afzonderlijke beoordeling en uitrol door eigenaar. Toets na uitrol de peildag op alle schermen en de Woo-status van de reguliere ronde. Bij geen enkele start is de laatste poging geen bewijs van een werkende planning. Onderzoek de jaardekking privé tegen betaalprovider en boekhouding. Shopping blijft de hoogste prioriteit.

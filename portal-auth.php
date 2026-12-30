@@ -59,10 +59,27 @@ function fv_install(array $c,string $name,string $email,string $pass):void{
 }
 function fv_cookie_options(int $expires=0):array{return ['expires'=>$expires,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict'];}
 function fv_token():?string{$v=$_COOKIE['__Host-fv_session']??null;return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)?$v:null;}
+// Keep restricted sessions outside the general portal, including after a role
+// change or a rollback to code which only knows the original session keys.
+function fv_session_key(string $token,string $role):string{
+    return hash('sha256',($role==='catalog_editor'?'catalog_editor:':'').$token);
+}
 function fv_user():?array{
     if(!fv_https()||!fv_installed())return null;$t=fv_token();if(!$t)return null;
-    $q=fv_db()->prepare('SELECT u.id,u.email,u.name,u.role,u.must_change FROM fv_sessions s JOIN fv_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1');
+    $q=fv_db()->prepare("SELECT u.id,u.email,u.name,u.role,u.must_change FROM fv_sessions s JOIN fv_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1 AND u.role IN ('admin','member')");
     $q->execute([hash('sha256',$t),time()]);$u=$q->fetch();return $u?:null;
+}
+// Only login, personal password changes and logout may use this wider identity.
+function fv_account_user():?array{
+    $u=fv_user();
+    if($u||!fv_https()||!($t=fv_token())||!fv_installed())return $u;
+    $q=fv_db()->prepare("SELECT u.id,u.email,u.name,u.role,u.must_change FROM fv_sessions s JOIN fv_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1 AND u.role='catalog_editor'");
+    $q->execute([fv_session_key($t,'catalog_editor'),time()]);
+    return $q->fetch()?:null;
+}
+function fv_account_home(array $user):string{return $user['role']==='catalog_editor'?'catalog-editor.php':'./';}
+function fv_end_session(PDO $db,string $token):void{
+    $db->prepare('DELETE FROM fv_sessions WHERE token_hash IN (?,?)')->execute([hash('sha256',$token),fv_session_key($token,'catalog_editor')]);
 }
 function fv_auth_status():int{
     if(!fv_https())return 403;
@@ -96,14 +113,15 @@ function fv_login(string $email,string $password,bool $remember):bool{
     $db=fv_db();if(!fv_rate($db,$email))return false;
     $db->beginTransaction();
     try{
-        $q=$db->prepare('SELECT id,password_hash FROM fv_users WHERE email=? AND active=1 FOR UPDATE');$q->execute([$email]);$u=$q->fetch();
+        $q=$db->prepare('SELECT id,password_hash,role FROM fv_users WHERE email=? AND active=1 FOR UPDATE');$q->execute([$email]);$u=$q->fetch();
         $dummy='$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
         $valid=password_verify($password,$u['password_hash']??$dummy);
         if(!$u||!$valid){$db->rollBack();return false;}
         if(password_needs_rehash($u['password_hash'],PASSWORD_DEFAULT)){$q=$db->prepare('UPDATE fv_users SET password_hash=? WHERE id=?');$q->execute([password_hash($password,PASSWORD_DEFAULT),$u['id']]);}
-        if($old=fv_token())$db->prepare('DELETE FROM fv_sessions WHERE token_hash=?')->execute([hash('sha256',$old)]);
+        if($old=fv_token())fv_end_session($db,$old);
+        if($u['role']==='catalog_editor')$remember=false;
         $token=bin2hex(random_bytes(32));$expiry=time()+($remember?30*86400:12*3600);
-        $db->prepare('INSERT INTO fv_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')->execute([hash('sha256',$token),$u['id'],$expiry,time()]);
+        $db->prepare('INSERT INTO fv_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')->execute([fv_session_key($token,$u['role']),$u['id'],$expiry,time()]);
         $db->commit();
     }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     setcookie('__Host-fv_session',$token,fv_cookie_options($remember?$expiry:0));
@@ -111,7 +129,7 @@ function fv_login(string $email,string $password,bool $remember):bool{
     try{$db->prepare('DELETE FROM fv_sessions WHERE expires_at<=?')->execute([time()]);$db->prepare('DELETE FROM fv_login_limits WHERE window_start<?')->execute([time()-86400]);}catch(Throwable $e){}
     return true;
 }
-function fv_logout():void{if($t=fv_token())fv_db()->prepare('DELETE FROM fv_sessions WHERE token_hash=?')->execute([hash('sha256',$t)]);setcookie('__Host-fv_session','',fv_cookie_options(time()-3600));}
+function fv_logout():void{if($t=fv_token())fv_end_session(fv_db(),$t);setcookie('__Host-fv_session','',fv_cookie_options(time()-3600));}
 function fv_html(string $v):string{return htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function fv_form_value(string $key):string{return is_string($_POST[$key]??null)?$_POST[$key]:'';}
 function fv_headers():void{

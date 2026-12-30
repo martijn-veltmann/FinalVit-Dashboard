@@ -1,0 +1,19 @@
+#lab-bar,.lab-error,.lab-stock{font:500 15px/1.45 system-ui,sans-serif;letter-spacing:normal}
+#lab-bar{position:relative;z-index:101;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 26px;background:#124b3b;color:white;padding:11px 20px}
+#lab-bar strong,#lab-bar small{display:block;color:white}
+#lab-bar small{font-size:12px;color:#d0ede2}
+#lab-bar select{font:inherit;width:auto;max-width:100%;height:auto;color:#164e3e;border:1px solid #d5e6da;border-radius:6px;background:white;padding:7px 12px;appearance:auto}
+#lab-bar a{font:inherit;color:white;text-decoration:underline;text-underline-offset:4px}
+.lab-stock{display:grid;justify-items:start;gap:5px;margin:12px 0 20px;clear:both}
+.lab-stock span{display:inline-block;padding:5px 10px;font-size:14px;font-weight:600;line-height:1.4;border-radius:5px;background:#f6eee7;color:#854c2c}
+.lab-stock .available{color:#145640;background:#e1f3e8}
+.lab-stock .sold-out{color:#4b5460;background:#eff1f4}
+.lab-error{max-width:560px;margin:10vh auto;padding:25px;color:#164e3e}
+.lab-error h1{font-size:clamp(24px,5vw,36px);line-height:1.2;color:inherit}
+.lab-error button{font:inherit;padding:12px 22px;background:#164e3e;color:white;border:0;border-radius:8px;cursor:pointer}
+.fv-preview,.staffel-box,.fv-add .quantity,.fv-add button,.fv-add .single_variation_wrap,.stock,
+.add_to_cart_button,.onsale,.fv-status,.elementor-widget-woocommerce-menu-cart,#fkcart-floating-toggler{display:none!important}
+@media(max-width:600px){#lab-bar{padding:10px 12px;gap:6px 16px;font-size:13px}#lab-bar div{flex:1 0 45%}#lab-bar select{font-size:13px;max-width:50%;padding:6px}#lab-bar small{font-size:10px}}
+.lab-stock small{color:#425549;font-size:12px;line-height:1.35}
+li.product .lab-stock{margin:8px 0}
+li.product a:has(.lab-stock){text-decoration:none!important}

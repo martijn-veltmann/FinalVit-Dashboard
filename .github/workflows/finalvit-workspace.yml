@@ -1,0 +1,68 @@
+name: FinalVit workspace checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '*finalvit*.php'
+      - 'holomed-finalvit.*'
+      - 'holomed-catalog.*'
+      - 'portal-catalog*.php'
+      - 'portal-inventory.php'
+      - 'portal-auth.php'
+      - 'auth-status.php'
+      - 'portal-view.php'
+      - 'index.html'
+      - 'prototypes/finalvit/publication/**'
+      - '.github/tests/finalvit-workspace*'
+      - '.github/workflows/finalvit-workspace.yml'
+permissions:
+  contents: read
+jobs:
+  publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - name: Synthetic publication, HTTP and restart tests
+        working-directory: prototypes/finalvit/publication
+        run: node --test reader.test.mjs checkpoint.test.mjs
+  channel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: fv_workspace_test
+          MARIADB_USER: fv_workspace_test
+          MARIADB_PASSWORD: fixture-db-password
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: PHP and MariaDB
+        run: |
+          if ! php -m | grep -qi pdo_mysql; then
+            sudo apt-get update -qq
+            sudo apt-get install -y php-mysql
+          fi
+          php .github/tests/finalvit-workspace.php
+      - name: Native workspace
+        run: |
+          node --check holomed-finalvit.js
+          npm install --prefix "$RUNNER_TEMP/holomed-browser" --no-save --ignore-scripts playwright-core@1.51.1
+          export NODE_PATH="$RUNNER_TEMP/holomed-browser/node_modules"
+          node .github/tests/finalvit-workspace.cjs

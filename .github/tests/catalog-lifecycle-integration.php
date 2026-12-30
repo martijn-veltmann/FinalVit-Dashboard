@@ -8,6 +8,8 @@ require_once __DIR__.'/../../portal-media.php';
 
 function test_catalog_lifecycle(PDO $db,array $actor):void{
     fv_cat_schema($db);fv_cat_content_schema($db);fv_inv_schema($db);fv_media_schema($db);
+    require_once __DIR__.'/catalog-simple-link-integration.php';
+    test_catalog_simple_link($db);
     $id='woo-p-88001';$a='woo-v-88011';$b='woo-v-88012';
     $target='woo-p-88002';$wrongLanguage='woo-p-88003';$wrongChannel='woo-p-88004';
     $registry=[
@@ -21,7 +23,7 @@ function test_catalog_lifecycle(PDO $db,array $actor):void{
     foreach([88001=>['variable','Lifecycle fixture','en'],88002=>['simple','Redirect fixture','en'],
         88003=>['simple','Other language fixture','nl'],88004=>['simple','Other channel fixture','en']] as $sourceId=>[$type,$name,$locale]){
         $source[$sourceId]=['kind'=>'product','payload'=>fv_cat_normalize([
-            'id'=>$sourceId,'status'=>'publish','type'=>$type,'name'=>$name,'slug'=>'lifecycle-fixture-'.$sourceId,
+            'id'=>$sourceId,'status'=>'publish','type'=>$type,'name'=>$name,'variations'=>$sourceId===88001?[88011,88012]:[],'slug'=>'lifecycle-fixture-'.$sourceId,
             'permalink'=>'https://finalvit.com/'.($locale==='nl'?'nl/':'').'product/lifecycle-fixture-'.$sourceId.'/',
             'sku'=>'LIFECYCLE-P-'.$sourceId,'description'=>'Synthetic lifecycle source description',
             'short_description'=>'Synthetic fixture','brands'=>[['name'=>'Test fixture']],

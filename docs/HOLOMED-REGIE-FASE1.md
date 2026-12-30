@@ -1,0 +1,49 @@
+# Holomed en FinalVit · gezamenlijke controle in fase 1
+
+30 december 2026 · [concept-PR #74](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/74) · [assortiment #57](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/57) · [webshop #70](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/70)
+
+## Besluit en afbakening
+
+De eigenaar heeft één centrale regie voor de gezamenlijke technische controle aangewezen. De twee eerdere werkstromen zijn gepauzeerd. De [assortimentsoverdracht](HOLOMED-FINALVIT-REGIEOVERDRACHT.md) en de [webshopoverdracht](FINALVIT-NEW-REGIEOVERDRACHT.md) blijven historische bronnen. De [roadmap](HOLOMED-ROADMAP.md) vermeldt de huidige stap. Oudere startteksten zijn geen vervolgopdracht.
+
+De uitgangsversie is [main op f06b51aa](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/f06b51aa11bce3e1f72d345b384086c6923b3658), rc.36. De voorstellen voor rc.37 en rc.38 zijn samen beproefd in rc.39. Het laatst gemelde portaalnummer rc.34 is in deze fase niet opnieuw op de host gecontroleerd. De huidige winkel, de proefsite, het portaal en externe diensten zijn niet benaderd. Er is geen migratie of uitrol verricht.
+
+## Alle open voorstellen bij aanvang
+
+| PR | Onderzochte commit | In rc.39 | Afhandeling |
+|---|---|---|---|
+| [#32](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/32) | [`2d067f3a25`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/2d067f3a25f317a98df27a09885fc84d56500840) | Buiten proef | S06. Bewaar het voorstel voor afbeeldingsoptimalisatie na de Shopping-controle. Geen mediawijzigingen. |
+| [#34](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/34) | [`e0a0f25655`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/e0a0f256555bb4ba3201973b7ae5774204e4d8a0) | Buiten proef | Historische Shopping-analyse van staging. Conflict in de roadmap. Behoud de nieuwe broncontrole van 30 december en verwijs voor het oude bewijs naar de oorspronkelijke PR. Geen oude beeldkeuzes overgenomen. |
+| [#44](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/44) | [`41ca541d63`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/41ca541d630426165ddaf4b8adb3f23eac2c060a) | Buiten proef | Voorstel voor Cloudflare-instructies. Wijzigt bevoegdheden en staat los van de geteste code. De geldende AGENTS.md blijft intact. |
+| [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) | [`9134718264`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/913471826492fb757482fa03f02e8cddcc38aed3) | Opgenomen | H02. Invoer, beheer van conceptartikelen, import, medewerkersrol, herstel en databaseproeven. |
+| [#63](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/63) | [`3b10516498`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/3b10516498e30a2db16c47ab5f6e5f029663915b) | Opgenomen | Externe artikelverwijzingen toetsen per organisatie en bron. Oorspronkelijk voorstel openhouden voor beoordeling. |
+| [#66](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/66) | [`6934ecd8a5`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/6934ecd8a56ef8503c3f9ba028f430b5f6a5f6cf) | Opgenomen | Kanaalcontrole op basis van herkomst en conditionele eisen. |
+| [#68](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/68) | [`d3d3a76904`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/d3d3a76904176f85e026db7262bd40a9d640083c) | Opgenomen | Product en enkel artikel koppelen. De gedeelde testhelper is bytegelijk aan die van #60 en is één keer opgenomen. |
+| [#69](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/69) | [`5e75ece0b7`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/5e75ece0b70c4bd28f71cbef213e64fec358857f) | Opgenomen | D04. Handmatige en automatische Woo-controle onderscheiden. Onbekende aantallen blijven onbekend. |
+| [#71](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/71) | [`57fc1f720f`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/57fc1f720f5fff6f8a6e2a1f56fae95088c1cd45) | Opgenomen | Ontwerp voor één centraal beheer en afzonderlijke winkel. Geen besluit over ingebruikname. |
+| [#72](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/72) | [`66b9ab9ee3`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/66b9ab9ee30ac9657221668ff8db5a88a9c0b277) | Opgenomen | Afzonderlijke winkelproef met synthetische publicaties. Geen toegang tot een voorraadadministratie. |
+| [#73](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/73) | [`23aa9a53d8`](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/23aa9a53d8b8b653b83329f6a2d948c51cf0c9b8) | Opgenomen | Interne FinalVit-selectie in het assortiment. Alleen een concept of intrekking, standaard uitgeschakeld. |
+
+## Samenbrengen en controleren
+
+De acht bronversies zijn als afzonderlijke lokale wijzigingen op de basis gezet in de volgorde 60, 63, 66, 68, 69, 71, 72, 73. De oorspronkelijke branches en hun PR-status blijven behouden. De vier lokale werkdocumenten met aanvullende notities van Assortiment blijven buiten GitHub.
+
+- **Catalogus.** De invoer en het hernoemen van concepten, beperkingen van medewerkers en waarschuwingen bij niet-opgeslagen wijzigingen uit #60 blijven bestaan. De FinalVit-tab uit #73 werkt binnen de algemene catalogus. Terugkeer uit het artikel brengt een beheerder weer naar de webshopselectie. De beperkte invoerpagina laadt geen webshopmodule.
+- **Interne artikelen.** Een ontbrekend kanaalplan kan in de oude catalogus een impliciete FinalVit-keuze opleveren. De webshopselectie sluit interne concepten ook uit als de kanaalkeuze ontbreekt of ten onrechte FinalVit vermeldt. De controle gebruikt zowel de conceptregistratie als de artikelmarkering. Dezelfde selectie geldt bij lezen en schrijven.
+- **Rechten.** De sessiecontrole volgt de centrale rolverdeling. De beperkte editor mag geen webselectie lezen of wijzigen. De proef voor de beheerder gebruikt uitsluitend tijdelijke sessies, een lokale HTTP-server en een nagebootste HTTPS-grens. De hostnaam is een testheader. Er wordt geen verbinding met een echte host geopend.
+- **Tests.** De aanmeldproef bevat alle vier de uitbreidingen voor import, interne concepten, volledige herimport en externe referenties. De levenscyclustest bevat de aanroep voor de eenvoudige productkoppeling én de varianten van het bronproduct.
+- **Versie.** De twee HTML-vermeldingen, de PHP-voettekst en het versielog zijn afgestemd. De aangepaste catalogusstijl en scripts krijgen een nieuwe cacheversie. Het overzicht van de automatische Woo-controle en het navigatieonderdeel van de webshop zijn beide behouden.
+- **Historische voorstellen.** De drie overige voorstellen zijn apart vergeleken met main en de combinatie. #32 en #44 zijn technisch apart toe te passen, maar hun inhoud vraagt afzonderlijke beoordeling. Bij #34 wordt de oudere interpretatie van de roadmap buiten deze combinatie gehouden. De actuele [broncontrole](FINALVIT-BRONCONTROLE-2026-12-30.md) en [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51) blijven leidend. Het conflict in de oorspronkelijke PR is niet gewijzigd.
+
+## Controleerbaar bewijs
+
+- Lokaal met Node 22.19 en Chromium op een gecontroleerde kopie van winkel 4.1 zijn 79 van 79 controles geslaagd. Daarin zitten 65 zelfstandige proeven, 13 browserdeelproeven en hun overkoepelende proef. De voorraad en publicaties zijn synthetisch. De winkelkopie, koppeltabel en interne documenten blijven buiten GitHub.
+- Vier aanvullende browsergevallen voor het geïntegreerde beheer zijn geslaagd. De beheerder is gecontroleerd op 1440 en 390 pixels. De gewone medewerker en uitgeschakelde module deden geen verzoeken aan de webshopfunctie. Navigatie inclusief D04, GSC-rendering, Exact-koppelsuggesties en de JavaScript-syntaxis zijn lokaal gecontroleerd.
+- [Dashboardcontroles](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/workflows/dashboard-checks.yml) toetsen de portaalcode, tijdelijke MariaDB, geïsoleerde herstelproeven, rechten en browserweergave. [Webshopcontroles](../.github/workflows/finalvit-workspace.yml) toetsen de software voor tijdelijke publicaties en het interne beheerscherm. Raadpleeg de [actuele controles van #74](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/74/checks) op de exacte kop van de PR. De besloten browserproef van de winkel gebruikt lokaal materiaal dat niet in de GitHub-testomgeving hoort.
+- Opnieuw toetsen kan met de twee workflows op dezelfde commit. Voor de [besloten winkelproef](FINALVIT-NEW-PUBLICATIEPROEF.md) blijft de echte winkel buiten bereik. Gebruik alleen de bewaarde lokale kopie en de lokale koppeltabel.
+
+## Grens voor de volgende beslissing
+
+Er is nog geen goedgekeurde publicatie van werkelijk beschikbare voorraad. Een interne selectie is geen vrijgave voor verkoop. De proeflezer en het portaal delen geen live gegevens. De volgende inhoudelijke stap voor H02 is één afgeschermde toets met onafhankelijk vastgestelde verwachte uitkomsten voor losse eenheden, varianten en bundels, taalversies, herimport en intrekking. Vrije voorraad, reserveringen en orders blijven afhankelijk van AS-05 en B07. Klanten, betalingen, metingen en DNS blijven buiten fase 1.
+
+Voor integratie in main moet eerst de kop van ieder voorstel opnieuw worden vergeleken. Neem hetzelfde werk slechts één keer over. Combineer #74 en de acht oorspronkelijke wijzigingen nooit automatisch achter elkaar. Beoordeel databasevoorbereiding, rechten, configuratie, testbewijs, bereik en terugval vóór een apart vrijgavebesluit. Zolang de proef uitsluitend in de conceptbranch staat, volstaat het de bestaande hoofdversie te laten staan. Het sluiten van PR’s, wijzigingen aan productie en de overgang naar een ander domein zijn geen onderdeel van deze stap.

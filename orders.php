@@ -24,12 +24,8 @@ try{
     if($method==='GET'){
         if(($_GET['report']??null)==='sales'){
             $sales=$c?fv_sales_cached($dir,$c):['state'=>'unavailable','channel'=>'finalvit','reason'=>'not_connected'];
-            // Latest worker outcome is separately labelled; it does not overwrite the cached figures.
-            try{
-                $q=fv_db()->query("SELECT outcome,observed_at FROM fv_daily_reports WHERE channel_id='finalvit' AND source='woo' ORDER BY run_id DESC LIMIT 1");
-                $last=$q->fetch(PDO::FETCH_ASSOC);
-                if(is_array($last))$sales['last_worker']=['outcome'=>$last['outcome'],'observed_at'=>str_replace(' ','T',$last['observed_at']).'Z'];
-            }catch(Throwable){}
+            // A missing sync log must not hide the cached sales figures.
+            try{$sales+=fv_sales_worker_status(fv_db());}catch(Throwable){}
             fv_orders_reply(200,['connection'=>$status,'sales'=>$sales]);
         }
         fv_orders_reply(200,['connection'=>$status]);
