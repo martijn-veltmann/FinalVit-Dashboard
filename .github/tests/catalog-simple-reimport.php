@@ -50,30 +50,47 @@ function test_simple_reimport(PDO $db,array $actor,array $rows,int $en,int $nl,s
     fv_cat_commit($db);
     verify((int)$db->query('SELECT COUNT(*) FROM fv_catalog_records WHERE active=1')->fetchColumn()===256,
         '253 product records plus three variations');
-    test_simple_readback($db,$en,$nl);
-
-    // Check an accepted earlier snapshot, then a later one with a collision. A warning on
-    // import must never be treated as evidence that the earlier review is still current.
+    // Keep no transaction open while a person reviews the result. The preview is one
+    // consistent snapshot for both languages, never an authorization to write later.
     foreach(['sku'=>'duplicate_sku','global_unique_id'=>'duplicate_gtin'] as $field=>$flag){
+        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+        $db->beginTransaction();
+        try{
+            test_simple_readback($db,$en,$nl);
+            $db->commit();
+        }finally{if($db->inTransaction())$db->rollBack();}
+        verify(!$db->inTransaction(),'Release the preview before the review interval');
+
+        // In that interval a different writer accepts an edit and imports a changed
+        // variation. Neither can wait on a lock retained by the preview.
+        $old=fv_cat_native_draft_read($peer,$otherDraft);
+        $name='Accepted while reviewing '.$field;
+        $edit=fv_cat_native_draft_rename($peer,$actor,$otherDraft,$name,$old['revision']);
         $collision=$rows;
         $collision[992021][1][$field]=$rows[$en][1][$field];
         $stage($collision);
-        fv_cat_commit($db);
+        fv_cat_commit($peer);
+        $current=fv_cat_native_draft_read($db,$otherDraft);
+        verify($current['revision']===$edit['revision']&&$current['revision']!==$old['revision']
+            &&$current['spec']['name']===$name,'Edit committed during review survives the competing import');
         $summary=fv_cat_decode($db->query("SELECT summary FROM fv_catalog_master WHERE id='fixture-legacy-master'")->fetchColumn());
         verify(in_array($flag,$summary['flags'],true),'Importer exposes collision with another variation: '.$flag);
         $before=$state();
-        test_simple_readback($db,$en,$nl,false,true);
+        // The confirmation check must see the intervening conflict even though the
+        // two reviewed source rows are unchanged. Never reuse the preview result.
         $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
         $db->beginTransaction();
         try{
             test_simple_readback($db,$en,$nl,true,true);
             verify($db->inTransaction(),'A refusal does not end the caller transaction');
         }finally{if($db->inTransaction())$db->rollBack();}
+        test_simple_readback($db,$en,$nl,false,true);
         verify($state()===$before,'The review writes nothing on conflict');
         $stage($rows);
         fv_cat_commit($db);
         test_simple_readback($db,$en,$nl);
     }
+    echo "AS-01 review: preview released, peer edits and imports committed, both stale confirmations refused\n";
     echo "AS-01 reimport: both languages refuse a variation SKU or GTIN conflict and recover on corrected input\n";
 
     // A changed source name makes it possible to distinguish a real retry from a no-op.
