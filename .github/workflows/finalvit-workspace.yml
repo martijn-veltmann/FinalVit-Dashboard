@@ -13,7 +13,7 @@ on:
       - 'portal-view.php'
       - 'index.html'
       - 'prototypes/finalvit/publication/**'
-      - '.github/tests/finalvit-workspace.*'
+      - '.github/tests/finalvit-workspace*'
       - '.github/workflows/finalvit-workspace.yml'
 permissions:
   contents: read

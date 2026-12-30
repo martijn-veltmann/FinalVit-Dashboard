@@ -96,6 +96,9 @@ refuses(static fn()=>$save($next),'conflict','stale stock');
 $withdraw=['action'=>'withdraw','id'=>'test-a','version'=>1,'source'=>$read()['test-a']['source']];
 tested($save($withdraw)===2 && $read()['test-a']['state']==='withdrawn','withdraw');
 tested(count($read()['test-a']['history'])===2,'immutable earlier versions');
+require_once __DIR__.'/finalvit-workspace-http.php';
+test_workspace_http($db,$cfg,$internalId,$in);
+tested(count($read()['test-a']['history'])===3,'HTTP retries and revocation preserve the ledger');
 tested((int)$db->query("SELECT quantity FROM fv_catalog_stock WHERE unit_id='one'")->fetchColumn()===9 &&
     !(int)$db->query('SELECT COUNT(*) FROM fv_inv_history')->fetchColumn(),'channel actions leave stock and history intact');
 $db->exec("UPDATE fv_catalog_master SET active=0 WHERE id='test-a'");

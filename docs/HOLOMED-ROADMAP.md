@@ -4,7 +4,16 @@
 
 ## Start hier in ChatGPT Work
 
-### #70 · 30 december 2026 · stop na de huidige portaalstap
+### Centrale regie · 30 december 2026 · consolidatie in fase 1
+
+De eigenaar heeft de regie van Holomed en FinalVit samengebracht. De aparte webshop- en assortimentsessies blijven gepauzeerd. Deze gerichte opdracht dekt het beoordelen, combineren en samen testen van de bestaande voorstellen in een aparte branch. De onderstaande overdrachten en prioriteiten blijven beschikbaar als historie. Er is geen wijziging van de bestaande winkel of live omgeving gevraagd.
+
+- [Centraal dossier en besluiten per voorstel](HOLOMED-REGIE-FASE1.md) · [concept-PR #74](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/74). Basis rc.36. De testversie rc.39 brengt H02, D04 en het centrale FinalVit-beheer samen. Geen productievrijgave.
+- [Assortiment #57](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/57) blijft leidend voor artikelidentiteit en centrale voorraad. [Webshop #70](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/70) gebruikt die gegevens pas na een afzonderlijke vrijgave. Beide onderdelen delen één beheeromgeving.
+- Controleer de [gezamenlijke tests](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/74/checks) op de actuele commit. Houd eventuele verschillen met de bronbranches bij. Het eerstvolgende besluit gaat over de beoordeelde combinatie. Geen automatische samenvoeging, livekoppeling of nieuwe ontwikkelfase.
+- De open Shopping- en GA4-punten blijven geregistreerd bij #51. Ze worden tijdens deze consolidatie niet live aangepast.
+
+### #70 · 30 december 2026 · eerdere overdracht van de portaalstap
 
 De eigenaar vraagt één [technische overdracht voor centrale regie](FINALVIT-NEW-REGIEOVERDRACHT.md). Deze branch bevat een standaard uitgeschakelde FinalVit-conceptselectie in het bestaande assortiment. Geen uitrol, samenvoeging, echte voorraadmutatie of publicatie. Geen volgende fase gestart. Behoud de prioriteiten van #51, het eigenaarschap van #57 en de pauze van de overdrachtschat. Hervatten en de volgorde van integratie vereisen nieuw mandaat.
 
