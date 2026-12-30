@@ -71,6 +71,8 @@ function test_preflight_import(PDO $db,PDO $peer,array $rows,int $en,int $nl,cal
     $reject($bad,[$nl=>'aantal_capsules']);
     $bad=$all;$bad[$last][1]['meta_data']=[];
     $reject($bad,[992023=>'volume_ml']);
+    $bad=$all;$bad[3][1]['meta_data'][]=['key'=>'_alg_ean','value'=>$all[$last][1]['global_unique_id']];
+    $reject($bad,[992020=>'_alg_ean',992023=>'global_unique_id']);
     $bad=$all;$bad[$last][1]['global_unique_id']=$bad[0][1]['global_unique_id'];
     $reject($bad,[992023=>'global_unique_id']);
 

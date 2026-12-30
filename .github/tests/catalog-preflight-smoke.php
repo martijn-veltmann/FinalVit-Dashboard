@@ -86,6 +86,9 @@ function test_preflight_variants():void{
         'global_unique_id'=>'00012345678905','meta_data'=>[['key'=>'volume_ml','value'=>25]]]];
     $good=fv_catalog_preflight(array_reverse($rows),$rules);
     verify($good['status']==='ready'&&$good['issues']===[],'Unordered bilingual volume, exact decimals and translation links');
+    $oneWay=$rows;
+    array_pop($oneWay[1][1]['meta_data']);
+    verify(fv_catalog_preflight($oneWay,$rules)['status']==='ready','One confirmed link joins both translations');
     $blocked=0;
     $reject=static function(array $batch,array $scope,int $id,string $field,string $code)use(&$blocked):void{
         $report=fv_catalog_preflight($batch,$scope,static fn()=>throw new LogicException('Rejected batch passed through'));
@@ -103,6 +106,19 @@ function test_preflight_variants():void{
     $reject($rows,$scope,0,'batch','invalid_scope');
     $bad=$rows;$bad[0][1]['variations']=[11,11];
     $reject($bad,$rules,1,'variations','mismatch');
+    $bad=$oneWay;array_pop($bad[3][1]['meta_data']);
+    $reject($bad,$rules,11,$link,'missing_link');
+    $scope=$rules;
+    $scope[4]=['locale'=>'de']+$rules[1];
+    $scope[14]=['locale'=>'de','parent_id'=>4]+$rules[11];
+    $bad=$rows;
+    $bad[]=['product',['id'=>4,'variations'=>[14]]+$rows[0][1]];
+    $bad[]=['variation',['id'=>14,'parent_id'=>4]+$rows[1][1]];
+    $reject($bad,$scope,14,$link,'unsupported_group');
+    $bad=$rows;$bad[0][1]['meta_data'][]=['key'=>'_alg_ean','value'=>'00012345678905'];
+    $reject($bad,$rules,1,'_alg_ean','other_assignment');
+    $bad=$rows;$bad[0][1]['name']="\u{00a0}\u{200b}";
+    $reject($bad,$rules,1,'name','missing_name');
     $bad=$rows;unset($bad[3][1]['meta_data']);
     $reject($bad,$rules,12,'meta_data','missing');
     $meta=$rows[3][1]['meta_data'];
@@ -139,5 +155,5 @@ function test_preflight_variants():void{
         $bad=$rows;$bad[3][1]['meta_data'][1]['value']=$ref;
         $reject($bad,$rules,12,$link,$code);
     }
-    echo "AS-01 preflight: bilingual volume accepted, $blocked invalid batches blocked with exact reasons\n";
+    echo "AS-01 preflight: 2 bilingual volume cases accepted, $blocked invalid batches blocked with exact reasons\n";
 }

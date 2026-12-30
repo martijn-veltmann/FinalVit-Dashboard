@@ -148,7 +148,11 @@ function fv_catalog_preflight(array $rows,array $manifest,?callable $accept=null
         $report(0,'batch','invalid_scope');
         return ['status'=>'blocked','issues'=>array_values($issues),'observations'=>[]];
     }
-    foreach($manifest as $id=>$rule)if($rule['parent_id']!==null)$children[$rule['parent_id']][]=$id;
+    $translations=[];$linked=[];
+    foreach($manifest as $id=>$rule)if($rule['parent_id']!==null){
+        $children[$rule['parent_id']][]=$id;
+        $translations[$rule['group']][]=$id;
+    }
     foreach($rows as $record){
         if(!is_array($record)||!array_is_list($record)||count($record)!==2||!is_array($record[1])){
             $report(0,'record','invalid_row');continue;
@@ -166,7 +170,7 @@ function fv_catalog_preflight(array $rows,array $manifest,?callable $accept=null
             if(($p['parent_id']??null)!==$rule['parent_id'])$issue('parent_id','mismatch');
         }else{
             if($kind!=='product'||($p['type']??null)!==$type)$issue('type','mismatch');
-            if(!is_string($p['name']??null)||trim($p['name'])==='')$issue('name','missing_name');
+            if(!is_string($p['name']??null)||preg_match('/[^\s\p{C}]/u',$p['name'])!==1)$issue('name','missing_name');
             if(array_key_exists('parent_id',$p)&&$p['parent_id']!==0)$issue('parent_id','mismatch');
             $actual=array_key_exists('variations',$p)?$p['variations']:[];
             $expected=$children[$id]??[];
@@ -183,6 +187,7 @@ function fv_catalog_preflight(array $rows,array $manifest,?callable $accept=null
         foreach($facts[FV_PREFLIGHT_LINK]??[] as $target){
             if(!isset($manifest[$target]))$issue(FV_PREFLIGHT_LINK,'outside_scope');
             elseif($target===$id||$manifest[$target]['group']!==$group)$issue(FV_PREFLIGHT_LINK,'mismatch');
+            else $linked[$group]=true;
         }
         unset($facts[FV_PREFLIGHT_LINK]);
         // A shared identifier is legitimate within one independently known translation group.
@@ -192,12 +197,18 @@ function fv_catalog_preflight(array $rows,array $manifest,?callable $accept=null
             $target=$isGtin?'global_unique_id':$field;
             foreach($values as $canonical){
                 $evidence[$group][$target]['v:'.$canonical][]=[$id,$field];
-                if($type!=='variable'&&($isGtin||$field==='sku'))
+                if($isGtin||$field==='sku')
                     $owners[$target]['v:'.$canonical][$group][]=[$id,$field];
             }
         }
     }
     foreach($manifest as $id=>$rule)if(!isset($batch[$id]))$report($id,'id','missing');
+    // The importer joins two variant translations using an explicit edge in either direction.
+    // Matching codes alone do not link them, and groups with more than two cannot be resolved this way.
+    foreach($translations as $group=>$ids){
+        if(count($ids)===1||(count($ids)===2&&isset($linked[$group])))continue;
+        foreach($ids as $id)$report($id,FV_PREFLIGHT_LINK,count($ids)>2?'unsupported_group':'missing_link');
+    }
     foreach($evidence as $byField)foreach($byField as $variants){
         if(count($variants)>1)foreach($variants as $sources)foreach($sources as [$id,$key])
             $report($id,$key,'assignment_conflict');
