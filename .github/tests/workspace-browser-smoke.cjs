@@ -256,8 +256,16 @@ async function setup(context,user,role="admin"){
      (context.__nativeRenames||(context.__nativeRenames=[])).push(q);
      const p=(context.__nativeDrafts||[]).find(x=>x.id===q.id);assert(p,"Known native fixture");
      if(q.revision!==(context.__nativeRevisions?.[q.id]||"c".repeat(64)))return json({error:"catalog_native_conflict"},409);
-     Object.assign(context.__nativeSpecs[q.id],q.basics);p.brand=q.basics.brand||"";p.name=q.name;(context.__nativeRevisions||(context.__nativeRevisions={}))[q.id]="d".repeat(64);
-     return json({native_draft:{product_id:q.id,revision:"d".repeat(64),state:"draft"}});
+     const stored=context.__nativeSpecs[q.id];
+     for(const {unit_id,mode,net_content} of q.unit_contents||[]){
+      const selector=stored.variations.find((_,i)=>unit_id===q.id+"-unit-"+i);
+      assert(selector,"Update targets a known article");
+      stored.variant_contents=(stored.variant_contents||[]).filter(item=>item.selector.variant!==selector.variant);
+      if(mode!=="inherited")stored.variant_contents.push({selector,mode,...(net_content?{net_content}:{})});
+     }
+     const revision=(q.revision[0]==="d"?"e":"d").repeat(64);
+     Object.assign(stored,q.basics);p.brand=q.basics.brand||"";p.name=q.name;(context.__nativeRevisions||(context.__nativeRevisions={}))[q.id]=revision;
+     return json({native_draft:{product_id:q.id,revision,state:"draft"}});
     }
     if(q.action==="native_draft_create"){
      (context.__nativePosts||(context.__nativePosts=[])).push(q.product);
@@ -942,14 +950,39 @@ async function nativeSizes(page,context,w,lang,theme,create,save){
   await page.locator(".hc-native-edit").click();
   assert.equal(await summary.count(),2,"Edit lists exceptions separately");
   await page.locator(".hc-native-amount").fill("30");
-  context.__nativeSizeLocked=true; // The fixture returns a lock on the next read.
   await page.getByRole("button",{name:"Wijziging opslaan",exact:true}).click();
   await page.locator(".hc-native-summary").waitFor();
   assert.match(await summary.filter({hasText:small}).innerText(),/30 ml/);
   assert.match(await summary.filter({hasText:large}).innerText(),/50,5 ml/);
   assert(!/ml/.test(await summary.filter({hasText:other}).innerText()));
   await page.locator(".hc-native-edit").click();
+  await toggle.press("Enter");
+  const id=context.__nativeDrafts.at(-1).id,article=id+"-unit-2";
+  const sample=page.locator('.hc-native-option[data-unit-id="'+article+'"]');
+  await sample.locator(".hc-native-content-mode").selectOption("provided");
+  await sample.locator(".hc-native-content-amount").fill("5");
+  await sample.locator(".hc-native-content-unit").selectOption("ml");
+  await page.locator(".hc-native-options-header").evaluate(el=>window.scrollTo({top:innerWidth>760?0:el.getBoundingClientRect().top+scrollY-80,behavior:"instant"}));
+  await page.screenshot({path:"browser-qa/native-sizes-edit-"+w+".png",fullPage:w>760,animations:"disabled"});
+  // Another editor changes a different article. Retrying must not undo their work.
+  context.__nativeSpecs[id].variant_contents[0].net_content.value="52";
+  context.__nativeRevisions[id]="f".repeat(64);
+  const confirm=page.getByRole("button",{name:"Mijn invoer gebruiken",exact:true});
+  await page.getByRole("button",{name:"Wijziging opslaan",exact:true}).click();
+  await confirm.waitFor();
+  assert.match(await page.locator(".hc-native-rename").innerText(),/52 ml/);
+  const attempts=context.__nativeRenames.length;
+  await page.locator(".hc-native-rename .hc-native-name").press("Enter");
+  assert.equal(context.__nativeRenames.length,attempts,"A comparison requires a deliberate choice");
+  context.__nativeSizeLocked=true; // The fixture returns a lock on the next read.
+  await confirm.click();
+  await page.locator(".hc-native-edit").waitFor();
+  assert.deepEqual(context.__nativeRenames.at(-1).unit_contents,[{unit_id:article,mode:"provided",net_content:{value:"5",unit:"ml"}}]);
+  assert.match(await summary.filter({hasText:other}).innerText(),/5 ml/);
+  assert.match(await summary.filter({hasText:large}).innerText(),/52 ml/);
+  await page.locator(".hc-native-edit").click();
   assert(await page.locator(".hc-native-amount").isDisabled()&&await page.locator(".hc-native-unit").isDisabled());
+  assert.equal(await page.locator(".hc-native-content-mode:enabled").count(),0);
   assert(await page.locator(".hc-native-name").isEnabled());
  }
 }

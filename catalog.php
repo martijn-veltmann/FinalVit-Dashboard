@@ -60,15 +60,16 @@ try{
     if(in_array($action,['native_draft_rename','native_draft_update'],true)){
         if(!$nativeEnabled)fv_cat_reply(409,['error'=>'catalog_native_disabled']);
         $allowed=['action','id','name','revision'];
-        if($action==='native_draft_update')$allowed[]='basics';
+        if($action==='native_draft_update')array_push($allowed,'basics','unit_contents');
         if(array_diff(array_keys($input),$allowed))throw new InvalidArgumentException('native_update_fields');
         if(!is_string($input['id']??null)||!is_string($input['name']??null)||!is_string($input['revision']??null))throw new InvalidArgumentException('native_update_fields');
         $basics=null;
         if($action==='native_draft_update'){
             if(!is_array($input['basics']??null))throw new InvalidArgumentException('native_update_fields');
+            if(array_key_exists('unit_contents',$input)&&!is_array($input['unit_contents']))throw new InvalidArgumentException('native_unit_changes');
             $basics=$input['basics'];
         }
-        fv_cat_reply(200,['native_draft'=>fv_cat_native_draft_update($db,$u,$input['id'],$input['name'],$input['revision'],$basics)]);
+        fv_cat_reply(200,['native_draft'=>fv_cat_native_draft_update($db,$u,$input['id'],$input['name'],$input['revision'],$basics,$input['unit_contents']??null)]);
     }
     if(in_array($action,['availability','trash','restore'],true))fv_cat_reply(200,['lifecycle'=>fv_cat_lifecycle_change($db,$u,$input)]);
     if(in_array($action,['import_start','import_step'],true)){

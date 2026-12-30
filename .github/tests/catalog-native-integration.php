@@ -232,6 +232,37 @@ function test_native_contents(PDO $db,array $actor,array $gel,callable $reject):
         }finally{$db->rollBack();}
     });
     $check(null);
+    $correction=['unit_id'=>$ids[2],'mode'=>'provided','net_content'=>['value'=>'8','unit'=>'ml']];
+    $inherit=['unit_id'=>$ids[1],'mode'=>'inherited'];
+    $edit=static fn(array $changes,string $revision)=>fv_cat_native_draft_update($db,$actor,$id,$input['name'],$revision,$basics,$changes);
+    fv_cat_query($db,"INSERT INTO fv_catalog_native_unit_selectors(unit_id,product_id,ordinal,selectors) VALUES('fixture-orphan',?,3,'{}')",[$id]);
+    try{
+        $reject('native_content_binding',static fn()=>fv_cat_native_detail($db,$id,fv_cat_detail($db,$id)));
+        $reject('native_content_binding',static fn()=>$edit([$correction],$clear['revision']));
+        verify(fv_cat_native_draft_read($db,$id)['revision']===$clear['revision']&&
+            (int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_native_history WHERE product_id=?',[$id])->fetchColumn()===2,
+            'An orphan selector never changes the last accepted revision or history');
+    }finally{
+        fv_cat_query($db,"DELETE FROM fv_catalog_native_unit_selectors WHERE unit_id='fixture-orphan' AND product_id=?",[$id]);
+    }
+    foreach([[],[$correction,$correction],[$correction,['unit_id'=>'foreign-article','mode'=>'unknown']],[$inherit+['selector'=>[]]]] as $invalid)
+        $reject('native_unit_changes',static fn()=>$edit($invalid,$clear['revision']));
+    $reject('native_content_mode',static fn()=>$edit([$inherit+['net_content'=>null]],$clear['revision']));
+    $reject('native_net_content',static fn()=>$edit([array_replace($correction,['net_content'=>['value'=>'0','unit'=>'ml']])],$clear['revision']));
+    $check(null);
+    $fixed=$edit([$correction],$clear['revision']);
+    $reject('catalog_native_conflict',static fn()=>$edit([$inherit],$clear['revision']));
+    verify($edit([$correction],$fixed['revision'])===$fixed,'Repeated correction does not change the revision');
+    $current=static fn()=>array_column(fv_cat_native_detail($db,$id,fv_cat_detail($db,$id))['units'],'content','id');
+    $values=$current();
+    verify($values[$ids[2]]['net_content']===$correction['net_content']&&$values[$ids[1]]['net_content']===$specific['net_content'],'One corrected article preserves the other exception');
+    $reset=$edit([$inherit,['unit_id'=>$ids[2],'mode'=>'inherited']],$fixed['revision']);
+    foreach($current() as $c)verify($c===['mode'=>'inherited','net_content'=>null],'Explicit return to the product default');
+    $restored=$edit([['unit_id'=>$ids[1],'mode'=>'provided','net_content'=>$specific['net_content']],['unit_id'=>$ids[2],'mode'=>'unknown']],$reset['revision']);
+    $check(null);
+    verify((int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_catalog_native_history WHERE product_id=?',[$id])->fetchColumn()===5,'Only the three real article changes extend history');
+    $retry=fv_cat_native_draft_create($db,$actor,$input);
+    verify($retry['unit_ids']===$ids&&$retry['revision']===$restored['revision'],'Changing contents never reassigns or recreates units');
     // Even an explicit count of zero is a stock record. A stale browser cannot
     // relabel the pack, while a non-identity edit may still be saved.
     verify(!fv_cat_native_size_locked($db,$id),'An unlinked draft can change the default amount');
@@ -239,7 +270,8 @@ function test_native_contents(PDO $db,array $actor,array $gel,callable $reject):
     $detail=fv_cat_native_detail($db,$id,fv_cat_detail($db,$id));
     verify($detail['native_draft']['size_locked']===true,'Stock record protects contents before editing');
     $bad=array_replace($basics,['net_content'=>['value'=>'19','unit'=>'ml']]);
-    $reject('catalog_native_size_locked',static fn()=>fv_cat_native_draft_update($db,$actor,$id,'Conflicting edit',$clear['revision'],$bad));
-    $kept=fv_cat_native_draft_update($db,$actor,$id,'Edited title',$clear['revision'],$basics);
-    verify($kept['revision']!==$clear['revision']&&fv_cat_native_draft_read($db,$id)['spec']['net_content']===null,'Name remains editable without changing the amount');
+    $reject('catalog_native_size_locked',static fn()=>fv_cat_native_draft_update($db,$actor,$id,'Conflicting edit',$restored['revision'],$bad));
+    $reject('catalog_native_size_locked',static fn()=>$edit([$correction],$restored['revision']));
+    $kept=fv_cat_native_draft_update($db,$actor,$id,'Edited title',$restored['revision'],$basics);
+    verify($kept['revision']!==$restored['revision']&&fv_cat_native_draft_read($db,$id)['spec']['net_content']===null,'Name remains editable without changing the amount');
 }

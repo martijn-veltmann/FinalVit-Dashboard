@@ -207,6 +207,30 @@ function fv_cat_native_size_locked(PDO $db,string $id):bool{
 
 // Read the actual unit bindings. A missing or contradictory binding must never
 // make an exception silently appear on another article, or look inherited.
+function fv_cat_native_bindings(PDO $db,string $id,array $spec,array $units):array{
+    $bindings=[];
+    foreach(fv_cat_query($db,"SELECT b.unit_id,b.selectors,u.id AS actual_id,o.origin FROM fv_catalog_native_unit_selectors b
+        LEFT JOIN fv_catalog_units u ON u.id=b.unit_id AND u.product_id=b.product_id AND u.active=1
+        LEFT JOIN fv_catalog_identity_owners o ON o.entity_type='unit' AND o.entity_id=u.id
+        WHERE b.product_id=?",[$id]) as $r){
+        if($r['unit_id']!==$r['actual_id']||$r['origin']!=='native')throw new RuntimeException('native_content_binding');
+        $bindings[$r['unit_id']]=fv_cat_decode($r['selectors']);
+    }
+    $pending=[];
+    foreach($spec['selectors'] as $selector)$pending[fv_cat_json($selector)]=true;
+    foreach($units as $unit){
+        $selector=$bindings[$unit['id']]??null;
+        $key=fv_cat_json($selector);
+        if(($unit['product_id']??null)!==$id||!isset($pending[$key])||!is_array($unit['attributes']??null)||
+           count($unit['attributes'])!==count($selector)||
+           array_column($unit['attributes'],'option_key','axis_key')!==$selector)
+            throw new RuntimeException('native_content_binding');
+        unset($pending[$key]);
+    }
+    if($pending||count($bindings)!==count($units))throw new RuntimeException('native_content_binding');
+    return $bindings;
+}
+
 function fv_cat_native_detail(PDO $db,string $id,array $detail):array{
     $draft=fv_cat_native_draft_read($db,$id);
     if($draft===null)return $detail;
@@ -214,28 +238,50 @@ function fv_cat_native_detail(PDO $db,string $id,array $detail):array{
     $detail['native_draft']['size_locked']=fv_cat_native_size_locked($db,$id);
     $spec=$draft['spec'];
     $items=$draft['form']==='variants'?fv_cat_native_contents($spec,$spec['variant_contents']??[]):[];
-    $bindings=[];
-    foreach(fv_cat_query($db,'SELECT unit_id,selectors FROM fv_catalog_native_unit_selectors WHERE product_id=?',[$id]) as $r){
-        $bindings[$r['unit_id']]=fv_cat_decode($r['selectors']);
-    }
-    $pending=[];
-    foreach($spec['selectors'] as $selector)$pending[fv_cat_json($selector)]=true;
+    $bindings=fv_cat_native_bindings($db,$id,$spec,$detail['units']);
     foreach($detail['units'] as $i=>$unit){
-        $selector=$bindings[$unit['id']]??null;
-        $key=fv_cat_json($selector);
-        if(($unit['product_id']??null)!==$id||!isset($pending[$key])||
-           count($unit['attributes'])!==count($selector)||
-           array_column($unit['attributes'],'option_key','axis_key')!==$selector)
-            throw new RuntimeException('native_content_binding');
-        unset($pending[$key],$bindings[$unit['id']]);
+        $key=fv_cat_json($bindings[$unit['id']]);
         $item=$items[$key]??null;
         $detail['units'][$i]['content']=[
             'mode'=>$item['mode']??'inherited',
             'net_content'=>$item===null?($spec['net_content']??null):($item['net_content']??null),
         ];
     }
-    if($pending||$bindings)throw new RuntimeException('native_content_binding');
     return $detail;
+}
+
+// Partial edit by stable article ID. Resolve the selector on the server and
+// retain all unmentioned exceptions, including an explicit unknown.
+function fv_cat_native_edit_contents(PDO $db,string $id,array $spec,array $changes):array{
+    if($spec['form']!=='variants'||!array_is_list($changes)||!$changes||count($changes)>count($spec['selectors']))
+        throw new InvalidArgumentException('native_unit_changes');
+    $units=[];
+    foreach(fv_cat_query($db,'SELECT id,summary FROM fv_catalog_units WHERE product_id=? AND active=1 ORDER BY id FOR UPDATE',[$id]) as $r){
+        $unit=fv_cat_decode($r['summary']);
+        if(($unit['id']??null)!==$r['id'])throw new RuntimeException('native_content_binding');
+        $units[]=$unit;
+    }
+    $bindings=fv_cat_native_bindings($db,$id,$spec,$units);
+    $items=fv_cat_native_contents($spec,$spec['variant_contents']??[]);
+    foreach($changes as $edit){
+        if(!is_array($edit)||array_diff(array_keys($edit),['unit_id','mode','net_content'])||
+           !fv_cat_id($edit['unit_id']??null)||!isset($bindings[$edit['unit_id']]))
+            throw new InvalidArgumentException('native_unit_changes');
+        $selector=$bindings[$edit['unit_id']];
+        unset($bindings[$edit['unit_id']],$edit['unit_id']);
+        $key=fv_cat_json($selector);
+        if(($edit['mode']??null)==='inherited'){
+            if(array_key_exists('net_content',$edit))throw new InvalidArgumentException('native_content_mode');
+            unset($items[$key]);
+        }else $items[$key]=['selector'=>$selector]+$edit;
+    }
+    $after=array_values(fv_cat_native_contents($spec,array_values($items)));
+    if($after===($spec['variant_contents']??[]))return $spec;
+    if($after)$spec['variant_contents']=$after;
+    else unset($spec['variant_contents']);
+    $spec['provenance']['variant_contents']=['source'=>'manual','reviewed'=>false];
+    if(!$after)$spec['provenance']['variant_contents']['state']='cleared';
+    return $spec;
 }
 
 // Preserve the original rename API. A name-only change cannot clear other fields.
@@ -243,7 +289,7 @@ function fv_cat_native_draft_rename(PDO $db,array $actor,string $id,string $name
     return fv_cat_native_draft_update($db,$actor,$id,$name,$expectedRevision,null);
 }
 
-function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name,string $expectedRevision,?array $basics):array{
+function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name,string $expectedRevision,?array $basics,?array $unitChanges=null):array{
     fv_cat_admin($actor);
     if(!fv_cat_id($id)||!is_string($name)||trim($name)===''||preg_match('/^.{1,480}$/uD',$name)!==1||!preg_match('/^[a-f0-9]{64}$/D',$expectedRevision))throw new InvalidArgumentException('native_update_fields');
     $name=trim($name);$now=fv_cat_now();
@@ -257,13 +303,14 @@ function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name
         if(!$row)throw new InvalidArgumentException('native_product_missing');
         if(!hash_equals($row['revision'],$expectedRevision))throw new RuntimeException('catalog_native_conflict');
         $spec=fv_cat_decode($row['spec']);
+        $size=$spec['net_content']??null;
         if($basics!==null){
             if(array_diff(['product_type','brand','net_content'],array_keys($basics)))throw new InvalidArgumentException('native_incomplete_update');
-            $size=$spec['net_content']??null;
             $spec=fv_cat_native_apply_basics($spec,$basics);
-            if($size!==($spec['net_content']??null)&&fv_cat_native_size_locked($db,$id))
-                throw new RuntimeException('catalog_native_size_locked');
         }
+        if(($unitChanges!==null||$size!==($spec['net_content']??null))&&fv_cat_native_size_locked($db,$id))
+            throw new RuntimeException('catalog_native_size_locked');
+        if($unitChanges!==null)$spec=fv_cat_native_edit_contents($db,$id,$spec,$unitChanges);
         $before=$row['spec'];$spec['name']=$name;$after=fv_cat_json($spec);
         if($after===$before){$db->commit();return ['product_id'=>$id,'revision'=>$row['revision'],'state'=>'draft'];}
         $summary=fv_cat_decode($master);$summary['name']=$name;

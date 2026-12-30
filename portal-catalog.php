@@ -476,7 +476,7 @@ function fv_cat_commit(PDO $db):void{
         fv_cat_upsert_imported($db,$built['masters'],$built['units'],$now);
         foreach($built['records'] as $id=>$r)fv_cat_query($db,'INSERT INTO fv_catalog_records(source_id,product_id,unit_id,locale,kind,payload,active,observed_at) VALUES(?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE locale=VALUES(locale),payload=VALUES(payload),active=1,observed_at=VALUES(observed_at)',[$id,$r['product_id'],$r['unit_id'],$r['locale'],$r['kind'],fv_cat_json($r['payload']),$now]);
         fv_cat_query($db,"UPDATE fv_catalog_import SET phase='complete',finished_at=?,error_code=NULL WHERE id=1",[$now]);$db->commit();
-    }catch(Throwable $e){$db->rollBack();throw $e;}
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
 function fv_cat_step(PDO $db,string $dir,array $credentials,?callable $http=null):array{
     $fetch=$http??'fv_cat_http';

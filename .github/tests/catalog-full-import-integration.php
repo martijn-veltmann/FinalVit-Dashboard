@@ -5,6 +5,7 @@ if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 require_once __DIR__.'/../../portal-catalog-native.php';
 require_once __DIR__.'/../../portal-inventory.php';
 require_once __DIR__.'/../../portal-media.php';
+require_once __DIR__.'/catalog-concurrent-integration.php';
 
 // AS-01/T12: a compatible pause in the current build, not a downgrade or backup restore.
 // The authentication smoke suite supplies a disposable MariaDB database and private directory.
@@ -17,6 +18,11 @@ function test_catalog_paused_reimport(PDO $db,array $actor,array $family,array $
         putenv('HOLOMED_NATIVE_DRAFTS=1');
         $checkpoint=fv_cat_native_draft_read($db,$id);
         verify(fv_cat_native_enabled()&&$checkpoint['revision']===$family['revision'],'T12 starts at the linked family checkpoint');
+        verify(fv_cat_native_size_locked($db,$id),'An existing source link protects contents before any stock entry');
+        try{
+            fv_cat_native_draft_update($db,$actor,$id,'Unexpected relabel',$checkpoint['revision'],null,[['unit_id'=>$unit,'mode'=>'unknown']]);
+            throw new LogicException('Existing link allowed a contents change');
+        }catch(RuntimeException $e){verify($e->getMessage()==='catalog_native_size_locked','Link blocks a stale contents edit');}
         $first=fv_cat_native_draft_rename($db,$actor,$id,'T12 first edit',$checkpoint['revision']);
         $second=fv_cat_native_draft_rename($db,$reviewer,$id,'T12 accepted name',$first['revision']);
         fv_cat_save_plan($db,$actor,$id,['finalvit'],$registry);
@@ -88,6 +94,10 @@ function test_catalog_paused_reimport(PDO $db,array $actor,array $family,array $
         $detail=fv_cat_detail($db,$id);
         verify(array_column($detail['records'],null,'source_id')[992020]['payload']['name']===$rows[992020][1]['name'],'T12 new Woo observation really committed');
         verify($local()===$accepted,'T12 paused import preserves all accepted local rows');
+        $contents=array_column(fv_cat_native_detail($db,$id,$detail)['units'],'content','id');
+        verify($contents[$unit]===['mode'=>'inherited','net_content'=>['value'=>'30','unit'=>'ml']]&&
+            $contents[$family['unit_ids'][1]]===['mode'=>'provided','net_content'=>['value'=>'60','unit'=>'ml']]&&
+            $contents[$family['unit_ids'][2]]===['mode'=>'unknown','net_content'=>null],'T12 per-article contents still resolve after paused reimport');
         verify(fv_cat_native_draft_read($db,$id)['revision']===$second['revision']&&$detail['product']['name']==='T12 accepted name','T12 latest draft remains readable');
         verify($detail['product']['lifecycle']['state']==='inactive'&&$detail['channels']===['finalvit'],'T12 inactive choice and channel plan retained');
         verify(fv_cat_text_context($detail,'nl','',$registry)['fields']===$fields&&fv_media_view($db,$detail,$registry,$unit,'finalvit','nl')['effective']['main']===$image['id'],'T12 local text and variant image still resolve');
@@ -112,6 +122,7 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     fv_cat_commit($db);
     verify(fv_cat_product_exists($db,$nativeProduct),'Native product survives full Woo import');
     verify(fv_cat_product_exists($db,'woo-p-992011'),'First Woo product appeared');
+    test_catalog_concurrent($db,$actor);
     $foundSku=fv_cat_candidates($db,'FIXTURE-992011');
     verify($foundSku['total']>=1&&$foundSku['rows'][0]['id']==='woo-p-992011'&&$foundSku['rows'][0]['matched_by']==='sku','Exact SKU points to existing source product');
     $foundGtin=fv_cat_candidates($db,'00000000992011');
@@ -171,6 +182,11 @@ function test_catalog_full_import(PDO $db,array $actor):void{
     // The associations are fixtures, not a workflow for creating or approving new links.
     $family=fv_cat_native_draft_create($db,$actor,[
         'name'=>'Synthetic central family','form'=>'variants','request_id'=>str_repeat('4',32),
+        'net_content'=>['value'=>'30','unit'=>'ml'],
+        'variant_contents'=>[
+            ['selector'=>['taste'=>'cinnamon'],'mode'=>'provided','net_content'=>['value'=>'60','unit'=>'ml']],
+            ['selector'=>['taste'=>'chocolate'],'mode'=>'unknown']
+        ],
         'axes'=>[['key'=>'taste','label'=>'Taste','options'=>[
             ['key'=>'neutral','label'=>'Neutral'],['key'=>'cinnamon','label'=>'Cinnamon'],['key'=>'chocolate','label'=>'Chocolate']
         ]]],
