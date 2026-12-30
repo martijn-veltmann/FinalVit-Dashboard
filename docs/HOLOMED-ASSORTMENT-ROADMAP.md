@@ -30,6 +30,18 @@ Lees samen met:
 
 Een vermelding in deze roadmap betekent niet dat een functie bestaat. Per werkpakket onderscheiden we: **onderzocht, besloten, ontwikkeld, getest, samengevoegd, gedeployed en in productie geverifieerd**. De laatste vijf statussen blijven leeg tot er aantoonbaar bewijs is.
 
+### Ontwikkelstand · 30 december 2026
+
+De gerichte opdracht activeert onderzoek, ontwerp, ontwikkeling en tests voor de assortimentsroute. B01–B04 blijven voorstellen voor de bedrijfsvoering. Geen live toestemming. De [veldmatrix](HOLOMED-ASSORTMENT-FIELD-MATRIX.md) beschrijft de proefgrenzen. De werkwijze volgt het [AS-00-contract](HOLOMED-AS00-IDENTITY-CONTRACT.md).
+
+| Werk | Tak en beoordeling | Getoetst en nog open |
+|---|---|---|
+| AS-01 en AS-02 | [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) · `feature/as01-import-source-isolation-2312` | [Gedeelde basisgegevens, import en bedieningsproef](HOLOMED-AS01-IMPORT-GUARD.md). Nog geen vrijgave, volledige migratie of medewerkeracceptatie. |
+| AS-01 bronkoppelingen | [#63](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/63) · `feature/as01-external-reference-contract-2312` | [Tests geslaagd](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/52741423986). Losse proef voor de organisatie van het doelartikel en herstel van transacties. Op verzoek openlaten voor beoordeling. |
+| AS-03 | [#66](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/66) · `codex/as03-scoped-validation-3012` | [Tests geslaagd](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/52742155827). Bron, bestemming, uitvoering en voorwaarden apart gecontroleerd. De proef heeft geen werkelijke kanaalschema's of adapters. |
+
+De eerste prioriteit D04/Shopping, de overige werkstromen en de parkeerstatus van #56 blijven ongewijzigd. De proeven wijzigen de zichtbare portalversie niet. Nieuwe versievermelding, README en versiecontrole horen bij een vrij te geven release.
+
 ### Actualisering technische uitvoeringsstand · 23 december 2026
 
 - De AS-00-bronproeven en veldtypes staan op main via [#59](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/59); zie [AS-00 identiteits- en broncontract](HOLOMED-AS00-IDENTITY-CONTRACT.md). B01-B04 zijn **niet** definitief goedgekeurd.

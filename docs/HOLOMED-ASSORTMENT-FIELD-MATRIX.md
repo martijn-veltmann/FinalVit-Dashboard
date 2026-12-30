@@ -153,3 +153,20 @@ Te controleren: een concept bewaren, hervatten, duplicaat herkennen, variant wij
 Werk P01-P03 uit met echte bronrecords. Voeg per veld de nog ontbrekende type-/scope-/taal-/broninformatie toe; benoem eigenaar en conflictregel; beschrijf mogelijke verliespunten bij import of export. Neem daarbij de minimaal benodigde variantstructuur vóór native creatie mee. Leg bevindingen en besluiten vast zonder ruwe privédata in GitHub te zetten.
 
 Lever daarna een compact besluitstuk op voor B01-B04: eerste bouwvormen, veldeigenaarschap, producttype/variantidentiteit en verpakking/bundels. Voor AS-04 volgt afzonderlijk de FinalVit-stagingproef. Marketplaceaccounts en voorraadprocessen kunnen parallel worden onderzocht zonder de zelfstandige conceptlaag onnodig tegen te houden.
+
+## 9. Gegevens in de eerste conceptproef · 30 december 2026
+
+De onderstaande velden beschrijven [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) en vormen een voorstel voor B01–B04. Bij elk veld blijft de herkomst een handmatige invoer totdat een bevoegde beoordeling is vastgelegd. De taal van de bediening verandert geen fysieke artikelen.
+
+| Gegeven | Invoer en niveau | Bij herimport en wijzigen |
+|---|---|---|
+| Interne naam | Verplichte naam van het concept, maximaal 480 tekens | Zoek ook op de eerder goedgekeurde centrale titels. Wijzig de naam met revisiecontrole. |
+| Merk | Optionele tekst voor alle uitvoeringen, maximaal 160 tekens | Bewaar de oorspronkelijke spelling. Geen automatische feitelijke koppeling aan leverancier of merkhouder. |
+| Producttype | Optionele keuze uit vloeistof, gel, poeder, capsules en anders | Voorlopige typen in de proef. Geen afleiding van marktclassificatie, gebruik of gezondheidseigenschappen. |
+| Netto-inhoud | Positief decimaal getal met ml, l, mg, g, kg of een geheel aantal stuks | Alleen gedeeld bij gelijke grootte. Afwijkende maten vragen een eigen specificatie per artikel. Geen koppeling aan de Exact-voorraadeenheid. |
+| Kenmerk en uitvoeringen | Per product een benoemd verschil en expliciete optiekeuzes per artikel | Zelfde keuze niet tweemaal vastleggen. Bijwerken van de basisgegevens laat bestaande artikel-ID's ongemoeid. |
+| Ontbrekende gegevens | Concept mag zonder merk, type, inhoud, SKU, GTIN, kanaal of bekende voorraad bestaan | Bewust gewist blijft bij de drie optionele basisvelden te onderscheiden van onbekend. Geen export of publicatie via deze proef. |
+
+**Gerichte broncontrole** — bij P02 zijn drie smaakkeuzes op het gelproduct teruggevonden. Andere gecontroleerde Green Pasture-producten gebruiken andere sets. Daarom stelt de invoer nooit uit zichzelf alle smaken of combinaties samen. Bij P03 zijn opnieuw twee verplichte regels voor hetzelfde componentartikel gevonden, elk met minimum en maximum één. Bewaar de twee afzonderlijke regels. Een componentregel is onvoldoende bewijs voor het fysieke verpakkings- of voorraadproces. Geen nieuwe bronexports, codes of beeldbestanden opgenomen.
+
+**Buiten deze proef** — bevestigde handelseenheden en groothandelsverpakkingen (P04), onderbouwde GTIN-toewijzing (P05), echte markteisen per account (P06) en afwijkende inhoud per uitvoering. Zie het [eerste brononderzoek](HOLOMED-AS00-IDENTITY-CONTRACT.md) en de [proef met herstel](HOLOMED-AS01-IMPORT-GUARD.md).
