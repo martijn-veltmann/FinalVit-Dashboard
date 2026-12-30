@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fixtures, scope } from '../publication/fixture.mjs';
+import { endpoint, fixtures, scope } from '../publication/fixture.mjs';
 import { laboratory } from '../publication/http.mjs';
 import { createReader, digest } from '../publication/reader.mjs';
-import { endpoint } from '../publication/fixture.mjs';
 
 // This input is an explicit test artifact produced by PHP, never a network resource.
 const file = process.env.FV_LAB_PAIR;
@@ -13,6 +12,7 @@ test('H02 through the PHP producer, paginated HTTP and the shop reader', {skip:!
   const mapping = fixtures();
   for (const locale of ['nl','en']) {
     assert.equal(digest(frozen[locale].rows), frozen[locale].manifest.digest);
+    assert.deepEqual(frozen[locale].rows.map(r=>r.availability.quantity),[7,3,4,0,2]);
     assert.deepEqual(withdrawn[locale].rows,[]);
     assert.equal(withdrawn[locale].manifest.status,'withdrawn');
   }

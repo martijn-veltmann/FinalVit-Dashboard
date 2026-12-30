@@ -22,13 +22,22 @@ function lab_contract(): int {
     $ok(Release::digest($release)===Release::digest(Release::build($view,$items,$cut,$dec,$now)),'repeatable sealed input');
     foreach (['nl','en'] as $lang) {
         $rows=$release[$lang]['rows'];
-        $ok(array_column(array_column($rows,'availability'),'quantity')===[7,8,4,0,2],'limits and reservations');
+        $ok(array_column(array_column($rows,'availability'),'quantity')===[7,3,4,0,2],'limits and reservations');
         $ok($rows[1]['components']===[['unitId'=>'single','quantity'=>2]],'single component factor');
         $ok(!preg_match('/demo-|one-open|one-packed|asOf|already-debited|physical-ledger/',json_encode($rows)),'private fields');
     }
     $recipes=Supply::recipes($items);$units=[];
     foreach ($view['products'] as $p) foreach($p['units'] as $u) $units[$u['id']]=['revision'=>$p['source']]+$u;
     $balances=Supply::balances($units,$recipes,$cut);
+    $ok($balances['double']===3,'pack offer bounded by remaining pieces at the producer');
+    $ok(Supply::balances($units,array_reverse($recipes,true),$cut)['double']===3,'independent of catalogue order');
+    $last=$cut;$last['holds'][]=['line'=>'six','unit'=>'single','quantity'=>6,'posted'=>false];
+    $one=Supply::balances($units,$recipes,$last);
+    $ok($one['single']===1 && $one['double']===0,'last unit cannot fill a pack');
+    $over=$last;$over['holds'][]=['line'=>'excess','unit'=>'double','quantity'=>1,'posted'=>false];
+    $ok(Supply::balances($units,$recipes,$over)['single']===0,'overcommitted quantity never negative');
+    $missing=$cut;unset($missing['proof']['single']);
+    $ok(Supply::balances($units,$recipes,$missing)['double']===null,'unproven component blocks pack');
     $cart=[['line'=>'a','unit'=>'single','quantity'=>1],['line'=>'b','unit'=>'double','quantity'=>3]];
     $ok(Supply::fits($units,$recipes,$cut,$now,$cart),'one loose and three packs');
     $ok(!Supply::fits($units,$recipes,$cut,$cut['until'],$cart),'observation expired at boundary');

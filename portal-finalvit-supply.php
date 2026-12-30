@@ -123,6 +123,16 @@ final class Supply
             }
             $result[$id]=min($limits);
         }
+        // Resolve after all physical units, independent of catalogue order.
+        // Never announce a virtual maximum above the shared component balance.
+        foreach ($recipes as $id=>$parts) {
+            if (!$parts || $result[$id]===null) continue;
+            foreach ($parts as $part) {
+                $stock=$result[$part['unitId']];
+                if ($stock===null) { $result[$id]=null;break; }
+                $result[$id]=min($result[$id],intdiv($stock,$part['quantity']));
+            }
+        }
         return $result;
     }
 
