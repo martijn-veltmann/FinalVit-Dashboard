@@ -4,14 +4,24 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { preview } from './preview.mjs';
 import { publication } from './fixture.mjs';
+import { checkpoints, initialize } from './checkpoint.mjs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 const dir = process.env.FV_STORE;
 test('private storefront', {skip:!dir}, async t => {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const start = Date.now() - 300;
   let liveCase = 'normal', revision = 1;
-  const server = await preview(dir,0,(scenario,links) => publication(links,
-    scenario === 'normal' ? liveCase : scenario,start,revision));
+  const temp = mkdtempSync(join(tmpdir(),'fv-browser-'));
+  const files = [join(temp,'local.sqlite'),join(temp,'witness.sqlite')];
+  t.after(() => rmSync(temp,{recursive:true,force:true}));
+  initialize(...files);
+  let journal = checkpoints(...files);
+  const launch = () => preview(dir,0,(scenario,links) => publication(links,
+    scenario === 'normal' ? liveCase : scenario,start,revision),journal);
+  let server = await launch();
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,headless:true});
@@ -133,5 +143,23 @@ test('private storefront', {skip:!dir}, async t => {
       assert.match(r.headers.get('cache-control'),/no-store/);
       assert.doesNotMatch(await r.text(),/Bearer|lab-proof|stockUnit|token|organizationId|accountId/);
     });
-  } finally { await browser?.close(); await server.close(); }
+    await t.test('the restarted shop refuses a restored response in either language', async () => {
+      await server.close();
+      journal.close();
+      journal = checkpoints(...files);
+      liveCase = 'last';
+      server = await launch();
+      const p = await browser.newPage({serviceWorkers:'block'});
+      await p.route('**/*',r => new URL(r.request().url()).origin === server.url ? r.continue() : r.abort());
+      for (const path of ['/shop/','/nl/producten/']) {
+        await p.goto(server.url + '/normal/#' + path);
+        await p.locator('.lab-error').waitFor({timeout:4000});
+        assert.equal(await p.locator('li.product,.lab-stock').count(),0);
+      }
+      revision++;
+      await p.reload();
+      await p.getByText('1 beschikbaar',{exact:true}).waitFor({timeout:4000});
+      await p.close();
+    });
+  } finally { await browser?.close(); await server.close(); journal.close(); }
 });
