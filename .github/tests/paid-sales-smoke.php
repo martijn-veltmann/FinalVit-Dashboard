@@ -42,3 +42,25 @@ sales_check(fv_sales_report($active,$now->modify('+2 days'))['state']==='stale',
 sales_check(fv_sales_cents('2.1000')===210&&fv_sales_cents('2.101')===null&&fv_sales_cents('-0.01')===-1,'No silent rounding');
 sales_check(fv_sales_local_day('2026-03-29T22:00:00Z',new DateTimeZone('Europe/Amsterdam'))==='2026-03-30','DST day boundary');
 echo "Paid sales: payment dates, refund reconciliation, coverage, currency separation and privacy OK\n";
+
+// In-memory synthetic run history. The deployed portal still uses its existing MariaDB tables.
+if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
+    $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    $db->exec("CREATE TABLE fv_daily_runs(id INTEGER PRIMARY KEY,kind TEXT,state TEXT,finished_at TEXT)");
+    $db->exec("CREATE TABLE fv_daily_reports(run_id INTEGER,channel_id TEXT,source TEXT,outcome TEXT,observed_at TEXT)");
+    sales_check(fv_sales_worker_status($db)===[],'No fabricated status before the first run');
+    $db->exec("INSERT INTO fv_daily_runs VALUES (1,'daily','partial','2026-01-02 04:01:00'),(2,'manual','complete','2026-01-02 09:01:00')");
+    $db->exec("INSERT INTO fv_daily_reports VALUES (1,'finalvit','woo','error','2026-01-02 04:00:00'),(2,'finalvit','woo','success','2026-01-02 09:00:00')");
+    $status=fv_sales_worker_status($db);
+    sales_check($status['last_daily']['outcome']==='error'&&$status['last_daily']['observed_at']==='2026-01-02T04:00:00Z','Daily failure survives a manual refresh');
+    sales_check($status['last_worker']['kind']==='manual'&&$status['last_worker']['outcome']==='success','Latest actual report still available');
+    $db->exec("INSERT INTO fv_daily_runs VALUES (3,'daily','interrupted','2026-01-03 04:10:00'),(4,'daily','running',NULL)");
+    $db->exec("INSERT INTO fv_daily_reports VALUES (3,'holomed','woo','success','2026-01-03 04:00:00'),(3,'finalvit','ga4','success','2026-01-03 04:05:00')");
+    $status=fv_sales_worker_status($db);
+    sales_check($status['last_daily']['run_id']===3&&$status['last_daily']['outcome']==='missing'&&$status['last_daily']['observed_at']===null&&$status['last_worker']['run_id']===2,'No unrelated or running source masks missing Woo report');
+    $db->exec("UPDATE fv_daily_runs SET state='partial',finished_at='2026-01-04 04:02:00' WHERE id=4");
+    $db->exec("INSERT INTO fv_daily_reports VALUES (4,'finalvit','woo','success','2026-01-04 04:00:00')");
+    $status=fv_sales_worker_status($db);
+    sales_check($status['last_daily']===$status['last_worker']&&$status['last_daily']['outcome']==='success','Woo recovers independently of other sources');
+    echo "Paid sales worker status fixtures OK\n";
+}else echo "Paid sales SQL fixtures skipped (PDO SQLite unavailable)\n";

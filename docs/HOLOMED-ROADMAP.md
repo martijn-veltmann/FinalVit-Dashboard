@@ -458,3 +458,11 @@ PR #55 is samengevoegd op main in `acb13aebad70be38e440f9ef611140a1cd20d42b`. De
 ### 2026-12-30 · T02 · Rapportdekking per eventdag
 
 Branch `codex/d04-t02-broncontrole-3012` voegt binnen dezelfde worker één begrensde geaggregeerde GA4-tabel toe. De meertalige werkruimte toont de tabel onafhankelijk van de GTM-inventaris. Synthetische tests voor nul, ontbrekende waarden, dubbele rijen, tijdzones, archiefcompatibiliteit en privacy. Zie PR en CI voor de geteste head. Geen Cloud86-actie. Productieacceptatie vraagt een nieuwe reguliere ronde en vergelijking met de property. De eerste dag 16 december valt tot en met de ronde van 13 januari 2027 in het venster van 28 dagen.
+
+### 2026-12-30 · D04 · automatische Woo-ronde en onvolledige orderaantallen
+
+**Basis.** [PR #67](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/67) is na [groene controles](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/52748177017) samengevoegd als `f06b51a` (rc.36). Aangemeld portaal laatst gezien op rc.34. [Broncontrole](FINALVIT-BRONCONTROLE-2026-12-30.md) toont waarom bronactualiteit en dekking afzonderlijk zichtbaar moeten blijven.
+
+**Werk en bewijs.** Branch `codex/d04-omzetdekking-3012` (rc.37) gebruikt de bestaande omzetroute en dezelfde betaalde-orderdefinitie. Onderscheid automatische en handmatige Woo-rapporten, één kanaalgebonden actie bij ontbrekend of mislukt rapport. Gebruik dezelfde telling voor gedeeltelijke periodes als op het Dashboard. Synthetische regressies voor taal, kanaal, herstel, onbekend versus nul en ontbreken van de Woo-regel. Bewijs per commit in de PR. Geen wijziging in catalogus, bronplanning of financiële registratie.
+
+**Open.** Afzonderlijke beoordeling en uitrol door eigenaar. Toets na uitrol de peildag op alle schermen en de Woo-status van de reguliere ronde. Bij geen enkele start is de laatste poging geen bewijs van een werkende planning. Onderzoek de jaardekking privé tegen betaalprovider en boekhouding. Shopping blijft de hoogste prioriteit.
