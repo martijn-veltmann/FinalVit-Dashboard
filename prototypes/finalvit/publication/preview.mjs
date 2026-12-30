@@ -56,9 +56,9 @@ async function assets(dir) {
   return { html, script, mapping, data, engine };
 }
 
-export async function preview(dir, port = 0, source) {
+export async function preview(dir, port = 0, source, journal) {
   const { html, script, mapping, data, engine } = await assets(dir);
-  const { readers, provider } = await laboratory(mapping,source);
+  const { readers, provider } = await laboratory(mapping,source,journal);
   let server;
   try {
     server = await listen(async (req,res) => {
@@ -94,6 +94,7 @@ export async function preview(dir, port = 0, source) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const server = await preview(process.argv[2], Number(process.argv[3] || 48736));
+  const journal = (await import('./checkpoint.mjs')).checkpoints(process.argv[4],process.argv[5]);
+  const server = await preview(process.argv[2], Number(process.argv[3] || 48736), undefined, journal);
   console.log(server.url + '/');
 }
