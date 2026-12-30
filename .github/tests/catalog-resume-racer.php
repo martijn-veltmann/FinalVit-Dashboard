@@ -4,11 +4,12 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true'||getenv('GITHUB_ACTIONS')!=='true')exit(1);
 
 const TEST_RACER_ROLLBACK=84;
+const TEST_RACER_STOPS=['rollback'=>TEST_RACER_ROLLBACK,'abandon'=>85,'lost'=>86,'revoked'=>87];
 const TEST_RACER_PHASES=['products','variations','commit','complete'];
 const TEST_RACER_REFUSALS=['wrong_position','different_stage','different_batch','catalog_busy'];
 
 function test_racer_connection(PDO $db,string $dir,string $mode):int{
-    verify(in_array($mode,['writing','guarded','rollback','delayed','checked'],true)
+    verify(in_array($mode,['writing','guarded','rollback','delayed','checked','abandon','lost','revoked'],true)
         &&dirname($dir)===sys_get_temp_dir()&&preg_match('/^holomed-resume-[a-f0-9]{24}$/D',basename($dir))
         &&is_dir($dir)&&!is_link($dir)&&(fileperms($dir)&0777)===0700
         &&!$db->inTransaction()&&$db->query('SELECT DATABASE()')->fetchColumn()==='finalvit_test',
@@ -53,13 +54,13 @@ if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
         require_once __DIR__.'/catalog-coverage-fetch.php';
         require_once __DIR__.'/catalog-resume-check.php';
         require_once __DIR__.'/catalog-resume-interrupt.php';
-        [$dir,$fixture,$step,$mode]=test_racer_pipe(STDIN,null,1000000);
+        [$dir,$fixture,$step,$mode,$recovery]=test_racer_pipe(STDIN,null,1000000);
         $db=fv_db();
         $id=test_racer_connection($db,$dir,$mode);
         $db->exec('SET SESSION innodb_lock_wait_timeout=8');
         $batch=new TestResumeBatch(...$fixture);
         $batch->check($db,$step);
-        $writing=in_array($mode,['writing','guarded','rollback'],true);
+        $writing=in_array($mode,['writing','guarded','rollback','revoked'],true);
         $paused=false;
         $pause=static function()use(&$paused,$id,$writing,$mode):void{
             if($paused)return;
@@ -76,9 +77,23 @@ if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
             // The interceptor calls the hook only after a successful INSERT affecting a row.
             verify($db->setAttribute(PDO::ATTR_STATEMENT_CLASS,[ResumeInterruptStatement::class,[$pause]]),
                 'Install write barrier');
-        }else $pause();
+        }elseif($recovery===null)$pause();
         try{
-            if($mode==='writing'||$mode==='delayed'){
+            if($recovery!==null){
+                require_once __DIR__.'/catalog-receipt-recovery.php';
+                [$ticket,$expected]=$recovery;
+                verify($ticket['step']===$step&&in_array($mode,['abandon','rollback','guarded','lost','revoked'],true),
+                    'Recover one reserved step');
+                $scope=array_intersect_key($fixture[2],array_flip(['organization','connector','account']));
+                $status=test_recovery_hold($db,$batch,1,$scope,$ticket,$expected,
+                    static function(int $generation)use($db,$dir,$batch,$scope,$ticket,$mode,$writing,$pause):array{
+                        if(!$writing)$pause();
+                        if($mode==='abandon')exit(TEST_RACER_STOPS[$mode]);
+                        $status=test_recovery_write($db,$dir,$batch,1,$scope,$ticket,$generation);
+                        if($mode==='lost'&&$status['phase']==='complete'&&!$db->inTransaction())exit(TEST_RACER_STOPS[$mode]);
+                        return $status;
+                    });
+            }elseif($mode==='writing'||$mode==='delayed'){
                 $status=test_resume_step($db,$dir,$batch->pages[$step]??[]);
             }else{
                 $batch->advance($db,$dir,$step);
@@ -87,24 +102,27 @@ if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
             $result=$status['phase'];
             verify(in_array($result,TEST_RACER_PHASES,true),'Expected successful race phase');
         }catch(RuntimeException $e){
+            if($mode==='revoked'&&$paused&&!$db->inTransaction()&&$e->getMessage()==='One page or a local transition only'
+                &&fv_cat_status($db)['phase']==='failed'&&fv_cat_status($db)['error_code']==='catalog_storage')
+                exit(TEST_RACER_STOPS[$mode]);
             if($e::class!==RuntimeException::class||!in_array($e->getMessage(),TEST_RACER_REFUSALS,true))throw $e;
             $result=$e->getMessage();
         }
-        verify($paused&&!$db->inTransaction()&&$mode!=='rollback','Worker finished after release');
+        verify($paused&&!$db->inTransaction()&&!isset(TEST_RACER_STOPS[$mode]),'Worker finished after release');
         test_racer_pipe(STDOUT,['result',$result]);
     }catch(Throwable){exit(5);}
     exit(0);
 }
 
 function test_resume_racer(PDO $db,string $dir,#[SensitiveParameter] array $fixture,int $step,string $mode,
-    callable $whilePaused):string{
+    callable $whilePaused,#[SensitiveParameter] ?array $recovery=null):string{
     $parent=test_racer_connection($db,$dir,$mode);
     verify($parent>0&&array_is_list($fixture)&&count($fixture)===4,'Synthetic resume input');
     $child=proc_open([PHP_BINARY,'-d','display_errors=0','-d','log_errors=0',__FILE__],
         [['pipe','r'],['pipe','w'],['file','/dev/null','a']],$pipes,null,['CI'=>'true','GITHUB_ACTIONS'=>'true']);
     verify(is_resource($child),'Started resume racer');
     try{
-        test_racer_pipe($pipes[0],[$dir,$fixture,$step,$mode],1000000);
+        test_racer_pipe($pipes[0],[$dir,$fixture,$step,$mode,$recovery],1000000);
         $ready=test_racer_pipe($pipes[1]);
         $process=proc_get_status($child);
         $id=$ready[1]??null;
@@ -113,7 +131,7 @@ function test_resume_racer(PDO $db,string $dir,#[SensitiveParameter] array $fixt
             'Independent process and connection at barrier');
         $whilePaused($id);
         test_racer_pipe($pipes[0],['go']);
-        if($mode!=='rollback'){
+        if(!isset(TEST_RACER_STOPS[$mode])){
             $reply=test_racer_pipe($pipes[1],null,512,15);
             $result=$reply[1]??null;
             verify($reply===['result',$result]&&in_array($result,[...TEST_RACER_PHASES,...TEST_RACER_REFUSALS],true),
@@ -127,8 +145,8 @@ function test_resume_racer(PDO $db,string $dir,#[SensitiveParameter] array $fixt
             usleep(10000);
         }while(hrtime(true)<$until);
         verify(!$process['running']&&!$process['signaled']
-            &&$process['exitcode']===($mode==='rollback'?TEST_RACER_ROLLBACK:0),'Expected resume worker exit');
-        return $mode==='rollback'?'rollback':$result;
+            &&$process['exitcode']===(TEST_RACER_STOPS[$mode]??0),'Expected resume worker exit');
+        return isset(TEST_RACER_STOPS[$mode])?$mode:$result;
     }finally{
         foreach($pipes as $pipe)if(is_resource($pipe))fclose($pipe);
         if(proc_get_status($child)['running'])proc_terminate($child,9);

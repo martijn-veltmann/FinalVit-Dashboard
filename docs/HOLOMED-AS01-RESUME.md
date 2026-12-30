@@ -70,8 +70,25 @@ Een onderbreking na de eerste verwijdering moet de hele groep terugdraaien. Bij 
 
 De proef bewaart afzonderlijk een afgeleid kenmerk van het aanvraagnummer, het kenmerk van de ronde, het stapnummer en de aanduiding of de stap de ronde afsloot. Hierdoor maakt het verwijderen van de details een verbruikt nummer of een eerdere stap niet opnieuw beschikbaar. De tijdelijke testdatabase verdwijnt na de proef.
 
+## Open aanvraag na procesuitval
+
+De [herstelproef](../.github/tests/catalog-receipt-recovery-integration.php) gebruikt afzonderlijke PHP-processen met eigen verbindingen naar dezelfde tijdelijke MariaDB. De [herstelcontrole](../.github/tests/catalog-receipt-recovery.php) onderscheidt het recht om één aanvraag af te handelen van de vergrendeling tijdens het schrijven van de catalogus.
+
+| Situatie | Vereist gedrag in de proef |
+|---|---|
+| Aanvraag geregistreerd of net overgenomen | Wacht drie fictieve tijdstappen. Die grens dient alleen om de proef herhaalbaar te maken. |
+| Eerste proces houdt de aanvraag vast of schrijft nog | Weiger een tweede schrijver, ook na de wachtgrens. |
+| Proces gestopt vóór het schrijven of midden in een transactie | Controleer de oorspronkelijke aanvraag en het volledige opgeslagen deel. Neem uitsluitend dezelfde open stap over als beide vergrendelingen vrij zijn. |
+| Oud proces keert terug | Controleer het volgnummer van de overname, de verbinding en de vergrendeling opnieuw. Een eerdere toewijzing geeft geen schrijfrecht. |
+| Rechten ingetrokken tijdens een pagina | Draai de pagina terug. De bestaande import markeert de ronde als mislukt. Ook na herstel van de rechten blijft automatische hervatting geblokkeerd. |
+| Opslag geslaagd en antwoord verloren | Lees alleen de bestaande bevestiging. Ook na verval blijven de aanvraag en de stap verbruikt. |
+
+De proef controleert bij overname en opnieuw vlak voor het schrijven de aanvrager, bron, ronde, bronversie, positie, tussenopslag en het bewijs van eerdere verwerking. Een oude leestransactie en een verbinding zonder automatische vastlegging worden geweigerd. De overname krijgt een nieuw volgnummer op dezelfde aanvraag. De uitkomst en de gebruikte sleutel worden samen met de importstap vastgelegd.
+
+De registratie reserveert de stap binnen de huidige ronde. Een gewone vervolgstap via de gecontroleerde proefroute moet dan wijken. Bij een nieuwe start vervalt de reservering, zelfs bij hergebruik van dezelfde rondenaam, invoer en positie. De proef simuleert ook een beschadigde tussenopslag, een gewijzigd paginanummer en een al gebruikte stap. Onduidelijk bewijs of een mislukte ronde vraagt afzonderlijk onderzoek.
+
 ## Open vóór toepassing
 
 Dit is alleen testcode in concept-PR #60. De volledige oorspronkelijke aanlevering is beschikbaar in de proef. Er is geen winkel benaderd. De proef bewijst geen consistente verzameling van wijzigende winkelpagina’s en geen herstel na uitval van de databaseserver.
 
-De bevestigingen en toegangsregels bestaan alleen in de tijdelijke testdatabase. Bepaal afzonderlijk hoe lang details en het bewijs van eerdere verwerking nodig zijn. Test hoe een achtergebleven open aanvraag kan worden onderzocht als het oorspronkelijke proces is gestopt. Een ontbrekend antwoord alleen is geen reden voor herhaling. Toets daarnaast de werkelijke bevoegdheden en welk onafhankelijk bewijs van één onveranderlijke bronversie beschikbaar is.
+De bevestigingen en toegangsregels bestaan alleen in de tijdelijke testdatabase. De bescherming veronderstelt dat alle schrijvers dezelfde controles en databasevergrendelingen gebruiken. Het portaal doet dat nog niet. Onderzoek apart wat er gebeurt bij verbindingsverlies met een nog levende databasesessie en bij een herstart van de database. Bepaal de werkelijke wachttijd en bewaartermijnen, toets de bevoegdheden en verifieer welk onafhankelijk bewijs van één onveranderlijke bronversie beschikbaar is.

@@ -41,16 +41,18 @@ function test_receipt_unused(PDO $db,string $request,string $stamp,int $step):vo
         [hash('sha256',$request),$stamp,$step])->fetchColumn())throw new RuntimeException('consumed_request');
 }
 
-function test_receipt_issue(PDO $db,TestResumeBatch $batch,string $source,string $run,int $step,string $request):array{
-    return test_resume_shared($db,static function()use($db,$batch,$source,$run,$step,$request):array{
+function test_receipt_issue(PDO $db,TestResumeBatch $batch,string $source,string $run,int $step,string $request,
+    bool $recoverable=false):array{
+    return test_resume_shared($db,static function()use($db,$batch,$source,$run,$step,$request,$recoverable):array{
         $batch->check($db,$step);
         $stamp=$db->query('SELECT stamp FROM ci_resume_proof WHERE id=1')->fetchColumn();
         test_receipt_unused($db,$request,$stamp,$step);
         $saved=fv_cat_query($db,'INSERT INTO ci_import_receipts
-            (request_id,actor,source_key,run_id,step_no,stamp,old_phase,old_page,old_parent)
-            SELECT ?,a.actor,a.source_key,?,?,?,i.phase,i.page,i.parent_cursor FROM fv_catalog_import i
+            (request_id,actor,source_key,run_id,step_no,stamp,old_phase,old_page,old_parent,generation,recover_after)
+            SELECT ?,a.actor,a.source_key,?,?,?,i.phase,i.page,i.parent_cursor,IF(?,0,NULL),IF(?,t.tick+3,NULL)
+            FROM fv_catalog_import i JOIN ci_receipt_time t ON t.id=i.id
             JOIN ci_import_access a ON a.actor=1 AND a.source_key=? AND a.active=1 WHERE i.id=1',
-            [$request,$run,$step,$stamp,$source]);
+            [$request,$run,$step,$stamp,(int)$recoverable,(int)$recoverable,$source]);
         if($saved->rowCount()!==1)throw new RuntimeException('issue_denied');
         return compact('request','run','step','stamp');
     });

@@ -96,6 +96,8 @@ final class TestResumeBatch{
             // Revalidate after acquiring the lock, including a delayed request that passed an earlier check.
             $this->check($db,$step);
             if($step===count($this->pages)+2)throw new RuntimeException('already_complete');
+            if($db->query('SELECT reserved_request FROM ci_resume_proof WHERE id=1')->fetchColumn()!==null)
+                throw new RuntimeException('reserved_step');
             test_resume_step($db,$dir,$this->pages[$step]??[]);
             $this->check($db,$step+1);
         });

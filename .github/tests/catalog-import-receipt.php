@@ -18,7 +18,7 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
     $scope=array_intersect_key($first[2],array_flip(['organization','connector','account']));
     $source=hash('sha256',serialize($scope));
     $start=$counter();
-    $access=false;$receipts=false;$trigger=false;$clock=false;$keys=false;
+    $access=false;$receipts=false;$trigger=false;$clock=false;$keys=false;$reserve=false;
     try{
         $db->exec('CREATE TABLE ci_import_access (actor INT PRIMARY KEY,source_key CHAR(64) NOT NULL,active INT NOT NULL,can_clean INT NOT NULL)
             ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin');
@@ -36,9 +36,22 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
         $db->exec('CREATE TABLE ci_import_receipts (request_id CHAR(32) PRIMARY KEY,actor INT NOT NULL,source_key CHAR(64) NOT NULL,
             run_id VARCHAR(40) NOT NULL,step_no INT NOT NULL,stamp CHAR(64) NOT NULL,old_phase VARCHAR(20) NOT NULL,
             old_page INT NOT NULL,old_parent BIGINT NOT NULL,result VARCHAR(20),next_page INT,finished_at DATETIME,
-            confirmed_tick BIGINT,expires_tick BIGINT,KEY cleanup(source_key,expires_tick,request_id),
+            confirmed_tick BIGINT,expires_tick BIGINT,generation INT,owner_id BIGINT,recover_after BIGINT,
+            KEY cleanup(source_key,expires_tick,request_id),
             UNIQUE KEY one_step(stamp,step_no)) ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin');
         $receipts=true;
+        // Tie a recoverable registration to this exact start, even if a run label and data are reused.
+        $db->exec("CREATE TRIGGER ci_import_reserve AFTER INSERT ON ci_import_receipts FOR EACH ROW
+            BEGIN
+                IF NEW.generation=0 THEN
+                    UPDATE ci_resume_proof SET reserved_request=NEW.request_id
+                        WHERE id=1 AND stamp=NEW.stamp AND reserved_request IS NULL;
+                    IF ROW_COUNT()<>1 THEN
+                        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='reservation_conflict';
+                    END IF;
+                END IF;
+            END");
+        $reserve=true;
         // A pending ticket alone is never success. Record the outcome in the same transaction as the real step.
         $db->exec("CREATE TRIGGER ci_import_ack AFTER UPDATE ON fv_catalog_import FOR EACH ROW
             BEGIN
@@ -49,13 +62,17 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
                     SET r.result=NEW.phase,r.next_page=IF(NEW.phase='products',NEW.page,NULL),r.finished_at=NEW.finished_at,
                         r.confirmed_tick=t.tick,r.expires_tick=t.tick+10
                     WHERE r.request_id=@ci_receipt AND r.result IS NULL AND r.old_phase=OLD.phase
-                    AND r.old_page=OLD.page AND r.old_parent=OLD.parent_cursor AND NEW.error_code IS NULL;
+                    AND r.old_page=OLD.page AND r.old_parent=OLD.parent_cursor AND NEW.error_code IS NULL
+                    AND ((r.generation IS NULL AND @ci_owner IS NULL AND p.reserved_request IS NULL) OR
+                        (r.generation>0 AND p.reserved_request=r.request_id AND r.generation=@ci_owner AND r.owner_id=CONNECTION_ID()
+                        AND IS_USED_LOCK(CONCAT('ci:pending:',r.request_id))=CONNECTION_ID()));
                     IF ROW_COUNT()<>1 THEN
                         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='receipt_mismatch';
                     END IF;
                     INSERT INTO ci_receipt_keys(request_hash,stamp,step_no,closed)
                         SELECT SHA2(request_id,256),stamp,step_no,NEW.phase='complete'
                         FROM ci_import_receipts WHERE request_id=@ci_receipt;
+                    UPDATE ci_resume_proof SET reserved_request=NULL WHERE id=1 AND reserved_request=@ci_receipt;
                 END IF;
             END");
         $trigger=true;
@@ -139,9 +156,12 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
         echo "AS-01 receipt: $checks read-only checks including open B transaction, 9 refusals, 3 separate receipts, A and B committed once each\n";
         require_once __DIR__.'/catalog-receipt-retention-integration.php';
         test_receipt_retention($db,$peer,$dir,$first,$scope,[$page,$final,$pending],$issue,$history,$counter);
+        require_once __DIR__.'/catalog-receipt-recovery-integration.php';
+        test_receipt_recovery($db,$peer,$dir,$first,$scope,$history,$counter);
     }finally{
-        $db->exec('SET @ci_receipt=NULL');
+        $db->exec('SET @ci_receipt=NULL,@ci_owner=NULL');
         if($trigger)$db->exec('DROP TRIGGER ci_import_ack');
+        if($reserve)$db->exec('DROP TRIGGER ci_import_reserve');
         if($keys)$db->exec('DROP TABLE ci_receipt_keys');
         if($clock)$db->exec('DROP TABLE ci_receipt_time');
         if($receipts)$db->exec('DROP TABLE ci_import_receipts');
