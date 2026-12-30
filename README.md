@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.37 — Automatische Woo-controle en onvolledige orderaantallen (D04)
+
+- Bij een onvolledige periode zonder bruikbare orders staat in het overzicht een streepje. Een volledig gedekte periode zonder orders blijft nul. Positieve deelresultaten houden hun aanduiding. De berekening, retourregels en betaalgroepen blijven gelijk.
+- De bestaande omzetroute onderscheidt de laatste afgeronde automatische poging (`last_daily`) en het laatste Woo-rapport (`last_worker`). Een latere handmatige controle kan een ontbrekend of mislukt automatisch rapport niet verbergen. Het Actiecentrum toont bij deze fout één controle voor FinalVit. Een dag zonder gestarte poging is niet uit dit log af te leiden.
+- Geen nieuwe achtergrondtaak, migratie of externe melding. Na afzonderlijke uitrol de status vergelijken met Dagelijkse data en één afgesloten dag op de betrokken schermen toetsen. Terugval via rc.36.
+
 ## v0.7.0-rc.36 — GA4 per dag en gebeurtenis (T02)
 
 - Tracking & Analytics → FinalVit → Bronnen & details → GA4 · E-commerce-events per dag. Vergelijk per datum het aantal en de som van `value` voor de zeven bestaande e-commerce-events. Een ontbrekende rij bewijst geen nul. Controleer rapporttijdzone, dekking en verwerkingsvertraging voordat je dagen vergelijkt.
