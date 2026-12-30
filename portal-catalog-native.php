@@ -45,6 +45,15 @@ function fv_cat_native_schema_ready(PDO $db):bool{
     return array_values($columns)===['created_by','request_id'];
 }
 
+// Apply the same pause to catalogue and media endpoints. A partially migrated
+// draft remains protected while the import recovers its missing owner marker.
+function fv_cat_native_paused(PDO $db,string $id):bool{
+    $owner=fv_cat_import_owner($db,'master',$id);
+    $draft=(bool)fv_cat_query($db,'SELECT 1 FROM fv_catalog_native_drafts WHERE product_id=?',[$id])->fetchColumn();
+    if(!$draft&&$owner!=='native')return false;
+    return !$draft||$owner!=='native'||!fv_cat_native_enabled()||!fv_cat_native_schema_ready($db);
+}
+
 function fv_cat_native_spec(array $input):array{
     foreach(array_keys($input) as $key)if(!in_array($key,['name','form','product_type','brand','net_content','axes','variations','request_id'],true))throw new InvalidArgumentException('native_unhandled_field');
     $name=$input['name']??null;$form=$input['form']??null;

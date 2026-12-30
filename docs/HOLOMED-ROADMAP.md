@@ -26,6 +26,16 @@ Martijn heeft de zeven prioriteiten uit punt 5 bevestigd. Deze volgorde bepaalt 
 - Sluit af met werkpakket, bewijs, openstaande blokkades en volgende stap. Houd ontwikkeld, getest, samengevoegd, uitgerold en live geverifieerd apart. Markeer een prioriteit pas afgerond met passend bewijs.
 
 
+### Werkoverdracht · 30 december 2026 · H02 Assortiment
+
+Bij hervatting is de gerichte opdracht voor veilige ontwikkeling en tests van H02 bevestigd. De zeven prioriteiten blijven gelijk. D04/Shopping blijft het hoogste open punt. De controle van de resterende beeldkoppelingen, feeds en verwerking staat in [#51](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/51). Voor T03 blijven privétransacties buiten GitHub. Een verschil in een rapport vraagt nog onafhankelijke controle van de ontvangst in GA4.
+
+**Basis** — [#65](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/65) staat op main als `5fc3ce4`, rc.35, [main-controles geslaagd](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51414325012). Laatst onafhankelijk vastgelegde productieversie rc.32. Geen deployment of externe wijziging door deze sessie.
+
+**Ontwikkeling** — [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) bouwt voort op de bestaande invoer en import. Zie [testbewijs, gegevensbehoud en grenzen](HOLOMED-AS01-IMPORT-GUARD.md). [#63](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/63) blijft op verzoek open voor beoordeling. [#66](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/66) controleert aanvullende kanaaleisen zonder publicatie. Geen van deze onderdelen is vrijgegeven. [#56](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/56) blijft geparkeerd.
+
+**Eerstvolgende stap** — toets de relatie tussen een eenvoudig bronproduct en zijn verkoopbare artikel met de afzonderlijke organisatie- en accountregels. Werk de beoordeling van B01–B04 en de herstelproef uit voordat echte gegevens worden gemigreerd. Controleer bij hervatting de meest recente commits en testuitslagen in [#57](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/57).
+
 ### Werkoverdracht · 23 december 2026 · T03-correctie en parallelle controles
 
 **Startcontrole:** main `cb8a4a3c63b9ff919cfc67a8c4ac0947c9858375`, rc.34; main-CI [51405216094](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/51405216094) geslaagd. Open PR's #32, #34, #44, #60 en #63 gecontroleerd. De laatste vastgelegde onafhankelijke productiecheck blijft **rc.32**; nieuw deployment-/productiebewijs is niet beschikbaar.

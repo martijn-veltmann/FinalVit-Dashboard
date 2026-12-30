@@ -134,3 +134,11 @@ Alle bronnen hieronder zijn op **23 december 2026** geraadpleegd. Links verwijze
 ## 10. Onderhoud van dit dossier
 
 Leg bij nieuwe bevindingen vast: datum, bron/versie, waargenomen feit, bewijsbeperking, gevolg voor besluit of fase en eerstvolgende proef. Behoud eerdere besluiten met hun context; een gewijzigde eis heropent het betrokken punt. Wijzigingen in dit dossier zijn geen automatische toestemming voor productpublicatie of voor het aansluiten van betaalde diensten.
+
+## 11. Ontwerptoets voor nieuw product · 30 december 2026
+
+[Akeneo over varianten](https://help.akeneo.com/serenity-your-first-steps-with-akeneo/serenity-what-about-products-with-variants) en [commercetools over producttypen en varianten](https://docs.commercetools.com/api/product-catalog-apis-overview) ondersteunen de keuze om gemeenschappelijke gegevens één keer te vragen en echte uitvoeringen afzonderlijk te behandelen. De eerste Holomed-proef laat de medewerker zelf de bestaande keuzes invullen. Een automatisch gegenereerd raster zou niet-bestaande combinaties kunnen toevoegen.
+
+De [foutmeldingen van het GOV.UK Design System](https://design-system.service.gov.uk/components/error-message/), [WCAG 2.2 over herkenbare invoerfouten](https://www.w3.org/WAI/WCAG22/Understanding/error-identification) en [statusmeldingen](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) zijn gebruikt om de interactie te toetsen. Een mogelijke dubbeling staat bij de zoekresultaten en is met het toetsenbord bereikbaar. Na bevestigde opslag en een mislukte verversing kan de medewerker het opgeslagen product opnieuw laden. De reeds geaccepteerde wijziging wordt daarbij niet opnieuw verstuurd.
+
+De visuele proef liet zien dat de zoekhulp op een smal scherm niet paste. Het zoekveld heeft nu een vast label dat ook zichtbaar blijft tijdens het typen. De browserproef controleert invoerbehoud, toetsenbordfocus, resultaten en bereikbaarheid van de opslagknop. Handmatige bediening met schermlezer, zoomen, contrastmeting en medewerkerproeven blijven open.

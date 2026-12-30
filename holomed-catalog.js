@@ -104,6 +104,9 @@ function lifecycleError(err){return({
  catalog_redirect_in_use:t("Een ander product verwijst naar dit product. Pas die verwijzing eerst aan.","Another product redirects to this product. Change that redirect first.","Ein anderes Produkt verweist auf dieses Produkt. Diese Weiterleitung zuerst ändern."),
  catalog_redirect_scope:t("Het gekozen product is niet beschikbaar voor dezelfde kanalen en talen. Kies een ander product of pas eerst de kanaalkeuze aan.","The chosen product is not available for the same channels and languages. Choose another product or update the channel selection first.","Das gewählte Produkt ist nicht für dieselben Kanäle und Sprachen verfügbar. Ein anderes Produkt wählen oder zuerst die Kanalauswahl ändern.")
 })[err?.message]||message(err)}
+function canEditProduct(p=state.detail?.product){
+ return state.data.can_edit&&(!p?.flags?.includes("native_draft")||state.data.can_native_create===true);
+}
 function availabilityControl(p){
  const name=lifecycleLabel(p),cls="hc-tag hc-availability"+(lifecycleOf(p).state==="inactive"?" hc-inactive":"");
  if(!state.data.can_edit)return tx("span",name,cls);
@@ -212,7 +215,7 @@ function listTrash(body){
   for(const p of items.slice((state.trashPage-1)*25,state.trashPage*25)){
    const r=tx("tr");r.dataset.productId=p.id;cell(r,node("div","hc-product",thumb(p),node("div","hc-product-name",tx("span",p.name),tx("small",[p.brand,p.languages?.map(language).join(" / ")].filter(Boolean).join(" · ")))));cell(r,p.unit_count);
    const stamp=String(p.trashed_at||"").replace(" ","T"),date=stamp?new Date(stamp+(/Z$|[+-]\d\d:\d\d$/.test(stamp)?"":"Z")):null;cell(r,date&&!Number.isNaN(date.valueOf())?date.toLocaleString(t("nl-NL","en-GB","de-DE"),{dateStyle:"short",timeStyle:"short"}):"—");
-   const restore=button(t("Terugzetten","Restore","Wiederherstellen"),async()=>{if(state.busy)return;try{await commitLifecycle(p,"restore")}catch(err){if(["catalog_lifecycle_conflict","catalog_source_missing","catalog_product_trashed"].includes(err.message))await load(true);state.error=err.message==="catalog_lifecycle_conflict"?t("De productstatus is intussen gewijzigd. Controleer de actuele status voordat je het opnieuw probeert.","The product status has changed. Check the current status before trying again.","Der Produktstatus hat sich geändert. Vor einem erneuten Versuch den aktuellen Status prüfen."):lifecycleError(err);redraw()}},"hc-tag hc-restore");restore.setAttribute("aria-label",t("Terugzetten","Restore","Wiederherstellen")+" · "+p.name);restore.disabled=state.busy||p.source_active===false;
+   const restore=button(t("Terugzetten","Restore","Wiederherstellen"),async()=>{if(state.busy)return;try{await commitLifecycle(p,"restore")}catch(err){if(["catalog_lifecycle_conflict","catalog_source_missing","catalog_product_trashed"].includes(err.message))await load(true);state.error=err.message==="catalog_lifecycle_conflict"?t("De productstatus is intussen gewijzigd. Controleer de actuele status voordat je het opnieuw probeert.","The product status has changed. Check the current status before trying again.","Der Produktstatus hat sich geändert. Vor einem erneuten Versuch den aktuellen Status prüfen."):lifecycleError(err);redraw()}},"hc-tag hc-restore");restore.setAttribute("aria-label",t("Terugzetten","Restore","Wiederherstellen")+" · "+p.name);restore.disabled=state.busy||!canEditProduct(p)||p.source_active===false;
    const action=node("div","hc-product-status",restore);if(p.source_active===false)action.append(muted(t("Niet meer aanwezig in de importbron.","No longer present in the import source.","Nicht mehr in der Importquelle vorhanden.")));cell(r,action);a.body.append(r)
   }
   if(!items.length){const r=tx("tr"),c=cell(r,t("Geen producten gevonden.","No products found.","Keine Produkte gefunden."),"hc-muted");c.colSpan=4;a.body.append(r)}
@@ -265,14 +268,14 @@ function drawGroups(body,editing){
   const expanded=state.open.has(key),chosen=editing?items.filter(c=>state.draft.has(c.id)).length:items.filter(c=>state.data.products.some(p=>p.channels.includes(c.id))).length;
   const header=tx("div",null,"hc-grouphead");
   if(editing){
-   const check=tx("input");check.type="checkbox";check.checked=chosen===items.length&&items.length>0;check.indeterminate=chosen>0&&chosen<items.length;check.disabled=!state.data.can_edit||state.busy;check.setAttribute("aria-label",groupName(key));
+   const check=tx("input");check.type="checkbox";check.checked=chosen===items.length&&items.length>0;check.indeterminate=chosen>0&&chosen<items.length;check.disabled=!canEditProduct()||state.busy;check.setAttribute("aria-label",groupName(key));
    check.onchange=()=>{items.forEach(c=>check.checked?state.draft.add(c.id):state.draft.delete(c.id));redraw()};header.append(check)
   }
   const toggle=button("",()=>{expanded?state.open.delete(key):state.open.add(key);redraw()});toggle.setAttribute("aria-expanded",String(expanded));toggle.append(tx("span",groupName(key)),tx("span",chosen+" / "+items.length+" "+(expanded?"⌃":"⌄"),"hc-muted"));header.append(toggle);
   const g=node("section","hc-group",header);
   if(expanded)for(const c of items){
    const row=tx("div",null,"hc-channel");
-   if(editing){const check=tx("input");check.type="checkbox";check.checked=state.draft.has(c.id);check.disabled=!state.data.can_edit||state.busy;check.onchange=()=>{check.checked?state.draft.add(c.id):state.draft.delete(c.id);redraw()};row.append(node("label","",check,tx("span",c.name)))}
+   if(editing){const check=tx("input");check.type="checkbox";check.checked=state.draft.has(c.id);check.disabled=!canEditProduct()||state.busy;check.onchange=()=>{check.checked?state.draft.add(c.id):state.draft.delete(c.id);redraw()};row.append(node("label","",check,tx("span",c.name)))}
    else row.append(tx("strong",c.name));
    row.append(muted((c.id==="finalvit"?t("Importbron","Import source","Importquelle"):t("Voorbereiding","Preparation","Vorbereitung"))+(c.locales?.length?" · "+c.locales.map(language).join(", "):"")));
    g.append(row)
@@ -282,7 +285,7 @@ function drawGroups(body,editing){
  body.append(list)
 }
 async function savePlan(){
- if(!state.detail||!state.data.can_edit||state.busy)return;
+ if(!state.detail||!canEditProduct()||state.busy)return;
  state.busy=true;state.error="";redraw();
  try{const id=state.detail.product.id;const d=await request({action:"plan",id,channels:[...state.draft]});state.detail.channels=d.channels;state.draft=new Set(d.channels);try{const fresh=(await request(null,"?id="+encodeURIComponent(id))).detail;syncContentDetail(fresh)}catch(_){};const p=state.data.products.find(p=>p.id===id);if(p)p.channels=d.channels;state.notice=t("Kanaalkeuze opgeslagen in Holomed. Niets gepubliceerd.","Channel selection saved in Holomed. Nothing published.","Kanalauswahl in Holomed gespeichert. Nichts veröffentlicht.")}
  catch(e){state.error=message(e)}finally{state.busy=false;redraw()}
@@ -329,11 +332,11 @@ function contentOverview(body,translations){
   const r=tx("tr");cell(r,language(row.locale)+(scope.channel===""&&row.locale===source?" · "+t("Bron","Source","Quelle"):""));
   cell(r,tx("span",contentStatus(row.status,row.stale),"hc-tag"+(row.stale?" hc-warning":"")));
   cell(r,scope.channel?label(scope.channel):row.required_by.map(label).join(", ")||"—");
-  const b=button(state.data.can_edit?t("Bewerken","Edit","Bearbeiten"):t("Bekijken","View","Ansehen"),()=>void openText(row.locale,scope.channel),"hc-tag hc-text-open");
+  const b=button(canEditProduct()?t("Bewerken","Edit","Bearbeiten"):t("Bekijken","View","Ansehen"),()=>void openText(row.locale,scope.channel),"hc-tag hc-text-open");
   b.disabled=textPending||row.locale==="und";cell(r,b);a.body.append(r)
  }
  body.append(a.wrap);
- if(state.data.can_edit&&scope.channel===""){
+ if(canEditProduct()&&scope.channel===""){
   const remaining=overview.available_locales.filter(l=>!scope.rows.some(r=>r.locale===l));
   if(remaining.length){
    const select=tx("select");select.setAttribute("aria-label",t("Extra taal","Additional language","Weitere Sprache"));
@@ -372,7 +375,7 @@ async function openText(locale,channel,focus=null){
  const dialog=tx("dialog",null,"hc-text-dialog");textDialog=dialog;
  const head=tx("h2",language(locale)+" · "+(channel?label(channel):t("Centrale producttekst","Central product text","Zentraler Produkttext")));head.id="hc-text-title";dialog.setAttribute("aria-labelledby",head.id);
  const close=button("×",()=>attemptClose(),"hc-stock-close");close.setAttribute("aria-label",t("Sluiten","Close","Schließen"));
- const editable=state.data.can_edit&&!ctx.needs_central;
+ const editable=canEditProduct()&&!ctx.needs_central;
  const feedback=tx("div",null,"hc-text-feedback");feedback.setAttribute("role","status");
  const fields=tx("div",null,"hc-editor-fields");const form=tx("form");form.noValidate=false;
  const inputs=new Map();
@@ -440,13 +443,13 @@ async function openText(locale,channel,focus=null){
 function detailView(body){
  const d=state.detail,p=d.product;
  if(["images","seo"].includes(state.detailTab)){
-  window.HolomedMedia.render(body,{request:options.request,t:options.t,language,detail:d,kind:state.detailTab,canEdit:state.data.can_edit,editMeta:(locale,channel)=>void openText(locale,channel,"seo_title"),changed:async()=>{if(state.detail?.product.id===p.id){try{syncContentDetail((await request(null,"?id="+encodeURIComponent(p.id))).detail)}catch(_){}}if(state.load)await state.load;await load(true);redraw()}});return
+  window.HolomedMedia.render(body,{request:options.request,t:options.t,language,detail:d,kind:state.detailTab,canEdit:canEditProduct(),editMeta:(locale,channel)=>void openText(locale,channel,"seo_title"),changed:async()=>{if(state.detail?.product.id===p.id){try{syncContentDetail((await request(null,"?id="+encodeURIComponent(p.id))).detail)}catch(_){}}if(state.load)await state.load;await load(true);redraw()}});return
  }
  if(state.detailTab==="channels"){
   body.append(muted(t("Kies één kanaal of een hele groep. Opslaan publiceert niets. De kandidaatmarkten vereisen nog account-, merk- en producttoelating.","Select one channel or an entire group. Saving publishes nothing. Candidate markets still require account, brand and product approval.","Wählen Sie einen Kanal oder eine Gruppe. Speichern veröffentlicht nichts. Kandidatenmärkte erfordern noch Freigaben.")));
   body.append(node("div","hc-actions",muted(state.draft.size+" "+t("geselecteerd","selected","ausgewählt"))));
   drawGroups(body,true);
-  if(state.data.can_edit){const b=button(t("Kanaalkeuze opslaan","Save channel selection","Kanalauswahl speichern"),savePlan,"primary");b.disabled=state.busy||!hasChanges();body.append(node("div","hc-actions",b))}
+  if(canEditProduct()){const b=button(t("Kanaalkeuze opslaan","Save channel selection","Kanalauswahl speichern"),savePlan,"primary");b.disabled=state.busy||!hasChanges();body.append(node("div","hc-actions",b))}
   return
  }
  const active=d.records.filter(r=>r.active);
@@ -454,6 +457,7 @@ function detailView(body){
  const primary=productRecords.find(r=>r.locale===p.source_locale)||productRecords[0];const raw=primary?.payload||{};
  if(state.detailTab==="general"){
   if(d.native_draft){
+   if(!canEditProduct(p))body.append(muted(t("Dit concept is alleen te bekijken.","This draft is read-only.","Dieser Entwurf ist schreibgeschützt.")));
    body.append(nativeSummary(d.native_draft.spec));
    const variants=d.units.map(u=>(u.attributes||[]).map(a=>a.option).filter(Boolean).join(" · ")).filter(Boolean);
    if(variants.length)body.append(field(t("Uitvoeringen","Variants","Ausführungen"),variants.join(" / ")));
@@ -563,7 +567,7 @@ async function nativeCheck(v,includeName){
  }
  const candidates=[...rows.values()];
  if(!includeName||JSON.stringify(v.candidates)!==JSON.stringify(candidates)||incomplete!==v.incomplete)v.confirmNew=false;
- v.lookupPerformed=true;v.candidates=candidates;v.incomplete=incomplete;
+ v.lookupPerformed=true;v.checkedTerms=[...terms].filter(Boolean);v.candidates=candidates;v.incomplete=incomplete;
  return !candidates.length||v.confirmNew;
 }
 function nativeLookupError(v,e){
@@ -575,7 +579,7 @@ function nativeLookupError(v,e){
 async function nativeSearch(){
  const v=state.newProduct;if(!v||state.busy||v.pending)return;
  if([...v.lookup.trim()].length<2){nativeError(t("Zoek op minimaal twee tekens.","Enter at least two characters.","Mindestens zwei Zeichen eingeben."),".hc-native-lookup input");return}
- state.busy=true;state.error="";redraw();
+ v.reviewNeeded=false;state.busy=true;state.error="";redraw();
  try{await nativeCheck(v,false)}
  catch(e){nativeLookupError(v,e)}
  finally{state.busy=false;redraw();root.querySelector(state.error?".hc-alert":".hc-native-results")?.focus()}
@@ -602,6 +606,10 @@ async function nativeReadback(){
 async function nativeSave(){
  const v=state.newProduct;if(!v||state.busy)return;
  const name=v.name.trim(),axisLabel=v.axisLabel.trim();
+ if(v.form==="single"&&!v.pending&&(axisLabel||v.values.some(x=>x.label.trim()))&&!v.discardVariants){
+  if(!window.confirm(t("Als één uitvoering opslaan? De ingevulde varianten worden dan niet bewaard.","Save as one item? The variants you entered will be discarded.","Als eine Ausführung speichern? Die eingegebenen Varianten werden verworfen.")))return;
+  v.discardVariants=true;
+ }
  if(!name||name.length>480){nativeError(t("Vul een kortere, geldige productnaam in.","Enter a valid, shorter product name.","Bitte einen gültigen, kürzeren Produktnamen eingeben."),".hc-native-name");return}
  const basics=nativeBasics(v);if(!basics)return;
  const spec={name,form:v.form,request_id:v.request_id,...basics};
@@ -618,7 +626,7 @@ async function nativeSave(){
   if(!v.pending){
    try{
     if(!await nativeCheck(v,true)){
-     state.error=t("Controleer eerst de gevonden producten en bevestig dat je een nieuw product wilt maken.","Review matching products and confirm creating a new one.","Gefundene Produkte prüfen und neues Produkt ausdrücklich bestätigen.");return
+     v.reviewNeeded=true;state.error=t("Controleer eerst de gevonden producten.","Check the matching products before saving.","Prüfe zuerst die gefundenen Produkte.");return
     }
    }catch(e){nativeLookupError(v,e);return}
    v.pending=spec;
@@ -650,9 +658,11 @@ function nativeEditor(body){
  const lookup=tx("form",null,"hc-native-lookup");lookup.onsubmit=e=>{e.preventDefault();void nativeSearch()};
  lookup.append(tx("strong",t("1. Bestaat dit artikel al?","1. Does this item already exist?","1. Gibt es diesen Artikel bereits?")));
  const lookupRow=node("div","hc-native-lookup-row");
- const search=tx("input");search.type="search";search.value=v.lookup;search.minLength=2;search.maxLength=480;search.placeholder=t("Zoek op naam, SKU of EAN","Search by name, SKU or EAN","Nach Name, SKU oder EAN suchen");search.setAttribute("aria-label",search.placeholder);
+ const search=tx("input");search.type="search";search.value=v.lookup;search.minLength=2;search.maxLength=480;search.id="hc-native-search";
+ const searchLabel=tx("label",t("Naam, artikelnummer of EAN","Name, SKU or EAN","Name, Artikelnummer oder EAN"),"hc-native-label");
+ searchLabel.htmlFor=search.id;lookup.append(searchLabel);
  const resetCheck=()=>{
-  v.lookupPerformed=false;v.candidates=[];v.confirmNew=false;
+  v.reviewNeeded=false;v.lookupPerformed=false;v.candidates=[];v.confirmNew=false;
   lookup.querySelector(".hc-native-results")?.remove();lookup.querySelector(".hc-native-confirm")?.remove();
   state.error="";body.querySelector(".hc-alert")?.remove();
  };
@@ -660,7 +670,10 @@ function nativeEditor(body){
  const lookupBtn=tx("button",t("Zoeken","Search","Suchen"),"hc-tag");lookupBtn.type="submit";lookupBtn.disabled=state.busy;lookupRow.append(search,lookupBtn);lookup.append(lookupRow);
  if(v.lookupPerformed){
   const found=tx("div",null,"hc-native-results");found.setAttribute("aria-live","polite");found.tabIndex=-1;
-  found.append(tx("strong",v.candidates.length?v.candidates.length+" "+t("mogelijke overeenkomsten","possible matches","mögliche Treffer"):t("Geen overeenkomst gevonden","No matching product found","Kein entsprechendes Produkt gefunden")));
+  const count=v.candidates.length;
+  const resultLabel=count===1?t("1 mogelijke overeenkomst","1 possible match","1 möglicher Treffer"):
+   count?count+" "+t("mogelijke overeenkomsten","possible matches","mögliche Treffer"):t("Geen overeenkomst gevonden","No matching product found","Kein entsprechendes Produkt gefunden");
+  found.append(tx("strong",resultLabel),muted(t("Gezocht op ","Checked ","Gesucht nach ")+v.checkedTerms.join(" · ")));
   if(v.incomplete)found.append(muted(t("Meer resultaten beschikbaar. Zoek specifieker om ze te bekijken.","More matches available. Refine your search to see them.","Weitere Treffer vorhanden. Suche weiter eingrenzen.")));
   for(const p of v.candidates){
    const code=[p.sku&&"SKU: "+p.sku,p.gtin&&"EAN: "+p.gtin,p.variant].filter(Boolean).join(" · ");
@@ -669,9 +682,14 @@ function nativeEditor(body){
    const open=button(t("Bekijken","View","Ansehen"),async()=>{await openProduct(p.id);root.querySelector(state.error?".hc-alert":".hc-back")?.focus()},"hc-tag");open.disabled=p.status!=="available";open.setAttribute("aria-label",open.textContent+" · "+p.name);
    line.append(open);found.append(line);
   }
+  const alert=body.querySelector(".hc-alert");
+  if(v.reviewNeeded&&alert)lookup.append(alert);
   lookup.append(found);
   if(v.candidates.length){
-   const confirm=tx("input");confirm.type="checkbox";confirm.checked=v.confirmNew;confirm.onchange=()=>v.confirmNew=confirm.checked;
+   const confirm=tx("input");confirm.type="checkbox";confirm.checked=v.confirmNew;confirm.onchange=()=>{
+    v.confirmNew=confirm.checked;
+    if(v.confirmNew&&v.reviewNeeded){v.reviewNeeded=false;state.error="";alert?.remove()}
+   };
    lookup.append(node("label","hc-native-confirm",confirm,tx("span",t("Ik heb de overeenkomsten gecontroleerd en wil toch een nieuw product maken.","I reviewed the matches and still want to create a new product.","Ich habe die Treffer geprüft und möchte trotzdem ein neues Produkt anlegen."))));
   }
  }
@@ -680,7 +698,7 @@ function nativeEditor(body){
  const form=tx("form",null,"hc-native-form");form.onsubmit=e=>{e.preventDefault();void nativeSave()};
  const row=(caption,control)=>{const label=tx("label",caption,"hc-native-label");label.append(control);return label};
  const name=tx("input");name.required=true;name.maxLength=480;name.value=v.name;name.className="hc-native-name";name.oninput=()=>{v.name=name.value;resetCheck()};form.append(row(t("Productnaam","Product name","Produktname"),name));
- const kind=tx("select",null,"hc-native-kind");for(const [value,text] of [["single",t("Eén uitvoering","One item","Eine Ausführung")],["variants",t("Meerdere uitvoeringen","Multiple variants","Mehrere Ausführungen")]]){const opt=tx("option",text);opt.value=value;kind.append(opt)}kind.value=v.form;kind.onchange=()=>{v.form=kind.value;state.error="";redraw();root.querySelector(v.form==="variants"?".hc-native-axis":".hc-native-kind")?.focus()};form.append(row(t("Hoe wordt dit product verkocht?","How is this product sold?","Wie wird dieses Produkt verkauft?"),kind));
+ const kind=tx("select",null,"hc-native-kind");for(const [value,text] of [["single",t("Eén uitvoering","One item","Eine Ausführung")],["variants",t("Meerdere uitvoeringen","Multiple variants","Mehrere Ausführungen")]]){const opt=tx("option",text);opt.value=value;kind.append(opt)}kind.value=v.form;kind.onchange=()=>{v.form=kind.value;v.discardVariants=false;state.error="";if(v.form==="variants"&&!v.values.length)v.values=Array.from({length:2},()=>({key:"option-"+nativeToken().slice(0,12),label:""}));redraw();root.querySelector(v.form==="variants"?".hc-native-axis":".hc-native-kind")?.focus()};form.append(row(t("Hoe wordt dit product verkocht?","How is this product sold?","Wie wird dieses Produkt verkauft?"),kind));
  form.append(nativeFields(v,v.form==="variants"));
  if(v.form==="variants"){
   const axis=tx("input","", "hc-native-axis");axis.required=true;axis.maxLength=160;axis.value=v.axisLabel;axis.placeholder=t("Bijvoorbeeld: smaak of maat","For example: flavor or size","Zum Beispiel: Geschmack oder Größe");axis.oninput=()=>v.axisLabel=axis.value;form.append(row(t("Wat verschilt per uitvoering?","What differs between variants?","Was unterscheidet die Ausführungen?"),axis));
@@ -688,7 +706,7 @@ function nativeEditor(body){
   v.values.forEach((value,i)=>{
    const inp=tx("input");inp.value=value.label;inp.maxLength=160;inp.required=true;inp.placeholder=t("Naam van uitvoering","Variant name","Name der Ausführung");inp.setAttribute("aria-label",t("Uitvoering ","Variant ","Ausführung ")+(i+1));inp.oninput=()=>value.label=inp.value;
    const remove=button(t("Verwijder","Remove","Entfernen"),()=>{v.values.splice(i,1);redraw();(root.querySelectorAll(".hc-native-option input")[Math.min(i,v.values.length-1)]||root.querySelector(".hc-native-add"))?.focus()},"hc-tag");
-   remove.setAttribute("aria-label",remove.textContent+" · "+inp.getAttribute("aria-label"));
+   remove.hidden=v.values.length<=2;remove.setAttribute("aria-label",remove.textContent+" · "+inp.getAttribute("aria-label"));
    optionsWrap.append(node("div","hc-native-option",inp,remove));
   });form.append(node("div","",tx("strong",t("Uitvoeringen","Variants","Ausführungen")),optionsWrap));
   const add=button(t("+ Uitvoering toevoegen","+ Add variant","+ Ausführung hinzufügen"),()=>{v.values.push({key:"option-"+nativeToken().slice(0,12),label:""});redraw();root.querySelector(".hc-native-option:last-child input")?.focus()},"hc-tag hc-native-add");
@@ -792,11 +810,11 @@ function draw(){
   },"hc-back");back.disabled=state.busy;
   const native=p.flags?.includes("native_draft");
   const tools=node("div","hc-product-tools",native?tx("span",t("Concept · alleen Holomed","Draft · Holomed only","Entwurf · nur Holomed"),"hc-tag"):availabilityControl(p));
-  if(native&&state.data.can_native_create&&state.detail.native_draft&&!state.renameDraft){
+  if(native&&state.data.can_native_create&&state.detail.native_draft&&!state.renameDraft&&!state.newProduct){
    const edit=button(t("Basisgegevens aanpassen","Edit product details","Produktdaten bearbeiten"),()=>{const draft=state.detail.native_draft;state.renameDraft={...nativeValues(draft.spec),name:draft.spec.name,revision:draft.revision};state.notice="";redraw();root?.querySelector(".hc-native-rename input")?.focus()},"hc-tag hc-native-edit");
    tools.append(edit);
   }
-  if(state.data.can_edit&&!native){const remove=button(t("Verwijderen","Delete","Löschen"),()=>void openLifecycleDialog(p,"trash"),"hc-tag hc-product-delete");remove.setAttribute("aria-label",t("Verwijderen","Delete","Löschen")+" · "+p.name);remove.disabled=state.busy;tools.append(remove)}
+  if(canEditProduct(p)&&!state.renameDraft&&!state.newProduct){const remove=button(t("Verwijderen","Delete","Löschen"),()=>void openLifecycleDialog(p,"trash"),"hc-tag hc-product-delete");remove.setAttribute("aria-label",t("Verwijderen","Delete","Löschen")+" · "+p.name);remove.disabled=state.busy;tools.append(remove)}
   root.append(node("div","hc-top",node("div","",back,node("div","hc-title-line",thumb(p),node("div","",tx("h2",p.name),muted(p.brand)))),tools));
   if(!state.renameDraft)root.append(tabs([["general",t("Algemeen","General","Allgemein")],["variants",t("Artikelen & varianten","Items & variants","Artikel & Varianten")],["content",t("Content","Content","Inhalte")],["images",t("Afbeeldingen","Images","Bilder")],["translations",t("Vertalingen","Translations","Übersetzungen")],["seo",t("SEO & Shopping","SEO & Shopping","SEO & Shopping")],["channels",t("Verkoopkanalen","Sales channels","Vertriebskanäle")]],state.detailTab,detailTab))
  }else if(!state.newProduct){

@@ -49,7 +49,7 @@ try{
     $action=$input['action']??'';
     // When native editing is paused, imported Woo products remain editable but native editorial data are read-only.
     $targetId=$input['id']??null;
-    if(!$nativeEnabled&&is_string($targetId)&&fv_cat_id($targetId)&&fv_cat_import_owner($db,'master',$targetId)==='native')fv_cat_reply(409,['error'=>'catalog_native_disabled']);
+    if(is_string($targetId)&&fv_cat_id($targetId)&&fv_cat_native_paused($db,$targetId))fv_cat_reply(409,['error'=>'catalog_native_disabled']);
 
     if($action==='native_draft_create'){
         if(!$nativeEnabled)fv_cat_reply(409,['error'=>'catalog_native_disabled']);

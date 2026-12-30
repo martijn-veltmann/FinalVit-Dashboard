@@ -316,7 +316,7 @@ async function setup(context,user,role="admin"){
    }
    if(context.__catalogListFailures>0){context.__catalogListFailures--;return json({error:"catalog_unavailable"},503)}
    const trash=all.filter(p=>p.lifecycle.state==="trashed").map(p=>{const {channels,stock,free_stock,free_as_of,...summary}=p;return {...summary,source_active:p.source_active!==false,trashed_at:p.lifecycle.changed_at}});
-   return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_native_create:role==="admin",can_import:false});
+   return json({status:{phase:"complete",expected:all.length,staged_products:all.length,staged_variations:0},products:all.filter(p=>p.lifecycle.state!=="trashed"),trash:role==="admin"?trash:[],groups:{own:[{id:"finalvit",name:"FinalVit",locales:["en","nl"]}]},can_edit:role==="admin",can_native_create:role==="admin"&&!context.__nativePaused,can_import:false});
   }
   if(p==="notifications.php"){
    assert.equal(route.request().headers()["x-holomed-request"],"notifications-v1");
@@ -882,7 +882,9 @@ async function nativeLocalized(url,w,lang,theme,create,save){
   assert.equal(context.__nativePosts,undefined,"Automatic name check detects matches even without a manual search");
   assert(await page.locator(".hc-catalog .hc-alert").evaluate(el=>el===document.activeElement),"Duplicate alert receives keyboard focus");
   await withinViewport(page,w,"Native duplicate check "+lang+" "+theme);
-  await page.screenshot({path:"browser-qa/native-draft-"+lang+"-"+theme+"-"+w+".png",fullPage:true});
+  assert.match(await page.locator(".hc-native-results").innerText(),/Fixture product/);
+  assert.equal(await page.locator(".hc-native-results strong").first().innerText(),lang==="de"?"1 möglicher Treffer":lang==="nl"?"1 mogelijke overeenkomst":"1 possible match");
+  await page.screenshot({path:"browser-qa/native-draft-"+lang+"-"+theme+"-"+w+".png",animations:"disabled"});
   await input.fill("Fixture Prüfung "+lang);
   await page.getByRole("button",{name:save,exact:true}).press("Enter");
   await page.getByRole("heading",{name:"Fixture Prüfung "+lang,exact:true}).waitFor();
@@ -984,12 +986,21 @@ async function catalogLifecycle(url,w){
  await page.locator(".hc-native-type").selectOption("gel");
  await page.locator(".hc-native-amount").fill("18,5");
  await page.locator(".hc-native-unit").selectOption("ml");
+ assert.equal(await page.locator(".hc-native-option input").count(),2,"Two visible rows when choosing multiple variants");
  await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
- await page.getByRole("button",{name:"+ Uitvoering toevoegen",exact:true}).click();
+ await page.locator(".hc-native-option button").last().click();
  await page.locator(".hc-native-option input").nth(0).fill("Neutral");
  await page.locator(".hc-native-option input").nth(1).fill("Chocolate");
  await withinViewport(page,w,"Native draft editor "+w);
- await page.screenshot({path:"browser-qa/native-draft-"+w+".png",fullPage:true});
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+ await page.screenshot({path:"browser-qa/native-draft-"+w+".png",fullPage:w>760,animations:"disabled"});
+ await save.scrollIntoViewIfNeeded();
+ const target=await save.boundingBox();
+ const navTop=await page.locator("#mobile-nav").evaluate(e=>e.getBoundingClientRect().top);
+ if(w<=760){
+  assert(target.y+target.height<=navTop,"Mobile navigation must not cover the save action");
+  await page.screenshot({path:"browser-qa/native-save-"+w+".png",animations:"disabled"});
+ }
  await save.click();
  await page.getByRole("heading",{name:"Fixture variants",exact:true}).waitFor();
  assert.equal(context.__nativeDrafts.length,2,"Variant draft created once");
@@ -998,7 +1009,21 @@ async function catalogLifecycle(url,w){
  assert(context.__nativeLookups.some(([term,byName])=>term==="fixture variants"&&byName==="1"),"The name is checked even when search is skipped");
  await page.getByRole("tab",{name:"Artikelen & varianten",exact:true}).click();
  assert.deepEqual(await page.locator(".hc-catalog .hc-table tbody tr td:first-child").allTextContents(),["Neutral","Chocolate"],"Both submitted variants survive readback");
- await page.getByRole("button",{name:/Terug naar assortiment/}).click();
+ await page.getByRole("button",{name:"Verwijderen · Fixture variants",exact:true}).click();
+ await page.locator('.hc-lifecycle-dialog[data-lifecycle-action="trash"]').getByRole("button",{name:"Naar prullenbak",exact:true}).click();
+ await page.getByRole("tab",{name:"Prullenbak",exact:true}).click();
+ await page.getByRole("button",{name:"Terugzetten · Fixture variants",exact:true}).click();
+ await page.getByRole("button",{name:"Terugzetten · Fixture variants",exact:true}).waitFor({state:"detached"});
+ assert.equal(context.__catalogLifecycle["native-fixture-1"].state,"active");
+ context.__nativePaused=true;
+ await ready(page,url+"?report=catalog");
+ await page.locator('tr[data-product-id="native-fixture-1"] .hc-product').click();
+ await page.getByText("Dit concept is alleen te bekijken.",{exact:true}).waitFor();
+ assert.equal(await page.locator(".hc-native-edit,.hc-product-delete").count(),0);
+ await page.getByRole("tab",{name:"Verkoopkanalen",exact:true}).click();
+ assert.equal(await page.locator(".hc-catalog input[type=checkbox]:enabled").count(),0,"Paused native channel plan read only");
+ context.__nativePaused=false;
+ context.__lifecycleActions=[];
  // Restore the unrelated stock/lifecycle fixture to its original catalogue size.
  context.__nativeDrafts=[];await ready(page,url+"?report=catalog");
  const row=()=>page.locator('tr[data-product-id="fixture-product"]');
@@ -1673,8 +1698,9 @@ async function catalogLifecycle(url,w){
   await context.close();
  }
  for(const w of [1440,390])await catalogLifecycle(url,w);
- await nativeLocalized(url,820,"en","dark","+ New product","Save as draft");
- await nativeLocalized(url,320,"de","dark","+ Neues Produkt","Als Entwurf speichern");
+ for(const [lang,create,save] of [["nl","+ Nieuw product","Opslaan als concept"],["en","+ New product","Save as draft"],["de","+ Neues Produkt","Als Entwurf speichern"]]){
+  for(const w of [1440,820,390,320])for(const theme of ["light","dark"])await nativeLocalized(url,w,lang,theme,create,save);
+ }
  const second=await browser.newContext({viewport:{width:1440,height:1000}});await setup(second,"willem");const p=await second.newPage();await ready(p,url);
  assert.equal(await p.locator("#favoritePage").getAttribute("aria-pressed"),"false");
  await p.locator("#holomedNoticeButton").click();await p.locator(".hn-dialog").waitFor();await p.locator(".hn-dialog").getByRole("button",{name:"Mijn instellingen",exact:true}).click();assert.equal(await p.locator(".hn-dialog input:checked").count(),0);await p.locator(".hn-close").click();

@@ -107,3 +107,13 @@
 .hc-native-summary{overflow-wrap:anywhere}
 @media(max-width:900px){.hc-native-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hc-native-pack{grid-column:1/-1}}
 @media(max-width:540px){.hc-native-grid{grid-template-columns:minmax(0,1fr)}.hc-native-form :is(input,select){font-size:16px}}
+.hc-native-lookup>label.hc-native-label{margin-bottom:-6px}
+.hc-native-results{overflow-wrap:anywhere}
+.hc-native-editor :is(input,button,select,.hc-alert),.hc-native-rename :is(input,button,select){scroll-margin-block:86px 106px}
+.hc-native-option button:disabled{opacity:.5;cursor:default}
+.hc-native-option input::placeholder,.hc-native-axis::placeholder{color:var(--muted);opacity:1}
+@media(max-width:760px){
+ .hc-native-editor,.hc-native-rename{padding-bottom:calc(44px + env(safe-area-inset-bottom))}
+ body:has(.hc-native-editor,.hc-native-rename) #mobile-nav button{padding-inline:1px}
+ body:has(.hc-native-editor,.hc-native-rename) #mobile-nav .nav-label{display:block;min-width:0;max-width:100%;font-size:clamp(10px,2.85vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

@@ -36,6 +36,19 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
     verify(count($r['records'])===0&&count($r['units'])===1,'Native draft has no Woo source records');
     verify($r['units'][0]['stock']===null,'Unknown native stock remains unknown');
     verify(fv_cat_import_owner($db,'master',$single['product_id'])==='native','Native master has explicit ownership');
+    try{
+        putenv('HOLOMED_NATIVE_DRAFTS=0');
+        verify(fv_cat_native_paused($db,$single['product_id']),'Both catalogue and media routes lock paused native drafts');
+        verify(!fv_cat_native_paused($db,'woo-p-88001'),'Imported products keep their normal permissions');
+        putenv('HOLOMED_NATIVE_DRAFTS=1');
+        verify(!fv_cat_native_paused($db,$single['product_id']),'Complete ownership and enabled draft schema permit editorial operations');
+        $db->beginTransaction();
+        fv_cat_query($db,"DELETE FROM fv_catalog_identity_owners WHERE entity_type='master' AND entity_id=?",[$single['product_id']]);
+        verify(fv_cat_native_paused($db,$single['product_id']),'An interrupted backfill never reopens writes');
+    }finally{
+        if($db->inTransaction())$db->rollBack();
+        if($previousFlag===false)putenv('HOLOMED_NATIVE_DRAFTS');else putenv('HOLOMED_NATIVE_DRAFTS='.$previousFlag);
+    }
     $unfilled=fv_cat_native_draft_read($db,$single['product_id'])['spec'];
     verify(!isset($unfilled['provenance']['brand'])&&!isset($unfilled['provenance']['net_content'])&&($unfilled['net_content']??null)===null,'No invented content or cleared state at creation');
 

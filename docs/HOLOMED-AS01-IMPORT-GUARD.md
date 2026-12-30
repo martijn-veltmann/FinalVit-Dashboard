@@ -2,7 +2,36 @@
 
 **23 december 2026 · H02 · concept-PR, niet vrijgeven zonder MariaDB- en migratietests.**
 
-## Bestaand probleem
+## Hervatten op 30 december 2026
+
+Dit is de ontwikkeltak van [#60](https://github.com/martijn-veltmann/FinalVit-Dashboard/pull/60) bij [#57](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/57). De eerdere paragrafen hieronder beschrijven de opeenvolgende bouwstappen. Deze stand vervangt de eerdere beperkingen over uitsluitend hernoemen, de zoekproef en de bewerkingspauze. De portalversie op main is rc.35. Cloud86 en vrijgave blijven afzonderlijke stappen.
+
+### Bewaarde gegevens en wijzigingsrechten
+
+- Nieuwe concepten krijgen een eigen product-ID en per gekozen uitvoering een eigen artikel-ID. Geen afleiding uit een webshopcode, taal of productnaam. Een concept kan zonder EAN, gekoppeld kanaal, hoeveelheid of publicatie worden opgeslagen.
+- Een aanvraag hoort bij de oorspronkelijke maker. De unieke sleutel gebruikt `created_by` en `request_id`. De laatste bewerker mag veranderen. Herhaling van de oorspronkelijke aanvraag geeft de bestaande identiteit met de actuele revisie terug. Dezelfde sleutel met andere gegevens blokkeert de tweede aanmaak.
+- Een oude **proefdatabase** met de sleutel op `updated_by` blijft gesloten voor nieuwe redactie. De webaanvraag voert geen ALTER uit. Bewaar zo'n database, vergelijk de oorspronkelijke aanvragen met onafhankelijke bronbewijzen en herstel per product de maker in een geïsoleerde kopie. Bij ontbrekend bewijs of botsende sleutels blijft de migratie geblokkeerd. De laatste bewerker bewijst niet wie het concept heeft gemaakt. De rc.35-hoofdversie bevat deze proeftabel nog niet.
+- De productkaart bewaart interne naam, optioneel merk, voorlopig producttype en gedeelde netto-inhoud. Een bewerking vereist de verwachte revisie en een bruikbaar product onder dezelfde vergrendeling als de prullenbak. De oude en nieuwe specificatie, bewerker en tijd blijven herleidbaar. Een herhaling met ongewijzigde waarden schrijft geen extra historie.
+- Voor merk, type en inhoud betekent een afwezige waarde onbekend. Een expliciete verwijdering van een ingevuld veld blijft herkenbaar als `cleared`. Handmatige gegevens zijn onbeoordeeld. De server bepaalt herkomst en beoordeling. Een positief decimaal getal blijft exact als tekenreeks bewaard. Stuks zijn gehele aantallen. De proef kent geen gewichts-, doos- of voorraadafleiding.
+- De invoer ondersteunt één onderscheidend kenmerk en twee tot honderd benoemde uitvoeringen. De onderliggende specificatie kan meerdere assen en expliciete combinaties bevatten. Een bewerking van gedeelde gegevens wijzigt geen historische variantidentiteit. Bewerk nog geen afzonderlijke codes, afwijkende inhoud per unit of bundelcomponenten via deze proef.
+
+### Import en herstel
+
+Bij de eindcontrole moeten de opgegeven variant-ID's en hun parent exact overeenkomen met de aangeleverde objecten. Ontbrekende varianten, dubbel opgegeven ID's, een andere bronsoort, een andere parent of een nieuwe uitvoering onder een al gekoppeld Holomed-concept stoppen de import. Een lege lijst bij een variabel product vraagt eerst onderzoek. Een geldig nieuw Woo-product mag gewoon binnenkomen. De huidige import blijft beperkt tot de bestaande FinalVit-bron. Afzonderlijke accounts mogen nog niet dezelfde brontabel gebruiken.
+
+`HOLOMED_NATIVE_DRAFTS` blijft standaard uit. Zowel catalogus- als mediaroutes controleren de pauze en de eigenaar. Bij een onderbroken eigenaarsmigratie blijven concepten beschermd. Alleen-lezen toegang en de beschermde Woo-herimport blijven beschikbaar. Voorraad, Exact en andere schrijvers hebben eigen bevoegdheden en vereisen afzonderlijke controles vóór vrijgave.
+
+De T12-proef laat na een ijkpunt twee testbeheerders wijzigingen bewaren. Daarna wordt conceptbewerking in **dezelfde build** uitgezet en doorloopt de volledige import een gesimuleerde Woo-aanlevering. De proef vergelijkt identiteit, revisies, kanaalkeuze, status, Exact-koppeling, fysieke en vrije voorraad, tekst, variantfoto en historie. De veranderde Woo-waarneming moet tegelijk aantoonbaar binnenkomen. Downgrade naar ongewijzigde rc.35 is onveilig. Een andere compatibele build, gelijktijdige verbindingen en herstel uit een echte back-up met behoud van latere wijzigingen zijn nog niet bewezen.
+
+### Bediening en acceptatie
+
+De naam wordt automatisch gecontroleerd bij opslaan. Zoeken op SKU of EAN blijft optioneel. De zoekproef neemt ook goedgekeurde centrale namen mee. Bij een gevonden product kan de medewerker het bekijken en teruggaan zonder invoer te verliezen. De browser houdt de invoer in deze pagina vast, ook na een fout. Na een onzekere verzending herhaalt hij uitsluitend het oorspronkelijke verzoek. Na bevestigde opslag en een mislukte verversing haalt hij alleen de bewaarde gegevens op. De huidige controle is geen servergarantie tegen twee verschillende aanvragen voor hetzelfde fysieke artikel.
+
+[Run 52742447299](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/52742447299) op `355ce35` doorliep validate, MariaDB/auth en browser. De vervolgproef controleert zoeken, een mogelijke dubbeling, toetsenbordfocus, aanmaken en teruglezen in NL/EN/DE, licht en donker, op 320, 390, 820 en 1440 px. De langere NL-proef op 390 en 1440 px controleert ook netwerkherstel, twee bewerkers, varianten, prullenbak, herstel en de gepauzeerde kaart. De laatste CI-uitslag hoort bij de exacte commit in de PR.
+
+**Volgende medewerkerproef** — gebruik uitsluitend een geïsoleerde testomgeving met vooraf gecontroleerde gegevens. Laat een collega zelfstandig een eenvoudig concept bewaren, een bekende kandidaat beoordelen, de echte smaakuitvoeringen invoeren, een naam aanpassen en het concept heropenen. Controleer per uitvoering de identiteit, inhoud en kanaalkeuze. Noteer benodigde hulp, fouten en tijd. Een verkeerde variant, onbedoelde publicatie of verlies van invoer stopt de proef. Deze medewerkerproef en een volledige WCAG 2.2 AA-beoordeling zijn nog niet uitgevoerd.
+
+## Historische uitgangssituatie bij de eerste wijziging
 
 In `fv_cat_commit()` deactiveerde de bestaande import alle records in `fv_catalog_master`, `fv_catalog_units` en `fv_catalog_records` vóór het opbouwen van de nieuwe volledige Woo-resultaten. Dit is correct voor een brongebonden Woo-projectie, maar zou een onafhankelijk Holomed-concept zonder Woo-record deactiveren.
 
