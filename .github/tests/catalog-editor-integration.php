@@ -168,6 +168,8 @@ function test_editor_http(PDO $db,array $actors,string $pass):void{
         $cookies=$original;
         $http($api,403);$http('orders.php',401);
         echo "T13 isolated HTTP login, lookup, draft round trip, forbidden routes, revocation and logout verified\n";
+        require_once __DIR__.'/catalog-editor-browser.php';
+        test_editor_browser($db,$port);
     }finally{
         proc_terminate($server);proc_close($server);
     }

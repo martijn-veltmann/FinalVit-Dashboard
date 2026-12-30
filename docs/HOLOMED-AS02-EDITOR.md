@@ -28,6 +28,17 @@ Een eigen concept verdwijnt uit de selectie zodra het inactief is, in de prullen
 
 De [rechtenproef](../.github/tests/catalog-editor-permissions.php) gebruikt twee medewerkers, een beheerder en twee databaseverbindingen. De proef vergelijkt de opgeslagen rijen en historie na een weigering. De [aanmeld- en routeproef](../.github/tests/catalog-editor-integration.php) draait binnen de bestaande tijdelijke MariaDB-taak op de CI-runner. De lokale HTTP-server simuleert HTTPS alleen in de [testadapter](../.github/tests/catalog-editor-router.php). De proef toetst geen echte hosting, certificaten of externe koppelingen. Er worden geen klantgegevens, bestaande gebruikers of winkelaccounts geladen.
 
+### Gecombineerde scherm- en serverproef
+
+De [proef in Chrome](../.github/tests/catalog-editor-browser.cjs) draait binnen dezelfde MariaDB-taak. Een [tijdelijke HTTPS-verbinding](../.github/tests/catalog-editor-loopback.cjs) op de testmachine stuurt de echte formulieren en gegevensverzoeken door naar PHP. De browser accepteert hiervoor uitsluitend het tijdelijke testcertificaat als uitzondering. De proef gebruikt twee zelfstandige browsersessies. Alle aanmeldgegevens worden voor deze uitvoering gemaakt. De test bewaart geen opnamen of formulierinhoud als bijlage.
+
+1. A meldt zich aan op een breed scherm en gebruikt toetsen voor de [invoertaken](../.github/tests/catalog-editor-tasks.cjs). B volgt dezelfde route in mobiele weergave. Beiden vinden via artikelcode en barcode hetzelfde bestaande artikel en kunnen dit alleen bekijken.
+2. Beiden bewaren een enkelvoudig product en een product met drie smaken. Na twee correcties hoort één smaak de nieuwe standaard te volgen, één de eigen inhoud te behouden en één van onbekend naar een eigen inhoud te gaan. De proef heropent de concepten en [controleert de database](../.github/tests/catalog-editor-browser.php) op maker, inhoud per artikel, historie en ontbrekende koppelingen.
+3. Beide gebruikers zoeken naar het concept van de ander. Ook de directe gegevensroute moet toegang weigeren. De proef trekt de toestemming van A in terwijl het formulier openstaat. Bij opslaan moet het scherm worden leeggemaakt en moet de melding de focus krijgen. De gegevens en historie moeten gelijk blijven.
+4. B heropent het eigen concept op tabletbreedte en logt uit. Na afloop worden beide testaccounts uitgeschakeld, sessies en toestemmingen verwijderd. De testdatabase verdwijnt met de tijdelijke testmachine.
+
+### Praktijkproef met twee medewerkers
+
 Vóór een proef met mensen zijn een aantoonbaar afgeschermde omgeving, goedgekeurde deelnemers en een gecontroleerde P01/P02-set nodig. Beslis apart over de reikwijdte van inzage, overdracht aan een collega, de geldigheidsduur en wie toegang mag toekennen of intrekken. Toets vooraf de terugvalprocedure, inclusief blokkeren van proefaccounts en beëindigen van sessies. Een oude versie kent deze rol niet. Gebruik geen bestaande algemene accounts voor een rolwissel.
 
 De medewerkersproef volgt de [veldmatrix](HOLOMED-ASSORTMENT-FIELD-MATRIX.md) en de [assortimentsroadmap](HOLOMED-ASSORTMENT-ROADMAP.md). Leg de nulmeting, hulp, fouten, herstel en het eindresultaat per persoon en taak vast. T13 blijft open tot twee dagelijkse gebruikers de taken zelfstandig hebben uitgevoerd. Het [herstelbewijs T12](HOLOMED-AS01-RECOVERY.md) betreft de assortimentsgegevens en de kanaallijst. De proefrol en de tijdelijke toestemmingen vallen buiten dat herstelbewijs.
