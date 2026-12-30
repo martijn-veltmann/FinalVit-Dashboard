@@ -59,13 +59,15 @@ module.exports = async function runTasks(page, suffix) {
 
   await activate(create);
   await at(".hc-native-lookup input[type=search]:focus").waitFor();
-  for (const term of [sku, ean]) {
+  for (const term of [sku, ean, "GEL-993101"]) {
+    const multi = term.startsWith("GEL-");
+    const title = multi ? "Synthetic sample gel" : source;
     await write(search, term);
     await search.press("Enter");
     const result = at(".hc-native-result");
     await result.waitFor();
     assert.equal(await result.count(), 1);
-    assert.equal(await result.locator("strong").innerText(), source);
+    assert.equal(await result.locator("strong").innerText(), title);
     const preview = result.locator("button");
     if (keyboard) {
       await page.keyboard.press("Tab");
@@ -73,9 +75,15 @@ module.exports = async function runTasks(page, suffix) {
     }
     await activate(preview);
     const article = at(".hc-editor-articles tbody tr");
-    await article.waitFor();
-    assert.equal(await at(".hc-title-line h2").innerText(), source);
-    assert.deepEqual((await article.locator("td").allTextContents()).slice(1), [sku, ean]);
+    await article.first().waitFor();
+    assert.equal(await at(".hc-title-line h2").innerText(), title);
+    assert.equal(await article.count(), multi ? 3 : 1);
+    if (multi) {
+      for (const [i, label] of ["Neutraal", "Kaneel", "Chocolade"].entries()) {
+        const row = article.filter({has:page.getByText(label, {exact:true})});
+        assert.deepEqual(await row.locator("td").allTextContents(), [label, "GEL-" + (993101+i), "00000000" + (993101+i)]);
+      }
+    } else assert.deepEqual((await article.locator("td").allTextContents()).slice(1), [sku, ean]);
     assert.equal(await at(".hc-product-tools").innerText(), "Alleen bekijken");
     assert.equal(await at("button:not(.hc-back), input, select, [role=tab]").count(), 0);
     await activate(back);

@@ -3,6 +3,28 @@ declare(strict_types=1);
 // Only started by the disposable MariaDB integration job.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true'||getenv('GITHUB_ACTIONS')!=='true')exit(1);
 
+// Exercise the real importer with a second, variable product. Keep the
+// visibility flags from the preceding route checks on the 22 source products.
+function test_editor_sources(PDO $db):void{
+    $rows=[];
+    foreach($db->query("SELECT source_id,payload FROM fv_catalog_records WHERE active=1 AND kind='product' AND source_id BETWEEN 993000 AND 993021") as $row){
+        $rows[(int)$row['source_id']]=['product',fv_cat_decode($row['payload'])];
+    }
+    verify(count($rows)===22,'Complete disposable source fixture');
+    $parent=test_catalog_woo_fixture(993100,'Synthetic sample gel');
+    $parent['type']='variable';$parent['variations']=[993101,993102,993103];$parent['status']='publish';
+    $rows[993100]=['product',$parent];
+    foreach(['Neutraal','Kaneel','Chocolade'] as $i=>$label){
+        $id=$parent['variations'][$i];
+        $rows[$id]=['variation',['id'=>$id,'parent_id'=>993100,'status'=>'publish','sku'=>'GEL-'.$id,
+            'global_unique_id'=>'00000000'.$id,'attributes'=>[['name'=>'Smaak','option'=>$label]]]];
+    }
+    test_catalog_stage_rows($db,$rows);
+    $db->exec("UPDATE fv_catalog_import SET phase='commit',expected=23 WHERE id=1");
+    fv_cat_commit($db);
+    verify(count(fv_cat_detail($db,'woo-p-993100')['units'])===3,'Three imported flavours');
+}
+
 function test_editor_saved(PDO $db,array $accounts,array $result):array{
     $state=[];
     foreach($accounts as $suffix=>$uid){
@@ -51,7 +73,9 @@ function test_editor_browser(PDO $db,int $port):void{
     verify(is_resource($install)&&proc_close($install)===0,'Isolated browser driver installed');
     $env+=['CI'=>'true','GITHUB_ACTIONS'=>'true','NODE_PATH'=>$dir.'/node_modules'];
     $accounts=[];$users=[];
-    $source=fv_cat_detail($db,'woo-p-993000');
+    test_editor_sources($db);
+    $sources=static fn()=>[fv_cat_detail($db,'woo-p-993000'),fv_cat_detail($db,'woo-p-993100')];
+    $source=$sources();
     $sessions=static fn(int $id)=>(int)fv_cat_query($db,'SELECT COUNT(*) FROM fv_sessions WHERE user_id=?',[$id])->fetchColumn();
     try{
         foreach(['A','B'] as $suffix){
@@ -79,16 +103,23 @@ function test_editor_browser(PDO $db,int $port):void{
             $result=$receive('saved');
             verify($sessions($accounts['A'])===1&&$sessions($accounts['B'])===1,'Two distinct active sessions');
             $before=test_editor_saved($db,$accounts,$result);
+            verify($source===$sources(),'Read-only articles untouched by browser tasks');
+            // Replay the complete synthetic source while both sessions remain open.
+            fv_cat_commit($db);
+            verify($before===test_editor_saved($db,$accounts,$result),'Reimport preserves all editor articles and corrections');
+            $source=$sources();
+            echo "T13 single and three-flavour source lookups, read-only originals and full reimport verified\n";
             echo "T13 Chrome to PHP to MariaDB: two sign-ins, four drafts, eight articles and four corrections verified\n";
             fwrite($pipes[0],"ok\n");
             $receive('revoke');
+            echo "T13 readback in three languages, two themes and four viewport widths plus two-way separation verified\n";
             verify(fv_cat_query($db,'DELETE FROM fv_catalog_editor_grants WHERE user_id=?',[$accounts['A']])->rowCount()===1,
                 'Revoke A while the edit form is open');
             fwrite($pipes[0],"ok\n");
             $receive('done');
             verify($sessions($accounts['B'])===0,'Logout ended the second session');
-            verify($before===test_editor_saved($db,$accounts,$result)&&$source===fv_cat_detail($db,'woo-p-993000'),
-                'Denied attempts leave all drafts, revisions, history and original article intact');
+            verify($before===test_editor_saved($db,$accounts,$result)&&$source===$sources(),
+                'Denied attempts leave all drafts, revisions, history and original articles intact');
         }finally{
             fclose($pipes[0]);fclose($pipes[1]);$exit=proc_close($child);
         }

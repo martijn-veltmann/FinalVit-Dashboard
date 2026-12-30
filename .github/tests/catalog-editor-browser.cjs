@@ -47,6 +47,28 @@ async function checkSeparation(page, own, other, suffix) {
   assert.deepEqual(result, [200, 0, 403, "editor_denied", 401]);
 }
 
+async function checkDisplays(page, origin, familyId, width) {
+  await page.setViewportSize({width, height:width === 820 ? 1180 : 900});
+  for (const [lang, heading] of [["nl","Productinvoer"], ["en","Product entry"], ["de","Produkteingabe"]]) {
+    for (const theme of ["light", "dark"]) {
+      stage = "readback " + [width, lang, theme].join(" ");
+      const url = origin + "/catalog-editor.php?lang=" + lang + "&theme=" + theme;
+      assert.equal((await page.goto(url)).status(), 200);
+      await page.locator('tr[data-product-id="' + familyId + '"] .hc-product').click();
+      await page.locator(".hc-native-edit").waitFor();
+      assert.equal(await page.locator("#editor-title").innerText(), heading);
+      assert.equal(await page.locator("body").getAttribute("data-portal-theme"), theme);
+      assert.equal(await page.locator(".hc-native-sizes li").count(), 3);
+      for (const [name, amount] of [["Neutraal", 190], ["Kaneel", 180], ["Chocolade", 175]]) {
+        const row = page.locator(".hc-native-sizes li").filter({has:page.getByText(name, {exact:true})});
+        assert.ok((await row.innerText()).includes(amount + " ml"));
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    }
+  }
+  await page.goto(origin + "/catalog-editor.php");
+}
+
 async function run() {
   const {port, users} = JSON.parse((await lines.next()).value);
   await withLocalBrowser(port, async (openPage, origin) => {
@@ -59,6 +81,8 @@ async function run() {
     stage = "mobile tasks";
     const B = await runTasks(b, "B");
     await checkpoint("saved", {A, B});
+    for (const width of [1440,820]) await checkDisplays(a, origin, A.familyId, width);
+    for (const width of [390,320]) await checkDisplays(b, origin, B.familyId, width);
     stage = "two-way separation";
     await checkSeparation(a, A, B, "B");
     await checkSeparation(b, B, A, "A");
@@ -73,9 +97,15 @@ async function run() {
       a.locator(".hc-native-rename .hc-primary").click()
     ]);
     assert.equal(denied.status(), 403);
-    assert.deepEqual(await denied.json(), {error:"editor_denied"});
+    // The application discards the denied POST body immediately. Verify the
+    // rendered denial, then independently read the API using the same cookie.
     await a.locator("#editor-access[role=alert]:focus").waitFor();
     assert.equal(await a.locator("#grid").innerHTML(), "");
+    const deniedRead = await a.evaluate(async () => {
+      const read = await fetch("/catalog-editor-api.php");
+      return [read.status, await read.json()];
+    });
+    assert.deepEqual(deniedRead, [403, {error:"editor_denied"}]);
     assert.equal((await a.reload()).status(), 403);
     assert.equal(await a.locator("#grid").count(), 0);
     stage = "independent tablet read and logout";

@@ -50,6 +50,13 @@ module.exports = async function withLocalBrowser(port, run) {
     }
     const upstream = http.request({host:"127.0.0.1", port, method:req.method, path:req.url,
       headers:{...req.headers, connection:"close"}}, result => {
+      if (name === "catalog-editor-api.php" && req.method === "POST" && result.statusCode === 403) {
+        let body = "";
+        result.on("data", chunk => { body += chunk; });
+        result.on("end", () => {
+          if (body !== JSON.stringify({error:"editor_denied"})) failures.push("unexpected denial body");
+        });
+      }
       res.writeHead(result.statusCode, result.headers);
       result.pipe(res);
     });
