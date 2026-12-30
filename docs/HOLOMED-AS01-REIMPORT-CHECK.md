@@ -42,7 +42,35 @@ De huidige import bewaart geen blijvende revisie per bronregel. Na een andere Ne
 
 In de wegwerpdatabase houdt een proeftrigger daarom voor elk van de twee bestaande taalregels een aparte teller bij. Die vergelijkt binnen de importtransactie de eerdere en nieuwe eindstand van inhoud, taal en aanwezigheid. Zo telt het tijdelijk inactief maken van alle regels aan het begin van de import niet mee. Na wijziging en herstel moet uitsluitend de Nederlandse teller twee hoger zijn. Hetzelfde geldt als de Nederlandse regel een hele import ontbreekt en daarna ongewijzigd terugkeert. In beide gevallen moet de oude beoordeling worden geweigerd. Als de database een wijziging terugdraait, moet ook de teller teruggaan en de beoordeling geldig blijven.
 
-Dit experiment vergelijkt de opgeslagen broninhoud byte voor byte. Een andere volgorde van JSON-velden kan dus ook een nieuwe beoordeling vragen. De teller volgt alleen de twee bekende bronregels bij een volledige herimport. De proef verwijdert de trigger en testtabellen na afloop. De portaalsoftware heeft deze voorziening nog niet.
+De teller volgt alleen de twee bekende bronregels bij een volledige herimport. De proef verwijdert de trigger en testtabellen na afloop. De portaalsoftware heeft deze voorziening nog niet.
+
+## Welke wijzigingen vragen een nieuwe beoordeling?
+
+De vraag bij AS-01 is of de twee Woo-taalregels nog steeds bij **hetzelfde product en dezelfde verkoopverpakking** horen. De [veldproef](../.github/tests/catalog-review-fields.php) toetst een voorstel voor één eenvoudig artikel. De beoordeling gaat niet over de juistheid van prijzen, beschikbare voorraad, etikettekst of publicatie.
+
+| Wijziging | Voorstel voor een geopende beoordeling |
+|---|---|
+| Alleen de actuele, reguliere of actieprijs, de actieperiode of de aanduiding dat een aanbieding loopt | Laat de beoordeling geldig. Bewaar de nieuwe prijsgegevens voor de afzonderlijke commerciële controles. |
+| Alleen de waargenomen Woo-voorraad, voorraadstatus of indicatie van een nabestelling | Laat de beoordeling geldig. Onbekend blijft onbekend. Deze waarneming verandert de fysieke Holomed-voorraad niet. |
+| Alleen het Woo-wijzigingstijdstip of een andere volgorde van velden in een JSON-object | Laat de beoordeling geldig. De volgorde van items in een lijst blijft meetellen. |
+| Andere naam in één taal, merk, SKU, GTIN, MPN of alternatieve EAN | Bekijk opnieuw welk artikel is bedoeld. Bewaar codes als tekst inclusief voorloopnullen. |
+| Gewijzigde verpakking, inhoud, kenmerken of samenstelling | Controleer de verkoopverpakking en het bronbewijs opnieuw. Een gelijktijdige prijswijziging mag dit niet verbergen. |
+| Andere instellingen voor voorraadbeheer, nieuwe onbekende sleutel, afwijkend gegevenstype of andere bewaarde gegevens | Laat uit voorzorg opnieuw beoordelen totdat de betekenis is vastgesteld. |
+| Inactief artikel, ontbrekende taalregel, dubbele code of ongeldige toewijzing | Blokkeer bevestiging tot het probleem is opgelost en de voorwaarden opnieuw zijn gecontroleerd. |
+
+De [WooCommerce-productvelden](https://developer.woocommerce.com/docs/apis/rest-api/v3/products/) onderscheiden artikelcodes, verkoopprijzen, voorraadstanden en instellingen voor voorraadbeheer. Een **webshopprijs** is iets anders dan een prijs die deel uitmaakt van het verpakkingsontwerp. De GS1-standaard behandelt [gewijzigde netto-inhoud](https://ref.gs1.org/standards/gtin-management/#page=12) en [een direct op de verpakking gedrukte prijs](https://ref.gs1.org/standards/gtin-management/#page=18) als afzonderlijke redenen om de GTIN te wijzigen. Het voorstel voor Holomed leidt geen nieuwe code af en vereist apart bewijs van de verpakking.
+
+### Wat de vergelijking doet
+
+De eerdere proef op `918fa31` vergeleek de volledige opgeslagen broninhoud byte voor byte. In deze proef gebruiken de teller, beide lezingen en de beslissleutel dezelfde [vergelijking](../.github/tests/catalog-review-check.php). Op het hoogste niveau van de bronregel vallen precies tien velden buiten de vergelijking wanneer ze het verwachte gegevenstype hebben.
+
+- Prijs en actie betreffen `price`, `regular_price`, `sale_price`, `on_sale`, `date_on_sale_from_gmt` en `date_on_sale_to_gmt`.
+- Voorraadwaarneming betreft `stock_quantity`, `stock_status` en `backordered`.
+- Het wijzigingstijdstip is `date_modified_gmt`.
+
+Bij een afwijkend type of een voorraadstatus buiten `instock`, `outofstock` en `onbackorder` vergelijkt de proef de volledige bronregel. Geneste velden met dezelfde naam en instellingen zoals `manage_stock` blijven meetellen. De proef gebruikt [JSON_REMOVE](https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions/json_remove) alleen voor de vergelijking en [JSON_NORMALIZE](https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions/json_normalize) ook voor de product- en artikelsamenvatting. De vergelijking valideert geen prijsbedragen of datums.
+
+**Grens van de bron.** De [Woo-normalisatie](../portal-catalog.php) bewaart van onbekende metagegevens alleen de sleutel en laat niet-geselecteerde hoofdvelden weg. De proef kan een nieuwe onbekende sleutel herkennen. Als alleen de waarde achter een al bekende, niet ingelezen sleutel wijzigt, kan zij dat niet vaststellen. Inventariseer vóór toepassing welke velden een betekenis voor identificatie of verpakking hebben en welk bewijs hiervoor beschikbaar is. De fysieke controle blijft nodig.
 
 ## Twee beoordelaars en herhaalde bevestigingen
 

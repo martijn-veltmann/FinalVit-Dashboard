@@ -4,6 +4,28 @@ declare(strict_types=1);
 // Only the disposable fixture supplies a shop grant and a transactional write marker.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 
+// Only the assignment review uses this comparison. Keep the actual imported values.
+// The same expression feeds both the import-time revision and the two live reads.
+function test_review_source_sql():string{
+    $types=[
+        'price'=>['STRING'],'regular_price'=>['STRING'],'sale_price'=>['STRING'],
+        'date_on_sale_from_gmt'=>['STRING','NULL'],'date_on_sale_to_gmt'=>['STRING','NULL'],
+        'on_sale'=>['BOOLEAN'],'stock_quantity'=>['INTEGER','NULL'],'stock_status'=>['STRING'],
+        'backordered'=>['BOOLEAN'],'date_modified_gmt'=>['STRING'],
+    ];
+    $paths=[];$unexpected=[];
+    foreach($types as $field=>$allowed){
+        // Fixed top-level keys only. A similarly named nested field is still evidence.
+        $path="'$.".$field."'";
+        $paths[]=$path;
+        $unexpected[]="JSON_TYPE(JSON_EXTRACT(r.payload,$path)) NOT IN ('".implode("','",$allowed)."')";
+    }
+    $unexpected[]="BINARY JSON_VALUE(r.payload,'$.stock_status') NOT IN ('instock','outofstock','onbackorder')";
+    // Missing keys return SQL NULL. Unknown statuses or shapes retain the whole object.
+    return 'JSON_NORMALIZE(CASE WHEN '.implode(' OR ',$unexpected).' THEN r.payload ELSE JSON_REMOVE(r.payload,'
+        .implode(',',$paths).') END)';
+}
+
 function test_review_access(PDO $db,array $actor,string $key,bool $lock):array{
     $suffix=$lock?' FOR UPDATE':'';
     $uid=(int)$actor['id'];
@@ -23,8 +45,8 @@ function test_review_access(PDO $db,array $actor,string $key,bool $lock):array{
 function test_review_article(PDO $db,int $en,int $nl,bool $lock):array{
     // Match the importer's lock order before any plain read of catalogue data.
     if($lock)fv_cat_lifecycle_lock($db);
-    $article=fv_cat_query($db,'SELECT r.source_id,r.kind,r.locale,r.product_id,r.unit_id,r.active,r.payload,
-            m.summary AS product,m.active AS product_active,u.summary AS unit,u.active AS unit_active,
+    $article=fv_cat_query($db,'SELECT r.source_id,r.kind,r.locale,r.product_id,r.unit_id,r.active,'.test_review_source_sql().' AS payload,
+            JSON_NORMALIZE(m.summary) AS product,m.active AS product_active,JSON_NORMALIZE(u.summary) AS unit,u.active AS unit_active,
             l.state,l.revision,v.revision AS source_revision
         FROM fv_catalog_records r
         JOIN ci_review_versions v ON v.source_id=r.source_id
@@ -33,6 +55,9 @@ function test_review_article(PDO $db,int $en,int $nl,bool $lock):array{
         LEFT JOIN fv_catalog_lifecycle l ON l.product_id=m.id
         WHERE r.source_id IN (?,?) AND r.active=1 ORDER BY r.source_id'.($lock?' FOR UPDATE':''),[$en,$nl])->fetchAll();
     if(count($article)!==2||($article[0]['state']??'active')!=='active')throw new RuntimeException('review_changed');
+    foreach($article as $row){
+        if(!isset($row['payload'],$row['product'],$row['unit']))throw new RuntimeException('review_changed');
+    }
     // Keep the independent assignment and collision checks, including other active sources.
     test_simple_readback($db,$en,$nl,$lock);
     return $article;

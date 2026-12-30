@@ -146,6 +146,9 @@ function test_review_races(PDO $db,PDO $peer,array $rows,int $en,int $nl,int $ui
         $id=test_review_winner($prior,$read(),test_review_subject($restored),$uid,$request,'approve');
         verify($result===['status'=>'stored','id'=>$id]&&$state()===$before,'The new version preserves earlier decisions');
         echo "AS-01 review: new revision with identical contents kept separate, prior history intact\n";
+
+        require_once __DIR__.'/catalog-review-fields.php';
+        test_review_fields($db,$original,$en,$nl,$open,$import,$state,$read,$submit);
     }finally{
         $_COOKIE['__Host-fv_session']=$cookie;
         foreach([$db,$peer] as $connection)if($connection->inTransaction())$connection->rollBack();

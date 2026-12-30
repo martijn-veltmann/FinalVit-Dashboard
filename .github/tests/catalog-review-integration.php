@@ -20,13 +20,14 @@ function test_catalog_review(PDO $db,PDO $peer,array $actor,array $rows,int $en,
         $db->exec('CREATE TABLE ci_review_versions (source_id BIGINT UNSIGNED PRIMARY KEY,revision BIGINT UNSIGNED NOT NULL,
             active TINYINT NOT NULL,locale VARCHAR(12) NOT NULL,payload LONGTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
         $versions=true;
-        fv_cat_query($db,'INSERT INTO ci_review_versions SELECT source_id,1,active,locale,payload
-            FROM fv_catalog_records WHERE source_id IN (?,?)',[$en,$nl]);
+        $comparison=test_review_source_sql();
+        fv_cat_query($db,"INSERT INTO ci_review_versions SELECT r.source_id,1,r.active,r.locale,$comparison
+            FROM fv_catalog_records r WHERE r.source_id IN (?,?)",[$en,$nl]);
         $db->exec("CREATE TRIGGER ci_review_payload AFTER UPDATE ON fv_catalog_import FOR EACH ROW
             UPDATE ci_review_versions v JOIN fv_catalog_records r ON r.source_id=v.source_id
-            SET v.revision=v.revision+1,v.active=r.active,v.locale=r.locale,v.payload=r.payload
+            SET v.revision=v.revision+1,v.active=r.active,v.locale=r.locale,v.payload=$comparison
             WHERE OLD.phase='commit' AND NEW.phase='complete'
-              AND (v.active<>r.active OR BINARY v.locale<>BINARY r.locale OR BINARY v.payload<>BINARY r.payload)");
+              AND (v.active<>r.active OR BINARY v.locale<>BINARY r.locale OR NOT (BINARY v.payload <=> BINARY $comparison))");
         $trigger=true;
         $db->exec('CREATE TEMPORARY TABLE ci_review_receipts (id INT AUTO_INCREMENT PRIMARY KEY,
             user_id BIGINT UNSIGNED,product_id VARCHAR(80),unit_id VARCHAR(80)) ENGINE=InnoDB');
