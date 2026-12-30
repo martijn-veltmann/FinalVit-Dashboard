@@ -28,7 +28,8 @@ function test_import_receipts(PDO $db,PDO $peer,string $dir,array $first,array $
         $db->exec('CREATE TABLE ci_receipt_time (id INT PRIMARY KEY,tick BIGINT NOT NULL) ENGINE=InnoDB');
         $clock=true;
         $db->exec('INSERT INTO ci_receipt_time VALUES(1,100)');
-        $db->exec('CREATE TABLE ci_receipt_keys (request_hash CHAR(64) PRIMARY KEY,stamp CHAR(64) NOT NULL,
+        // SHA2 returns text in the connection character set. Compare the 64 hex bytes exactly.
+        $db->exec('CREATE TABLE ci_receipt_keys (request_hash VARBINARY(64) PRIMARY KEY,stamp CHAR(64) NOT NULL,
             step_no INT NOT NULL,closed INT NOT NULL,UNIQUE KEY used_step(stamp,step_no))
             ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin');
         $keys=true;
