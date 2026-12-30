@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Called only by the isolated MariaDB editor fixture, with the first editor signed in.
+// Isolated MariaDB tests. T13 and AS-01 share the native master lock holder.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 
 // Independent lock holder. No credentials or session tokens in the command line.
@@ -33,28 +33,38 @@ if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
     exit($released?0:1);
 }
 
-function test_editor_expiry_during_wait(PDO $db,int $uid,int $expiry,string $id,callable $attempt,callable $reject):void{
+function test_expiry_while_master_locked(PDO $db,string $id,callable $prepare,callable $during):void{
     verify(getenv('GITHUB_ACTIONS')==='true','Run lock fixture only in GitHub Actions');
+    verify(!$db->inTransaction()&&$db->query('SELECT DATABASE()')->fetchColumn()==='finalvit_test'
+        &&preg_match('/^native-[a-f0-9]{32}$/D',$id)===1,'Use a native master in the disposable database');
     [$connection,$deadline,$timeout]=$db->query('SELECT CONNECTION_ID(),UNIX_TIMESTAMP()+4,@@innodb_lock_wait_timeout')->fetch(PDO::FETCH_NUM);
-    $set=static fn($t)=>fv_cat_query($db,'UPDATE fv_catalog_editor_grants SET expires_at=? WHERE user_id=?',[$t,$uid]);
     $child=null;
     try{
         $db->exec('SET SESSION innodb_lock_wait_timeout=9');
-        $set($deadline);
+        $prepare((int)$deadline);
         $child=proc_open([PHP_BINARY,__FILE__,'--hold-master',$id,(string)$connection,(string)$deadline],
             [['file','/dev/null','r'],['pipe','w'],['file','/dev/null','a']],$pipes,null,['CI'=>'true','GITHUB_ACTIONS'=>'true']);
         verify(is_resource($child),'Started independent master lock holder');
         $read=[$pipes[1]];$write=$except=null;
         verify(stream_select($read,$write,$except,5)===1&&fread($pipes[1],1)==='L','Fixture master locked');
-        $reject('Grant expired while waiting for master lock',$attempt);
-        verify(proc_close($child)===0,'Editor waited on the locked master both before and after grant expiry');
-        echo "T13 expired permission during a confirmed product lock wait rolled back the late edit\n";
+        $during();
+        verify(proc_close($child)===0,'Caller waited on the locked master both before and after expiry');
     }finally{
         if(is_resource($child)){proc_terminate($child);proc_close($child);}
         if($db->inTransaction())$db->rollBack();
-        $set($expiry);
         $db->exec('SET SESSION innodb_lock_wait_timeout='.(int)$timeout);
     }
+}
+
+function test_editor_expiry_during_wait(PDO $db,int $uid,int $expiry,string $id,callable $attempt,callable $reject):void{
+    $set=static fn($t)=>fv_cat_query($db,'UPDATE fv_catalog_editor_grants SET expires_at=? WHERE user_id=?',[$t,$uid]);
+    $changed=false;
+    try{
+        test_expiry_while_master_locked($db,$id,
+            static function(int $deadline)use($set,&$changed):void{$set($deadline);$changed=true;},
+            static fn()=>$reject('Grant expired while waiting for master lock',$attempt));
+        echo "T13 expired permission during a confirmed product lock wait rolled back the late edit\n";
+    }finally{if($changed)$set($expiry);}
 }
 
 function test_editor_permissions(PDO $db,array $actor,array $other,array $admin):void{

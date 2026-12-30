@@ -19,6 +19,23 @@ De bestaande testtaak voor MariaDB draait `php .github/tests/auth-smoke.php`. Ge
 
 De taak rapporteert de duur van de vergrendelde controle apart van de wachttijden van de twee schrijvers. De test houdt de transactie opzettelijk open en stelt de wachtgrens in op één seconde. Deze tijden voorspellen geen normale wachttijd in het portaal.
 
+## Artikel of rechten gewijzigd tijdens het beoordelen
+
+De [beoordelingsproef](../.github/tests/catalog-review-integration.php) gebruikt de echte import-, status- en sessiefuncties met fictieve gegevens. Het [voorstel voor bevestiging](../.github/tests/catalog-review-check.php) bestaat alleen in de testmap. Het houdt de geopende beoordeling in het testproces. De winkelmachtiging is een proefmodel. De tijdelijke bevestiging komt in een aparte testtabel en verandert geen artikelkoppeling.
+
+| Tussen openen en bevestigen | Verwachte uitkomst in de proef |
+|---|---|
+| Identieke herimport met nieuw tijdstip of wijziging van een ander product | Bevestigen kan, mits de koppeling en codes nog kloppen. |
+| Andere Nederlandse of Engelse naam, verpakkingskenmerk of nieuwe unieke GTIN | De bestaande codecontrole slaagt. De vergelijking met beide taalregels, het product en het artikel weigert de oude beoordeling. Na heropenen kan bevestigen weer. |
+| Product tijdelijk inactief, daarna weer actief | Inactief kan geen beoordeling starten. De gewijzigde statusrevisie maakt de oude beoordeling ook na herstel ongeldig. |
+| Account uitgeschakeld, beheerrol verloren, wachtwoordwijziging verplicht, sessie afgelopen, uitgelogd of opnieuw ingelogd | De oude beoordeling is ongeldig. |
+| Andere organisatie, koppeling, winkel of handeling, machtiging nog niet geldig, verlopen, ingetrokken of opnieuw verleend | Controleer de huidige bevoegdheid en de versie van de oorspronkelijke machtiging. Bij tegelijk gewijzigde gegevens en ingetrokken toegang gaat de toegangscontrole voor. |
+| Sessie of machtiging verloopt tijdens het wachten op een productvergrendeling | Twee afzonderlijke proeven tonen de wachtende databaseopdracht vóór en na de eindtijd aan. Een laatste tijdcontrole draait de voorlopige bevestiging terug. |
+
+Na elke poging vergelijkt de proef onder meer de artikelgegevens, voorraad, historie, sessies en machtiging met de toestand na de wijziging door de tweede verbinding. Alleen een geldige bevestiging mag precies één nieuwe testregel achterlaten. De beperkte medewerkersrol krijgt geen winkelrechten.
+
+Een geïmporteerde bronregel heeft nog geen eigen blijvende revisie. De proef wijzigt een Nederlandse naam en zet die via een tweede import terug. Een vergelijking van alleen de begin- en eindinhoud kan de tussenstap missen. De proef bevestigt in dit geval niets. Het importtijdstip geeft ook bij ongewijzigde inhoud een nieuwe tijd en is daarom ongeschikt als inhoudsrevisie.
+
 ## Grens voor toepassing
 
 Gebruik de brede vergrendeling niet tijdens menselijke beoordeling. Onderzoek vóór aansluiting hoe de actuele koppeling kort en atomair kan worden herbevestigd bij opslaan. Behoud daarbij de controle op gewijzigde, nieuwe en opnieuw geactiveerde bronregels. De losse proef koppelt geen product aan een winkel en verleent geen bevoegdheid.

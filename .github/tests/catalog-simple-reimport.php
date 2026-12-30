@@ -133,4 +133,6 @@ function test_simple_reimport(PDO $db,array $actor,array $rows,int $en,int $nl,s
     test_simple_readback($db,$en,$nl);
     printf("AS-01 reimport: 256 active source rows, locked pair check %.1f ms; peer read OK, rename wait %.1f ms, import wait %.1f ms (1 s timeout); both retries OK\n",
         $readMs,$times['rename'],$times['import']);
+    require_once __DIR__.'/catalog-review-integration.php';
+    test_catalog_review($db,$peer,$actor,$rows,$en,$nl,$otherDraft,$stage,$state);
 }
