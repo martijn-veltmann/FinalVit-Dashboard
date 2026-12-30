@@ -54,3 +54,10 @@ main{max-width:1056px;margin:26px auto;padding:0 16px 36px}
  #grid .hc-native-result{flex-wrap:wrap}
  #grid .hc-table :is(th,td){padding:9px 6px}
 }
+@media(max-width:500px){
+ #grid .hc-editor-articles thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ #grid .hc-editor-articles :is(table,tbody,tr){display:block}
+ #grid .hc-editor-articles tr+tr{border-top:1px solid var(--line)}
+ #grid .hc-editor-articles .hc-table td{display:grid;grid-template-columns:40% minmax(0,1fr);gap:4px;padding:8px 10px;text-align:left;border:0;font-variant-numeric:tabular-nums}
+ #grid .hc-editor-articles td:before{content:attr(data-label);font-weight:600;color:var(--muted)}
+}

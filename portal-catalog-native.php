@@ -144,16 +144,22 @@ function fv_cat_native_existing(PDO $db,array $actor,string $requestId,array $sp
     if($editor){
         // The authorized creator is already locked. Resolve the token without
         // returning a draft revision until its current scope has been checked.
-        $id=fv_cat_query($db,'SELECT product_id FROM fv_catalog_native_drafts WHERE created_by=? AND request_id=? FOR UPDATE',$args)->fetchColumn();
+        $id=fv_cat_query($db,'SELECT product_id FROM fv_catalog_native_drafts WHERE created_by=? AND request_id=?',$args)->fetchColumn();
         if($id===false)return null;
         fv_editor_lock_own($db,$actor,$id);
     }
     $row=fv_cat_query($db,'SELECT product_id,request_hash,revision FROM fv_catalog_native_drafts WHERE created_by=? AND request_id=?'.($editor?' FOR UPDATE':''),$args)->fetch(PDO::FETCH_ASSOC);
     if(!$row)return null;
+    if($editor&&$row['product_id']!==$id)throw new RuntimeException('editor_denied');
     if(!$editor)fv_cat_assert_usable($db,$row['product_id']);
     if(!hash_equals($row['request_hash'],hash('sha256',fv_cat_json($spec))))throw new InvalidArgumentException('native_idempotency_conflict');
     $units=fv_cat_query($db,'SELECT unit_id FROM fv_catalog_native_unit_selectors WHERE product_id=? ORDER BY ordinal',[$row['product_id']])->fetchAll(PDO::FETCH_COLUMN);
     return ['product_id'=>$row['product_id'],'unit_ids'=>$units,'revision'=>$row['revision'],'state'=>'draft'];
+}
+
+function fv_cat_native_commit(PDO $db,?int $deadline):void{
+    if($deadline!==null)fv_editor_check_deadline($db,$deadline);
+    $db->commit();
 }
 
 function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
@@ -164,11 +170,14 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
     $masterId='native-'.bin2hex(random_bytes(16));
     $revision=hash('sha256',fv_cat_json($spec).':'.bin2hex(random_bytes(16)));
     $master=['id'=>$masterId,'name'=>$spec['name'],'brand'=>$spec['brand']??'','type'=>$spec['form']==='single'?'simple':'variable','product_type'=>$spec['product_type'],'image'=>null,'languages'=>[],'source_ids'=>[],'source_locale'=>'und','source_visibility'=>null,'unit_count'=>count($spec['selectors']),'flags'=>['native_draft']];
+    // Resolve a retry without locking the draft before its master. The creator
+    // lock serializes submissions. Later reads must see the latest links.
+    if($editor)$db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     $db->beginTransaction();
     try{
-        if($editor)fv_editor_require_write($db,$actor);
+        $deadline=$editor?fv_editor_require_write($db,$actor):null;
         $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
-        if($previous!==null){$db->commit();return $previous;}
+        if($previous!==null){fv_cat_native_commit($db,$deadline);return $previous;}
         fv_cat_query($db,'INSERT INTO fv_catalog_master(id,summary,active,updated_at) VALUES(?,?,1,?)',[$masterId,fv_cat_json($master),$now]);
         fv_cat_query($db,"INSERT INTO fv_catalog_identity_owners(entity_type,entity_id,origin) VALUES('master',?,'native')",[$masterId]);
         fv_cat_query($db,'INSERT INTO fv_catalog_native_drafts(product_id,form,product_type,request_id,request_hash,spec,revision,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[$masterId,$spec['form'],$spec['product_type'],$requestId,hash('sha256',fv_cat_json($spec)),fv_cat_json($spec),$revision,$now,$now,(int)$actor['id'],(int)$actor['id']]);
@@ -182,18 +191,19 @@ function fv_cat_native_draft_create(PDO $db,array $actor,array $input):array{
             fv_cat_query($db,'INSERT INTO fv_catalog_native_unit_selectors(unit_id,product_id,ordinal,selectors) VALUES(?,?,?,?)',[$unitId,$masterId,$ordinal,fv_cat_json($sel)]);
         }
         fv_cat_query($db,'INSERT INTO fv_catalog_plans(product_id,channels,updated_at,updated_by) VALUES(?,?,?,?)',[$masterId,'[]',$now,(int)$actor['id']]);
-        $db->commit();
+        fv_cat_native_commit($db,$deadline);
         return ['product_id'=>$masterId,'unit_ids'=>$unitIds,'revision'=>$revision,'state'=>'draft'];
     }catch(Throwable $e){
         if($db->inTransaction())$db->rollBack();
         // A concurrent retry can lose the unique request-id race; reuse the committed result.
         if($e instanceof PDOException&&($e->errorInfo[1]??null)===1062){
             if($editor){
+                $db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
                 $db->beginTransaction();
                 try{
-                    fv_editor_require_write($db,$actor);
+                    $deadline=fv_editor_require_write($db,$actor);
                     $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
-                    $db->commit();
+                    fv_cat_native_commit($db,$deadline);
                 }catch(Throwable $retry){if($db->inTransaction())$db->rollBack();throw $retry;}
             }else $previous=fv_cat_native_existing($db,$actor,$requestId,$spec);
             if($previous!==null)return $previous;
@@ -320,10 +330,8 @@ function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name
     $name=trim($name);$now=fv_cat_now();
     $db->beginTransaction();
     try{
-        if($editor){
-            fv_editor_require_write($db,$actor);
-            fv_editor_lock_own($db,$actor,$id);
-        }
+        $deadline=$editor?fv_editor_require_write($db,$actor):null;
+        if($editor)fv_editor_lock_own($db,$actor,$id);
         // Use the same master lock as trash/restore before reading the draft, even for a no-op.
         $master=fv_cat_query($db,'SELECT summary FROM fv_catalog_master WHERE id=? AND active=1 FOR UPDATE',[$id])->fetchColumn();
         if(!is_string($master))throw new InvalidArgumentException('native_product_missing');
@@ -341,14 +349,14 @@ function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name
             throw new RuntimeException('catalog_native_size_locked');
         if($unitChanges!==null)$spec=fv_cat_native_edit_contents($db,$id,$spec,$unitChanges);
         $before=$row['spec'];$spec['name']=$name;$after=fv_cat_json($spec);
-        if($after===$before){$db->commit();return ['product_id'=>$id,'revision'=>$row['revision'],'state'=>'draft'];}
+        if($after===$before){fv_cat_native_commit($db,$deadline);return ['product_id'=>$id,'revision'=>$row['revision'],'state'=>'draft'];}
         $summary=fv_cat_decode($master);$summary['name']=$name;
         $summary['brand']=$spec['brand']??'';$summary['product_type']=$spec['product_type'];
         $revision=hash('sha256',$after.':'.bin2hex(random_bytes(16)));
         fv_cat_query($db,'UPDATE fv_catalog_master SET summary=?,updated_at=? WHERE id=?', [fv_cat_json($summary),$now,$id]);
         fv_cat_query($db,'UPDATE fv_catalog_native_drafts SET spec=?,product_type=?,revision=?,updated_at=?,updated_by=? WHERE product_id=?',[$after,$spec['product_type'],$revision,$now,(int)$actor['id'],$id]);
         fv_cat_query($db,'INSERT INTO fv_catalog_native_history(product_id,old_revision,new_revision,before_spec,after_spec,changed_at,changed_by) VALUES(?,?,?,?,?,?,?)',[$id,$row['revision'],$revision,$before,$after,$now,(int)$actor['id']]);
-        $db->commit();
+        fv_cat_native_commit($db,$deadline);
         return ['product_id'=>$id,'revision'=>$revision,'state'=>'draft'];
     }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }

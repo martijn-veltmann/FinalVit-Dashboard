@@ -3,6 +3,60 @@ declare(strict_types=1);
 // Called only by the isolated MariaDB editor fixture, with the first editor signed in.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true')exit(1);
 
+// Independent lock holder. No credentials or session tokens in the command line.
+if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
+    if(getenv('GITHUB_ACTIONS')!=='true'||($argv[1]??'')!=='--hold-master'||!preg_match('/^native-[a-f0-9]{32}$/D',$argv[2]??''))exit(1);
+    require_once __DIR__.'/../../portal-auth.php';
+    $_SERVER['DOCUMENT_ROOT']=realpath(__DIR__.'/../..');
+    $db=fv_db();
+    if($db->query('SELECT DATABASE()')->fetchColumn()!=='finalvit_test')exit(1);
+    $db->exec('SET SESSION innodb_lock_wait_timeout=3');
+    $db->beginTransaction();
+    try{
+        $lock=$db->prepare('SELECT id FROM fv_catalog_master WHERE id=? FOR UPDATE');
+        $lock->execute([$argv[2]]);
+        if($lock->fetchColumn()!==$argv[2])throw new RuntimeException('Missing fixture master');
+        fwrite(STDOUT,'L');
+        // The same database user can see its own statements without PROCESS privileges.
+        $waiting=$db->prepare("SELECT UNIX_TIMESTAMP() FROM information_schema.PROCESSLIST
+            WHERE ID=? AND INFO LIKE '%fv_catalog_master%FOR UPDATE%' AND TIME_MS>=10");
+        $seen=false;$released=false;
+        for($i=0;$i<300;$i++){
+            usleep(20000);
+            $waiting->execute([(int)$argv[3]]);
+            $now=$waiting->fetchColumn();
+            if($now===false)continue;
+            if((int)$now<(int)$argv[4])$seen=true;
+            else{$released=$seen;break;}
+        }
+    }finally{$db->rollBack();}
+    exit($released?0:1);
+}
+
+function test_editor_expiry_during_wait(PDO $db,int $uid,int $expiry,string $id,callable $attempt,callable $reject):void{
+    verify(getenv('GITHUB_ACTIONS')==='true','Run lock fixture only in GitHub Actions');
+    [$connection,$deadline,$timeout]=$db->query('SELECT CONNECTION_ID(),UNIX_TIMESTAMP()+4,@@innodb_lock_wait_timeout')->fetch(PDO::FETCH_NUM);
+    $set=static fn($t)=>fv_cat_query($db,'UPDATE fv_catalog_editor_grants SET expires_at=? WHERE user_id=?',[$t,$uid]);
+    $child=null;
+    try{
+        $db->exec('SET SESSION innodb_lock_wait_timeout=9');
+        $set($deadline);
+        $child=proc_open([PHP_BINARY,__FILE__,'--hold-master',$id,(string)$connection,(string)$deadline],
+            [['file','/dev/null','r'],['pipe','w'],['file','/dev/null','a']],$pipes,null,['CI'=>'true','GITHUB_ACTIONS'=>'true']);
+        verify(is_resource($child),'Started independent master lock holder');
+        $read=[$pipes[1]];$write=$except=null;
+        verify(stream_select($read,$write,$except,5)===1&&fread($pipes[1],1)==='L','Fixture master locked');
+        $reject('Grant expired while waiting for master lock',$attempt);
+        verify(proc_close($child)===0,'Editor waited on the locked master both before and after grant expiry');
+        echo "T13 expired permission during a confirmed product lock wait rolled back the late edit\n";
+    }finally{
+        if(is_resource($child)){proc_terminate($child);proc_close($child);}
+        if($db->inTransaction())$db->rollBack();
+        $set($expiry);
+        $db->exec('SET SESSION innodb_lock_wait_timeout='.(int)$timeout);
+    }
+}
+
 function test_editor_permissions(PDO $db,array $actor,array $other,array $admin):void{
     $uid=(int)$actor['id'];$cookie=fv_token();
     verify($db===fv_db()&&!$db->inTransaction()&&$db->query('SELECT DATABASE()')->fetchColumn()==='finalvit_test'
@@ -85,6 +139,8 @@ function test_editor_permissions(PDO $db,array $actor,array $other,array $admin)
     // A previous denial must not be the reason the next, independent example fails.
     $restored=static fn()=>verify((int)(fv_editor_user()['id']??0)===$uid&&$retry()['revision']===$accepted['revision'],
         'Original editor access and draft revision restored');
+    test_editor_expiry_during_wait($db,$uid,(int)$expiry,$id,static fn()=>$edit($accepted,' late'),$reject);
+    $restored();
     $life=static fn(string $action,string $revision,array $fields=[])=>fv_cat_lifecycle_change($db,$admin,
         ['id'=>$id,'action'=>$action,'confirmed'=>true,'revision'=>$revision]+$fields);
     $inactive=$life('availability',fv_cat_detail($db,$id)['product']['lifecycle_revision'],['state'=>'inactive','inactive_mode'=>'temporary']);

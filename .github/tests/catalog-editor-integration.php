@@ -108,8 +108,9 @@ function test_editor_http(PDO $db,array $actors,string $pass):void{
         verify(str_contains($account,'catalog-editor.php')&&!str_contains($account,'value="archive"'),'Personal account only');
         foreach(['auth-status.php','orders.php','catalog.php','catalog.php?lookup=test','inventory.php?mapping=1',
             'connections.php','settings-admin.php?section=users','settings-admin.php?section=archive','preferences.php',
-            'notifications.php','sales-channels.php','media.php?asset=fixture','snapshot.php','roadmap.php'] as $path)$http($path,401);
-        foreach(['catalog.php','orders.php','inventory.php','media.php','settings-admin.php?section=users'] as $path)
+            'sales-channels.php','media.php?asset=fixture','snapshot.php','roadmap.php'] as $path)$http($path,401);
+        $http('notifications.php',405);
+        foreach(['catalog.php','orders.php','inventory.php','media.php','notifications.php','settings-admin.php?section=users'] as $path)
             $http($path,401,['action'=>'save']);
         $list=fv_cat_decode($http($api,200));
         verify($list['can_native_create']&&!$list['can_edit']&&!$list['can_import']&&!$list['groups']&&!$list['trash'],'No privileged affordances');

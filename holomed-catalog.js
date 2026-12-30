@@ -459,10 +459,13 @@ function detailView(body){
    body.append(nativeSummary(d.native_draft.spec));
    if(d.native_draft.form==="variants")body.append(nativeVariantSummary(d,false,true));
   }else{
-   const articles=table([t("Uitvoering","Variant","Ausführung"),"SKU","EAN/GTIN"]);
+   const columns=[t("Uitvoering","Variant","Ausführung"),"SKU","EAN/GTIN"];
+   const articles=table(columns);
    articles.wrap.classList.add("hc-editor-articles");
    for(const u of d.units){
-    const row=tx("tr");cell(row,nativeUnitName(u));cell(row,u.sku);cell(row,u.gtin);articles.body.append(row);
+    const row=tx("tr");
+    [nativeUnitName(u),u.sku,u.gtin].forEach((value,i)=>cell(row,value).dataset.label=columns[i]);
+    articles.body.append(row);
    }
    body.append(articles.wrap);
   }

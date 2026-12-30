@@ -27,7 +27,7 @@ function fv_editor_user():?array{
 
 // The actor is always derived from the session. Recheck after waiting for the
 // user, session and grant locks. None of these reads create a prior snapshot.
-function fv_editor_require_write(PDO $db,array $actor):void{
+function fv_editor_require_write(PDO $db,array $actor):int{
     $id=(int)($actor['id']??0);
     if(!$db->inTransaction()||$id<1||($actor['role']??'')!=='catalog_editor'||(int)($actor['must_change']??1)!==0
         ||!fv_https()||!($token=fv_token())||!fv_installed()||$db!==fv_db()||!fv_editor_enabled($db))
@@ -36,14 +36,22 @@ function fv_editor_require_write(PDO $db,array $actor):void{
     $session=fv_cat_query($db,'SELECT expires_at FROM fv_sessions WHERE token_hash=? AND user_id=? FOR UPDATE',
         [fv_session_key($token,'catalog_editor'),$id])->fetchColumn();
     $grant=fv_cat_query($db,"SELECT expires_at FROM fv_catalog_editor_grants WHERE user_id=? AND organization_id='holomed' FOR UPDATE",[$id])->fetchColumn();
-    $now=(int)$db->query('SELECT UNIX_TIMESTAMP()')->fetchColumn();
-    if(!$u||min((int)$grant,(int)$session)<=$now)throw new RuntimeException('editor_denied');
+    if(!$u)throw new RuntimeException('editor_denied');
+    $deadline=min((int)$grant,(int)$session);
+    fv_editor_check_deadline($db,$deadline);
+    return $deadline;
+}
+
+// A row lock prevents revocation, but the clock keeps running. Use a fresh
+// statement immediately before commit so elapsed time also cancels a late save.
+function fv_editor_check_deadline(PDO $db,int $deadline):void{
+    if($deadline<=(int)$db->query('SELECT UNIX_TIMESTAMP()')->fetchColumn())throw new RuntimeException('editor_denied');
 }
 
 function fv_editor_read(PDO $db,array $actor,array $params):array{
     $db->beginTransaction();
     try{
-        fv_editor_require_write($db,$actor);
+        $deadline=fv_editor_require_write($db,$actor);
         if(!$params){
             $result=['status'=>['phase'=>'complete'],'products'=>fv_editor_list($db,$actor),
                 'groups'=>[],'trash'=>[],'can_import'=>false,'can_edit'=>false,'can_native_create'=>true];
@@ -53,6 +61,7 @@ function fv_editor_read(PDO $db,array $actor,array $params):array{
             &&(!array_key_exists('name',$params)||$params['name']==='1')){
             $result=['lookup'=>fv_editor_lookup($db,$actor,$params['lookup'],isset($params['name']))];
         }else throw new InvalidArgumentException('editor_query');
+        fv_editor_check_deadline($db,$deadline);
         $db->commit();
         return $result;
     }finally{if($db->inTransaction())$db->rollBack();}
