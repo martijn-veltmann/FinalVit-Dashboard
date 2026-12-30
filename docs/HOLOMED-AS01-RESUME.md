@@ -25,8 +25,22 @@ Vóór elke vervolgstap vergelijkt de proef dit kenmerk, de verwachte stap, de d
 
 Na afloop worden alle oorspronkelijke actieve regels, koppelingen en de tussenopslag teruggelezen. Voorraad, eigen concepten, bewerkingshistorie, rechten en sessies worden vergeleken. De proeftabel en de tijdelijke bestanden worden verwijderd.
 
+## Twee processen hervatten dezelfde import
+
+De [gelijktijdige proef](../.github/tests/catalog-resume-races.php) start een [apart PHP-proces](../.github/tests/catalog-resume-racer.php) en controleert beide procesnummers en de onafhankelijke MariaDB-verbindingen. Het eerste proces wacht na een geslaagde schrijfactie in een open transactie. Pas na dat signaal vraagt het andere proces dezelfde stap aan. Bij de vertragingsproef wacht het eerste proces juist tussen het lezen van de positie en het uitvoeren van de stap.
+
+| Situatie | Bestaand gedrag en proefresultaat |
+|---|---|
+| Directe overlap met hetzelfde vergrendelingsbestand | In zes overlappende schrijfpogingen weigerde de bestaande import zowel de concurrerende start als de vervolgstap met `catalog_busy`. De tweede poging haalde geen pagina op. Een andere lokale map deelt dit bestand niet. |
+| Herhaling nadat de eerste schrijver klaar is | Een herhaling van de opdracht voor pagina twee vroeg inmiddels pagina drie op. Een tweede verzoek voor de laatste variantcontrole kon zelfs de hele catalogus definitief opslaan toen de eerste controle net klaar was. De import ontving geen verwachte stap van de aanvrager. |
+| Twee lokale mappen met dezelfde database | In de aanvullende proef delen de schrijvers een MariaDB-vergrendeling voor de ene tussenopslag. De controle van de ronde, gegevens en positie vindt opnieuw plaats onder die vergrendeling. Vier directe overlappingen via verschillende mappen werden geweigerd. |
+| Verouderde of veranderde opdracht | De proef hield een oude ronde op dezelfde pagina, een vertraagd paginaverzoek, een dubbele eindcontrole en een gewijzigde regel vlak vóór definitieve opslag tegen. De tweede poging liet de actuele toestand intact. |
+| Eerste schrijver valt weg | Het proces eindigde tijdens het schrijven van de varianten en tijdens de definitieve opslag. Het andere proces kon de vrijgekomen vergrendeling krijgen. Een teller in de transactie bevestigde voor de beschermde ronde 256 ingevoegde bronregels en precies één definitieve verwerking. Ook een herhaling na afloop liet die aantallen intact. |
+
+De nulmeting gebruikt de bestaande importstappen. De aanvullende vergrendeling staat alleen in de proefcode. Deze beschermt uitsluitend schrijvers die dezelfde afspraak gebruiken. In de proef worden zowel de invoegingen als de definitieve verwerking binnen de transacties geteld. Teruggedraaide pogingen tellen daardoor niet mee.
+
 ## Open vóór toepassing
 
-Dit is alleen testcode in concept-PR #60. De proef gebruikt achtereenvolgens verschillende databaseverbindingen. Ze veronderstelt dat één proces tegelijk een stap uitvoert en dat de volledige oorspronkelijke aanlevering opnieuw beschikbaar is. Er is geen winkel benaderd. De proef bewijst geen consistente verzameling van wijzigende winkelpagina’s en geen herstel na uitval van de databaseserver.
+Dit is alleen testcode in concept-PR #60. De volledige oorspronkelijke aanlevering is beschikbaar in de proef. Er is geen winkel benaderd. De proef bewijst geen consistente verzameling van wijzigende winkelpagina’s en geen herstel na uitval van de databaseserver.
 
-Test hierna twee gelijktijdige hervatverzoeken en een wijziging tussen de controle en het opslaan. Toets de versie en positie onder dezelfde vergrendeling als de schrijfactie. Onderzoek daarnaast welk onafhankelijk bewijs van een onveranderlijke bronversie werkelijk beschikbaar is. Als dat ontbreekt, mag een opgeslagen paginanummer alleen geen reden zijn om door te gaan.
+Toets vervolgens hoe een aanvrager na een verloren antwoord dezelfde ronde en stap kan herkennen, ook als iemand intussen een nieuwe ronde heeft gestart. Onderzoek welk onafhankelijk bewijs van een onveranderlijke bronversie werkelijk beschikbaar is. Een opgeslagen paginanummer alleen is onvoldoende om verder te gaan.

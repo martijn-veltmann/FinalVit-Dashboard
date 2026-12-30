@@ -3,6 +3,21 @@ declare(strict_types=1);
 // Experiment for the disposable job only. The real importer has no such binding.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true'||getenv('GITHUB_ACTIONS')!=='true')exit(1);
 
+// One staging table and one cursor in this disposable database, even with separate lock directories.
+// Only participating test writers take this lock. The portal still uses its own file lock.
+const TEST_RESUME_LOCK='finalvit_test:ci:catalog-resume';
+function test_resume_shared(PDO $db,callable $fn):mixed{
+    verify($db->query('SELECT DATABASE()')->fetchColumn()==='finalvit_test','Disposable resume lock only');
+    $result=fv_cat_query($db,'SELECT GET_LOCK(?,0)',[TEST_RESUME_LOCK])->fetchColumn();
+    if($result===0||$result==='0')throw new RuntimeException('catalog_busy');
+    verify($result===1||$result==='1','Database lock acquired');
+    try{return $fn();}
+    finally{
+        verify((int)fv_cat_query($db,'SELECT RELEASE_LOCK(?)',[TEST_RESUME_LOCK])->fetchColumn()===1,
+            'Release fixture lock even after refusal');
+    }
+}
+
 function test_resume_read(PDO $db,string $where='stage'):array{
     $sql=match($where){
         'stage'=>'SELECT source_id,kind,payload FROM fv_catalog_stage ORDER BY source_id',
@@ -42,11 +57,13 @@ final class TestResumeBatch{
         $this->productPages=$pages[0][2]['pages'];
     }
     public function begin(PDO $db,string $dir):void{
-        if(!in_array(fv_cat_status($db)['phase'],['complete','failed'],true))throw new RuntimeException('active_import');
-        // The fixture trigger binds this exact candidate in the same transaction that resets staging.
-        fv_cat_query($db,'SET @ci_resume_stamp=?',[$this->stamp]);
-        try{fv_cat_start($db,$dir);}finally{$db->exec('SET @ci_resume_stamp=NULL');}
-        $this->check($db,0);
+        test_resume_shared($db,function()use($db,$dir):void{
+            if(!in_array(fv_cat_status($db)['phase'],['complete','failed'],true))throw new RuntimeException('active_import');
+            // The fixture trigger binds this exact candidate in the same transaction that resets staging.
+            fv_cat_query($db,'SET @ci_resume_stamp=?',[$this->stamp]);
+            try{fv_cat_start($db,$dir);}finally{$db->exec('SET @ci_resume_stamp=NULL');}
+            $this->check($db,0);
+        });
     }
     public function check(PDO $db,int $step):void{
         $stamp=$db->query('SELECT stamp FROM ci_resume_proof WHERE id=1')->fetchColumn();
@@ -75,10 +92,12 @@ final class TestResumeBatch{
         if($phase==='complete'&&test_resume_read($db,'active')!==$this->expected)throw new RuntimeException('different_result');
     }
     public function advance(PDO $db,string $dir,int $step):void{
-        // Only the test driver writes here. Never refetch between the check and handoff.
-        $this->check($db,$step);
-        if($step===count($this->pages)+2)throw new RuntimeException('already_complete');
-        test_resume_step($db,$dir,$this->pages[$step]??[]);
-        $this->check($db,$step+1);
+        test_resume_shared($db,function()use($db,$dir,$step):void{
+            // Revalidate after acquiring the lock, including a delayed request that passed an earlier check.
+            $this->check($db,$step);
+            if($step===count($this->pages)+2)throw new RuntimeException('already_complete');
+            test_resume_step($db,$dir,$this->pages[$step]??[]);
+            $this->check($db,$step+1);
+        });
     }
 }

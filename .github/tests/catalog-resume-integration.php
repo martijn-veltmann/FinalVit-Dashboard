@@ -43,9 +43,10 @@ function test_resume_import(PDO $db,PDO $peer,array $valid,array $manifest,calla
         verify(test_resume_read($db,'active')===$original,'Remove the mixed control before the protected trial');
 
         // One fixture row bound at start. The commit counter is transactional, including in child processes.
-        $db->exec('CREATE TABLE ci_resume_proof (id INT PRIMARY KEY,stamp CHAR(64) NULL,commits INT NOT NULL) ENGINE=InnoDB');
+        $db->exec('CREATE TABLE ci_resume_proof (id INT PRIMARY KEY,stamp CHAR(64) NULL,commits INT NOT NULL,
+            inserted_rows INT NOT NULL DEFAULT 0) ENGINE=InnoDB');
         $table=true;
-        $db->exec('INSERT INTO ci_resume_proof VALUES(1,NULL,0)');
+        $db->exec('INSERT INTO ci_resume_proof(id,stamp,commits) VALUES(1,NULL,0)');
         $db->exec("CREATE TRIGGER ci_resume_mark AFTER UPDATE ON fv_catalog_import FOR EACH ROW
             UPDATE ci_resume_proof SET
             stamp=IF(NEW.phase='products' AND NEW.page=1 AND NEW.expected IS NULL,@ci_resume_stamp,stamp),
@@ -141,6 +142,9 @@ function test_resume_import(PDO $db,PDO $peer,array $valid,array $manifest,calla
         for($step=0;$step<=$last+1;$step++)$fresh->advance($peer,$dir,$step);
         verify($counter()===2&&test_resume_read($db,'active')===$b->expected,'Exactly one complete B and no stale rows');
         echo "AS-01 resume: $blocked rejected attempts preserved state; full B accepted once from page 1; both batches verified row for row\n";
+        require_once __DIR__.'/catalog-resume-races.php';
+        test_resume_races($db,$peer,$dir,[array_values($valid),$manifest,$scope,'control'],
+            [array_values($changed),$manifest,['revision'=>'v2']+$scope,'protected'],$snapshot,$counter);
     }finally{
         if($trigger)$db->exec('DROP TRIGGER ci_resume_mark');
         if($table)$db->exec('DROP TABLE ci_resume_proof');

@@ -20,17 +20,19 @@ function test_resume_scope(PDO $db,string $dir,array $request,string $point):voi
     throw new RuntimeException('Unexpected resume cursor or request');
 }
 
+// Shared by the interruption and overlap trials. Signal only after a real write.
+final class ResumeInterruptStatement extends PDOStatement{
+    protected function __construct(private Closure $onWrite){}
+    public function execute(?array $params=null):bool{
+        $ok=parent::execute($params);
+        if($ok&&str_starts_with($this->queryString,'INSERT INTO fv_catalog_')&&$this->rowCount()>0)
+            ($this->onWrite)($this->queryString);
+        return $ok;
+    }
+}
+
 if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){
     if($argc!==1)exit(1);
-    final class ResumeInterruptStatement extends PDOStatement{
-        protected function __construct(private Closure $onWrite){}
-        public function execute(?array $params=null):bool{
-            $ok=parent::execute($params);
-            if($ok&&str_starts_with($this->queryString,'INSERT INTO fv_catalog_')&&$this->rowCount()>0)
-                ($this->onWrite)($this->queryString);
-            return $ok;
-        }
-    }
     try{
         $_SERVER['DOCUMENT_ROOT']=realpath(__DIR__.'/../..');
         require_once __DIR__.'/../../portal-auth.php';
