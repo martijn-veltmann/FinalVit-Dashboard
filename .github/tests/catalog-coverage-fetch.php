@@ -53,7 +53,8 @@ function test_coverage_fetch(PDO $peer,array $rows,?string $refusal=null):void{
         }
         verify($status['phase']==='variations','Final variation cursor scan');
         $status=fv_cat_step($peer,$dir,[],$fetch);
-        verify($status['phase']==='commit'&&$status['expected']===count($products),'Complete source before commit');
+        $productCount=count(array_filter($rows,static fn(array $row)=>$row[0]==='product'));
+        verify($status['phase']==='commit'&&$status['expected']===$productCount,'Complete source before commit');
         $staged=[];
         foreach($peer->query('SELECT source_id,kind,payload FROM fv_catalog_stage ORDER BY source_id') as $row)
             $staged[(int)$row['source_id']]=[$row['kind'],$row['payload']];
