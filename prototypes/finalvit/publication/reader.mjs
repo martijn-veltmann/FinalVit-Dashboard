@@ -105,7 +105,7 @@ function common(row) {
   return shared;
 }
 
-export function createReader({ scope, mapping, get, clock = Date.now }) {
+export function createReader({ scope, mapping, get, checkpoint, clock = Date.now }) {
   valid(scope.channel === 'finalvit' && [scope.organizationId, scope.accountId, scope.market].every(id), 'scope');
   const links = new Map(mapping.map(x => [x.unitId, x]));
   valid(links.size === mapping.length, 'duplicate');
@@ -119,18 +119,26 @@ export function createReader({ scope, mapping, get, clock = Date.now }) {
       const m = await get('/v1/publications/current', s);
       if (m.schemaVersion === 1 && envelope(m,s) && m.status === 'withdrawn' && Number.isSafeInteger(m.revision)) {
         retiredThrough = Math.max(retiredThrough,m.revision);
+        if (m.revision > 0) checkpoint?.retire(m.revision);
       }
       manifest(m, s, clock());
       return m;
     };
-    const pair = await Promise.all(scopes.map(current));
+    const manifests = async () => {
+      // Process withdrawals from either language even when its peer is unavailable.
+      const results = await Promise.allSettled(scopes.map(current));
+      const failed = results.find(r => r.status === 'rejected');
+      if (failed) throw failed.reason;
+      return results.map(r => r.value);
+    };
+    const pair = await manifests();
     const [a,b] = pair;
     valid(a.publicationId !== b.publicationId && a.revision === b.revision && a.publishedAt === b.publishedAt && a.rowCount === b.rowCount, 'version');
     valid(a.revision > retiredThrough, 'withdrawn');
     valid(!accepted || a.revision > accepted[0].revision || same(pair, accepted), 'replay');
     const data = await Promise.all(scopes.map((s,i) => pages(get, pair[i], s)));
     const [nl,en] = data.map((rows,i) => indexRows(rows, languages[i], links));
-    valid(same(pair, await Promise.all(scopes.map(current))), 'changed');
+    valid(same(pair, await manifests()), 'changed');
     const now = clock();
     pair.forEach((m,i) => manifest(m, scopes[i], now));
     const items = [];
@@ -148,6 +156,8 @@ export function createReader({ scope, mapping, get, clock = Date.now }) {
       });
     }
     // Keep only the high-water mark. Failed reads never fall back to older data.
+    checkpoint?.accept(a.revision,digest(pair));
+    valid(clock() < expires, 'expired');
     accepted = pair;
     return { revision: a.revision, expires, items };
   }
