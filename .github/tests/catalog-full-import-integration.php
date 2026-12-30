@@ -408,6 +408,8 @@ function test_catalog_full_import(PDO $db,array $actor):void{
 
     // The Actions auth job provides Docker and the MariaDB image. Never pass its database to T12.
     if(getenv('GITHUB_ACTIONS')==='true'){
+        passthru('python3 '.escapeshellarg(__DIR__.'/catalog-restart.py'),$exit);
+        verify($exit===0,'AS-01 isolated MariaDB restart failed');
         passthru('bash '.escapeshellarg(__DIR__.'/catalog-recovery.sh'),$exit);
         verify($exit===0,'T12 isolated MariaDB recovery failed');
         require_once __DIR__.'/catalog-editor-integration.php';

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Only synthetic data in the last disposable import test. No shop traffic or live decisions.
 if(PHP_SAPI!=='cli'||getenv('CI')!=='true'||getenv('GITHUB_ACTIONS')!=='true')exit(1);
+require_once __DIR__.'/catalog-receipt-schema.php';
 require_once __DIR__.'/catalog-resume-check.php';
 require_once __DIR__.'/catalog-resume-failures.php';
 require_once __DIR__.'/catalog-resume-interrupt.php';
@@ -24,7 +25,7 @@ function test_resume_import(PDO $db,PDO $peer,array $valid,array $manifest,calla
     $control=$state();
     $original=test_resume_read($db,'active');
     $startStage=test_resume_read($db);
-    $table=false;$trigger=false;
+    $drop=[];
     if(!mkdir($dir,0700))throw new RuntimeException('Resume fixture directory');
     try{
         test_resume_failures($db,$peer,$dir,$a->pages,$state);
@@ -42,17 +43,7 @@ function test_resume_import(PDO $db,PDO $peer,array $valid,array $manifest,calla
         $restore();
         verify(test_resume_read($db,'active')===$original,'Remove the mixed control before the protected trial');
 
-        // One fixture row bound at start. The commit counter is transactional, including in child processes.
-        $db->exec('CREATE TABLE ci_resume_proof (id INT PRIMARY KEY,stamp CHAR(64) NULL,commits INT NOT NULL,
-            reserved_request CHAR(32) NULL,inserted_rows INT NOT NULL DEFAULT 0,activated_rows INT NOT NULL DEFAULT 0) ENGINE=InnoDB');
-        $table=true;
-        $db->exec('INSERT INTO ci_resume_proof(id,stamp,commits) VALUES(1,NULL,0)');
-        $db->exec("CREATE TRIGGER ci_resume_mark AFTER UPDATE ON fv_catalog_import FOR EACH ROW
-            UPDATE ci_resume_proof SET
-            reserved_request=IF(NEW.phase='products' AND NEW.page=1 AND NEW.expected IS NULL,NULL,reserved_request),
-            stamp=IF(NEW.phase='products' AND NEW.page=1 AND NEW.expected IS NULL,@ci_resume_stamp,stamp),
-            commits=commits+IF(NEW.phase='complete',1,0) WHERE id=1");
-        $trigger=true;
+        test_resume_schema($db,$drop);
         $counter=static fn()=>(int)$db->query('SELECT commits FROM ci_resume_proof WHERE id=1')->fetchColumn();
         $snapshot=static fn()=>[$state(),test_resume_read($db),$db->query('SELECT * FROM fv_catalog_import')->fetchAll(),
             $db->query('SELECT * FROM ci_resume_proof')->fetchAll()];
@@ -150,8 +141,7 @@ function test_resume_import(PDO $db,PDO $peer,array $valid,array $manifest,calla
         test_import_receipts($db,$peer,$dir,[array_values($valid),$manifest,$scope,'receipt-A'],
             [array_values($changed),$manifest,['revision'=>'v2']+$scope,'receipt-B'],$snapshot,$counter);
     }finally{
-        if($trigger)$db->exec('DROP TRIGGER ci_resume_mark');
-        if($table)$db->exec('DROP TABLE ci_resume_proof');
+        foreach(array_reverse($drop) as $sql)$db->exec($sql);
         if(is_file($dir.'/holomed-catalog-import.lock'))unlink($dir.'/holomed-catalog-import.lock');
         rmdir($dir);
         $restore();
