@@ -5,11 +5,32 @@ on:
     paths:
       - '*finalvit*.php'
       - 'holomed-finalvit.*'
+      - 'holomed-catalog.*'
+      - 'portal-catalog*.php'
+      - 'portal-inventory.php'
+      - 'portal-auth.php'
+      - 'auth-status.php'
+      - 'portal-view.php'
+      - 'index.html'
+      - 'prototypes/finalvit/publication/**'
       - '.github/tests/finalvit-workspace.*'
       - '.github/workflows/finalvit-workspace.yml'
 permissions:
   contents: read
 jobs:
+  publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - name: Synthetic publication, HTTP and restart tests
+        working-directory: prototypes/finalvit/publication
+        run: node --test reader.test.mjs checkpoint.test.mjs
   channel:
     runs-on: ubuntu-latest
     timeout-minutes: 5

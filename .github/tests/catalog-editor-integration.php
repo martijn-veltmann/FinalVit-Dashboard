@@ -109,6 +109,8 @@ function test_editor_http(PDO $db,array $actors,string $pass):void{
         foreach(['auth-status.php','orders.php','catalog.php','catalog.php?lookup=test','inventory.php?mapping=1',
             'connections.php','settings-admin.php?section=users','settings-admin.php?section=archive','preferences.php',
             'sales-channels.php','media.php?asset=fixture','snapshot.php','roadmap.php'] as $path)$http($path,401);
+        $http('finalvit-workspace.php',401);
+        $http('finalvit-workspace.php',401,['action'=>'edit']);
         $http('notifications.php',405);
         foreach(['catalog.php','orders.php','inventory.php','media.php','notifications.php','settings-admin.php?section=users'] as $path)
             $http($path,401,['action'=>'save']);

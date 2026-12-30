@@ -8,7 +8,7 @@ if(PHP_SAPI!=='cli-server'||getenv('CI')!=='true'||($_SERVER['REMOTE_ADDR']??'')
 }
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
 $allow=['login','account','auth-status','catalog-editor','catalog-editor-api','orders','inventory','catalog',
-    'connections','settings-admin','preferences','notifications','sales-channels','media','snapshot','roadmap'];
+    'connections','settings-admin','preferences','notifications','sales-channels','media','snapshot','roadmap','finalvit-workspace'];
 if(!is_string($path)||!preg_match('~^/([a-z-]+)\.php$~D',$path,$m)||!in_array($m[1],$allow,true)){
     http_response_code(404);exit;
 }

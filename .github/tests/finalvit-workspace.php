@@ -4,6 +4,7 @@ declare(strict_types=1);
 if (PHP_SAPI!=='cli'||getenv('GITHUB_ACTIONS')!=='true') exit(1);
 require __DIR__.'/../../portal-auth.php';
 require __DIR__.'/../../portal-finalvit.php';
+require_once __DIR__.'/../../portal-catalog-native.php';
 function tested(bool $ok,string $label): void {
     if (!$ok) throw new RuntimeException($label);
     echo "PASS $label\n";
@@ -26,6 +27,7 @@ tested(fv_web_access($actor,$dir,$host)===[],'off by default');
 file_put_contents($file,fv_cat_json($cfg));
 $access=static fn(array $user)=>fv_web_access($user,$dir,$host);
 tested($access($actor)===$rights,'explicit admin');
+tested(!$access(['role'=>'catalog_editor']+$actor),'restricted editor is not a workspace administrator');
 tested(!$access(['id'=>2]+$actor) && !$access(['role'=>'member']+$actor) && !$access(['must_change'=>1]+$actor),'different user, role or password change');
 tested(!fv_web_access($actor,$dir,'new.finalvit.com')&&!fv_web_access($actor,$dir,'portal.holomed.nl'),'wrong host');
 foreach (['other/finalvit/new.finalvit.com','holomed/levertraan/new.finalvit.com','holomed/finalvit/finalvit.com'] as $scope) {
@@ -56,6 +58,15 @@ foreach (['one'=>12,'two'=>0,'three'=>null] as $uid=>$qty) {
 }
 $db->exec("INSERT INTO fv_inv_rules(unit_id,scope_id,ceiling,threshold) VALUES('one','group:websites',8,NULL),('one','channel:finalvit',5,3)");
 $read=static fn()=>array_column(fv_web_read($db,$groups,$rights)['products'],null,'id');
+// Cross-PR contract with AS-01. Exercise the real draft writer and the real inventory reader.
+$internal=fv_cat_native_draft_create($db,$actor,['name'=>'Internal draft','form'=>'single','request_id'=>str_repeat('b',32)]);
+$internalId=$internal['product_id'];
+tested(!isset($read()[$internalId]),'new Holomed draft stays internal');
+fv_cat_query($db,'DELETE FROM fv_catalog_plans WHERE product_id=?',[$internalId]);
+tested(!isset($read()[$internalId]),'missing plan does not expose a Holomed draft');
+fv_cat_query($db,'INSERT INTO fv_catalog_plans(product_id,channels,updated_by,updated_at) VALUES(?,?,1,?)',
+    [$internalId,fv_cat_json(['finalvit']),$now]);
+tested(!isset($read()[$internalId]),'channel assignment alone does not release a Holomed draft');
 $rows=$read();$row=$rows['test-a'];
 tested(count($rows)===2 && !isset($rows['test-b']) && !$rows['test-c']['planned'],'channel isolation and implicit plan');
 $units=array_column($row['units'],null,'id');
@@ -72,6 +83,7 @@ refuses(static fn()=>$save(['action'=>'publish']+$in),'action','no publication')
 refuses(static fn()=>$save(['quantity'=>7]+$in),'fields','no stock command');
 refuses(static fn()=>$save(['channel'=>'other']+$in),'fields','no other scope');
 refuses(static fn()=>$save(['id'=>'test-b']+$in),'conflict','no other product');
+refuses(static fn()=>$save(['id'=>$internalId,'units'=>$internal['unit_ids']]+$in),'conflict','no channel decision on internal draft');
 refuses(static fn()=>$save(['units'=>['absent']]+$in),'unit','foreign unit');
 refuses(static fn()=>$save(['units'=>['one','one']]+$in),'unit','duplicate unit');
 refuses(static fn()=>$save(['position'=>0]+$in),'selection','invalid position');

@@ -52,6 +52,9 @@ function fv_web_rows(PDO $db,array $groups,?string $only=null): array {
     if (($scopes['channel:finalvit']??null)!=='group:websites') throw new RuntimeException('channel_missing');
     $history=fv_web_history($db);
     $plans=$db->query('SELECT product_id,channels FROM fv_catalog_plans')->fetchAll(PDO::FETCH_KEY_PAIR);
+    // AS-01 drafts are internal even when their channel plan is missing or stale.
+    // Check ownership in bulk, independently of the denormalized display flags.
+    $drafts=array_fill_keys($db->query('SELECT product_id FROM fv_catalog_native_drafts')->fetchAll(PDO::FETCH_COLUMN),true);
     $free=fv_inv_free_read($db);
     $units=[];$versions=[];
     foreach (fv_inv_read($db) as $uid=>$u) {
@@ -81,6 +84,7 @@ function fv_web_rows(PDO $db,array $groups,?string $only=null): array {
     $out=[];
     foreach (fv_inv_products($db) as $id=>$p) {
         if ($only!==null && $only!==$id) continue;
+        if (isset($drafts[$id]) || in_array('native_draft',$p['flags']??[],true)) continue;
         // The catalogue's implicit "finalvit" fallback is never an explicit release.
         $planned=isset($plans[$id]) && in_array('finalvit',fv_cat_decode($plans[$id]),true);
         if (!in_array('finalvit',$p['channels'],true)) continue;

@@ -28,6 +28,10 @@ async function signIn(openPage, origin, user, options) {
 
 async function checkSeparation(page, own, other, suffix) {
   await page.reload();
+  await page.locator("#grid .hc-top .hc-primary").waitFor();
+  assert.equal(await page.getByRole("tab",{name:/FinalVit/}).count(), 0);
+  assert.equal(await page.locator(".hf-web").count(), 0);
+  assert.equal(await page.evaluate(() => typeof window.HolomedFinalVit), "undefined");
   const filter = page.locator(".hc-filters input[type=search]");
   await filter.fill("Duin");
   const rows = page.locator("#grid tr[data-product-id]");

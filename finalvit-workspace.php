@@ -37,7 +37,7 @@ try {
         $token=fv_token();
         if (!$token || !fv_cat_query($db,'SELECT user_id FROM fv_sessions
             WHERE token_hash=? AND user_id=? AND expires_at>? FOR UPDATE',
-            [hash('sha256',$token),$u['id'],time()])->fetchColumn()) return [];
+            [fv_session_key($token,$u['role']),$u['id'],time()])->fetchColumn()) return [];
         return $access($u);
     };
     fv_web_reply(200,['version'=>fv_web_change($db,$user,$groups,$rights,$data,$recheck)]);
