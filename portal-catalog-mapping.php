@@ -8,6 +8,35 @@ function fv_map_key(mixed $v):bool{
 function fv_map_issue(array &$issues,string $target,string $source,string $code):void{
     $issues[]=['target'=>$target,'source'=>$source,'code'=>$code];
 }
+// Same identifiers and byte limits as AS-01. No database or connector dependency.
+function fv_map_connection(array $scope):bool{
+    return is_string($scope['organization_id']??null)&&preg_match('/^[a-z][a-z0-9_-]{0,79}$/D',$scope['organization_id'])
+        &&is_string($scope['connector']??null)&&preg_match('/^[a-z][a-z0-9_-]{0,39}$/D',$scope['connector'])
+        &&is_string($scope['account_id']??null)&&preg_match('/^[A-Za-z0-9._:-]{1,160}$/D',$scope['account_id']);
+}
+function fv_map_matches_scope(mixed $actual,array $expected):bool{
+    if(!is_array($actual)||count($actual)!==count($expected))return false;
+    foreach($expected as $key=>$value)if(($actual[$key]??null)!==$value)return false;
+    return true;
+}
+function fv_map_fact_present(mixed $fact):bool{
+    return is_array($fact)&&in_array($fact['state']??null,['confirmed','inherited','overridden'],true);
+}
+function fv_map_fact_problem(mixed $fact,array $sourceScope):?string{
+    if(!fv_map_fact_present($fact))return 'missing_fact';
+    if(!fv_map_matches_scope($fact['source_scope']??null,$sourceScope))return 'source_scope_mismatch';
+    if(!is_string($fact['origin']??null)||trim($fact['origin'])==='')return 'missing_provenance';
+    if(!is_string($fact['revision']??null)||!preg_match('/^[a-f0-9]{64}$/D',$fact['revision']))return 'missing_source_revision';
+    if(($fact['review']??null)!=='approved')return 'not_reviewed';
+    return array_key_exists('value',$fact)?null:'missing_fact';
+}
+function fv_map_provenance(string $source,array $fact,string $version,string $hash):array{
+    return ['source'=>$source,'source_scope'=>$fact['source_scope'],'origin'=>$fact['origin'],'source_state'=>$fact['state'],
+        'source_revision'=>$fact['revision'],'profile_version'=>$version,'profile_hash'=>$hash];
+}
+function fv_map_condition_value(mixed $value):bool{
+    return is_bool($value)||is_int($value)||(is_string($value)&&preg_match('/^[^\s\p{C}](?:[^\p{C}]*[^\s\p{C}])?$/uD',$value)===1);
+}
 function fv_map_valid_type(mixed $value,string $type):bool{
     return match($type){
         'string'=>is_string($value)&&trim($value)!=='',
@@ -31,51 +60,50 @@ function fv_map_measure(mixed $value,array $rule):array{
     return ['amount'=>(string)round($exact,$precision),'unit'=>$conversion['to']];
 }
 function fv_map_dryrun(array $context,array $values,array $profile):array{
-    $keys=['channel','account','market','product_type','locale','unit_id'];
-    foreach($keys as $k){
-        if(!is_string($context[$k]??null)||$context[$k]===''||strlen($context[$k])>128)throw new InvalidArgumentException('mapping_context');
+    $keys=['organization_id','connector','account_id','channel','market','product_type','locale','unit_id'];
+    if(array_diff(array_keys($context),$keys)||!fv_map_connection($context)
+        ||!is_string($context['unit_id']??null)||!preg_match('/^[a-z0-9:-]{1,80}$/D',$context['unit_id']))throw new InvalidArgumentException('mapping_context');
+    foreach(['channel','market','product_type','locale'] as $k){
+        if(!is_string($context[$k]??null)||strlen($context[$k])>128||!preg_match('/^[^\s\p{C}]+$/uD',$context[$k]))throw new InvalidArgumentException('mapping_context');
     }
-    $version=$profile['version']??null;$scope=$profile['scope']??null;$rules=$profile['rules']??null;
-    if(array_diff(array_keys($profile),['version','scope','rules'])||!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules)||count($rules)===0)throw new InvalidArgumentException('mapping_profile');
-    if(array_diff(array_keys($scope),['channel','account','market','product_type','locale']))throw new InvalidArgumentException('mapping_scope_mismatch');
-    foreach(['channel','account','market','product_type','locale'] as $k)if(($scope[$k]??null)!==$context[$k])throw new InvalidArgumentException('mapping_scope_mismatch');
-    $profileHash=hash('sha256',json_encode(['version'=>$version,'scope'=>$scope,'rules'=>$rules],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
-    $issues=[];$out=[];$provenance=[];$targets=[];
+    $version=$profile['version']??null;$scope=$profile['scope']??null;$sourceConnection=$profile['source_scope']??null;$rules=$profile['rules']??null;
+    if(array_diff(array_keys($profile),['version','scope','source_scope','rules'])||!is_string($version)||!preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/D',$version)||!is_array($scope)||!is_array($rules)||!array_is_list($rules)||count($rules)===0)throw new InvalidArgumentException('mapping_profile');
+    $destination=$context;unset($destination['unit_id']);
+    if(!fv_map_matches_scope($scope,$destination))throw new InvalidArgumentException('mapping_scope_mismatch');
+    // The central source and destination may use different accounts inside one organization.
+    if(!is_array($sourceConnection)||count($sourceConnection)!==3||!fv_map_connection($sourceConnection)
+        ||$sourceConnection['organization_id']!==$context['organization_id'])throw new InvalidArgumentException('mapping_source_scope');
+    $sourceScope=$sourceConnection+['unit_id'=>$context['unit_id']];
+    $profileHash=hash('sha256',json_encode(['version'=>$version,'scope'=>$scope,'source_scope'=>$sourceConnection,'rules'=>$rules],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    $issues=[];$out=[];$provenance=[];$conditions=[];$targets=[];
     foreach($rules as $rule){
         if(!is_array($rule)||array_diff(array_keys($rule),['source','target','datatype','output_type','required','required_if','passthrough','value_map','conversion'])||!fv_map_key($rule['source']??null)||!fv_map_key($rule['target']??null)||!is_string($rule['datatype']??null)||!is_string($rule['output_type']??null))throw new InvalidArgumentException('mapping_rule');
         $source=$rule['source'];$target=$rule['target'];
         if(isset($targets[$target]))throw new InvalidArgumentException('mapping_duplicate_target');
         $targets[$target]=true;
         if(!in_array($rule['datatype'],['string','integer','decimal','boolean','measurement'],true)||!in_array($rule['output_type'],['string','integer','decimal','boolean','measurement'],true))throw new InvalidArgumentException('mapping_datatype');
-        $required=$rule['required']??false;
+        $required=array_key_exists('required',$rule)?$rule['required']:false;
         if(!is_bool($required))throw new InvalidArgumentException('mapping_required');
-        if(isset($rule['required_if'])){
+        if(array_key_exists('required_if',$rule)){
             $condition=$rule['required_if'];
-            if(!is_array($condition)||!fv_map_key($condition['source']??null)||!array_key_exists('equals',$condition))throw new InvalidArgumentException('mapping_condition');
+            if(array_key_exists('required',$rule)||!is_array($condition)||count($condition)!==2
+                ||!fv_map_key($condition['source']??null)||!fv_map_condition_value($condition['equals']??null))throw new InvalidArgumentException('mapping_condition');
             $when=$values[$condition['source']]??null;
-            if(!is_array($when)||!in_array($when['state']??null,['confirmed','inherited','overridden'],true)||($when['review']??null)!=='approved'||!is_string($when['origin']??null)||trim($when['origin'])===''||!is_string($when['revision']??null)||!preg_match('/^[a-f0-9]{64}$/D',$when['revision'])){
+            if(fv_map_fact_problem($when,$sourceScope)!==null||!fv_map_condition_value($when['value'])
+                ||gettype($when['value'])!==gettype($condition['equals'])){
                 fv_map_issue($issues,$target,$condition['source'],'condition_unknown');
                 continue;
             }
             $required=$when['value']===$condition['equals'];
+            $conditions[$target]=fv_map_provenance($condition['source'],$when,$version,$profileHash)+['required'=>$required];
         }
         $fact=$values[$source]??null;
-        if(!is_array($fact)||!in_array($fact['state']??null,['confirmed','inherited','overridden'],true)){
-            if($required)fv_map_issue($issues,$target,$source,($fact['state']??null)==='not_applicable'?'not_applicable':'missing_fact');
+        if(!fv_map_fact_present($fact)){
+            if($required)fv_map_issue($issues,$target,$source,is_array($fact)&&($fact['state']??null)==='not_applicable'?'not_applicable':'missing_fact');
             continue;
         }
-        if(!is_string($fact['origin']??null)||trim($fact['origin'])===''){
-            fv_map_issue($issues,$target,$source,'missing_provenance');continue;
-        }
-        if(!is_string($fact['revision']??null)||!preg_match('/^[a-f0-9]{64}$/D',$fact['revision'])){
-            fv_map_issue($issues,$target,$source,'missing_source_revision');continue;
-        }
-        if(($fact['review']??null)!=='approved'){
-            fv_map_issue($issues,$target,$source,'not_reviewed');continue;
-        }
-        if(!array_key_exists('value',$fact)){
-            fv_map_issue($issues,$target,$source,'missing_fact');continue;
-        }
+        $problem=fv_map_fact_problem($fact,$sourceScope);
+        if($problem!==null){fv_map_issue($issues,$target,$source,$problem);continue;}
         $v=$fact['value'];
         $type=$rule['datatype'];$valid=fv_map_valid_type($v,$type);
         if(!$valid){fv_map_issue($issues,$target,$source,'invalid_type');continue;}
@@ -94,7 +122,7 @@ function fv_map_dryrun(array $context,array $values,array $profile):array{
         }
         if(!fv_map_valid_type($v,$rule['output_type'])){fv_map_issue($issues,$target,$source,'invalid_output_type');continue;}
         $out[$target]=$v;
-        $provenance[$target]=['source'=>$source,'origin'=>$fact['origin'],'source_state'=>$fact['state'],'source_revision'=>$fact['revision'],'profile_version'=>$version,'profile_hash'=>$profileHash];
+        $provenance[$target]=fv_map_provenance($source,$fact,$version,$profileHash);
     }
-    return ['ready'=>$issues===[],'outbound'=>$out,'issues'=>$issues,'provenance'=>$provenance,'profile_version'=>$version,'profile_hash'=>$profileHash,'context'=>$context];
+    return ['ready'=>$issues===[],'outbound'=>$out,'issues'=>$issues,'provenance'=>$provenance,'condition_provenance'=>$conditions,'profile_version'=>$version,'profile_hash'=>$profileHash,'context'=>$context];
 }
