@@ -31,7 +31,7 @@ try{
                 $ctx['ai_ready']=$admin&&fv_cat_ai_config()!==null;
                 fv_cat_reply(200,['editor'=>$ctx]);
             }
-            $nativeDraft=fv_cat_native_draft_read($db,$id);if($nativeDraft!==null)$detail['native_draft']=$nativeDraft;
+            $detail=fv_cat_native_detail($db,$id,$detail);
             $detail=fv_cat_content_apply_title($detail);$detail['product']=fv_media_thumbnail($db,$detail['product']);
             $detail['content_overview']=fv_cat_content_overview($detail,$registry);
             if(!$admin)foreach($detail['records'] as &$record){unset($record['payload']['business_meta']['_woosea_cost_of_good_sold']);}unset($record);
@@ -59,6 +59,9 @@ try{
     }
     if(in_array($action,['native_draft_rename','native_draft_update'],true)){
         if(!$nativeEnabled)fv_cat_reply(409,['error'=>'catalog_native_disabled']);
+        $allowed=['action','id','name','revision'];
+        if($action==='native_draft_update')$allowed[]='basics';
+        if(array_diff(array_keys($input),$allowed))throw new InvalidArgumentException('native_update_fields');
         if(!is_string($input['id']??null)||!is_string($input['name']??null)||!is_string($input['revision']??null))throw new InvalidArgumentException('native_update_fields');
         $basics=null;
         if($action==='native_draft_update'){
@@ -85,7 +88,7 @@ try{
         if($action==='text_suggest')fv_cat_reply(200,['suggestion'=>fv_cat_ai_suggest($db,$u,$id,$locale,$channel,$input,$registry)]);
         fv_cat_text_save($db,$u,$id,$locale,$channel,$input,$registry);
         $detail=fv_cat_content_apply_title(fv_cat_detail($db,$id));
-        $nativeDraft=fv_cat_native_draft_read($db,$id);if($nativeDraft!==null)$detail['native_draft']=$nativeDraft;
+        $detail=fv_cat_native_detail($db,$id,$detail);
         $detail['product']=fv_media_thumbnail($db,$detail['product']);$detail['content_overview']=fv_cat_content_overview($detail,$registry);
         fv_cat_reply(200,['detail'=>fv_inv_free_detail($db,$detail)]);
     }
@@ -101,6 +104,7 @@ try{
 }
 catch(Throwable $e){
     $code=$e->getMessage();
+    if($code==='catalog_native_size_locked')fv_cat_reply(409,['error'=>$code]);
     if(in_array($code,['catalog_busy','catalog_native_conflict','catalog_text_conflict','catalog_lifecycle_conflict','catalog_source_missing','catalog_product_trashed','catalog_redirect_invalid','catalog_redirect_in_use','catalog_redirect_scope'],true))fv_cat_reply(409,['error'=>$code]);
     if($code==='catalog_ai_limit')fv_cat_reply(429,['error'=>$code]);
     if(in_array($code,['catalog_ai_not_configured','catalog_ai_source_long','catalog_ai_incomplete','catalog_ai_unavailable'],true))fv_cat_reply(503,['error'=>$code]);

@@ -77,6 +77,7 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
         $reject('native_net_content',static fn()=>fv_cat_native_spec(array_replace($gel,['net_content'=>['value'=>$value,'unit'=>$unit]])));
     }
 
+    test_native_contents($db,$actor,$gel,$reject);
     $retry=fv_cat_native_draft_create($db,$actor,$gel);
     verify($retry['product_id']===$variable['product_id']&&$retry['unit_ids']===$variable['unit_ids'],'Retry returns identical master and unit IDs');
     $badRetry=$gel;$badRetry['name']='Changed under the same request ID';
@@ -166,4 +167,79 @@ function test_catalog_native_drafts(PDO $db,array $actor):void{
         verify(fv_cat_product_exists($db,$single['product_id']),'Native simple survives source retirement');
         verify(fv_cat_product_exists($db,$variable['product_id']),'Native variants survive source retirement');
     }finally{if($db->inTransaction())$db->rollBack();}
+}
+
+function test_native_contents(PDO $db,array $actor,array $gel,callable $reject):void{
+    $legacy=fv_cat_native_spec($gel);
+    verify(!array_key_exists('variant_contents',$legacy)&&fv_cat_native_spec($gel+['variant_contents'=>[]])===$legacy,
+        'Inherited-only input preserves the original serialized request');
+    $input=['request_id'=>str_repeat('9',32),'name'=>'Synthetic sizes','form'=>'variants','net_content'=>['value'=>'20','unit'=>'ml'],
+        'axes'=>[
+            ['key'=>'size','label'=>'Pack','options'=>[['key'=>'small','label'=>'Small'],['key'=>'large','label'=>'Large']]],
+            ['key'=>'edition','label'=>'Edition','options'=>[['key'=>'a','label'=>'A'],['key'=>'b','label'=>'B']]]
+        ],
+        'variations'=>[['size'=>'small','edition'=>'a'],['size'=>'large','edition'=>'a'],['size'=>'small','edition'=>'b']]];
+    $specific=['selector'=>$input['variations'][1],'mode'=>'provided','net_content'=>['value'=>'37.50','unit'=>'ml']];
+    $unknown=['selector'=>$input['variations'][2],'mode'=>'unknown'];
+    $input['variant_contents']=[$specific,$unknown];
+    $created=fv_cat_native_draft_create($db,$actor,$input);
+    $id=$created['product_id'];$ids=$created['unit_ids'];
+    $repeat=$input;$repeat['variant_contents']=[$unknown,$specific];
+    $repeat['variant_contents'][1]['selector']=array_reverse($specific['selector'],true);
+    verify(fv_cat_native_draft_create($db,$actor,$repeat)===$created,'Selector and exception ordering do not create new articles');
+    $changed=$input;$changed['variant_contents'][0]['net_content']['value']='38';
+    $reject('native_idempotency_conflict',static fn()=>fv_cat_native_draft_create($db,$actor,$changed));
+    $reject('native_variant_contents',static fn()=>fv_cat_native_spec(['form'=>'single','name'=>'Simple','variant_contents'=>[$specific]]));
+    foreach([
+        ['native_content_selector',[$specific,$specific]],
+        ['native_content_selector',[['selector'=>['size'=>'large'],'mode'=>'unknown']]],
+        ['native_content_selector',[['selector'=>['size'=>'large','edition'=>'b'],'mode'=>'unknown']]],
+        ['native_content_mode',[$unknown+['net_content'=>null]]],
+        ['native_content_mode',[['selector'=>$unknown['selector'],'mode'=>'provided']]],
+        ['native_content_mode',[['selector'=>$unknown['selector'],'mode'=>'invalid']]],
+        ['native_variant_contents',[$specific+['reviewed'=>true]]],
+        ['native_net_content',[array_replace($specific,['net_content'=>['value'=>'0','unit'=>'ml']])]],
+        ['native_net_content',[array_replace($specific,['net_content'=>['value'=>'1.5','unit'=>'piece']])]]
+    ] as [$code,$rows])$reject($code,static fn()=>fv_cat_native_spec(array_replace($input,['variant_contents'=>$rows])));
+
+    $check=static function(?array $inherited)use($db,$id,$ids,$specific):void{
+        $detail=fv_cat_detail($db,$id);
+        $units=array_column($detail['units'],null,'id');
+        $detail['units']=[$units[$ids[2]],$units[$ids[0]],$units[$ids[1]]];
+        $detail=fv_cat_native_detail($db,$id,$detail);
+        $content=array_column($detail['units'],'content','id');
+        verify($content[$ids[0]]===['mode'=>'inherited','net_content'=>$inherited]&&
+            $content[$ids[1]]===['mode'=>'provided','net_content'=>$specific['net_content']]&&
+            $content[$ids[2]]===['mode'=>'unknown','net_content'=>null],'Inheritance, exception and explicit unknown follow the right unit');
+        verify($detail['native_draft']['spec']['provenance']['variant_contents']===['source'=>'manual','reviewed'=>false],'Variant claims remain unreviewed');
+        verify(array_column($detail['units'],'stock')===[null,null,null]&&$detail['channels']===[],'Package size implies neither stock nor channel');
+    };
+    $check($input['net_content']);
+    $basics=['brand'=>null,'product_type'=>null,'net_content'=>['value'=>'21','unit'=>'ml']];
+    $update=fv_cat_native_draft_update($db,$actor,$id,$input['name'],$created['revision'],$basics);
+    $check($basics['net_content']);
+    $basics['net_content']=null;
+    $clear=fv_cat_native_draft_update($db,$actor,$id,$input['name'],$update['revision'],$basics);
+    $check(null);
+    verify(fv_cat_native_draft_create($db,$actor,$input)['revision']===$clear['revision'],'Retry preserves newer shared changes');
+    $history=fv_cat_query($db,'SELECT before_spec,after_spec FROM fv_catalog_native_history WHERE product_id=? ORDER BY id',[$id])->fetchAll(PDO::FETCH_ASSOC);
+    verify(count($history)===2&&fv_cat_decode($history[0]['before_spec'])['variant_contents']===fv_cat_decode($history[1]['after_spec'])['variant_contents'],'History keeps both exceptions');
+    $reject('native_content_binding',static function()use($db,$ids,$id){
+        $db->beginTransaction();
+        try{
+            fv_cat_query($db,'UPDATE fv_catalog_native_unit_selectors SET selectors=? WHERE unit_id=?',['{"edition":"b","size":"small"}',$ids[0]]);
+            fv_cat_native_detail($db,$id,fv_cat_detail($db,$id));
+        }finally{$db->rollBack();}
+    });
+    $check(null);
+    // Even an explicit count of zero is a stock record. A stale browser cannot
+    // relabel the pack, while a non-identity edit may still be saved.
+    verify(!fv_cat_native_size_locked($db,$id),'An unlinked draft can change the default amount');
+    fv_cat_query($db,'INSERT INTO fv_catalog_stock(unit_id,quantity,updated_at,updated_by) VALUES(?,0,?,?)',[$ids[0],fv_cat_now(),(int)$actor['id']]);
+    $detail=fv_cat_native_detail($db,$id,fv_cat_detail($db,$id));
+    verify($detail['native_draft']['size_locked']===true,'Stock record protects contents before editing');
+    $bad=array_replace($basics,['net_content'=>['value'=>'19','unit'=>'ml']]);
+    $reject('catalog_native_size_locked',static fn()=>fv_cat_native_draft_update($db,$actor,$id,'Conflicting edit',$clear['revision'],$bad));
+    $kept=fv_cat_native_draft_update($db,$actor,$id,'Edited title',$clear['revision'],$basics);
+    verify($kept['revision']!==$clear['revision']&&fv_cat_native_draft_read($db,$id)['spec']['net_content']===null,'Name remains editable without changing the amount');
 }

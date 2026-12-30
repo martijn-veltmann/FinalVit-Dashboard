@@ -235,12 +235,15 @@ async function setup(context,user,role="admin"){
     const p=all.find(p=>p.id===id);assert(p,"Known fixture detail");
     const spec=context.__nativeSpecs?.[id];
     if(spec){
-     const units=(spec.variations||[{}]).map((selection,i)=>({
-      id:id+"-unit-"+i,sku:"",gtin:"",stock:null,
-      attributes:(spec.axes||[]).map(axis=>({name:axis.label,option:axis.options.find(o=>o.key===selection[axis.key]).label}))
-     }));
+     const units=(spec.variations||[{}]).map((selection,i)=>{
+      const item=spec.variant_contents?.find(row=>Object.keys(selection).every(k=>row.selector[k]===selection[k]));
+      return {id:id+"-unit-"+i,sku:"",gtin:"",stock:null,
+       content:{mode:item?.mode||"inherited",net_content:item?item.net_content??null:spec.net_content??null},
+       attributes:(spec.axes||[]).map(axis=>({name:axis.label,option:axis.options.find(o=>o.key===selection[axis.key]).label}))};
+     });
+     if(spec.variant_contents)units.reverse(); // The real server returns unit IDs, not creation order.
      const {request_id,...fields}=spec;
-     const native_draft={revision:context.__nativeRevisions?.[id]||"c".repeat(64),form:spec.form,spec:{...fields,name:p.name}};
+     const native_draft={revision:context.__nativeRevisions?.[id]||"c".repeat(64),form:spec.form,spec:{...fields,name:p.name},size_locked:!!context.__nativeSizeLocked};
      return {product:p,native_draft,units,records:[],channels:p.channels,texts:[],content_overview:{source_locale:p.source_locale,scopes:[{channel:"",rows:[]}],available_locales:["en","nl","de"]}};
     }
     const saved=records["|en"],name=id==="fixture-product"?(saved?.state==="approved"?saved.fields.title:source.title):p.name;
@@ -876,6 +879,80 @@ async function nativeFocusVisible(page,selector){
  });
  assert(focus.active&&focus.top>=focus.above&&focus.bottom<=focus.below,"Focus must be visible between fixed bars: "+selector+" "+JSON.stringify(focus));
 }
+async function nativeSizes(page,context,w,lang,theme,create,save){
+ const [title,axis,small,large,other,tab]={
+  nl:["Testproduct","Verpakking","Klein","Groot","Proefverpakking","Artikelen & varianten"],
+  en:["Test item","Pack","Small","Large","Sample pack","Items & variants"],
+  de:["Testartikel","Verpackung","Klein","Groß","Probepackung","Artikel & Varianten"]
+ }[lang];
+ await page.locator(".hc-catalog .hc-back").press("Enter");
+ await page.getByRole("button",{name:create,exact:true}).press("Enter");
+ await page.locator(".hc-native-name").fill(title);
+ await page.locator(".hc-native-kind").selectOption("variants");
+ await page.locator(".hc-native-axis").fill(axis);
+ await page.locator(".hc-native-amount").fill("25");
+ await page.locator(".hc-native-unit").selectOption("ml");
+ const add=page.locator(".hc-native-add"),rows=page.locator(".hc-native-option");
+ await add.click();await add.click();
+ for(const [i,name] of [small,"Remove",large,other].entries())await rows.nth(i).locator(".hc-native-option-name").fill(name);
+ const toggle=page.locator(".hc-native-content-toggle");
+ await toggle.press("Enter");
+ const mode=i=>rows.nth(i).locator(".hc-native-content-mode");
+ await mode(2).selectOption("provided");
+ await mode(3).selectOption("unknown");
+ const amount=page.locator(".hc-native-content-amount"),unit=page.locator(".hc-native-content-unit");
+ await amount.fill("50,5");await unit.selectOption("piece");
+ await rows.nth(1).getByRole("button").click();
+ assert.equal(await mode(1).inputValue(),"provided");
+ assert.equal(await mode(2).inputValue(),"unknown");
+ const submit=page.getByRole("button",{name:save,exact:true});
+ await submit.press("Enter");
+ await nativeFocusVisible(page,".hc-native-content-amount");
+ assert.equal(await amount.getAttribute("aria-invalid"),"true");
+ assert((await rows.nth(1).getByRole("alert").innerText()).includes(large));
+ assert.equal(context.__nativePosts.length,1,"Fractional pieces must be corrected before saving");
+ await unit.selectOption("ml");
+ await toggle.click();await toggle.click();
+ assert.equal(await amount.inputValue(),"50,5","Draft values survive collapsing the size fields");
+ await withinViewport(page,w,"Native sizes "+lang+" "+theme);
+ await page.locator(".hc-native-options-header").evaluate(el=>window.scrollTo({top:innerWidth>760?0:el.getBoundingClientRect().top+scrollY-80,behavior:"instant"}));
+ await page.screenshot({path:"browser-qa/native-sizes-"+lang+"-"+theme+"-"+w+".png",fullPage:w>760,animations:"disabled"});
+ await submit.press("Enter");
+ await page.getByRole("heading",{name:title,exact:true}).waitFor();
+ const payload=context.__nativePosts.at(-1),selections=payload.variations;
+ assert.equal(context.__nativeDrafts.length,2);
+ assert.deepEqual(payload.variant_contents,[
+  {selector:selections[1],mode:"provided",net_content:{value:"50.5",unit:"ml"}},
+  {selector:selections[2],mode:"unknown"}
+ ]);
+ const summary=page.locator(".hc-native-sizes li");
+ assert.equal(await summary.count(),3);
+ assert.match(await summary.filter({hasText:large}).innerText(),/50[,.]5 ml/);
+ assert(!/ml/.test(await summary.filter({hasText:other}).innerText()));
+ await page.getByRole("tab",{name:tab,exact:true}).click();
+ const cells=page.locator(".hc-native-unit-content");
+ assert.deepEqual(await cells.evaluateAll(nodes=>nodes.map(el=>el.dataset.mode)),["unknown","provided","inherited"]);
+ assert.match(await cells.nth(1).innerText(),/50[,.]5 ml/);
+ assert.match(await cells.nth(2).innerText(),/25 ml/);
+ await withinViewport(page,w,"Native article sizes "+lang+" "+theme);
+ if(lang==="nl"&&theme==="light"){
+  await page.getByRole("tab",{name:"Algemeen",exact:true}).click();
+  await page.locator(".hc-catalog .hc-back").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+  await page.screenshot({path:"browser-qa/native-sizes-saved-"+w+".png",fullPage:w>760,animations:"disabled"});
+  await page.locator(".hc-native-edit").click();
+  assert.equal(await summary.count(),2,"Edit lists exceptions separately");
+  await page.locator(".hc-native-amount").fill("30");
+  context.__nativeSizeLocked=true; // The fixture returns a lock on the next read.
+  await page.getByRole("button",{name:"Wijziging opslaan",exact:true}).click();
+  await page.locator(".hc-native-summary").waitFor();
+  assert.match(await summary.filter({hasText:small}).innerText(),/30 ml/);
+  assert.match(await summary.filter({hasText:large}).innerText(),/50,5 ml/);
+  assert(!/ml/.test(await summary.filter({hasText:other}).innerText()));
+  await page.locator(".hc-native-edit").click();
+  assert(await page.locator(".hc-native-amount").isDisabled()&&await page.locator(".hc-native-unit").isDisabled());
+  assert(await page.locator(".hc-native-name").isEnabled());
+ }
+}
 async function nativeLocalized(url,w,lang,theme,create,save){
  const context=await browser.newContext({viewport:{width:w,height:w===820?1180:844}});
  const original=prefs.martijn; prefs.martijn={...original,lang,theme};
@@ -901,6 +978,7 @@ async function nativeLocalized(url,w,lang,theme,create,save){
   await page.getByRole("heading",{name:"Fixture Prüfung "+lang,exact:true}).waitFor();
   await nativeFocusVisible(page,".hc-catalog .hc-back");
   assert.equal(context.__nativeDrafts.length,1,"Changed name rechecked and draft stored once");
+  await nativeSizes(page,context,w,lang,theme,create,save);
   assert.deepEqual(errors,[]);
  }finally{await context.close();prefs.martijn=original}
 }

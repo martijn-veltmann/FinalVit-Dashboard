@@ -54,8 +54,34 @@ function fv_cat_native_paused(PDO $db,string $id):bool{
     return !$draft||$owner!=='native'||!fv_cat_native_enabled()||!fv_cat_native_schema_ready($db);
 }
 
+// Exceptions address one explicitly created combination. The array position,
+// translated label and the eventual (random) unit ID are never request keys.
+function fv_cat_native_contents(array $spec,mixed $rows):array{
+    if($spec['form']!=='variants'||!is_array($rows)||!array_is_list($rows)||count($rows)>count($spec['selectors']))
+        throw new InvalidArgumentException('native_variant_contents');
+    $valid=[];
+    foreach($spec['selectors'] as $selector)$valid[fv_cat_json($selector)]=true;
+    $items=[];
+    foreach($rows as $item){
+        if(!is_array($item)||!is_array($item['selector']??null)||array_diff(array_keys($item),['selector','mode','net_content']))
+            throw new InvalidArgumentException('native_variant_contents');
+        $selector=$item['selector'];ksort($selector,SORT_STRING);
+        $key=fv_cat_json($selector);
+        if(!isset($valid[$key])||isset($items[$key]))throw new InvalidArgumentException('native_content_selector');
+        $mode=$item['mode']??null;
+        if($mode==='unknown'&&!array_key_exists('net_content',$item)){
+            $items[$key]=['selector'=>$selector,'mode'=>'unknown'];
+        }elseif($mode==='provided'&&isset($item['net_content'])){
+            $content=fv_cat_native_basics(['net_content'=>$item['net_content']])['net_content'];
+            $items[$key]=['selector'=>$selector,'mode'=>'provided','net_content'=>$content];
+        }else throw new InvalidArgumentException('native_content_mode');
+    }
+    ksort($items,SORT_STRING);
+    return $items;
+}
+
 function fv_cat_native_spec(array $input):array{
-    foreach(array_keys($input) as $key)if(!in_array($key,['name','form','product_type','brand','net_content','axes','variations','request_id'],true))throw new InvalidArgumentException('native_unhandled_field');
+    foreach(array_keys($input) as $key)if(!in_array($key,['name','form','product_type','brand','net_content','axes','variations','variant_contents','request_id'],true))throw new InvalidArgumentException('native_unhandled_field');
     $name=$input['name']??null;$form=$input['form']??null;
     if(!is_string($name)||trim($name)===''||preg_match('/^.{1,480}$/uD',$name)!==1)throw new InvalidArgumentException('native_name');
     if(!in_array($form,['single','variants'],true))throw new InvalidArgumentException('native_form');
@@ -99,7 +125,16 @@ function fv_cat_native_spec(array $input):array{
     }
     if($form==='single')$selectors=[[]];
     $spec=['name'=>trim($name),'form'=>$form,'product_type'=>null,'axes'=>$normalizedAxes,'axis_map'=>$axisMap,'selectors'=>$selectors];
-    return fv_cat_native_apply_basics($spec,array_intersect_key($input,array_flip(['product_type','brand','net_content'])));
+    $spec=fv_cat_native_apply_basics($spec,array_intersect_key($input,array_flip(['product_type','brand','net_content'])));
+    // Keep existing request hashes byte-identical when every unit inherits.
+    if(array_key_exists('variant_contents',$input)){
+        $items=fv_cat_native_contents($spec,$input['variant_contents']);
+        if($items){
+            $spec['variant_contents']=array_values($items);
+            $spec['provenance']['variant_contents']=['source'=>'manual','reviewed'=>false];
+        }
+    }
+    return $spec;
 }
 
 function fv_cat_native_existing(PDO $db,array $actor,string $requestId,array $spec):?array{
@@ -155,6 +190,54 @@ function fv_cat_native_draft_read(PDO $db,string $id):?array{
     return ['form'=>$r['form'],'product_type'=>$r['product_type'],'spec'=>fv_cat_decode($r['spec']),'revision'=>$r['revision'],'updated_at'=>$r['updated_at']];
 }
 
+// This editor has no workflow for changing the physical identity of an article.
+// Check again under the same master lock as the importer and inventory writes.
+function fv_cat_native_size_locked(PDO $db,string $id):bool{
+    if(fv_cat_query($db,'SELECT 1 FROM fv_catalog_records WHERE product_id=? LIMIT 1',[$id])->fetchColumn())return true;
+    return (bool)fv_cat_query($db,"SELECT 1 FROM fv_catalog_units u
+        LEFT JOIN fv_catalog_stock s ON s.unit_id=u.id
+        LEFT JOIN fv_inv_exact_map e ON e.unit_id=u.id
+        LEFT JOIN fv_inv_source i ON i.unit_id=u.id
+        LEFT JOIN fv_inv_free f ON f.unit_id=u.id
+        WHERE u.product_id=? AND (s.unit_id IS NOT NULL OR e.unit_id IS NOT NULL
+          OR i.unit_id IS NOT NULL OR f.unit_id IS NOT NULL
+          OR EXISTS (SELECT 1 FROM fv_inv_history h WHERE h.unit_id=u.id))
+        LIMIT 1",[$id])->fetchColumn();
+}
+
+// Read the actual unit bindings. A missing or contradictory binding must never
+// make an exception silently appear on another article, or look inherited.
+function fv_cat_native_detail(PDO $db,string $id,array $detail):array{
+    $draft=fv_cat_native_draft_read($db,$id);
+    if($draft===null)return $detail;
+    $detail['native_draft']=$draft;
+    $detail['native_draft']['size_locked']=fv_cat_native_size_locked($db,$id);
+    $spec=$draft['spec'];
+    $items=$draft['form']==='variants'?fv_cat_native_contents($spec,$spec['variant_contents']??[]):[];
+    $bindings=[];
+    foreach(fv_cat_query($db,'SELECT unit_id,selectors FROM fv_catalog_native_unit_selectors WHERE product_id=?',[$id]) as $r){
+        $bindings[$r['unit_id']]=fv_cat_decode($r['selectors']);
+    }
+    $pending=[];
+    foreach($spec['selectors'] as $selector)$pending[fv_cat_json($selector)]=true;
+    foreach($detail['units'] as $i=>$unit){
+        $selector=$bindings[$unit['id']]??null;
+        $key=fv_cat_json($selector);
+        if(($unit['product_id']??null)!==$id||!isset($pending[$key])||
+           count($unit['attributes'])!==count($selector)||
+           array_column($unit['attributes'],'option_key','axis_key')!==$selector)
+            throw new RuntimeException('native_content_binding');
+        unset($pending[$key],$bindings[$unit['id']]);
+        $item=$items[$key]??null;
+        $detail['units'][$i]['content']=[
+            'mode'=>$item['mode']??'inherited',
+            'net_content'=>$item===null?($spec['net_content']??null):($item['net_content']??null),
+        ];
+    }
+    if($pending||$bindings)throw new RuntimeException('native_content_binding');
+    return $detail;
+}
+
 // Preserve the original rename API. A name-only change cannot clear other fields.
 function fv_cat_native_draft_rename(PDO $db,array $actor,string $id,string $name,string $expectedRevision):array{
     return fv_cat_native_draft_update($db,$actor,$id,$name,$expectedRevision,null);
@@ -176,7 +259,10 @@ function fv_cat_native_draft_update(PDO $db,array $actor,string $id,string $name
         $spec=fv_cat_decode($row['spec']);
         if($basics!==null){
             if(array_diff(['product_type','brand','net_content'],array_keys($basics)))throw new InvalidArgumentException('native_incomplete_update');
+            $size=$spec['net_content']??null;
             $spec=fv_cat_native_apply_basics($spec,$basics);
+            if($size!==($spec['net_content']??null)&&fv_cat_native_size_locked($db,$id))
+                throw new RuntimeException('catalog_native_size_locked');
         }
         $before=$row['spec'];$spec['name']=$name;$after=fv_cat_json($spec);
         if($after===$before){$db->commit();return ['product_id'=>$id,'revision'=>$row['revision'],'state'=>'draft'];}
