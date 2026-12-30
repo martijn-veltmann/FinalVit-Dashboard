@@ -8,6 +8,8 @@ require_once __DIR__.'/../../portal-media.php';
 
 function test_catalog_lifecycle(PDO $db,array $actor):void{
     fv_cat_schema($db);fv_cat_content_schema($db);fv_inv_schema($db);fv_media_schema($db);
+    require_once __DIR__.'/catalog-simple-link-integration.php';
+    test_catalog_simple_link($db);
     $id='woo-p-88001';$a='woo-v-88011';$b='woo-v-88012';
     $target='woo-p-88002';$wrongLanguage='woo-p-88003';$wrongChannel='woo-p-88004';
     $registry=[
