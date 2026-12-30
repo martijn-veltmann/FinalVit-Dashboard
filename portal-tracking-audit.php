@@ -53,6 +53,7 @@ function fv_tracking_ga4_specs():array {
         'first_user_channel'=>[['firstUserDefaultChannelGroup'],['newUsers','totalUsers']],
         'countries'=>[['countryId'],$sales],
         'events'=>[['eventName'],['eventCount','totalUsers','eventValue']],
+        'events_by_day'=>[['date','eventName'],['eventCount','eventValue']],
     ];
 }
 function fv_tracking_ga4_table(array $data,array $dims,array $metrics,array $period,int $limit=500):array {
@@ -97,6 +98,13 @@ function fv_tracking_ga4_table(array $data,array $dims,array $metrics,array $per
         $result[]=$item;
     }
     $flags['missing_metrics']=$missing;
+    if($dims===['date','eventName']){
+        // A date/event pair is unique in this filtered report. Never merge an
+        // unexpected label or duplicate row into an apparently valid day.
+        if($collapsed)throw new RuntimeException('Unexpected GA4 daily event dimensions');
+        $flags['time_zone_mismatch']=$zone!==null&&$zone!=='Europe/Amsterdam';
+        usort($result,static fn($a,$b)=>($b['date']<=>$a['date'])?:($a['eventName']<=>$b['eventName']));
+    }
     return ['state'=>in_array(true,$flags,true)?'partial':'success','currency'=>$currency,'time_zone'=>$zone,'row_count'=>$rowCount,'returned_rows'=>count($rows),'labels_reduced'=>$collapsed,'flags'=>$flags,'rows'=>$result];
 }
 function fv_tracking_ga4_report(string $token,string $property,callable $http,?DateTimeImmutable $now=null):array {
@@ -108,7 +116,7 @@ function fv_tracking_ga4_report(string $token,string $property,callable $http,?D
         $body=['dateRanges'=>[['startDate'=>$period['start'],'endDate'=>$period['end']]],
             'metrics'=>array_map(static fn($v)=>['name'=>$v],$metrics),'limit'=>'500'];
         if($dims)$body['dimensions']=array_map(static fn($v)=>['name'=>$v],$dims);
-        if($name==='events')$body['dimensionFilter']=['filter'=>['fieldName'=>'eventName','inListFilter'=>['values'=>FV_TRACKING_EVENTS,'caseSensitive'=>true]]];
+        if(in_array('eventName',$dims,true))$body['dimensionFilter']=['filter'=>['fieldName'=>'eventName','inListFilter'=>['values'=>FV_TRACKING_EVENTS,'caseSensitive'=>true]]];
         try{
             $d=$http('https://analyticsdata.googleapis.com/v1beta/'.$property.':runReport',$token,$body,false);
             $tables[$name]=fv_tracking_ga4_table($d,$dims,$metrics,$period);

@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.36 — GA4 per dag en gebeurtenis (T02)
+
+- Tracking & Analytics → FinalVit → Bronnen & details → GA4 · E-commerce-events per dag. Vergelijk per datum het aantal en de som van `value` voor de zeven bestaande e-commerce-events. Een ontbrekende rij bewijst geen nul. Controleer rapporttijdzone, dekking en verwerkingsvertraging voordat je dagen vergelijkt.
+- Binnen de bestaande dagelijkse `ga4_detail`-bron komt één extra alleen-lezen Data API-aanvraag per geconfigureerd kanaal. Zelfde 28 afgesloten dagen, maximaal 196 combinaties binnen de bestaande limiet van 500. Alleen aggregaten. Geen migratie, extra OAuth-scope, configuratiewijziging of herverzending. Oude rondes blijven ongewijzigd.
+- Na uitrol door de eigenaar de eerstvolgende automatische ronde controleren volgens de [trackingaudit](docs/FINALVIT-TRACKING-AUDIT.md). Een rapportvaluta bewijst geen eventvaluta of artikelgegevens. Terugval via rc.35.
+
 ## v0.7.0-rc.35 — Bruikbare transactiecontrole bij gedeeltelijke Woo-dekking
 
 - **T03, [code-issue #64](https://github.com/martijn-veltmann/FinalVit-Dashboard/issues/64):** één onzekere betaalgroep blokkeert niet langer de transactiecontrole voor alle andere orders. Holomed vergelijkt de eenduidige betaalde Woo-orders met exact dezelfde numerieke GA4-transactie-ID's. De bestaande uitsluiting van betaalkopieën en onzekere/ongeldige gegevens blijft behouden; er wordt geen kopie als hoofdorder gekozen.
