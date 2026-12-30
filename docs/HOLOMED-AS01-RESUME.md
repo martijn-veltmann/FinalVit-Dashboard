@@ -87,8 +87,21 @@ De proef controleert bij overname en opnieuw vlak voor het schrijven de aanvrage
 
 De registratie reserveert de stap binnen de huidige ronde. Een gewone vervolgstap via de gecontroleerde proefroute moet dan wijken. Bij een nieuwe start vervalt de reservering, zelfs bij hergebruik van dezelfde rondenaam, invoer en positie. De proef simuleert ook een beschadigde tussenopslag, een gewijzigd paginanummer en een al gebruikte stap. Onduidelijk bewijs of een mislukte ronde vraagt afzonderlijk onderzoek.
 
+## Verbindingsverlies en herstart
+
+De [afgeschermde proef](../.github/tests/catalog-restart.php) gebruikt de bestaande importfuncties en dezelfde [proeftabellen](../.github/tests/catalog-receipt-schema.php) als de eerdere proeven. De [supervisor](../.github/tests/catalog-restart.py) maakt uitsluitend in de testjob een extra MariaDB 11.4 aan zonder netwerk. Alleen de twee uiteinden van een lokale verbinding kunnen afzonderlijk worden gesloten. De controle gebruikt een tweede verbinding om de vastgelegde toestand en de nog actieve vergrendelingen waar te nemen.
+
+| Onderbreking | Waarneming in de [databaseproef](https://github.com/martijn-veltmann/FinalVit-Dashboard/actions/runs/52796198513/job/163421819616) |
+|---|---|
+| Vóór de eerste pagina en binnen de varianttransactie | De cliënt verloor de verbinding. De databasesessie bleef de aanvraag vasthouden. Ook na dertig fictieve tijdstappen weigerde de opvolger overname. Beide stappen konden na het sluiten van de oude sessie worden hersteld. |
+| Eerste harde stop tijdens de definitieve verwerking | Na herstart met hetzelfde datavolume waren de oude verbindingen en sloten verdwenen. De eerdere catalogus, tussenopslag, positie, rechten, reservering en gebruikte sleutels waren intact. De onderbroken verwerking had geen eindbevestiging. |
+| Hergebruik van een verbindingsnummer | Een nieuwe verbinding kreeg daadwerkelijk hetzelfde nummer en verwierf dezelfde vergrendeling. De oude toewijzing bleef ongeldig. Een sessiekenmerk dat alleen bij de overname wordt gezet, is nu ook vereist bij het schrijven. |
+| Verlies van het antwoord op de definitieve opslag en een tweede harde stop | De server had de transactie al vastgelegd. Na herstart bleef dezelfde bevestiging leesbaar. De teller bleef op één definitieve verwerking staan. De fictieve voorraad, het eigenaarschap en de toegang bleven gelijk. |
+
+De proef bewijst afzonderlijk wat een open sessie blokkeert en wat na een herstart bewaard blijft. De twee harde stops vonden plaats in de extra testcontainer. De oorspronkelijke CI-database en de afzonderlijke [herstelproef met back-up en twee logdelen](HOLOMED-AS01-RECOVERY.md) staan hier los van.
+
 ## Open vóór toepassing
 
-Dit is alleen testcode in concept-PR #60. De volledige oorspronkelijke aanlevering is beschikbaar in de proef. Er is geen winkel benaderd. De proef bewijst geen consistente verzameling van wijzigende winkelpagina’s en geen herstel na uitval van de databaseserver.
+Dit is alleen testcode in concept-PR #60. De volledige oorspronkelijke aanlevering is beschikbaar in de proef. Er is geen winkel benaderd. Een consistente verzameling van wijzigende winkelpagina’s, verlies van opslag, herstel naar een oudere stand en overschakeling naar een tweede primaire database vallen buiten dit bewijs.
 
-De bevestigingen en toegangsregels bestaan alleen in de tijdelijke testdatabase. De bescherming veronderstelt dat alle schrijvers dezelfde controles en databasevergrendelingen gebruiken. Het portaal doet dat nog niet. Onderzoek apart wat er gebeurt bij verbindingsverlies met een nog levende databasesessie en bij een herstart van de database. Bepaal de werkelijke wachttijd en bewaartermijnen, toets de bevoegdheden en verifieer welk onafhankelijk bewijs van één onveranderlijke bronversie beschikbaar is.
+De bevestigingen en toegangsregels bestaan alleen in de tijdelijke testdatabase. Alle schrijvers moeten dezelfde controles en vergrendelingen gebruiken. Het portaal doet dat nog niet. Er is geen automatische beëindiging van een achtergebleven sessie. Werkelijke wachttijden, bewaartermijnen, bevoegdheden en onafhankelijk bewijs van één onveranderlijke bronversie blijven open. Zie de [centrale technische overdracht](HOLOMED-FINALVIT-REGIEOVERDRACHT.md).
