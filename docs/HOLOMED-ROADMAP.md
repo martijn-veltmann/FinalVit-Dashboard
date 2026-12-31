@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.2
+
+Voor #57 en #70 is 5.2 afzonderlijk beschikbaar in het Nederlands en Engels. Eerdere proefversies, productie, het portaal en de plugininstellingen zijn ongewijzigd. De bezorgpagina, voorwaarden, winkelwagen en kassa volgen dezelfde bruto prijslijst. De prijs van het voorbeeldpakket komt in alle 29 vergelijkbare bestemmingen overeen met de twee bestaande bezorgpagina’s. Twee landen missen een gepubliceerde prijs en twee wachten op fiscale bevestiging. De klantprijs voor zwaardere pakketten naar Duitsland volgt voorlopig de verzendzone. Voor Cyprus en de VS ontbreekt een gepubliceerde prijs boven de gewichtsgrens. Bevestig deze keuzes voor verkoop.
+
+De proef verdeelt Nederlandse bezorgkosten na korting naar verhouding en rondt de btw per tariefgroep eenmaal af. De 106 artikelkeuzes zijn in beide talen opnieuw gecontroleerd. De 13 oorspronkelijke gewichtsvragen en één extra afwijking vragen een fysieke weging. Alleen bij een vast tarief kan de proef zonder gewicht rekenen. Buitenlandse percentages blijven controlescenario’s. Bevestig vóór verkoop de productindeling, lokale uitzonderingen en uitvoervoorwaarden. Drie Nederlandse etiketten blijven open.
+
+De 7.777 lokale vergelijkingen van winkelwagen en server zijn geslaagd, inclusief gemengde btw, korting en gewichtsgrenzen. Online zijn alle 33 bestemmingen in beide talen gecontroleerd met fictieve orders en interne betalingen. De externe ketentest van 5.0 blijft afzonderlijk geregistreerd. Geen verkoopvrijgave, externe gegevens of wijzigingen aan de voorraadbron. AS-05 en B07 blijven open.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.1
 
 Voor #57 en #70 staat de nieuwe winkelproef apart online. De bestaande winkel, het portaal en productiegegevens zijn ongemoeid gelaten. De verzendregels zijn vergeleken met de ingestelde zones en beide openbare bezorgpagina’s. Voor 31 van 33 bestemmingen is ten minste één proeftarief beschikbaar. De winkel en de server kwamen in 3.784 combinaties overeen. Bij 21 overlappende zones kiest de proef één tarief tot en met 2.000 gram en het volgende vanaf 2.001 gram. Dit blijft een voorstel.
