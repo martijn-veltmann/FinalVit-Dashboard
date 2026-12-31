@@ -333,11 +333,11 @@ try {
     $suite['en']['blocks'][] = $title;
     $helpSave = static fn(array $p) => $alter('help', 'save', ['pages' => $p]);
     $helpSave($suite);
-    $snap = cmsProjection57($dir, $catalog, $base);
+    $snap = cmsProjection58($dir, $catalog, $base);
     $check(!isset($snap['routes']['/help/']) && !isset($snap['library']['images']->tweede) &&
         !isset($snap['library']['products']->{'3'}), 'Afgeschermde conceptverwijzingen');
     $alter('help', 'publish');
-    $snap = cmsProjection57($dir, $catalog, $base);
+    $snap = cmsProjection58($dir, $catalog, $base);
     $check(array_column($snap['routes']['/help/']['page']['blocks'], 'type') === [...array_column($blocks, 'type'), 'title'], 'Alle elf extra soorten en titel');
     $check((array) $snap['library']['images'] === ['portret' => ['src' => '/portret.jpg'], 'tweede' => ['src' => '/tweede.jpg']],
         'Ook galerijfoto, geen interne gegevens of ongebruikte afbeelding');
@@ -345,7 +345,7 @@ try {
         !isset($snap['library']['products']->{'3'}['stock']), 'Geneste producten met prijs zonder hoeveelheid');
     $held = $catalog;
     $held['g3']['review'] = true;
-    $check(!isset(cmsProjection57($dir, $held, $base)['library']['products']->{'3'}), 'Blokkering op actuele productstatus');
+    $check(!isset(cmsProjection58($dir, $held, $base)['library']['products']->{'3'}), 'Blokkering op actuele productstatus');
     $alter('help', 'undo');
     $check(!isset($shop()['/help/']), 'Herstel naar de oorspronkelijke winkelpagina');
 
@@ -394,7 +394,7 @@ try {
     $tabular['en']['blocks'][] = $table;
     $helpSave($tabular);
     $alter('help', 'publish');
-    $check(cmsProjection57($dir, $catalog, $base)['routes']['/help/']['page'] === $tabular['en'],
+    $check(cmsProjection58($dir, $catalog, $base)['routes']['/help/']['page'] === $tabular['en'],
         'Volledige tabel met lege cellen, regeleinden en onregelmatige rijen');
     $maximum = $tabular;
     $maximum['en']['blocks'][1]['header'] = false;
@@ -437,7 +437,36 @@ try {
     $check(count($save($many + ['nl' => $page])['draft']['en']['blocks']) === 240, 'Ook Over ons ondersteunt 240 blokken');
     $change('discard');
     $check($read()['active'] === $aboutBefore['active'], 'Latere publicaties veranderen de overige paren nooit.');
-    echo "CMS 5.7 · $count controles geslaagd.\n";
+    $prior = $read()['active'];
+    $pair = $prior;
+    $reviews = ['id' => 'wk', 'type' => 'webwinkelkeur', 'title' => 'Klantbeoordelingen', 'view' => 'cards', 'limit' => 3];
+    $english = array_replace($reviews, ['title' => 'Customer reviews', 'view' => 'list', 'limit' => 6]);
+    $compact = array_replace($reviews, ['id' => 'wk-mini', 'title' => str_repeat('é', 100), 'view' => 'score', 'limit' => 1]);
+    array_unshift($pair['nl']['blocks'], $reviews);
+    $pair['en']['blocks'][] = $english;
+    $pair['nl']['blocks'][] = $compact;
+    foreach ([
+        ['title', ''], ['title', "  \u{200B}"], ['title', str_repeat('é', 101)], ['title', false],
+        ['title', '<b>Reviews</b>'], ['title', "Heading\nText"], ['view', 'widget'], ['view', []],
+        ['limit', '3'], ['limit', 2.5], ['limit', true], ['limit', 0], ['limit', 7],
+        ['rating', 1], ['reviews', []], ['source', 'other'], ['profile', '/shop/'], ['html', '<script>'],
+    ] as [$field, $value]) {
+        $bad = $pair;
+        $bad['en']['blocks'][array_key_last($bad['en']['blocks'])][$field] = $value;
+        $reject(fn() => $save($bad));
+    }
+    $bad = $pair;
+    unset($bad['nl']['blocks'][0]['limit']);
+    $reject(fn() => $save($bad));
+    $check($save($pair)['draft'] === $pair && $read()['active'] === $prior,
+        'Concept van WebwinkelKeur houdt de actieve pagina’s intact');
+    $change('publish');
+    $view = $shop();
+    $check($view['/nl/over/']['page'] === $pair['nl'] && $view['/about/']['page'] === $pair['en'],
+        'WebwinkelKeur in beide talen met eigen kop, positie, weergave en limiet');
+    $change('undo');
+    $check($read()['active'] === $prior, 'WebwinkelKeur teruggedraaid voor beide talen');
+    echo "CMS 5.8 · $count controles geslaagd.\n";
 } finally {
     foreach (array_keys($items) as $key) {
         $file = $dir . '/cms-' . $key . '.json';

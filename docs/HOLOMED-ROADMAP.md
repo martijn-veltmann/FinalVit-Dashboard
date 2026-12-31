@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.8
+
+**Zelf testen.** In Holomed staat het blok WebwinkelKeur op de [startpagina](https://mijn.finalvit.com/proef-58/websites.php?pagina=home&taal=nl) en bij [Klantbeoordelingen](https://mijn.finalvit.com/proef-58/websites.php?pagina=customer-reviews&taal=nl). Kies per taal een kop, alleen de winkelscore, kaarten of een lijst met maximaal zes recente ervaringen. Andere pagina’s gebruiken **Blok toevoegen → Winkel → WebwinkelKeur**. Kies **Bewaar concept** en **Vrijgeven in 5.8**. Open de [proefwinkel](https://new.finalvit.com/v5-8/) via het persoonlijke startbestand. **Versies** biedt één herstelstap.
+
+**Gecontroleerd.** De [koppeling](https://mijn.finalvit.com/proef-58/websites.php?webwinkelkeur=1) leest het bestaande FinalVit-profiel. Het totaalcijfer kwam bij controle overeen met de twee openbare profielen. De Nederlandse weergave gebruikt tien punten en de Engelse vijf. De oorspronkelijke tekst blijft beschikbaar bij vertalingen. In 224 online browsercontroles zijn beide talen en beide paginatypen op 390 en 1.440 pixels gecontroleerd. De lijst van zes bleef zichtbaar tijdens een concept. Na vrijgave telde de Nederlandse lijst twee ervaringen en de Engelse zes. Na herstel hadden beide weer zes. De 578 bestandscontroles en 237 beeldcontroles slaagden.
+
+**Grenzen.** Het blok toont winkelbeoordelingen. Houd productbeoordelingen apart tot de bestaande productnummers en pakketinstellingen zijn gecontroleerd. De proef verstuurt geen uitnodigingen en wijzigt geen orders bij WebwinkelKeur. De API-sleutel, beoordelingsteksten en proefgegevens blijven buiten Git. Versie 5.8 gebruikt de basis van 5.7 zonder latere concepten, vrijgaven en uploads. De huidige webshop en eerdere proefmappen zijn ongewijzigd.
+
 ### FinalVit · behoud WebwinkelKeur bij de overstap
 
 **Vast besluit.** WebwinkelKeur blijft via het bestaande FinalVit-profiel de bron van de klantbeoordelingen in het Nederlands en Engels. De verwijzingen naar WebwinkelKeur en ValuedShops in proef 5.7 zijn nog geen geteste API-koppeling.

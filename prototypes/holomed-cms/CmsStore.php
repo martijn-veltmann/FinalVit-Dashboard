@@ -31,6 +31,7 @@ final class Cms
         'gallery' => ['items'],
         'faq' => ['heading', 'items'],
         'products' => ['heading', 'items'],
+        'webwinkelkeur' => ['title', 'view', 'limit'],
         'note' => ['heading', 'text', 'tone'],
         'heading' => ['heading'],
         'divider' => ['space'],
@@ -170,6 +171,17 @@ final class Cms
         if ($type === 'title') {
             self::check($id === 'page-title', 'Behoud het oorspronkelijke titelblok.');
             return $result;
+        }
+        if ($type === 'webwinkelkeur') {
+            // Only layout belongs to the CMS. The shop supplies the profile, score and reviews.
+            $heading = self::text($block['title'], 100, 'Kop van WebwinkelKeur', false);
+            self::check(self::filled($heading) && !preg_match('/[<>\r\n\t]/', $heading),
+                'Vul bij WebwinkelKeur een kop in als één regel gewone tekst.');
+            self::check(in_array($block['view'], ['score', 'cards', 'list'], true),
+                'Kies de winkelscore, kaarten of een lijst voor WebwinkelKeur.');
+            self::check(is_int($block['limit']) && $block['limit'] >= 1 && $block['limit'] <= 6,
+                'Kies 1 tot 6 beoordelingen voor WebwinkelKeur.');
+            return $result + ['title' => $heading, 'view' => $block['view'], 'limit' => $block['limit']];
         }
         if ($type === 'table') {
             $rows = $block['rows'];

@@ -19,7 +19,7 @@ try {
         throw new RuntimeException('Missing store reference');
     }
 
-    foreach (['CmsStore.php', 'LayoutStore.php', 'MediaStore.php', 'content.php', 'blocks.js', 'blocks.css'] as $name) {
+    foreach (['WebwinkelKeur.php', 'CmsStore.php', 'LayoutStore.php', 'MediaStore.php', 'content.php', 'blocks.js', 'blocks.css'] as $name) {
         $shared = dirname($proof) . '/' . $name;
         if (!is_file($shared) || is_link($shared) || realpath($shared) !== $shared ||
             !hash_equals(hash_file('sha256', __DIR__ . '/' . $name), hash_file('sha256', $shared))) {
@@ -35,6 +35,19 @@ try {
         throw new RuntimeException('Isolation failure');
     }
 
+    if (($post['section'] ?? '') === 'webwinkelkeur') {
+        $mode = $post['op'] ?? '';
+        if ($mode === 'status' && count($post) === 2) {
+            require_once __DIR__ . '/WebwinkelKeur.php';
+            portalReply53(\Holomed\Cms\WebwinkelKeur::status($dir));
+        }
+        if ($mode === 'connect' && count($post) === 3 && is_string($post['publicCode'] ?? null)) {
+            require_once __DIR__ . '/WebwinkelKeur.php';
+            portalReply53(\Holomed\Cms\WebwinkelKeur::connect($dir, trim($post['publicCode'])));
+        }
+        portalReply53(['error' => 'Ongeldige aanvraag.'], 400);
+    }
+
     $lock = fopen($dir . '/guard', 'c+b');
     if (!$lock || !flock($lock, LOCK_EX)) {
         throw new RuntimeException('Missing lock');
@@ -43,7 +56,7 @@ try {
         $base = require __DIR__ . '/content.php';
         if (($post['op'] ?? null) !== 'list') {
             require_once __DIR__ . '/MediaStore.php';
-            $base['library']['images'] = mediaLibrary57($dir, $base['library']['images']);
+            $base['library']['images'] = mediaLibrary58($dir, $base['library']['images']);
         }
         $result = ($post['section'] ?? null) === 'layout'
             ? LayoutStore::request($dir, $post, $base)

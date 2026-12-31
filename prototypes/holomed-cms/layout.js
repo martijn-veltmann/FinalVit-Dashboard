@@ -1,7 +1,7 @@
 'use strict';
 // Consume the authenticated publication, never the draft or untrusted markup.
 (()=>{
- const base='/v5-7';
+ const base='/v5-8';
  const get=(el,s)=>el.querySelector(s);
  const all=(el,s)=>Array.from(el.querySelectorAll(s));
  const widget=(el,id)=>get(el,'[data-id="'+id+'"]');
@@ -11,7 +11,7 @@
   return el
  };
  const words=(el,text)=>{if(el)el.textContent=text};
- const visible=(el,v)=>{if(el)el.classList.toggle('fv57-off',!v)};
+ const visible=(el,v)=>{if(el)el.classList.toggle('fv58-off',!v)};
  const internal=p=>typeof p==='string'&&p.startsWith('/')&&!p.startsWith('//')&&!/[\\?#]/.test(p);
  const link=(item,cl='',pay=false)=>{
   const a=create('a',cl,item.label);
@@ -34,12 +34,12 @@
   img.alt=settings.alt;
   img.removeAttribute('srcset');
   img.src=media?.src||img.dataset.original57;
-  img.classList.toggle('fv57-logo',!!media)
+  img.classList.toggle('fv58-logo',!!media)
  }
  function notice(h,root){
-  root.querySelector(':scope>.fv57-announcement')?.remove();
+  root.querySelector(':scope>.fv58-announcement')?.remove();
   if(!h?.notice)return;
-  const bar=create('div','fv57-announcement');
+  const bar=create('div','fv58-announcement');
   if(h.noticePath)bar.append(link({path:h.noticePath,label:h.notice}));
   else bar.textContent=h.notice;
   root.prepend(bar)
@@ -54,7 +54,7 @@
    a.setAttribute('aria-expanded','false');
    if(area==='desktop'){
     a.setAttribute('aria-haspopup','true');
-    const arrow=create('span','fv57-arrow');arrow.setAttribute('aria-hidden','true');
+    const arrow=create('span','fv58-arrow');arrow.setAttribute('aria-hidden','true');
     a.append(arrow)
    }
    const sub=create('ul','sub-menu elementor-nav-menu--dropdown');
@@ -134,7 +134,7 @@
   const existing=new Map(all(social,'a').map(a=>[a.textContent.trim().toLowerCase(),a]));
   social.replaceChildren(...f.social.map(item=>{
    const row=create('span','elementor-grid-item'),old=existing.get(item.label.toLowerCase());
-   const a=link(item,old?.className||'fv57-social');
+   const a=link(item,old?.className||'fv58-social');
    if(old){a.replaceChildren(...old.cloneNode(true).childNodes);words(get(a,'.elementor-screen-only'),item.label)}
    a.setAttribute('aria-label',item.label);a.title=item.label;
    row.setAttribute('role','listitem');row.append(a);return row
@@ -148,7 +148,7 @@
   const first=part('f45dfe0'),last=part('f6cf4f4');
   get(first,'p').replaceChildren(link(f.legal[0]));
   visible(last,f.legal.length>1);
-  get(last,'p').replaceChildren(...f.legal.slice(1).map(item=>link(item,'fv57-legal')))
+  get(last,'p').replaceChildren(...f.legal.slice(1).map(item=>link(item,'fv58-legal')))
  }
  function shop(cms,lang){
   const page=cms?.layout?.[lang];if(!page)return;
@@ -176,30 +176,30 @@
   if(!top||!end)return;
   const page=cms?.layout?.[lang];
   const brand=get(top,'.bar>a img');
-  top.querySelector('.fv57-pay-nav')?.remove();
-  end.querySelector('.fv57-pay-foot')?.remove();
+  top.querySelector('.fv58-pay-nav')?.remove();
+  end.querySelector('.fv58-pay-foot')?.remove();
   notice(page?.header,top);
   if(!page){logo(brand,{logo:'',alt:'FinalVit'},null);return}
   const {header:h,menu:m,footer:f}=page;
   logo(brand,h,cms);
-  const drawer=create('details','fv57-pay-nav wrap');
+  const drawer=create('details','fv58-pay-nav wrap');
   drawer.append(create('summary','','Menu'));
-  const cols=create('div','fv57-pay-links');
+  const cols=create('div','fv58-pay-links');
   for(const k of ['desktop','mobile']){
-   const group=compact(m[k]);group.className='fv57-pay-'+k;cols.append(group)
+   const group=compact(m[k]);group.className='fv58-pay-'+k;cols.append(group)
   }
   if(h.top.length){
    // Service links are already present in the compact menu on many pages.
    const links=compact(h.top);
    Array.from(links.children).forEach((el,i)=>{
     const dest=h.top[i].path;
-    if(internal(dest)&&m.mobile.some(x=>x.path===dest))el.className='fv57-pay-extra'
+    if(internal(dest)&&m.mobile.some(x=>x.path===dest))el.className='fv58-pay-extra'
    });
    cols.append(links)
   }
   drawer.append(cols);top.append(drawer);
-  const info=create('div','fv57-pay-foot');
-  const sign=create('div','fv57-pay-brand');
+  const info=create('div','fv58-pay-foot');
+  const sign=create('div','fv58-pay-brand');
   const image=create('img');
   image.src='/assets/f7b0291b3a94b7a04c-logo-finalvit-26-large-white.svg';logo(image,f,cms);sign.append(image);
   if(f.showMember)sign.append(create('span','',f.member+' ValuedShops'));
@@ -211,10 +211,10 @@
   for(const [title,items] of [[f.infoTitle,f.info],[f.serviceTitle,f.service]]){
    const column=create('div');column.append(create('strong','',title),compact(items));info.append(column)
   }
-  const legal=create('div','fv57-pay-legal');
+  const legal=create('div','fv58-pay-legal');
   legal.append(create('span','',f.copyright),...f.legal.map(item=>link(item,'',true)),create('span','',f.rights));
   info.append(legal);
   end.append(info)
  }
- window.FVLayout57=Object.freeze({shop,checkout});
+ window.FVLayout58=Object.freeze({shop,checkout});
 })();

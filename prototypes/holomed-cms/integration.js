@@ -3,7 +3,7 @@
 // are moved into named positions. Editorial data never supplies HTML or selectors.
 (()=>{
  const lookup=(cms,path)=>{
-   const map=window.FVMap57, key=map?.aliases?.[path]||path;
+   const map=window.FVMap58, key=map?.aliases?.[path]||path;
    return cms?.routes?.[key]||map?.pages?.[key]
  };
  function metadata(page){
@@ -14,7 +14,7 @@
  const source={
    gallery:'.elementor-widget-woocommerce-product-images',
    product:'.elementor-widget-woocommerce-product-price,.elementor-widget-woocommerce-product-add-to-cart,.staffel-box,.elementor-widget-woocommerce-product-rating,.fv45-availability',
-   facts:'.fv57-facts-wrap,.fv57-b6',
+   facts:'.fv58-facts-wrap,.fv58-b6',
    catalog:'.elementor-widget-wc-archive-products',
    featured:'.elementor-widget-loop-grid,.elementor-widget-woocommerce-products',
    posts:'.elementor-widget-posts',
@@ -28,15 +28,29 @@
    account:'.j-surface,.elementor-widget-woocommerce-my-account',
  };
  function env(cms,lang){
-   const base=window.FVMap57?.library;
+   const base=window.FVMap58?.library;
    const library={images:{...base?.images,...cms?.library?.images},products:{...base?.products,...cms?.library?.products}};
-   return {lang,library,asset:src=>src,base:'/v5-7',flags:cms?.flags};
+   return {lang,library,asset:src=>src,base:'/v5-8',flags:cms?.flags};
  }
  function collect(root,key){
    if(key==='service')return [...root.children];
    if(!Object.hasOwn(source,key))return [];
    const hits=[...root.querySelectorAll(source[key])];
    return hits.filter(node=>!hits.some(other=>other!==node&&other.contains(node)));
+ }
+ // A failed review request must never delay rendering, payment or navigation.
+ let currentRequest;
+ async function reviews(root,lang){
+   if(!root.querySelector('[data-wwk]'))return;
+   if(!currentRequest){
+     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),11000);
+     currentRequest=fetch('/v5-8/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+       headers:{'X-FV58':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang}),signal:controller.signal})
+       .then(r=>r.ok?r.json():null).then(d=>d?.source??null).catch(()=>null)
+       .finally(()=>{clearTimeout(timer);currentRequest=null});
+   }
+   const data=await currentRequest;
+   if(root.isConnected)window.FVReviews58.hydrate(root,data,lang);
  }
  function amend(cms,route,lang,root,checkout=false){
    if(!route||!root)return;
@@ -73,12 +87,12 @@
      }
    }
    root.dataset.kind=kind;root.dataset.revision=String(route.revision);
-   root.classList.add('fv57-content');
+   root.classList.add('fv58-content');
    if(kind==='product'){
      const list=[...article.children],g=list.findIndex(e=>e.dataset.feature==='gallery'),p=list.findIndex(e=>e.dataset.feature==='product');
      if(g>=0&&p>g&&p-g<7){
-       const group=document.createElement('div');group.className='fv57-offer';
-       const copy=document.createElement('div');copy.className='fv57-order-info';
+       const group=document.createElement('div');group.className='fv58-offer';
+       const copy=document.createElement('div');copy.className='fv58-order-info';
        list[g].before(group);group.append(list[g],copy);copy.append(...list.slice(g+1,p+1));
      }
    }
@@ -87,6 +101,7 @@
      if(note)article.querySelector('[data-native="checkout"]').prepend(note)
    }
    root.replaceChildren(article);
+   void reviews(article,lang);
    metadata(page);
  }
  window.FVEditorial=Object.freeze({lookup,metadata,amend,env});

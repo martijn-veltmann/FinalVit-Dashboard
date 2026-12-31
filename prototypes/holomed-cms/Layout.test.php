@@ -57,7 +57,7 @@ $reject = static function (string $op, array $request) use ($call, $check): void
         $check($e->getMessage() !== '', 'Ontbrekende foutmelding');
     }
 };
-$shop = static fn() => cmsProjection57($dir, [], $base);
+$shop = static fn() => cmsProjection58($dir, [], $base);
 
 try {
     $before = $call('read');
