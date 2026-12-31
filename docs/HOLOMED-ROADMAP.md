@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.1
+
+Voor #57 en #70 staat de nieuwe winkelproef apart online. De bestaande winkel, het portaal en productiegegevens zijn ongemoeid gelaten. De verzendregels zijn vergeleken met de ingestelde zones en beide openbare bezorgpagina’s. Voor 31 van 33 bestemmingen is ten minste één proeftarief beschikbaar. De winkel en de server kwamen in 3.784 combinaties overeen. Bij 21 overlappende zones kiest de proef één tarief tot en met 2.000 gram en het volgende vanaf 2.001 gram. Dit blijft een voorstel.
+
+De online controle in het Nederlands en Engels omvatte alle bestemmingen, zes bestellingen met volledige retour en achttien scenario’s voor punten, uitnodigingen en partnervergoeding. Deze controles gebruikten fictieve betalingen. De proef onderscheidt de standaardvergoeding en partneruitzonderingen, past de vriendenbon vóór de verzenddrempel toe en zet een beloning voor de uitnodiger na een retour op controle. De externe meetproef van 5.0 blijft afzonderlijk geregistreerd.
+
+Voor verkoop zijn bevestiging van tarieven en fiscale behandeling, dertien verzendgewichten, een vergelijking met een afgeschermde WooCommerce-kassa en controle van persoonlijke codes, actieartikelen, verzilvering en deelretouren nodig. De afgeschermde testbestanden blijven buiten GitHub. Het lokale prototype voor verzendbeheer is ongewijzigd. AS-05 en B07 blijven open.
+
 ### Centrale regie · 31 december 2026 · FinalVit 5.0 en verzendbeheer
 
 Voor #70 staat een aparte besloten proef op new.finalvit.com. De bestaande winkel, het productieportaal en hun metingen zijn niet gewijzigd. In de NL- en EN-proef met een Nederlands bezorgadres bevestigde Mollie in testmodus betaling en volledige terugbetaling. Per taal zijn in GA4 TEST DebugView via Stape negen winkelstappen teruggevonden, met één aankoop en één terugbetaling. Dit is bewijs voor de proefroute. De ontbrekende aankopen van de bestaande winkel bij #51 blijven afzonderlijk open.
