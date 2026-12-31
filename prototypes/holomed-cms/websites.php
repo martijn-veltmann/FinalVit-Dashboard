@@ -29,10 +29,10 @@ try {
  <header><a href="./" class="brand"><img src="mark.svg" alt="">HOLOMED</a><div class="trail">Eigen websites <span>/</span> <b>FinalVit</b></div><a href="./">← Assortiment en verzending</a></header>
  <main>
   <div class="bar55">
-   <div><div class="label55">FinalVit · testwinkel 5.9</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
+   <div><div class="label55">FinalVit · testwinkel 6.0</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
    <div class="site57-links">
     <a href="websites.php?site=header&amp;taal=nl" id="site57-link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M3 15h18M7 6.5h2"/></svg>Header, menu en footer</a>
-    <button id="reviews58"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.7 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6-4.9-4.7 6.7-.9z"/></svg>WebwinkelKeur</button>
+    <button id="reviews58"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.7 1.2 6.6-6.0-3.1-6.0 3.1 1.2-6.6-4.9-4.7 6.7-.9z"/></svg>WebwinkelKeur</button>
     <button id="library55" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 6-7 6 7 3-4 3 4"/><circle cx="16" cy="8" r="1"/></svg>Mediabibliotheek</button>
    </div>
   </div>
@@ -53,7 +53,7 @@ try {
  <a href="./" class="brand" title="Terug naar Assortiment"><img src="mark.svg" alt="">HOLOMED</a>
  <a id="pages55" href="websites.php">← Alle pagina’s</a>
  <div class="actions"><span id="state" role="status">Ophalen…</span><button data-action="history">Versies</button>
- <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 5.9</button></div>
+ <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 6.0</button></div>
 </header>
 <div id="feedback" aria-live="polite"></div>
 <div class="toptools">
@@ -82,10 +82,10 @@ try {
  <p>FinalVit.com · Winkel- en productbeoordelingen · Alleen lezen</p>
  <div id="state58" role="status">Verbinding controleren…</div>
  <p>Wijzig de opmaak op de <a href="websites.php?pagina=home&amp;taal=nl">startpagina</a> of bij <a href="websites.php?pagina=customer-reviews&amp;taal=nl">klantbeoordelingen</a>. Op andere pagina’s kies je <b>Blok toevoegen → Winkel → WebwinkelKeur</b>.</p>
- <section class="check59" aria-label="Productbeoordelingen">
-  <button type="button" id="index59" disabled>Productbeoordelingen controleren</button>
-  <div id="indexNote59" role="status"></div>
-  <div id="indexResult59"></div>
+ <section class="check60" aria-label="Productbeoordelingen">
+  <button type="button" id="index60" aria-controls="indexResult60" disabled>Productbeoordelingen controleren</button>
+  <div id="indexNote60" role="status"></div>
+  <div id="indexResult60" role="group" aria-label="Beoordelingen per koppeling"></div>
  </section>
  <details id="settings58">
   <summary>Openbare leessleutel instellen</summary>

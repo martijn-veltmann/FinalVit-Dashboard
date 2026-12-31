@@ -1,10 +1,10 @@
 
-#root.fv59-content>.fv59-page{max-width:none;width:100%;padding:0;background:transparent;font:inherit;line-height:1.45}
-#root.fv59-content .fv59-title-block{margin-top:0}
-#root.fv59-content [data-native=checkout]{font-size:16px;letter-spacing:normal}
-#root.fv59-content [data-native=checkout]>p{margin-bottom:22px}
-#root.fv59-content [data-native=checkout] h2{font-size:21px;margin:0}
-#root.fv59-content [data-native=checkout] h3{font-size:17px}
-#root.fv59-content [data-native=checkout] p{font:inherit;line-height:1.45}
-#root.fv59-content [data-native=checkout] .grid{min-width:0}
-#root.fv59-content .fv59-page>.fv59-block{min-width:0}
+#root.fv60-content>.fv60-page{max-width:none;width:100%;padding:0;background:transparent;font:inherit;line-height:1.45}
+#root.fv60-content .fv60-title-block{margin-top:0}
+#root.fv60-content [data-native=checkout]{font-size:16px;letter-spacing:normal}
+#root.fv60-content [data-native=checkout]>p{margin-bottom:22px}
+#root.fv60-content [data-native=checkout] h2{font-size:21px;margin:0}
+#root.fv60-content [data-native=checkout] h3{font-size:17px}
+#root.fv60-content [data-native=checkout] p{font:inherit;line-height:1.45}
+#root.fv60-content [data-native=checkout] .grid{min-width:0}
+#root.fv60-content .fv60-page>.fv60-block{min-width:0}

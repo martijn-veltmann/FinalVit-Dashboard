@@ -3,7 +3,7 @@
  const {esc}=FVBlocks;
  const el=s=>document.querySelector(s), $all=s=>[...document.querySelectorAll(s)];
  const root=el('#overview'), store=el('meta[name=store]').content, params=new URLSearchParams(location.search);
- const asset=src=>src.startsWith('/v5-9/picture.php?')?src.slice(6):new URL(src,store).href;
+ const asset=src=>src.startsWith('/v6-0/picture.php?')?src.slice(6):new URL(src,store).href;
  const kinds={home:'Startpagina',page:'Pagina',about:'Over ons',blog:'Blog',collection:'Overzicht',product:'Product',system:'Functie',checkout:'Kassa'};
  const call=async payload=>{
    const r=await fetch('cms.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
@@ -16,7 +16,7 @@
   const area=params.get('site');
   el('#site57-link').href='websites.php?site=header&taal='+lang;
   if(['header','menu','footer'].includes(area)){
-    await window.startLayout59({area,lang,asset,call,store});
+    await window.startLayout60({area,lang,asset,call,store});
     return;
   }
   const {items,alias}=await call({op:'list'}), arr=Array.isArray(items)?items:Object.values(items);
@@ -24,7 +24,7 @@
     const row=arr.find(x=>x.id===id);
     if(!row)throw Error('Deze pagina staat niet in de proefwinkel.');
     root.hidden=true;el('#studio').hidden=false;
-    await window.start59(row,lang,asset,call);
+    await window.start60(row,lang,asset,call);
     return
   }
   const weights=['home','about','page','blog','collection','product','system','checkout'];
@@ -65,18 +65,24 @@
   };
   draw();
   const connect=el('#connection58'),key=el('#key58'),save=el('#link58'),info=el('#state58'),settings=el('#settings58');
-  const check=el('#index59'),note59=el('#indexNote59'),result=el('#indexResult59');
+  const check=el('#index60'),note60=el('#indexNote60'),result=el('#indexResult60');
   const number=n=>Number(n).toLocaleString('nl-NL');
   const showIndex=report=>{
-   note59.textContent=(report.complete?'Alle beoordelingen gecontroleerd':'Gedeeltelijke controle')+
-    ' · '+number(report.scanned)+' van '+number(report.total)+' productbeoordelingen. De aantallen hieronder gelden voor de gecontroleerde beoordelingen.';
+   note60.textContent=(report.complete?'Alle beoordelingen gecontroleerd':'Gedeeltelijke controle')+
+    ' · '+number(report.scanned)+' van '+number(report.total)+' productbeoordelingen.';
+   const metric=document.createElement('strong');
+   metric.textContent=number(report.inShop)+' gekoppeld aan de proefwinkel';
+   note60.append(metric);
    const groups=[
     ['product','Gekoppeld aan producten',report.matched,'De link opent de productpagina in de editor.'],
     ['variant','Gekoppeld aan smaken',report.variants,'De proefwinkel toont deze beoordelingen zodra je de betreffende smaak kiest. De link opent het hoofdproduct.'],
-    ['unmatched','Niet eenduidig gekoppeld',report.unmatched,'Deze ID’s ontbreken of verwijzen naar meerdere producten. Alleen korte numerieke ID’s worden getoond.']
+    ['historical','Hersteld via artikelcode',report.historical,'De oude product-ID hoort bij dit artikel. Deze beoordelingen tellen mee in de proefwinkel.'],
+    ['outside','Buiten het huidige assortiment',report.outside,'Deze artikelen staan niet meer in de catalogus. Hun beoordelingen blijven bewaard bij WebwinkelKeur en tellen niet mee in de proefwinkel.'],
+    ['unmatched','Niet eenduidig gekoppeld',report.unmatched,'Deze ID’s zijn onbekend of niet eenduidig. De proefwinkel toont deze beoordelingen niet. Alleen korte numerieke ID’s worden getoond.']
    ];
    for(const [kind,title,count,hint] of groups){
     const details=document.createElement('details'),summary=document.createElement('summary');
+    details.dataset.kind=kind;
     summary.textContent=title+' ('+number(count)+')';
     details.append(summary);
     if(count){
@@ -89,16 +95,17 @@
        link.href=edit({id:row.page},row.language);
        link.textContent=row.name+' ('+row.language.toUpperCase()+')';
        ref.append(link);
-      }
+      }else if(row.name)ref.textContent=row.name;
       const code=document.createElement('small');
-      code.textContent=row.id===null?'ID afgeschermd':(kind==='variant'?'Variant-ID ':'Product-ID ')+row.id;
+      const prefix=kind==='variant'?'Variant-ID ':row.sku?'Oude product-ID ':'Product-ID ';
+      code.textContent=row.id===null?'ID afgeschermd':prefix+row.id+(row.sku?' · SKU '+row.sku:'');
       ref.append(code);
       amount.textContent=number(row.count);
       item.append(ref,amount);list.append(item);
      }
      details.append(intro,list);
     }
-    details.open=kind==='product'&&count>0;
+    details.open=count>0&&(['historical','outside','unmatched'].includes(kind)||(kind==='product'&&!report.historical&&!report.outside));
     result.append(details);
    }
   };
@@ -106,14 +113,14 @@
    if(check.disabled||save.disabled)return;
    check.disabled=save.disabled=true;
    result.replaceChildren();
-   note59.textContent='Productbeoordelingen vergelijken met het assortiment…';
+   note60.textContent='Productbeoordelingen vergelijken met het assortiment…';
    try{showIndex(await call({section:'webwinkelkeur',op:'productIndex'}))}
-   catch(e){note59.textContent=e.message}
+   catch(e){note60.textContent=e.message}
    finally{save.disabled=check.disabled=false}
   };
   const inspect=async payload=>{
    if(save.disabled)return;
-   check.disabled=true;note59.textContent='';result.replaceChildren();
+   check.disabled=true;note60.textContent='';result.replaceChildren();
    save.disabled=true;key.value='';info.textContent='Verbinding controleren…';
    try{
     const r=await call({section:'webwinkelkeur',...payload});

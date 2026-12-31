@@ -16,12 +16,12 @@ try {
     }
     require_once __DIR__ . '/storefront.php';
     tx45(static function (string $dir) use ($id): void {
-        $allowed = cmsForShop59($dir, [])['library']['images'];
+        $allowed = cmsForShop60($dir, [])['library']['images'];
         if (!isset($allowed->{$id})) {
             http_response_code(404);
             exit;
         }
-        mediaBytes59($dir, $id);
+        mediaBytes60($dir, $id);
     });
 } catch (Throwable $e) {
     http_response_code(404);

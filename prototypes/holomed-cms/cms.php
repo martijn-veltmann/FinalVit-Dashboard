@@ -51,7 +51,7 @@ try {
             }
             $base = require __DIR__ . '/content.php';
             $catalogue = require $local;
-            portalReply53(productReviewReport59($index, $catalogue, $base['items']));
+            portalReply53(productReviewReport60($index, $catalogue, $base['items']));
         }
         if ($mode === 'status' && count($post) === 2) {
             require_once __DIR__ . '/WebwinkelKeur.php';
@@ -72,7 +72,7 @@ try {
         $base = require __DIR__ . '/content.php';
         if (($post['op'] ?? null) !== 'list') {
             require_once __DIR__ . '/MediaStore.php';
-            $base['library']['images'] = mediaLibrary59($dir, $base['library']['images']);
+            $base['library']['images'] = mediaLibrary60($dir, $base['library']['images']);
         }
         $result = ($post['section'] ?? null) === 'layout'
             ? LayoutStore::request($dir, $post, $base)
@@ -88,11 +88,23 @@ try {
     portalReply53(['error' => 'De editor of de proefwinkel is tijdelijk niet bereikbaar.'], 503);
 }
 
-/** Only return reviewed catalogue IDs and counts. Keep individual reviews and raw index data private. */
-function productReviewReport59(array $index, array $catalogue, array $pages): array
+/** Return product metadata and counts only. Keep individual reviews and raw index data private. */
+function productReviewReport60(array $index, array $catalogue, array $pages): array
 {
+    // Historical WebwinkelKeur IDs are reserved. Never infer a replacement from a similar name.
+    $restored = ['10687' => 'g17946', '4946' => 'g10719'];
+    $outside = [
+        '1228' => ['name' => 'Didier Badparels', 'sku' => '798'],
+        '1243' => ['name' => 'Alkala T Tabletten', 'sku' => 'BIO-ALK-T-TAB-100'],
+    ];
     $matches = [];
+    $claims = [];
     foreach ($catalogue as $group => $product) {
+        foreach ($product['historical'] ?? [] as $oldId) {
+            if (is_string($oldId) && isset($restored[$oldId])) {
+                $claims[$oldId][] = $group;
+            }
+        }
         $page = $product['page'] ?? '';
         if (!preg_match('/\Aproduct-[0-9]+\z/', $page) || ($pages[$page]['kind'] ?? '') !== 'product') {
             continue;
@@ -112,15 +124,38 @@ function productReviewReport59(array $index, array $catalogue, array $pages): ar
     }
 
     $report = ['total' => $index['total'], 'scanned' => $index['scanned'], 'complete' => $index['complete'],
-        'matched' => 0, 'variants' => 0, 'unmatched' => 0, 'rows' => []];
+        'matched' => 0, 'variants' => 0, 'historical' => 0, 'outside' => 0, 'unmatched' => 0, 'rows' => []];
     arsort($index['counts'], SORT_NUMERIC);
     foreach ($index['counts'] as $key => $count) {
         $id = (string)$key;
         $targets = $matches[$id] ?? [];
-        if (count($targets) === 1) {
+        $row = null;
+        if (isset($restored[$id])) {
+            $group = $restored[$id];
+            $product = $catalogue[$group] ?? [];
+            $page = $product['page'] ?? '';
+            if (!$targets && ($claims[$id] ?? []) === [$group]
+                && \Holomed\Cms\WebwinkelKeur::historicalIds($group, $product, !empty($product['variants'])) === [$id]
+                && preg_match('/\Aproduct-[0-9]+\z/', $page) && ($pages[$page]['kind'] ?? '') === 'product') {
+                foreach (['nl', 'en'] as $language) {
+                    if (isset($pages[$page]['paths'][$language], $product['name'][$language])) {
+                        $row = ['kind' => 'historical', 'page' => $page, 'language' => $language,
+                            'name' => $product['name'][$language], 'sku' => $product['sku']];
+                        $report['historical'] += $count;
+                        break;
+                    }
+                }
+            }
+        } elseif (isset($outside[$id])) {
+            if (!$targets) {
+                $row = ['kind' => 'outside', 'page' => null, 'language' => null] + $outside[$id];
+                $report['outside'] += $count;
+            }
+        } elseif (count($targets) === 1) {
             $row = reset($targets);
             $report[$row['kind'] === 'product' ? 'matched' : 'variants'] += $count;
-        } else {
+        }
+        if ($row === null) {
             // Do not echo arbitrary third-party identifiers outside the catalogue.
             if (!preg_match('/\A[0-9]{1,8}\z/', $id)) {
                 $id = null;
@@ -130,5 +165,6 @@ function productReviewReport59(array $index, array $catalogue, array $pages): ar
         }
         $report['rows'][] = $row + compact('id', 'count');
     }
+    $report['inShop'] = $report['matched'] + $report['variants'] + $report['historical'];
     return $report;
 }

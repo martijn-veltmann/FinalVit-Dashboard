@@ -14,8 +14,8 @@ use Throwable;
 final class InvitationTrial
 {
     public const DELAY_DAYS = 7;
-    private const MAILBOX = 'finalvit-59@example.invalid';
-    private const STORE = 'https://new.finalvit.com/v5-9';
+    private const MAILBOX = 'finalvit-60@example.invalid';
+    private const STORE = 'https://new.finalvit.com/v6-0';
 
     private static function eligible(array $order): bool
     {

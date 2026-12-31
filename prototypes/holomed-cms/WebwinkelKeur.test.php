@@ -84,7 +84,7 @@ if (!mkdir($dir, 0700)) {
     throw new RuntimeException('Geen tijdelijke map');
 }
 $dir = realpath($dir);
-$cache = $dir . '/webwinkelkeur-59.json';
+$cache = $dir . '/webwinkelkeur-60.json';
 $key = 'SYNTHETIC_58_EXAMPLE';
 $fail = null;
 $summary = ['status' => 'success', 'data' => ['scale' => 10, 'amount' => 100, 'rating_average' => 8.67,
@@ -273,6 +273,18 @@ try {
     $check(WebwinkelKeur::productPair($dir, ['nl' => '0012', 'en' => '12'])['count'] === 3,
         'Onbekend nummer levert geen extra beoordeling op');
     $check(WebwinkelKeur::productPair($dir, ['nl' => '0012']) === null, 'Alleen een volledig paar');
+    $capsules = ['page' => 'product-10684', 'historical' => ['10687'], 'sku' => 'GPR-FCLO-ORA-CAP-120',
+        'variants' => ['nl' => '18057', 'en' => '17946'], 'reviewIds' => ['nl' => '18049', 'en' => '10684']];
+    $powder = ['page' => 'product-10719', 'historical' => ['4946'], 'sku' => 'ECO-PEC-C-POW-454GR',
+        'variants' => [], 'reviewIds' => ['nl' => '18230', 'en' => '10719']];
+    $check(WebwinkelKeur::historicalIds('g17946', $capsules, true) === ['10687'], 'Orange capsules');
+    $check(WebwinkelKeur::historicalIds('g10719', $powder, false) === ['4946'], 'Pectin 454 g');
+    $check(!WebwinkelKeur::historicalIds('g17946', $capsules, false), 'Never mix flavours into the parent');
+    $check(!WebwinkelKeur::historicalIds('g17945', $capsules, true), 'Neutral is a different product');
+    foreach ([['sku' => ''], ['historical' => ['1243']], ['historical' => ['1228']], ['page' => 'product-10684'],
+        ['historical' => ['4946', '4946']], ['reviewIds' => ['en' => '10719', 'nl' => '17946']]] as $bad) {
+        $check(!WebwinkelKeur::historicalIds('g10719', $bad + $powder, false), 'Reject mismatched history');
+    }
     $now += 899;
     $check(WebwinkelKeur::product($dir, '0012') === $product, 'Product nog actueel');
     $fail = 'network';
@@ -316,7 +328,7 @@ try {
     $productPages = [0 => ['total' => 0, 'product_reviews' => []]];
     $check(WebwinkelKeur::productIndex($dir) === ['counts' => [], 'total' => 0, 'scanned' => 0, 'complete' => true],
         'Nieuwe verbinding ververst de index');
-    $files = glob($dir . '/wwk-59-*.json');
+    $files = glob($dir . '/wwk-60-*.json');
     $check(count($files) > 5, 'Gescheiden productbestanden');
     foreach ($files as $file) {
         $contents = file_get_contents($file);

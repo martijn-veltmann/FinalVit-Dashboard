@@ -40,7 +40,7 @@ expectTrial(InvitationTrial::summary($shipped) === null, 'No invented job');
 
 foreach (['nl', 'en'] as $lang) {
     $order = ['lang' => $lang] + $shipped;
-    InvitationTrial::schedule($order, 'FV-19001', $now, $catalog, $map);
+    InvitationTrial::schedule($order, 'FV-20001', $now, $catalog, $map);
     $due = $now + 7 * 86400;
     expectTrial(InvitationTrial::summary($order) === [
         'status' => 'scheduled', 'language' => $lang, 'delay' => 7, 'dueAt' => $due,
@@ -48,10 +48,10 @@ foreach (['nl', 'en'] as $lang) {
     ], 'Tester sees only the operational summary');
     $path = $lang === 'nl' ? '/nl/product/olie/' : '/product/oil/';
     expectTrial($order['invitation']['body'] === [
-        'email' => 'finalvit-59@example.invalid', 'order' => 'FV-19001', 'language' => $lang, 'delay' => 0,
+        'email' => 'finalvit-60@example.invalid', 'order' => 'FV-20001', 'language' => $lang, 'delay' => 0,
         'order_data' => ['products' => [[
             'id' => $mapping['reviewIds'][$lang], 'name' => $lang === 'nl' ? 'Olie' : 'Oil',
-            'url' => 'https://new.finalvit.com/v5-9' . $path,
+            'url' => 'https://new.finalvit.com/v6-0' . $path,
         ]]],
     ], 'Localized order, no customer fields, one product per parent');
     $before = $order;
@@ -72,7 +72,7 @@ foreach (['nl', 'en'] as $lang) {
         $closed = $copy;
         InvitationTrial::simulate($copy, $due + 1);
         InvitationTrial::cancel($copy);
-        InvitationTrial::schedule($copy, 'FV-19001', $now, $catalog, $map);
+        InvitationTrial::schedule($copy, 'FV-20001', $now, $catalog, $map);
         expectTrial($copy === $closed, 'Closed job is never sent twice');
     }
     foreach (['email' => 'unexpected@example.invalid', 'language' => 'de', 'delay' => 7] as $key => $value) {
@@ -92,7 +92,7 @@ foreach ([
     ['state' => 'returned'], ['refundStatus' => 'pending'], ['lang' => 'fr'], ['method' => 'mollie'], ['source' => 'poll'],
 ] as $change) {
     $order = $change + $shipped;
-    InvitationTrial::schedule($order, 'FV-19001', $now, $catalog, $map);
+    InvitationTrial::schedule($order, 'FV-20001', $now, $catalog, $map);
     expectTrial(!isset($order['invitation']), 'Ineligible shipment');
     $copy = $change + $before;
     InvitationTrial::simulate($copy, $due);
@@ -101,7 +101,7 @@ foreach ([
 
 foreach ([0, 3, 14] as $delay) {
     $order = $shipped;
-    InvitationTrial::schedule($order, 'FV-19001', $now, $catalog, $map, $delay);
+    InvitationTrial::schedule($order, 'FV-20001', $now, $catalog, $map, $delay);
     $due = $now + $delay * 86400;
     expectTrial($order['invitation']['dueAt'] === $due && $order['invitation']['body']['delay'] === 0, 'One local delay');
     InvitationTrial::simulate($order, $due);
@@ -114,10 +114,10 @@ foreach ([
     $bad = $map;
     $bad['g102'][$key]['nl'] = $value;
     $order = $shipped;
-    InvitationTrial::schedule($order, 'FV-19001', $now, $catalog, $bad);
+    InvitationTrial::schedule($order, 'FV-20001', $now, $catalog, $bad);
     expectTrial($order['invitation']['status'] === 'blocked' && !isset($order['invitation']['body']), 'No partial product list');
 }
-foreach ([['FV-19001', -1, $map], ['FV-19001', 91, $map], ['token', 7, $map], ['FV-19001', 7, []]] as [$number, $delay, $table]) {
+foreach ([['FV-20001', -1, $map], ['FV-20001', 91, $map], ['token', 7, $map], ['FV-20001', 7, []]] as [$number, $delay, $table]) {
     $order = $shipped;
     InvitationTrial::schedule($order, $number, $now, $catalog, $table, $delay);
     expectTrial($order === $shipped + ['invitation' => ['status' => 'blocked', 'language' => 'nl']], 'Block only invitation');

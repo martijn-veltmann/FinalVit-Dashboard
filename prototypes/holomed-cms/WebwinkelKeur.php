@@ -8,7 +8,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * FinalVit 5.9. The caller authenticates the visitor or administrator, chooses
+ * FinalVit 6.0. The caller authenticates the visitor or administrator, chooses
  * the private trial directory and releases any shop lock before calling us.
  */
 final class WebwinkelKeur
@@ -17,8 +17,8 @@ final class WebwinkelKeur
     private const SHOP = 1208183;
     private const TTL = 900;
     private const MAX_BYTES = 524288;
-    private const FILE = '/webwinkelkeur-59.json';
-    private const GUARD = '/webwinkelkeur-59.lock';
+    private const FILE = '/webwinkelkeur-60.json';
+    private const GUARD = '/webwinkelkeur-60.lock';
 
     private static function code(mixed $code): bool
     {
@@ -324,7 +324,7 @@ final class WebwinkelKeur
     /** No waiting for another refresh, no shared locks with orders, and no credentials in product files. */
     private static function cachedProduct(string $dir, ?string $id): ?array
     {
-        $suffix = '/wwk-59-' . ($id === null ? 'index' : 'product-' . hash('sha256', $id));
+        $suffix = '/wwk-60-' . ($id === null ? 'index' : 'product-' . hash('sha256', $id));
         $file = $suffix . '.json';
         return self::locked($dir, static function () use ($dir, $file, $id): ?array {
             $state = self::load($dir);
@@ -359,8 +359,38 @@ final class WebwinkelKeur
         }
     }
 
-    /** Only the two verified Woo parent IDs of one translated product are eligible. */
+    /** Exact historical matches are read-only and can never change the invitation target. */
+    public static function historicalIds(string $key, array $entry, bool $variant): array
+    {
+        $allowed = match ($key) {
+            'g10719' => ['4946', 'ECO-PEC-C-POW-454GR', false, '18230', '10719', 'product-10719'],
+            'g17946' => ['10687', 'GPR-FCLO-ORA-CAP-120', true, '18057', '17946', 'product-10684'],
+            default => null,
+        };
+        if (!$allowed) {
+            return [];
+        }
+        [$id, $sku, $isVariant, $nl, $en, $page] = $allowed;
+        $pair = $entry[$variant ? 'variants' : 'reviewIds'] ?? [];
+        return $isVariant === $variant && !empty($entry['variants']) === $variant
+            && ($entry['page'] ?? null) === $page && ($entry['sku'] ?? null) === $sku
+            && ($pair['nl'] ?? null) === $nl && ($pair['en'] ?? null) === $en
+            && ($entry['historical'] ?? []) === [$id] ? [$id] : [];
+    }
+
+    public static function catalogueProduct(string $dir, string $key, array $entry, bool $variant): ?array
+    {
+        $ids = $entry[$variant ? 'variants' : 'reviewIds'] ?? [];
+        return self::combine($dir, $ids, self::historicalIds($key, $entry, $variant));
+    }
+
+    /** Two language IDs represent a single sellable item. */
     public static function productPair(string $dir, array $ids): ?array
+    {
+        return self::combine($dir, $ids, []);
+    }
+
+    private static function combine(string $dir, array $ids, array $historical): ?array
     {
         if (!isset($ids['nl'], $ids['en']) || count($ids) !== 2 ||
             !is_string($ids['nl']) || !is_string($ids['en'])) {
@@ -370,7 +400,7 @@ final class WebwinkelKeur
         $count = 0;
         $weighted = 0.0;
         $texts = [];
-        foreach (array_unique([$ids['nl'], $ids['en']]) as $id) {
+        foreach (array_unique([$ids['nl'], $ids['en'], ...$historical]) as $id) {
             if (($index['complete'] ?? false) && !isset($index['counts'][$id])) {
                 continue;
             }

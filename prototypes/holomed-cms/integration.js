@@ -3,7 +3,7 @@
 // are moved into named positions. Editorial data never supplies HTML or selectors.
 (()=>{
  const lookup=(cms,path)=>{
-   const map=window.FVMap59, key=map?.aliases?.[path]||path;
+   const map=window.FVMap60, key=map?.aliases?.[path]||path;
    return cms?.routes?.[key]||map?.pages?.[key]
  };
  function metadata(page){
@@ -14,7 +14,7 @@
  const source={
    gallery:'.elementor-widget-woocommerce-product-images',
    product:'.elementor-widget-woocommerce-product-price,.elementor-widget-woocommerce-product-add-to-cart,.staffel-box,.fv45-availability',
-   facts:'.fv59-facts-wrap,.fv59-b6',
+   facts:'.fv60-facts-wrap,.fv60-b6',
    catalog:'.elementor-widget-wc-archive-products',
    featured:'.elementor-widget-loop-grid,.elementor-widget-woocommerce-products',
    posts:'.elementor-widget-posts',
@@ -28,9 +28,9 @@
    account:'.j-surface,.elementor-widget-woocommerce-my-account',
  };
  function env(cms,lang){
-   const base=window.FVMap59?.library;
+   const base=window.FVMap60?.library;
    const library={images:{...base?.images,...cms?.library?.images},products:{...base?.products,...cms?.library?.products}};
-   return {lang,library,asset:src=>src,base:'/v5-9',flags:cms?.flags};
+   return {lang,library,asset:src=>src,base:'/v6-0',flags:cms?.flags};
  }
  function collect(root,key){
    if(key==='reviews')return [document.createElement('div')];
@@ -45,13 +45,13 @@
    if(!root.querySelector('[data-wwk]'))return;
    if(!currentRequest){
      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),11000);
-     currentRequest=fetch('/v5-9/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-       headers:{'X-FV59':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang}),signal:controller.signal})
+     currentRequest=fetch('/v6-0/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+       headers:{'X-FV60':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang}),signal:controller.signal})
        .then(r=>r.ok?r.json():null).then(d=>d?.source??null).catch(()=>null)
        .finally(()=>{clearTimeout(timer);currentRequest=null});
    }
    const data=await currentRequest;
-   if(root.isConnected)window.FVReviews59.hydrate(root,data,lang);
+   if(root.isConnected)window.FVReviews60.hydrate(root,data,lang);
  }
  function productReviews(article,id,lang){
    const host=article.querySelector('[data-native="reviews"]');
@@ -65,7 +65,7 @@
      active?.abort();
      const controller=active=new AbortController();
      const taste=select?.value||'';
-     article.querySelector('.fv59-rating-link')?.remove();
+     article.querySelector('.fv60-rating-link')?.remove();
      section.hidden=true;host.replaceChildren();
      note.textContent='';
      if(select&&!taste){
@@ -74,11 +74,11 @@
      }
      const timer=setTimeout(()=>controller.abort(),14500);
      try{
-       const r=await fetch('/v5-9/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-         headers:{'X-FV59':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang,product:id,...(taste?{taste}:{})}),signal:controller.signal});
+       const r=await fetch('/v6-0/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+         headers:{'X-FV60':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang,product:id,...(taste?{taste}:{})}),signal:controller.signal});
        const data=r.ok?await r.json():null;
        if(controller!==active||!article.isConnected||controller.signal.aborted)return;
-       window.FVReviews59.hydrateProduct(article,host,data?.source,lang);
+       window.FVReviews60.hydrateProduct(article,host,data?.source,lang);
        if(select&&data?.source?.count===0)note.textContent=lang==='nl'?'Voor deze smaak zijn er nog geen beoordelingen.':'This flavour has no reviews yet.';
        if(select&&host.querySelector('h2')){
          const name=select.selectedOptions[0].textContent.split(' · ')[0].trim();
@@ -125,12 +125,12 @@
      }
    }
    root.dataset.kind=kind;root.dataset.revision=String(route.revision);
-   root.classList.add('fv59-content');
+   root.classList.add('fv60-content');
    if(kind==='product'){
      const list=[...article.children],g=list.findIndex(e=>e.dataset.feature==='gallery'),p=list.findIndex(e=>e.dataset.feature==='product');
      if(g>=0&&p>g&&p-g<7){
-       const group=document.createElement('div');group.className='fv59-offer';
-       const copy=document.createElement('div');copy.className='fv59-order-info';
+       const group=document.createElement('div');group.className='fv60-offer';
+       const copy=document.createElement('div');copy.className='fv60-order-info';
        list[g].before(group);group.append(list[g],copy);copy.append(...list.slice(g+1,p+1));
      }
    }

@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 6.0
+
+**Zelf testen.** Open de [proefwinkel](https://new.finalvit.com/v6-0/) met het persoonlijke startbestand. Controleer in beide talen PectaSol 454 g (acht beoordelingen, 4,8 op 5) en de gefermenteerde levertraancapsules in de smaak sinaasappel (één beoordeling, 4 op 5). Wissel van smaak en controleer de [verdeling in Holomed](https://mijn.finalvit.com/proef-60/websites.php?webwinkelkeur=1).
+
+**Alle vier oude nummers zijn geïdentificeerd.** De productreviews van FinalVit in WebwinkelKeur bevestigen aan de hand van de unieke review, productnaam en artikelcode de relatie van 4946 met PectaSol 454 g en 10687 met de sinaasappelcapsules van 120 stuks. De nummers 1228 en 1243 horen bij Didier Badparels en Alkala T Tabletten. Beide staan buiten het huidige assortiment en blijven apart in de beheercontrole. Bij alle 106 keuzes in beide talen zijn 49 beoordelingen aan 27 keuzes gekoppeld. De telling in beheer is 37 reguliere, 10 smaakgebonden, 2 herstelde en 2 buiten het assortiment. Er zijn geen onbekende nummers meer.
+
+**Uitnodigingen.** De twee historische nummers zijn uitsluitend voor het ophalen van reviews. Een proefuitnodiging gebruikt altijd het huidige artikelnummer en de besteltaal. Per taal zijn simulatie, vroege retour en annulering gecontroleerd. De winkel verstuurt geen mail. Houd de afzonderlijke ontvangstproef via WebwinkelKeur gescheiden van automatische verzending bij orders. Verifieer vóór ingebruikname ook de verzendtermijn en uitsluiting van dubbele uitnodigingen uit het bestaande kanaal. De livewinkel en eerdere proeven blijven ongewijzigd.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.9
 
 **Zelf testen.** Open de [proefwinkel](https://new.finalvit.com/v5-9/) met het persoonlijke startbestand. PectaSol 454 g heeft bij controle zeven beoordelingen, gemiddeld 4,7 op 5. Kies bij de levertraan met boterolie in gelvorm eerst chocolade en daarna kaneel. Het blok toont per smaak de eigen ervaringen. Controleer de [koppeling in Holomed](https://mijn.finalvit.com/proef-59/websites.php?webwinkelkeur=1) via **Productbeoordelingen controleren**. De editor laat per product en taal het vaste blok verplaatsen.

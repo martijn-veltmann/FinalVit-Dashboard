@@ -9,17 +9,17 @@ require_once __DIR__ . '/LayoutStore.php';
 require_once __DIR__ . '/MediaStore.php';
 
 /** Called only inside the authenticated test shop's shared transaction. */
-function cmsForShop59(string $dir, array $catalog): array
+function cmsForShop60(string $dir, array $catalog): array
 {
     $base = require __DIR__ . '/content.php';
     if (!isset($base['layout'])) {
         throw new RuntimeException('Missing site settings');
     }
-    $base['library']['images'] = mediaLibrary59($dir, $base['library']['images']);
-    return cmsProjection59($dir, $catalog, $base);
+    $base['library']['images'] = mediaLibrary60($dir, $base['library']['images']);
+    return cmsProjection60($dir, $catalog, $base);
 }
 
-function cmsProjection59(string $dir, array $catalog, array $base): array
+function cmsProjection60(string $dir, array $catalog, array $base): array
 {
     $routes = Cms::published($dir, $base);
     $images = $products = [];
