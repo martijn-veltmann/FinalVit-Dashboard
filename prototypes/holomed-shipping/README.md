@@ -1,5 +1,16 @@
 # Holomed · verzendzones per verkoopkanaal
 
+## Proef 5.3 voor het centrale assortiment
+
+Naast de eerdere lokale ontwerpproef bevat deze map de gedeelde rekenregels en de geïsoleerde proefweergave voor de beheerder. De online proef vergt een afzonderlijk samengestelde map onder de bestaande Holomed-aanmelding. Deze bronmap is geen zelfstandig installatiepakket. De portaalversie, portaalnavigatie en productiedatabase blijven intact.
+
+- `Assortment.php` koppelt grammen en bron aan een verkoopeenheid in één organisatie. Gewicht is onafhankelijk van kanaal of taal. Een samengesteld pakket krijgt een eigen meting. In de prijsproef worden de tarieven van FinalVit per land gewijzigd. Grenzen zijn inclusief, de laatste vervoersgrens ligt vast. De ondergrens van de volgende band is steeds één gram hoger. Een tariefwijziging kan de btw-indeling of de leverbaarheid van een geblokkeerd land niet wijzigen.
+- De portaladapter verifieert de bestaande beheerderssessie, herkomst, formulierbeveiliging, configuratie en de bijbehorende versie van de winkel. De server leest de referentiegegevens. Een concept kan worden gewijzigd, verworpen of vrijgegeven. Publicatie en herstel verhogen het revisienummer. Het slot is gedeeld met de ordercontrole. Een oude aanvraag kan daardoor geen bestelling plaatsen tegen een gewijzigde publicatie. Het orderbedrag en de btw-uitsplitsing blijven onderdeel van de bestaande proeforder.
+- Test met `php prototypes/holomed-shipping/Assortment.test.php` onder PHP 8.3. De 97 controles gebruiken uitsluitend synthetische gegevens. Het testscenario combineert drie kanalen, meerdere verkoopeenheden, overlappende wijzigingen en herstel. De werkelijke koppeling is uitsluitend voor de testwinkel.
+- Referentiegegevens, gegenereerde instellingen, bestelinformatie en toegangsgegevens horen buiten Git. Bewaar het gedeelde proefbestand buiten de webmappen. De adapter vereist de bestaande portaalfuncties voor identificatie. Beperk schrijven tot de proefomgeving. In productie zijn centrale identificatie van verkoopartikelen, afzonderlijke rechten, herleidbaarheid per beheerder, een publicatiecontract per verkoopaccount en transport naar een andere host nog nodig. Neem gegevens uit deze proef nooit automatisch over in de productiecatalogus.
+
+## Lokale ontwerpproef voor geavanceerde regels
+
 Deze lokale ontwerpversie hoort bij #57 en #70. Er is geen portaalroute, online API, schrijfrecht of automatische uitrol. De meegeleverde tarieven zijn verzonnen. De afzonderlijke proef voor de eigenaar gebruikt een geanonimiseerde selectie van instellingen buiten Git en buiten het webpad.
 
 ## Lokaal proberen
