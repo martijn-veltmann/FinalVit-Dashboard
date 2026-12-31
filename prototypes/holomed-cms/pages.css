@@ -45,7 +45,7 @@
 @media(max-width:510px){#overview header .brand{font-size:0}#overview .brand img{width:36px}.tools55 select{width:100%}}
 #reviews58{padding:13px 15px;gap:8px;font-size:14px}
 #reviews58 svg{width:20px;height:20px;fill:none;stroke:var(--teal);stroke-width:1.75;stroke-linejoin:round}
-#connection58{width:min(490px,94vw);padding:clamp(16px,4vw,27px)}
+#connection58{width:min(640px,94vw);max-height:90vh;overflow:auto;padding:clamp(16px,4vw,27px)}
 #connection58 h2{font-size:21px}
 #connection58 p{margin:14px 0}
 #state58{background:var(--canvas);padding:16px;border:1px solid var(--line);border-radius:11px;font-size:14px;line-height:1.6}
@@ -55,3 +55,14 @@
 #connection58 input{margin:7px 0 15px;width:100%;-webkit-text-security:disc}
 #connection58 label{font-size:14px;font-weight:600}
 @media(max-width:680px){#reviews58{width:100%;justify-content:center}}
+
+#connection58 .check59{margin:18px 0;font-size:14px;line-height:1.55}
+#index59{white-space:normal;height:auto;max-width:100%}
+#indexNote59:not(:empty){margin-top:12px;color:var(--muted)}
+#connection58 #indexResult59 details{margin-top:12px;padding-top:12px}
+#connection58 #indexResult59 p{margin:8px 0;font-size:13px;color:var(--muted)}
+#indexResult59 ul{list-style:none;padding:0;margin:0;max-height:32vh;overflow:auto}
+#indexResult59 li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--canvas)}
+#indexResult59 li span{min-width:0;overflow-wrap:anywhere}
+#indexResult59 li small{display:block;color:var(--muted);font-size:13px}
+#indexResult59 li b{font-variant-numeric:tabular-nums}

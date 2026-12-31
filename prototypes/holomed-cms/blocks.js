@@ -28,7 +28,7 @@
     return '<tr>'+Array.from({length:columns},(_,c)=>'<'+tag+(head?' scope="col"':'')+'>'+esc(row[c])+'</'+tag+'>').join('')+'</tr>';
    };
    const head=b.header?'<thead>'+rowMarkup(b.rows[0],true)+'</thead>':'';
-   return '<div class="fv58-grid" role="region" aria-label="'+(env.lang==='nl'?'Tabel':'Table')+'" tabindex="0"><table>'+head+
+   return '<div class="fv59-grid" role="region" aria-label="'+(env.lang==='nl'?'Tabel':'Table')+'" tabindex="0"><table>'+head+
      '<tbody>'+b.rows.slice(b.header?1:0).map(row=>rowMarkup(row)).join('')+'</tbody></table></div>'
  }
  // Keep the profile link available even when the API is unavailable. The editor
@@ -41,11 +41,11 @@
   if(env.edit){
    const mode=nl?{cards:'Kaarten',list:'Lijst',score:'Alleen winkelscore'}:{cards:'Cards',list:'List',score:'Shop rating only'};
    const qty=view==='score'?'':nl?' · maximaal '+limit+(limit===1?' beoordeling':' beoordelingen'):' · up to '+limit+(limit===1?' review':' reviews');
-   return '<div class="fv58-wwk" data-wwk-preview><div class="wwk58-preview">WebwinkelKeur · '+mode[view]+qty+'</div>'+heading+
+   return '<div class="fv59-wwk" data-wwk-preview><div class="wwk58-preview">WebwinkelKeur · '+mode[view]+qty+'</div>'+heading+
      '<p>'+(nl?'De testwinkel toont de beschikbare beoordelingen van WebwinkelKeur.':'The test shop displays available reviews from WebwinkelKeur.')+'</p></div>';
   }
   const url=nl?'https://www.webwinkelkeur.nl/webshop/FinalVit-com_1208183':'https://www.valuedshops.com/webshop/FinalVit-com_1208183';
-  return '<div class="fv58-wwk" data-wwk data-view="'+view+'" data-limit="'+limit+'">'+
+  return '<div class="fv59-wwk" data-wwk data-view="'+view+'" data-limit="'+limit+'">'+
     '<div class="wwk58-head"><div class="wwk58-label">'+heading+
     '<a data-wwk-profile href="'+url+'" rel="noopener noreferrer" target="_blank">'+
     (nl?'Alle beoordelingen op WebwinkelKeur':'All reviews on ValuedShops')+' <span aria-hidden="true">↗</span></a></div>'+
@@ -92,50 +92,74 @@
    if(cards.length){items.innerHTML=cards.join('');items.hidden=false}
   }
  }
- window.FVReviews58=Object.freeze({hydrate});
+ function hydrateProduct(root,host,data,lang){
+  const {score,count,reviews}=data||{};
+  if(!Number.isFinite(score)||score<1||score>5||!Number.isSafeInteger(count)||count<=0||!Array.isArray(reviews))return;
+  const nl=lang==='nl',locale=nl?'nl-NL':'en-GB';
+  const heading=nl?'Productbeoordelingen':'Product reviews';
+  const amount=count.toLocaleString(locale)+' '+(nl?(count===1?'beoordeling':'beoordelingen'):(count===1?'review':'reviews'));
+  const average=score.toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1});
+  const cards=reviews.slice(0,Math.min(6,count)).map(r=>reviewCard(r,lang,locale)).join('');
+  host.innerHTML='<div class="fv59-wwk" data-wwk-product data-view="list"><div class="wwk58-head">'+
+   '<div class="wwk58-label"><h2 tabindex="-1">'+heading+'</h2><span>'+(nl?'Via WebwinkelKeur':'Via WebwinkelKeur · ValuedShops')+'</span></div>'+
+   '<div class="wwk58-total"><span class="wwk58-average"><strong data-product-score>'+esc(average)+'</strong> / 5</span>'+
+   '<span class="wwk58-counts"><b data-product-count>'+esc(amount)+'</b></span></div></div>'+
+   (cards?'<div class="wwk58-items" role="list">'+cards+'</div>':'')+'</div>';
+  host.closest('section').hidden=false;
+  const jump=document.createElement('button');
+  jump.type='button';jump.className='fv59-rating-link';
+  jump.innerHTML='<span aria-hidden="true">★</span> '+esc(average)+' / 5 <u>'+esc(amount)+'</u>';
+  jump.setAttribute('aria-label',heading+' · '+average+' / 5 · '+amount);
+  jump.addEventListener('click',()=>{
+   const title=host.querySelector('h2');
+   title.focus({preventScroll:true});title.scrollIntoView({block:'center'});
+  });
+  root.querySelector('h1')?.after(jump);
+ }
+ window.FVReviews59=Object.freeze({hydrate,hydrateProduct});
  function block(b,env){
   const {library,lang,asset}=env,nl=lang==='nl',photo=(src,alt)=>src?'<img loading="lazy" decoding="async" src="'+esc(asset(src))+'" alt="'+esc(alt)+'">':'';
   const picture=()=>photo(library.images[b.image]?.src,b.alt);
-  const rich=()=>'<div class="fv58-copy">'+node(b.doc,env)+'</div>';
+  const rich=()=>'<div class="fv59-copy">'+node(b.doc,env)+'</div>';
   const heading=v=>'<h2>'+esc(v)+'</h2>';
-  const copy=v=>'<p class="fv58-plain">'+esc(v)+'</p>';
+  const copy=v=>'<p class="fv59-plain">'+esc(v)+'</p>';
   const cta=item=>item.label?block({...item,type:'button'},env):'';
-  const theme=' fv58-'+esc(b.tone);
+  const theme=' fv59-'+esc(b.tone);
   switch(b.type){
    case 'title':return '<h1>'+esc(env.title)+'</h1>';
    case 'webwinkelkeur':return reviewsBlock(b,env);
    case 'native':return env.edit&&env.nativePreview?env.nativePreview(b):'<div data-native="'+esc(b.key)+'"></div>';
    case 'table':return table(b,env);
    case 'heading':return heading(b.heading);
-   case 'hero':return '<div class="fv58-hero'+theme+'"><div>'+heading(b.heading)+copy(b.text)+cta(b)+'</div>'+picture()+'</div>';
-   case 'banner':return '<div class="fv58-banner'+theme+'"><div>'+heading(b.heading)+copy(b.text)+'</div>'+cta(b)+'</div>';
-   case 'split':return '<div class="fv58-split fv58-'+esc(b.side)+'">'+picture()+'<div>'+heading(b.heading)+rich()+'</div></div>';
-   case 'note':return '<div class="fv58-note'+theme+'">'+heading(b.heading)+copy(b.text)+'</div>';
-   case 'columns':return '<div class="fv58-columns"><div>'+heading(b.heading)+copy(b.text)+'</div><div>'+heading(b.second)+copy(b.body)+'</div></div>';
-   case 'cards':return heading(b.heading)+'<div class="fv58-cards">'+b.items.map(v=>'<div><h3>'+esc(v.heading)+'</h3>'+copy(v.text)+cta(v)+'</div>').join('')+'</div>';
-   case 'gallery':return '<div class="fv58-gallery">'+b.items.map(v=>block({...v,type:'image'},env)).join('')+'</div>';
-   case 'products':return heading(b.heading)+'<div class="fv58-products">'+b.items.map(v=>block({...v,type:'product'},env)).join('')+'</div>';
-   case 'faq':return heading(b.heading)+b.items.map(v=>'<details class="fv58-question"><summary>'+esc(v.heading)+'</summary>'+copy(v.text)+'</details>').join('');
-   case 'divider':return '<div class="fv58-divider fv58-'+esc(b.space)+'" role="separator"></div>';
+   case 'hero':return '<div class="fv59-hero'+theme+'"><div>'+heading(b.heading)+copy(b.text)+cta(b)+'</div>'+picture()+'</div>';
+   case 'banner':return '<div class="fv59-banner'+theme+'"><div>'+heading(b.heading)+copy(b.text)+'</div>'+cta(b)+'</div>';
+   case 'split':return '<div class="fv59-split fv59-'+esc(b.side)+'">'+picture()+'<div>'+heading(b.heading)+rich()+'</div></div>';
+   case 'note':return '<div class="fv59-note'+theme+'">'+heading(b.heading)+copy(b.text)+'</div>';
+   case 'columns':return '<div class="fv59-columns"><div>'+heading(b.heading)+copy(b.text)+'</div><div>'+heading(b.second)+copy(b.body)+'</div></div>';
+   case 'cards':return heading(b.heading)+'<div class="fv59-cards">'+b.items.map(v=>'<div><h3>'+esc(v.heading)+'</h3>'+copy(v.text)+cta(v)+'</div>').join('')+'</div>';
+   case 'gallery':return '<div class="fv59-gallery">'+b.items.map(v=>block({...v,type:'image'},env)).join('')+'</div>';
+   case 'products':return heading(b.heading)+'<div class="fv59-products">'+b.items.map(v=>block({...v,type:'product'},env)).join('')+'</div>';
+   case 'faq':return heading(b.heading)+b.items.map(v=>'<details class="fv59-question"><summary>'+esc(v.heading)+'</summary>'+copy(v.text)+'</details>').join('');
+   case 'divider':return '<div class="fv59-divider fv59-'+esc(b.space)+'" role="separator"></div>';
    case 'image':return '<figure>'+picture()+(b.caption?'<figcaption>'+esc(b.caption)+'</figcaption>':'')+'</figure>';
-   case 'profile':return '<div class="fv58-profile">'+picture()+'<div><h2>'+esc(b.heading)+'</h2>'+rich()+'</div></div>';
+   case 'profile':return '<div class="fv59-profile">'+picture()+'<div><h2>'+esc(b.heading)+'</h2>'+rich()+'</div></div>';
    case 'text':return rich();
    case 'quote':return '<blockquote>'+esc(b.text)+'</blockquote>';
-   case 'button':return '<a class="fv58-cta" href="'+href(env,b.href)+'">'+esc(b.label)+' <span aria-hidden="true">→</span></a>';
+   case 'button':return '<a class="fv59-cta" href="'+href(env,b.href)+'">'+esc(b.label)+' <span aria-hidden="true">→</span></a>';
    case 'product':{
     const p=library.products[b.group];
     if(!p||p.review||!Number.isSafeInteger(p.cents))return '';
     const price=new Intl.NumberFormat(nl?'nl-NL':'en-IE',{style:'currency',currency:'EUR'}).format(p.cents/100);
     const stock=env.flags?.[b.group]===true?(nl?'Op voorraad':'In stock'):env.flags?.[b.group]===false?(nl?'Tijdelijk uitverkocht':'Out of stock'):env.edit?'Beschikbaarheid via de winkel':'';
-    return '<div class="fv58-product">'+photo(p.pic,p.name[lang])+'<div><h3>'+esc(p.name[lang])+'</h3><div class="fv58-price">'+esc(price)+' <small>'+esc(stock)+'</small></div><a class="fv58-cta" href="'+href(env,p.paths[lang])+'">'+(nl?'Bekijk product':'View product')+' <span aria-hidden="true">→</span></a></div></div>'
+    return '<div class="fv59-product">'+photo(p.pic,p.name[lang])+'<div><h3>'+esc(p.name[lang])+'</h3><div class="fv59-price">'+esc(price)+' <small>'+esc(stock)+'</small></div><a class="fv59-cta" href="'+href(env,p.paths[lang])+'">'+(nl?'Bekijk product':'View product')+' <span aria-hidden="true">→</span></a></div></div>'
    }
    default:return ''
   }
  }
  function render(page,env){
   const context={...env,title:page.title};
-  const blocks=page.blocks.map(b=>'<section class="fv58-block fv58-'+esc(b.type)+'-block" data-bid="'+esc(b.id)+'">'+block(b,context)+'</section>').join('');
-  return '<article class="fv58-page" lang="'+esc(env.lang)+'">'+blocks+'</article>'
+  const blocks=page.blocks.map(b=>'<section class="fv59-block fv59-'+esc(b.type)+'-block" data-bid="'+esc(b.id)+'">'+block(b,context)+'</section>').join('');
+  return '<article class="fv59-page" lang="'+esc(env.lang)+'">'+blocks+'</article>'
  }
  window.FVBlocks=Object.freeze({esc,block,render,node});
 })();

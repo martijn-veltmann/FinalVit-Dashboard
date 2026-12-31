@@ -1,5 +1,5 @@
 'use strict';
-window.startLayout58 = async ({area,lang,asset,call,store}) => {
+window.startLayout59 = async ({area,lang,asset,call,store}) => {
 
   const {esc}=FVBlocks;
   const titles={header:'Header',menu:'Menu',footer:'Footer'};
@@ -32,7 +32,7 @@ window.startLayout58 = async ({area,lang,asset,call,store}) => {
         <span id="site-status" role="status"></span>
         <button data-op="history">Versies</button>
         <button data-op="save" disabled>Bewaar concept</button>
-        <button data-op="publish" class="primary" disabled>Vrijgeven in 5.8</button>
+        <button data-op="publish" class="primary" disabled>Vrijgeven in 5.9</button>
       </div>
     </header>
     <div id="site-message" role="status"></div>
@@ -46,7 +46,7 @@ window.startLayout58 = async ({area,lang,asset,call,store}) => {
     </div>
     <div class="s57-work">
       <aside class="s57-edit" aria-label="Winkelopmaak">
-        <div class="s57-caption">FinalVit · testwinkel 5.8</div>
+        <div class="s57-caption">FinalVit · testwinkel 5.9</div>
         <h1 id="site-title"></h1>
         <div class="s57-tabs" aria-label="Instellingen"></div>
         <div id="site-fields"></div>
@@ -112,7 +112,7 @@ window.startLayout58 = async ({area,lang,asset,call,store}) => {
       pages=clone(state.pages);
       message({
         save:'Concept bewaard voor beide talen. De testwinkel is nog ongewijzigd.',
-        publish:'Vrijgegeven in 5.8. Herlaad de testwinkel om de wijzigingen te bekijken.',
+        publish:'Vrijgegeven in 5.9. Herlaad de testwinkel om de wijzigingen te bekijken.',
         undo:'Vorige publicatie hersteld. Herlaad de testwinkel.',
         discard:'Concept verwijderd. De vrijgegeven indeling staat weer in de editor.'
       }[op]);
@@ -313,7 +313,7 @@ window.startLayout58 = async ({area,lang,asset,call,store}) => {
       (!mobile&&list[opened]?.children.length?sub(list[opened].children,String(opened)):''):'';
     preview.classList.toggle('phone',mobile);
     preview.lang=lang;
-    preview.innerHTML=`<div class="s57-address">new.finalvit.com/v5-8/${lang==='nl'?'nl/':''}</div>
+    preview.innerHTML=`<div class="s57-address">new.finalvit.com/v5-9/${lang==='nl'?'nl/':''}</div>
       <div class="s57-header">
         ${h.notice?`<button class="s57-notice" data-jump="header.branding">${esc(h.notice)}${h.noticePath?' →':''}</button>`:''}
         ${mobile?'':`<div class="s57-top">${links(h.top,'header','top')}<b>${lang.toUpperCase()} ⌄</b></div>`}
@@ -385,7 +385,7 @@ window.startLayout58 = async ({area,lang,asset,call,store}) => {
     if(!b||dialog.contains(b)||busy)return;
     const d=b.dataset;
     if(d.op==='save')send('save');
-    if(d.op==='publish')ask('Vrijgeven in 5.8','De header, het menu en de footer worden in beide talen op alle pagina’s van de afgeschermde testwinkel bijgewerkt.',()=>send('publish'));
+    if(d.op==='publish')ask('Vrijgeven in 5.9','De header, het menu en de footer worden in beide talen op alle pagina’s van de afgeschermde testwinkel bijgewerkt.',()=>send('publish'));
     if(d.op==='history')versions();
     if(d.lang){lang=d.lang;draw()}
     if(b.hasAttribute('data-locale-switch')){lang=lang==='nl'?'en':'nl';draw()}

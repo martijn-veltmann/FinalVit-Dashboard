@@ -1,5 +1,5 @@
 'use strict';
-window.start58=async (row,initial,asset,call)=>{
+window.start59=async (row,initial,asset,call)=>{
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const {esc,render,block}=window.FVBlocks;
  const store=$('meta[name=store]').content;
@@ -38,7 +38,7 @@ window.start58=async (row,initial,asset,call)=>{
   cart:['cart','De winkel toont hier de gekozen artikelen, aantallen en het berekende totaal.'],
   account:['profile','De getoonde accountopties hangen af van de aanmelding van de bezoeker.'],
   service:['native','De winkel toont de beschikbare serviceopties voor deze pagina.'],
-  reviews:['reviews','De winkel toont hier de beoordelingen die voor deze pagina beschikbaar zijn.']
+  reviews:['reviews','Dit blok toont uitsluitend beoordelingen van dit product bij WebwinkelKeur. Je kunt het blok verplaatsen. Zonder bevestigde score blijft het verborgen.']
  };
  const info=b=>Object.hasOwn(functions,b.key)?functions[b.key]:['native','De winkel vult dit onderdeel automatisch in voor de bezoeker.'];
  const nativePreview=b=>'<div class="native56" lang="nl"><div>'+icon(info(b)[0])+'</div><div><small>Winkelfunctie</small><strong>'+esc(b.label)+'</strong><p>'+info(b)[1]+'</p></div></div>';
@@ -79,7 +79,7 @@ window.start58=async (row,initial,asset,call)=>{
    dirty=false;
    if(!sel||(!selected()&&sel!=='page'))sel=list()[0]?.id||'page';
    draw();
-   notify(({read:'',save:'Concept bewaard. De testwinkel is nog ongewijzigd.',publish:'Vrijgegeven in 5.8. Herlaad de pagina in de testwinkel.',discard:'Concept verwijderd.',undo:'Vorige publicatie hersteld. Herlaad de testwinkel.'})[op]);
+   notify(({read:'',save:'Concept bewaard. De testwinkel is nog ongewijzigd.',publish:'Vrijgegeven in 5.9. Herlaad de pagina in de testwinkel.',discard:'Concept verwijderd.',undo:'Vorige publicatie hersteld. Herlaad de testwinkel.'})[op]);
   }catch(e){if(!state)throw e;notify(e.message||'Laad de editor opnieuw.',true)}
   finally{busy=false;$('#studio').inert=false;if(state)refresh()}
  }
@@ -102,7 +102,7 @@ window.start58=async (row,initial,asset,call)=>{
    '<button class="part" data-id="page" aria-pressed="'+(sel==='page')+'">'+icon('page')+'<span><b>Pagina & SEO</b><small>'+esc(page().title)+'</small></span></button>'+
    '<input type="search" id="search56" aria-label="Zoek in blokken" placeholder="Zoek in blokken" value="'+esc(query)+'"><div class="parts"><p id="noBlocks56" hidden>Geen blokken gevonden.</p>'+
    list().map(b=>'<button class="part" data-id="'+esc(b.id)+'" draggable="true" aria-pressed="'+(sel===b.id)+'">'+icon(b.type==='native'?info(b)[0]:b.type)+'<span><b>'+names[b.type]+'</b><small>'+esc(label(b))+'</small></span><i aria-hidden="true">⠿</i></button>').join('')+
-   '</div><div class="bottom">'+btn('library','Mediabibliotheek')+'<a href="./">← Assortiment & verzending</a><small>Alleen FinalVit · proef 5.8</small></div>';
+   '</div><div class="bottom">'+btn('library','Mediabibliotheek')+'<a href="./">← Assortiment & verzending</a><small>Alleen FinalVit · proef 5.9</small></div>';
   $('#search56').oninput=filterBlocks;
   filterBlocks();
   $('.parts').scrollTop=top;
@@ -175,7 +175,7 @@ window.start58=async (row,initial,asset,call)=>{
   const section=$('[data-bid="'+b.id+'"]');
   section.classList.add('current');
   if(b.doc){
-    const mount=section.querySelector('.fv58-copy');
+    const mount=section.querySelector('.fv59-copy');
     mount.replaceChildren();
     rich=HoloRich.create(mount,b.doc,doc=>{
      b.doc=doc;changed();const n=$('.part[data-id="'+sel+'"] small');if(n)n.textContent=label(b)
@@ -187,7 +187,7 @@ window.start58=async (row,initial,asset,call)=>{
   deactivate();
   $('#studio').classList.toggle('preview',preview);
   $('#paper').classList.toggle('phone',size==='phone');
-  $('#pageName').textContent=display[lang];$('#pageName').title=display[lang];$('#address').textContent='new.finalvit.com/v5-8'+path[lang];
+  $('#pageName').textContent=display[lang];$('#pageName').title=display[lang];$('#address').textContent='new.finalvit.com/v5-9'+path[lang];
   $('#visit').href=store+path[lang];
   for(const el of all('[data-lang]'))el.setAttribute('aria-pressed',el.dataset.lang===lang);
   for(const el of all('[data-size]')){el.innerHTML=icon(el.dataset.size);el.setAttribute('aria-pressed',el.dataset.size===size)}
@@ -197,7 +197,7 @@ window.start58=async (row,initial,asset,call)=>{
   if(scroll)reveal();
  }
  function reveal(){
-  const el=sel==='page'?$('.fv58-page h1'):$('[data-bid="'+sel+'"]');
+  const el=sel==='page'?$('.fv59-page h1'):$('[data-bid="'+sel+'"]');
   if(el){const viewport=$('#canvas');viewport.scrollTop+=el.getBoundingClientRect().top-viewport.getBoundingClientRect().top-42}
   const part=$('.part[aria-pressed=true]');if(part)part.scrollIntoView({block:'nearest'});
  }
@@ -210,7 +210,7 @@ window.start58=async (row,initial,asset,call)=>{
    draw(scroll);
   }else if(id!==sel){
    // Keep the remaining article intact when changing the selected block.
-   const prior=selected(),section=$('.fv58-block.current'),anchor=$('[data-bid="'+id+'"]');
+   const prior=selected(),section=$('.fv59-block.current'),anchor=$('[data-bid="'+id+'"]');
    const y=anchor?.getBoundingClientRect().top;
    if(rich&&section){deactivate();section.innerHTML=block(prior,env())}
    section?.classList.remove('current');
@@ -408,7 +408,7 @@ window.start58=async (row,initial,asset,call)=>{
   if(k==='close'){if(canClose())dlg.close();return}
   if(k==='yes'){dlg.close();return nextAction?.()}
   if(k==='save')return rpc('save');
-  if(k==='publish')return confirm('Vrijgeven in 5.8',delta()+'. De Nederlandse en Engelse pagina worden tegelijk bijgewerkt. Dit geldt alleen voor de proefwinkel.',()=>rpc('publish'));
+  if(k==='publish')return confirm('Vrijgeven in 5.9',delta()+'. De Nederlandse en Engelse pagina worden tegelijk bijgewerkt. Dit geldt alleen voor de proefwinkel.',()=>rpc('publish'));
   if(k==='discard')return confirm('Concept verwijderen','Het opgeslagen concept voor beide talen vervalt. De proefwinkel blijft zoals deze is.',()=>rpc('discard'));
   if(k==='undo')return confirm('Vorige versie herstellen','Beide talen gaan terug naar de vorige publicatie in de proefwinkel.',()=>rpc('undo'));
   if(k==='reset')return confirm('Lokale wijzigingen terugdraaien','De laatste opgeslagen tekst voor beide talen keert terug.',()=>{pages=structuredClone(state.draft??state.active);dirty=false;sel=list()[0]?.id||'page';draw(true)});
@@ -475,7 +475,7 @@ window.start58=async (row,initial,asset,call)=>{
   const b=selected();
   if(!b||b.type==='title'){
     page()[k]=e.target.value;
-    $('.fv58-page h1').textContent=page().title;
+    $('.fv59-page h1').textContent=page().title;
     for(const n of all('.part[data-id=page] small,.part[data-id=page-title] small'))n.textContent=page().title;
     snippet()
   }

@@ -39,8 +39,14 @@ function curl_setopt_array(object $handle, array $opts): bool
 }
 function curl_exec(object $handle): bool
 {
-    global $summary, $ratings, $fail;
+    global $summary, $ratings, $fail, $productSummary, $productPages;
     $response = str_contains($handle->url, 'ratings_summary.json') ? $summary : $ratings;
+    if (str_contains($handle->url, '/product_reviews_summary.json?')) {
+        $response = $productSummary;
+    } elseif (str_contains($handle->url, '/product_reviews.json?')) {
+        parse_str(parse_url($handle->url, PHP_URL_QUERY), $params);
+        $response = $productPages[$params['offset']] ?? ['status' => 'error'];
+    }
     $body = match ($fail) {
         'network' => null,
         'bad' => '<html>Not JSON</html>',
@@ -78,7 +84,7 @@ if (!mkdir($dir, 0700)) {
     throw new RuntimeException('Geen tijdelijke map');
 }
 $dir = realpath($dir);
-$cache = $dir . '/webwinkelkeur-58.json';
+$cache = $dir . '/webwinkelkeur-59.json';
 $key = 'SYNTHETIC_58_EXAMPLE';
 $fail = null;
 $summary = ['status' => 'success', 'data' => ['scale' => 10, 'amount' => 100, 'rating_average' => 8.67,
@@ -185,6 +191,138 @@ try {
     clearstatcache();
     $check(WebwinkelKeur::status($dir) === $blank && WebwinkelKeur::read($dir) === null, 'Andere maprechten');
     $check(!$calls, 'Bij ongeldige staat geen verzoeken');
+    // Entirely synthetic products. Public responses may omit status and reviewer details.
+    $fail = null;
+    $productSummary = ['status' => 'success', 'data' =>
+        ['product_id' => '0012', 'amount' => 3, 'rating_average' => '4.3', 'other' => 'private-field']];
+    $row = ['id' => 1, 'product_id' => '0012', 'created' => '2025-11-02 12:41:06',
+        'rating' => 5, 'review' => 'Testproduct', 'deleted' => false, 'order_number' => 'private-field',
+        'reviewer' => ['name' => 'private-field'], 'media' => ['private-field'],
+        'translations' => ['en' => 'Test product', 'de' => 'private-field']];
+    $rows = [$row, ['id' => 2, 'rating' => 3, 'created' => '2025-11-03 14:49:29',
+        'review' => 'Gematigd', 'translations' => null] + $row, ['id' => 3, 'review' => null] + $row];
+    $productPages = [0 => ['total' => 3, 'product_reviews' => $rows]];
+    $check(WebwinkelKeur::product($dir, '0012') === null && WebwinkelKeur::productIndex($dir) === null,
+        'Productgegevens vereisen een afgeschermde map');
+    chmod($dir, 0700);
+    clearstatcache();
+    foreach (['', '../01', '00/12', '0012?code=foo', '0012&code=bar', str_repeat('x', 129)] as $id) {
+        $check(WebwinkelKeur::product($dir, $id) === null, 'Ongeldige productsleutel');
+    }
+    $check(!$calls, 'Geen onveilige productaanvragen');
+    $product = WebwinkelKeur::product($dir, '0012');
+    $check(count($calls) === 2, 'Twee productaanvragen');
+    foreach (['product_reviews_summary', 'product_reviews'] as $i => $endpoint) {
+        $call = $calls[$i];
+        $check(str_starts_with($call->url, "https://dashboard.webwinkelkeur.nl/api/1.0/{$endpoint}.json?"),
+            'Productadres');
+        parse_str(parse_url($call->url, PHP_URL_QUERY), $params);
+        $check($params['id'] === '1208183' && $params['public_code'] === $key && $params['product_id'] === '0012'
+            && !isset($params['code']) && $call->opts[CURLOPT_HTTPGET] && !$call->opts[CURLOPT_FOLLOWLOCATION],
+            'Openbare productaanvraag');
+        if ($i === 1) {
+            $check($params['only_valid'] === 'true' && $params['limit'] === '24' && !isset($params['with_media']),
+                'Geldige teksten zonder media');
+        }
+    }
+    $check($product === ['score' => 4.3, 'count' => 3, 'reviews' => [
+        ['rating' => 3, 'comment' => 'Gematigd', 'date' => '2025-11-03', 'translations' => []],
+        ['rating' => 5, 'comment' => 'Testproduct', 'date' => '2025-11-02', 'translations' => ['en' => 'Test product']],
+    ]], 'Taalkeuze, vijfpuntsschaal, alleen productgegevens en datumvolgorde');
+    $check(WebwinkelKeur::status($dir) === $empty, 'Winkel blijft apart');
+    $check(WebwinkelKeur::product($dir, '12') === null, 'Geen vermenging bij voorloopnullen');
+    $check(WebwinkelKeur::product($dir, '0012') === $product && count($calls) === 3, 'Eigen productcache');
+    $productSummary['data'] = ['product_id' => 'sku-018', 'amount' => '0', 'rating_average' => 0];
+    $check(WebwinkelKeur::product($dir, 'sku-018') === ['score' => 0.0, 'count' => 0, 'reviews' => []]
+        && count($calls) === 4, 'Nul zonder tekstaanvraag');
+    $productSummary = ['status' => 'error', 'message' => 'Product not found.'];
+    $check(WebwinkelKeur::product($dir, '404') === null, 'Onbekend product is geen nul');
+    $check(WebwinkelKeur::product($dir, '404') === null && count($calls) === 5, 'Geen herhaalde onbekende aanvraag');
+    $productSummary = ['status' => 'success', 'data' => ['amount' => 3, 'rating_average' => 4.3]];
+    foreach (['other', 'deleted', 'duplicate', 'quarantine', 'status', 'bad-score', 'bad-count'] as $test) {
+        $productSummary['data']['product_id'] = $test;
+        $productSummary['data']['rating_average'] = $test === 'bad-score' ? 8.6 : 4.3;
+        $productSummary['data']['amount'] = $test === 'bad-count' ? -1 : 3;
+        $page = ['total' => 3, 'product_reviews' => $rows];
+        foreach ($rows as $j => $_) {
+            $page['product_reviews'][$j]['product_id'] = $test;
+        }
+        switch ($test) {
+            case 'other': $page['product_reviews'][0]['product_id'] = '0012'; break;
+            case 'deleted': $page['product_reviews'][0]['deleted'] = true; break;
+            case 'duplicate': $page['product_reviews'][2]['id'] = 1; break;
+            case 'quarantine': $page['product_reviews'][0]['quarantine'] = 1; break;
+            case 'status': $page['status'] = 'error'; break;
+        }
+        $productPages[0] = $page;
+        $check(WebwinkelKeur::product($dir, $test) === null, 'Weiger product ' . $test);
+    }
+    $productPages[0] = ['total' => 8, 'product_reviews' => []];
+    for ($i = 1; $i <= 8; ++$i) {
+        $productPages[0]['product_reviews'][] = ['product_id' => '008', 'id' => $i] + $row;
+    }
+    $productSummary['data'] = ['product_id' => '008', 'amount' => 8, 'rating_average' => 5];
+    $check(count(WebwinkelKeur::product($dir, '008')['reviews']) === 6, 'Maximaal zes productteksten');
+    $productPages = [0 => ['total' => 11, 'product_reviews' => array_merge($rows, array_map(
+        static fn($r) => ['id' => $r['id'] + 10] + $r, $productPages[0]['product_reviews']))]];
+    $both = WebwinkelKeur::productPair($dir, ['nl' => '0012', 'en' => '008']);
+    $check($both['count'] === 11 && abs($both['score'] - (3 * 4.3 + 8 * 5) / 11) < 0.0001 &&
+        count($both['reviews']) === 6, 'Gewogen beoordeling en tekstlimiet voor twee unieke ids');
+    $check(WebwinkelKeur::productPair($dir, ['nl' => '0012', 'en' => '0012'])['count'] === 3,
+        'Een gedeeld nummer telt eenmaal');
+    $check(WebwinkelKeur::productPair($dir, ['nl' => '0012', 'en' => '12'])['count'] === 3,
+        'Onbekend nummer levert geen extra beoordeling op');
+    $check(WebwinkelKeur::productPair($dir, ['nl' => '0012']) === null, 'Alleen een volledig paar');
+    $now += 899;
+    $check(WebwinkelKeur::product($dir, '0012') === $product, 'Product nog actueel');
+    $fail = 'network';
+    $now++;
+    $before = count($calls);
+    $check(WebwinkelKeur::product($dir, '0012') === null && WebwinkelKeur::product($dir, '0012') === null
+        && count($calls) === $before + 1, 'Geen verlopen product bij storing, één poging');
+    $fail = null;
+    $productPages = [0 => ['total' => '3', 'product_reviews' => array_slice($rows, 0, 2)],
+        2 => ['total' => 3, 'product_reviews' => [['product_id' => 'SKU-B'] + $rows[2]]]];
+    $index = ['counts' => ['0012' => 2, 'SKU-B' => 1], 'total' => 3, 'scanned' => 3, 'complete' => true];
+    $before = count($calls);
+    $check(WebwinkelKeur::productIndex($dir) === $index && WebwinkelKeur::productIndex($dir) === $index
+        && count($calls) === $before + 2, 'Afzonderlijke index met cache');
+    parse_str(parse_url(end($calls)->url, PHP_URL_QUERY), $params);
+    $check($params['offset'] === '2' && $params['limit'] === '100' && !isset($params['product_id']),
+        'Index leest pagina’s op basis van werkelijke resultaten');
+    foreach (['duplicate', 'changed', 'empty', 'error'] as $test) {
+        $now += 900;
+        $productPages[2] = match ($test) {
+            'duplicate' => ['total' => 3, 'product_reviews' => [$row]],
+            'changed' => ['total' => 4, 'product_reviews' => [$rows[2]]],
+            'empty' => ['total' => 3, 'product_reviews' => []],
+            'error' => ['status' => 'error'],
+        };
+        $check(WebwinkelKeur::productIndex($dir) === null, 'Geen onbetrouwbare index ' . $test);
+    }
+    $now += 900;
+    $before = count($calls);
+    $productPages = [];
+    for ($i = 0; $i < 800; $i += 100) {
+        $reviews = [];
+        for ($j = 1; $j <= 100; ++$j) {
+            $reviews[] = ['product_id' => '09', 'id' => $i + $j] + $row;
+        }
+        $productPages[$i] = ['total' => 801, 'product_reviews' => $reviews];
+    }
+    $check(WebwinkelKeur::productIndex($dir) === ['counts' => ['09' => 800], 'total' => 801, 'scanned' => 800,
+        'complete' => false] && count($calls) === $before + 8, 'Acht pagina’s, gedeeltelijk resultaat herkenbaar');
+    WebwinkelKeur::connect($dir, $key);
+    $productPages = [0 => ['total' => 0, 'product_reviews' => []]];
+    $check(WebwinkelKeur::productIndex($dir) === ['counts' => [], 'total' => 0, 'scanned' => 0, 'complete' => true],
+        'Nieuwe verbinding ververst de index');
+    $files = glob($dir . '/wwk-59-*.json');
+    $check(count($files) > 5, 'Gescheiden productbestanden');
+    foreach ($files as $file) {
+        $contents = file_get_contents($file);
+        $check((fileperms($file) & 0777) === 0600 && !str_contains($contents, 'private-field')
+            && !str_contains($contents, $key) && !str_contains($contents, '"reviewer"'), 'Veilige opslag');
+    }
 } finally {
     chmod($dir, 0700);
     foreach (glob($dir . '/*') as $path) {

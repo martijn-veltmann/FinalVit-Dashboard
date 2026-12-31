@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Private, immutable uploads. Callers hold the shared lock and must verify the
  * portal role or, on the store, the active page reference and shop session.
  */
-final class MediaStore58
+final class MediaStore59
 {
     private const MAX_BYTES = 2097152;
     private const MAX_LIBRARY = 25165824;
@@ -42,7 +42,7 @@ final class MediaStore58
     {
         foreach ($record['uploads'] as $id => $file) {
             $images[$id] = [
-                'src' => '/v5-8/picture.php?id=' . $id, 'kind' => 'upload', 'sku' => '',
+                'src' => '/v5-9/picture.php?id=' . $id, 'kind' => 'upload', 'sku' => '',
                 'width' => $file['width'], 'height' => $file['height'],
                 'format' => $file['format'], 'bytes' => $file['bytes'],
             ];
@@ -189,12 +189,12 @@ final class MediaStore58
     }
 }
 
-function mediaLibrary58(string $dir, array $baseImages): array
+function mediaLibrary59(string $dir, array $baseImages): array
 {
-    return MediaStore58::images($dir, $baseImages);
+    return MediaStore59::images($dir, $baseImages);
 }
 
-function mediaBytes58(string $dir, string $id): never
+function mediaBytes59(string $dir, string $id): never
 {
-    MediaStore58::bytes($dir, $id);
+    MediaStore59::bytes($dir, $id);
 }

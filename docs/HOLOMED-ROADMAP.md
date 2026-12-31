@@ -4,6 +4,16 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.9
+
+**Zelf testen.** Open de [proefwinkel](https://new.finalvit.com/v5-9/) met het persoonlijke startbestand. PectaSol 454 g heeft bij controle zeven beoordelingen, gemiddeld 4,7 op 5. Kies bij de levertraan met boterolie in gelvorm eerst chocolade en daarna kaneel. Het blok toont per smaak de eigen ervaringen. Controleer de [koppeling in Holomed](https://mijn.finalvit.com/proef-59/websites.php?webwinkelkeur=1) via **Productbeoordelingen controleren**. De editor laat per product en taal het vaste blok verplaatsen.
+
+**Dekking.** De controle van alle 106 keuzes in beide talen komt uit op 47 van 51 beoordelingen bij 26 keuzes. Daarvan horen 37 beoordelingen bij gewone producten en 10 bij specifieke smaken. Vier nummers ontbreken in de gecontroleerde catalogus. Houd ze apart tot de historische relatie is onderbouwd. Winkelscores blijven buiten de productscores.
+
+**Uitnodigingen.** Kies bij de kassa **Betaling oefenen** en **Betaald**. Ga via het startbestand naar **Testbeheer**, zoek het korte bestelnummer en kies **Verzending simuleren**. De bestelling bepaalt de taal. **Test de uitnodiging nu** slaat de zeven gekozen proefdagen over. De zes online scenario’s dekken per taal verwerking, vroege retour en geannuleerde betaling. Dubbele verzoeken leiden niet tot een tweede uitnodiging. De officiële voorbeeldmails zijn in beide talen gecontroleerd.
+
+**Grens.** Alleen een leesverbinding voor beoordelingen. De proef plaatst geen uitnodigingen in de externe wachtrij. Werkelijke aflevering is nog onbevestigd. Bevestig eerst de verzendtermijn, de overlap met WooCommerce en een toegestane testontvanger. Deze proef wijzigt geen productie-instellingen, klantgegevens of bestaande testversies.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.8
 
 **Zelf testen.** In Holomed staat het blok WebwinkelKeur op de [startpagina](https://mijn.finalvit.com/proef-58/websites.php?pagina=home&taal=nl) en bij [Klantbeoordelingen](https://mijn.finalvit.com/proef-58/websites.php?pagina=customer-reviews&taal=nl). Kies per taal een kop, alleen de winkelscore, kaarten of een lijst met maximaal zes recente ervaringen. Andere pagina’s gebruiken **Blok toevoegen → Winkel → WebwinkelKeur**. Kies **Bewaar concept** en **Vrijgeven in 5.8**. Open de [proefwinkel](https://new.finalvit.com/v5-8/) via het persoonlijke startbestand. **Versies** biedt één herstelstap.

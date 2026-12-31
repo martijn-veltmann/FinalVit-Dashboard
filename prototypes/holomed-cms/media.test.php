@@ -12,7 +12,7 @@ $test = function (bool $ok) use (&$checks): void {
     ++$checks;
 };
 $base = ['original' => ['src'=>'/assets/control.webp','kind'=>'editorial','label'=>['nl'=>'Bron','en'=>'Source']]];
-$request = static fn(array $input) => MediaStore58::request($dir, $input, $base);
+$request = static fn(array $input) => MediaStore59::request($dir, $input, $base);
 $invalid = static function (array $input) use ($request, $test): void {
     try { $request($input); } catch (DomainException $e) { $test(true); return; }
     $test(false);
@@ -30,8 +30,8 @@ try {
     $invalid(['label'=>['en'=>'X','nl'=>str_repeat('é',221)]] + $update);
     $test($request($update)['version'] === 1);
     $invalid($update);
-    $test(mediaLibrary58($dir, $base)['original']['src'] === $base['original']['src']);
-    $test(mediaLibrary58($dir, $base)['original']['alt'] === $values['alt']);
+    $test(mediaLibrary59($dir, $base)['original']['src'] === $base['original']['src']);
+    $test(mediaLibrary59($dir, $base)['original']['alt'] === $values['alt']);
     $upload = ['op'=>'upload','version'=>1,'data'=>base64_encode(file_get_contents($fixture))] + $values;
     $invalid(['data'=>'not-base64'] + $upload);
     $invalid(['data'=>base64_encode('<svg></svg>')] + $upload);
@@ -43,7 +43,7 @@ try {
     $image = $added['images'][$id];
     $test($added['version'] === 2);
     $test(preg_match('/^upload-[a-f0-9]{24}$/D', $id) === 1);
-    $test($image['src'] === '/v5-8/picture.php?id=' . $id);
+    $test($image['src'] === '/v5-9/picture.php?id=' . $id);
     $test($image['kind'] === 'upload' && !isset($image['sha']));
     $test($image['label'] === $values['label']);
     $bytes = file_get_contents($dir . '/' . $id . '.bin');
@@ -55,7 +55,7 @@ try {
     $test($changed['images'][$id]['label']['en'] === 'New');
     $test($changed['images'][$id]['src'] === $image['src']);
     $test($changed['version'] === 3);
-    $test($changed['images'] === mediaLibrary58($dir, $base));
+    $test($changed['images'] === mediaLibrary59($dir, $base));
     $test(file_get_contents($dir . '/' . $id . '.bin') === $bytes);
     echo 'OK ', $checks, ' media checks · ', $image['format'], PHP_EOL;
 } finally {

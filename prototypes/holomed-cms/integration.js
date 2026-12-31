@@ -3,7 +3,7 @@
 // are moved into named positions. Editorial data never supplies HTML or selectors.
 (()=>{
  const lookup=(cms,path)=>{
-   const map=window.FVMap58, key=map?.aliases?.[path]||path;
+   const map=window.FVMap59, key=map?.aliases?.[path]||path;
    return cms?.routes?.[key]||map?.pages?.[key]
  };
  function metadata(page){
@@ -13,8 +13,8 @@
  }
  const source={
    gallery:'.elementor-widget-woocommerce-product-images',
-   product:'.elementor-widget-woocommerce-product-price,.elementor-widget-woocommerce-product-add-to-cart,.staffel-box,.elementor-widget-woocommerce-product-rating,.fv45-availability',
-   facts:'.fv58-facts-wrap,.fv58-b6',
+   product:'.elementor-widget-woocommerce-product-price,.elementor-widget-woocommerce-product-add-to-cart,.staffel-box,.fv45-availability',
+   facts:'.fv59-facts-wrap,.fv59-b6',
    catalog:'.elementor-widget-wc-archive-products',
    featured:'.elementor-widget-loop-grid,.elementor-widget-woocommerce-products',
    posts:'.elementor-widget-posts',
@@ -28,11 +28,12 @@
    account:'.j-surface,.elementor-widget-woocommerce-my-account',
  };
  function env(cms,lang){
-   const base=window.FVMap58?.library;
+   const base=window.FVMap59?.library;
    const library={images:{...base?.images,...cms?.library?.images},products:{...base?.products,...cms?.library?.products}};
-   return {lang,library,asset:src=>src,base:'/v5-8',flags:cms?.flags};
+   return {lang,library,asset:src=>src,base:'/v5-9',flags:cms?.flags};
  }
  function collect(root,key){
+   if(key==='reviews')return [document.createElement('div')];
    if(key==='service')return [...root.children];
    if(!Object.hasOwn(source,key))return [];
    const hits=[...root.querySelectorAll(source[key])];
@@ -44,13 +45,50 @@
    if(!root.querySelector('[data-wwk]'))return;
    if(!currentRequest){
      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),11000);
-     currentRequest=fetch('/v5-8/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-       headers:{'X-FV58':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang}),signal:controller.signal})
+     currentRequest=fetch('/v5-9/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+       headers:{'X-FV59':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang}),signal:controller.signal})
        .then(r=>r.ok?r.json():null).then(d=>d?.source??null).catch(()=>null)
        .finally(()=>{clearTimeout(timer);currentRequest=null});
    }
    const data=await currentRequest;
-   if(root.isConnected)window.FVReviews58.hydrate(root,data,lang);
+   if(root.isConnected)window.FVReviews59.hydrate(root,data,lang);
+ }
+ function productReviews(article,id,lang){
+   const host=article.querySelector('[data-native="reviews"]');
+   if(!host||!/^product-\d+$/.test(id))return;
+   const section=host.closest('section'),select=article.querySelector('#pa_taste');
+   const note=document.createElement('small');
+   note.setAttribute('role','status');
+   if(select)select.closest('form')?.after(note);
+   let active;
+   async function load(){
+     active?.abort();
+     const controller=active=new AbortController();
+     const taste=select?.value||'';
+     article.querySelector('.fv59-rating-link')?.remove();
+     section.hidden=true;host.replaceChildren();
+     note.textContent='';
+     if(select&&!taste){
+       note.textContent=lang==='nl'?'Kies een smaak om de productbeoordelingen te bekijken.':'Select a flavour to see its product reviews.';
+       return;
+     }
+     const timer=setTimeout(()=>controller.abort(),14500);
+     try{
+       const r=await fetch('/v5-9/api.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+         headers:{'X-FV59':'1','Content-Type':'application/json'},body:JSON.stringify({act:'reviews',lang,product:id,...(taste?{taste}:{})}),signal:controller.signal});
+       const data=r.ok?await r.json():null;
+       if(controller!==active||!article.isConnected||controller.signal.aborted)return;
+       window.FVReviews59.hydrateProduct(article,host,data?.source,lang);
+       if(select&&data?.source?.count===0)note.textContent=lang==='nl'?'Voor deze smaak zijn er nog geen beoordelingen.':'This flavour has no reviews yet.';
+       if(select&&host.querySelector('h2')){
+         const name=select.selectedOptions[0].textContent.split(' · ')[0].trim();
+         host.querySelector('h2').textContent+=' · '+name;
+       }
+     }catch{/* The page and all order controls remain usable without ratings. */}
+     finally{clearTimeout(timer)}
+   }
+   select?.addEventListener('change',load);
+   void load();
  }
  function amend(cms,route,lang,root,checkout=false){
    if(!route||!root)return;
@@ -87,12 +125,12 @@
      }
    }
    root.dataset.kind=kind;root.dataset.revision=String(route.revision);
-   root.classList.add('fv58-content');
+   root.classList.add('fv59-content');
    if(kind==='product'){
      const list=[...article.children],g=list.findIndex(e=>e.dataset.feature==='gallery'),p=list.findIndex(e=>e.dataset.feature==='product');
      if(g>=0&&p>g&&p-g<7){
-       const group=document.createElement('div');group.className='fv58-offer';
-       const copy=document.createElement('div');copy.className='fv58-order-info';
+       const group=document.createElement('div');group.className='fv59-offer';
+       const copy=document.createElement('div');copy.className='fv59-order-info';
        list[g].before(group);group.append(list[g],copy);copy.append(...list.slice(g+1,p+1));
      }
    }
@@ -101,6 +139,10 @@
      if(note)article.querySelector('[data-native="checkout"]').prepend(note)
    }
    root.replaceChildren(article);
+   if(kind==='product'){
+     article.querySelectorAll('.elementor-widget-woocommerce-product-rating,.woocommerce-product-rating,valued-widget').forEach(el=>el.remove());
+     void productReviews(article,route.id,lang);
+   }
    void reviews(article,lang);
    metadata(page);
  }

@@ -3,7 +3,7 @@
  const {esc}=FVBlocks;
  const el=s=>document.querySelector(s), $all=s=>[...document.querySelectorAll(s)];
  const root=el('#overview'), store=el('meta[name=store]').content, params=new URLSearchParams(location.search);
- const asset=src=>src.startsWith('/v5-8/picture.php?')?src.slice(6):new URL(src,store).href;
+ const asset=src=>src.startsWith('/v5-9/picture.php?')?src.slice(6):new URL(src,store).href;
  const kinds={home:'Startpagina',page:'Pagina',about:'Over ons',blog:'Blog',collection:'Overzicht',product:'Product',system:'Functie',checkout:'Kassa'};
  const call=async payload=>{
    const r=await fetch('cms.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
@@ -16,7 +16,7 @@
   const area=params.get('site');
   el('#site57-link').href='websites.php?site=header&taal='+lang;
   if(['header','menu','footer'].includes(area)){
-    await window.startLayout58({area,lang,asset,call,store});
+    await window.startLayout59({area,lang,asset,call,store});
     return;
   }
   const {items,alias}=await call({op:'list'}), arr=Array.isArray(items)?items:Object.values(items);
@@ -24,7 +24,7 @@
     const row=arr.find(x=>x.id===id);
     if(!row)throw Error('Deze pagina staat niet in de proefwinkel.');
     root.hidden=true;el('#studio').hidden=false;
-    await window.start58(row,lang,asset,call);
+    await window.start59(row,lang,asset,call);
     return
   }
   const weights=['home','about','page','blog','collection','product','system','checkout'];
@@ -65,8 +65,55 @@
   };
   draw();
   const connect=el('#connection58'),key=el('#key58'),save=el('#link58'),info=el('#state58'),settings=el('#settings58');
+  const check=el('#index59'),note59=el('#indexNote59'),result=el('#indexResult59');
+  const number=n=>Number(n).toLocaleString('nl-NL');
+  const showIndex=report=>{
+   note59.textContent=(report.complete?'Alle beoordelingen gecontroleerd':'Gedeeltelijke controle')+
+    ' · '+number(report.scanned)+' van '+number(report.total)+' productbeoordelingen. De aantallen hieronder gelden voor de gecontroleerde beoordelingen.';
+   const groups=[
+    ['product','Gekoppeld aan producten',report.matched,'De link opent de productpagina in de editor.'],
+    ['variant','Gekoppeld aan smaken',report.variants,'De proefwinkel toont deze beoordelingen zodra je de betreffende smaak kiest. De link opent het hoofdproduct.'],
+    ['unmatched','Niet eenduidig gekoppeld',report.unmatched,'Deze ID’s ontbreken of verwijzen naar meerdere producten. Alleen korte numerieke ID’s worden getoond.']
+   ];
+   for(const [kind,title,count,hint] of groups){
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent=title+' ('+number(count)+')';
+    details.append(summary);
+    if(count){
+     const intro=document.createElement('p'),list=document.createElement('ul');
+     intro.textContent=hint;
+     for(const row of report.rows.filter(r=>r.kind===kind)){
+      const item=document.createElement('li'),ref=document.createElement('span'),amount=document.createElement('b');
+      if(row.page){
+       const link=document.createElement('a');
+       link.href=edit({id:row.page},row.language);
+       link.textContent=row.name+' ('+row.language.toUpperCase()+')';
+       ref.append(link);
+      }
+      const code=document.createElement('small');
+      code.textContent=row.id===null?'ID afgeschermd':(kind==='variant'?'Variant-ID ':'Product-ID ')+row.id;
+      ref.append(code);
+      amount.textContent=number(row.count);
+      item.append(ref,amount);list.append(item);
+     }
+     details.append(intro,list);
+    }
+    details.open=kind==='product'&&count>0;
+    result.append(details);
+   }
+  };
+  check.onclick=async()=>{
+   if(check.disabled||save.disabled)return;
+   check.disabled=save.disabled=true;
+   result.replaceChildren();
+   note59.textContent='Productbeoordelingen vergelijken met het assortiment…';
+   try{showIndex(await call({section:'webwinkelkeur',op:'productIndex'}))}
+   catch(e){note59.textContent=e.message}
+   finally{save.disabled=check.disabled=false}
+  };
   const inspect=async payload=>{
    if(save.disabled)return;
+   check.disabled=true;note59.textContent='';result.replaceChildren();
    save.disabled=true;key.value='';info.textContent='Verbinding controleren…';
    try{
     const r=await call({section:'webwinkelkeur',...payload});
@@ -76,6 +123,7 @@
     label.textContent=r.connected?'Gekoppeld aan FinalVit.com':'Nog geen koppeling';
     info.append(label);
     if(r.connected){
+     check.disabled=false;
      const note=document.createElement('div');
      note.textContent=r.updated&&r.count>0?Number(r.score).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})+
       ' / 10 · '+Number(r.count).toLocaleString('nl-NL')+' beoordelingen · '+new Date(1000*r.updated).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'}):'Geen actuele score beschikbaar. De winkel toont dan de profiellink.';
