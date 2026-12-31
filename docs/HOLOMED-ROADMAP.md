@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.7
+
+Open in Holomed de [header](https://mijn.finalvit.com/proef-57/websites.php?site=header&taal=nl), het [menu](https://mijn.finalvit.com/proef-57/websites.php?site=menu&taal=nl) of de [footer](https://mijn.finalvit.com/proef-57/websites.php?site=footer&taal=nl). Kies Nederlands of Engels. Probeer eerst een melding bovenaan de winkel. Controleer bij menu’s zowel Desktop als Mobiel. Kies **Bewaar concept** en vervolgens **Vrijgeven in 5.7**. Herlaad de [privéwinkel](https://new.finalvit.com/v5-7/) via het persoonlijke startbestand. De drie onderdelen delen één concept en één herstelstap voor beide talen. Paginaconcepten blijven apart.
+
+**Resultaat van de proef.** Twee meldingen, een Nederlandse menunaam en een Nederlandse footerkop bleven in concept verborgen. Na vrijgave klopten de teksten per taal en na herstel stond de oorspronkelijke inhoud terug. De drie controles op 390 en 1.440 pixels omvatten respectievelijk 118, 128 en 128 controles. De 577 bestandscontroles en 237 beeldcontroles slaagden. Ook de kassa en gesimuleerde betalingen en retouren zijn in beide talen gecontroleerd.
+
+**Grenzen.** De kassa gebruikt een compacte weergave. Externe voorbeeldlinks en inschrijving op de nieuwsbrief zijn inactief. De proef gebruikt de basis van 5.6. Vergelijk eigen concepten, vrijgaven en uploads uit eerdere proeven vóór overname. De openstaande punten voor ingebruikname blijven gelden. De bestaande winkel, eerdere proefmappen en het portaalmenu zijn ongewijzigd.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.6
 
 **Zelf testen.** Kies in [Holomed](https://mijn.finalvit.com/proef-56/websites.php) een van de 232 pagina’s. Verplaats in het [Nederlandse productvoorbeeld](https://mijn.finalvit.com/proef-56/websites.php?pagina=product-10684&taal=nl) de productfoto’s, voeg een tekst of tabel toe en controleer ook de Engelse versie. Kies **Bewaar concept** en vervolgens **Vrijgeven in 5.6**. Herlaad de [privéwinkel](https://new.finalvit.com/v5-6/) via het persoonlijke startbestand. **Versies** biedt één herstelstap. Beide talen van de gekozen pagina worden tegelijk gepubliceerd.

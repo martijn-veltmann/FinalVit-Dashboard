@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Holomed\Cms\Cms;
+use Holomed\Cms\LayoutStore;
 
 require __DIR__ . '/portal.php';
 try {
@@ -9,6 +10,7 @@ try {
     portalAuth53($cfg['host']);
     $post = portalPost53($cfg['host'], 528384);
     require_once __DIR__ . '/CmsStore.php';
+    require_once __DIR__ . '/LayoutStore.php';
 
     $parent = dirname(__DIR__, 2);
     $proof = $parent . '/' . $cfg['store'] . '/zones.php';
@@ -17,7 +19,7 @@ try {
         throw new RuntimeException('Missing store reference');
     }
 
-    foreach (['CmsStore.php', 'MediaStore.php', 'content.php', 'blocks.js', 'blocks.css'] as $name) {
+    foreach (['CmsStore.php', 'LayoutStore.php', 'MediaStore.php', 'content.php', 'blocks.js', 'blocks.css'] as $name) {
         $shared = dirname($proof) . '/' . $name;
         if (!is_file($shared) || is_link($shared) || realpath($shared) !== $shared ||
             !hash_equals(hash_file('sha256', __DIR__ . '/' . $name), hash_file('sha256', $shared))) {
@@ -41,9 +43,11 @@ try {
         $base = require __DIR__ . '/content.php';
         if (($post['op'] ?? null) !== 'list') {
             require_once __DIR__ . '/MediaStore.php';
-            $base['library']['images'] = mediaLibrary56($dir, $base['library']['images']);
+            $base['library']['images'] = mediaLibrary57($dir, $base['library']['images']);
         }
-        $result = Cms::request($dir, $post, $base);
+        $result = ($post['section'] ?? null) === 'layout'
+            ? LayoutStore::request($dir, $post, $base)
+            : Cms::request($dir, $post, $base);
     } finally {
         flock($lock, LOCK_UN);
         fclose($lock);

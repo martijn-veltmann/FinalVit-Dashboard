@@ -29,7 +29,7 @@ try {
     if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Missing lock');
     try {
         $base = require __DIR__ . '/content.php';
-        $result = MediaStore56::request($dir, $post, $base['library']['images']);
+        $result = MediaStore57::request($dir, $post, $base['library']['images']);
     } finally {
         flock($lock, LOCK_UN);
         fclose($lock);

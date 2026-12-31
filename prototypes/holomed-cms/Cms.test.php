@@ -333,11 +333,11 @@ try {
     $suite['en']['blocks'][] = $title;
     $helpSave = static fn(array $p) => $alter('help', 'save', ['pages' => $p]);
     $helpSave($suite);
-    $snap = cmsProjection56($dir, $catalog, $base);
+    $snap = cmsProjection57($dir, $catalog, $base);
     $check(!isset($snap['routes']['/help/']) && !isset($snap['library']['images']->tweede) &&
         !isset($snap['library']['products']->{'3'}), 'Afgeschermde conceptverwijzingen');
     $alter('help', 'publish');
-    $snap = cmsProjection56($dir, $catalog, $base);
+    $snap = cmsProjection57($dir, $catalog, $base);
     $check(array_column($snap['routes']['/help/']['page']['blocks'], 'type') === [...array_column($blocks, 'type'), 'title'], 'Alle elf extra soorten en titel');
     $check((array) $snap['library']['images'] === ['portret' => ['src' => '/portret.jpg'], 'tweede' => ['src' => '/tweede.jpg']],
         'Ook galerijfoto, geen interne gegevens of ongebruikte afbeelding');
@@ -345,7 +345,7 @@ try {
         !isset($snap['library']['products']->{'3'}['stock']), 'Geneste producten met prijs zonder hoeveelheid');
     $held = $catalog;
     $held['g3']['review'] = true;
-    $check(!isset(cmsProjection56($dir, $held, $base)['library']['products']->{'3'}), 'Blokkering op actuele productstatus');
+    $check(!isset(cmsProjection57($dir, $held, $base)['library']['products']->{'3'}), 'Blokkering op actuele productstatus');
     $alter('help', 'undo');
     $check(!isset($shop()['/help/']), 'Herstel naar de oorspronkelijke winkelpagina');
 
@@ -394,7 +394,7 @@ try {
     $tabular['en']['blocks'][] = $table;
     $helpSave($tabular);
     $alter('help', 'publish');
-    $check(cmsProjection56($dir, $catalog, $base)['routes']['/help/']['page'] === $tabular['en'],
+    $check(cmsProjection57($dir, $catalog, $base)['routes']['/help/']['page'] === $tabular['en'],
         'Volledige tabel met lege cellen, regeleinden en onregelmatige rijen');
     $maximum = $tabular;
     $maximum['en']['blocks'][1]['header'] = false;
@@ -437,7 +437,7 @@ try {
     $check(count($save($many + ['nl' => $page])['draft']['en']['blocks']) === 240, 'Ook Over ons ondersteunt 240 blokken');
     $change('discard');
     $check($read()['active'] === $aboutBefore['active'], 'Latere publicaties veranderen de overige paren nooit.');
-    echo "CMS 5.6 · $count controles geslaagd.\n";
+    echo "CMS 5.7 · $count controles geslaagd.\n";
 } finally {
     foreach (array_keys($items) as $key) {
         $file = $dir . '/cms-' . $key . '.json';

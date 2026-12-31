@@ -2,19 +2,24 @@
 declare(strict_types=1);
 
 use Holomed\Cms\Cms;
+use Holomed\Cms\LayoutStore;
 
 require_once __DIR__ . '/CmsStore.php';
+require_once __DIR__ . '/LayoutStore.php';
 require_once __DIR__ . '/MediaStore.php';
 
 /** Called only inside the authenticated test shop's shared transaction. */
-function cmsForShop56(string $dir, array $catalog): array
+function cmsForShop57(string $dir, array $catalog): array
 {
     $base = require __DIR__ . '/content.php';
-    $base['library']['images'] = mediaLibrary56($dir, $base['library']['images']);
-    return cmsProjection56($dir, $catalog, $base);
+    if (!isset($base['layout'])) {
+        throw new RuntimeException('Missing site settings');
+    }
+    $base['library']['images'] = mediaLibrary57($dir, $base['library']['images']);
+    return cmsProjection57($dir, $catalog, $base);
 }
 
-function cmsProjection56(string $dir, array $catalog, array $base): array
+function cmsProjection57(string $dir, array $catalog, array $base): array
 {
     $routes = Cms::published($dir, $base);
     $images = $products = [];
@@ -38,6 +43,18 @@ function cmsProjection56(string $dir, array $catalog, array $base): array
             }
         }
     }
-    return ['routes' => $routes,
+    $projection = ['routes' => $routes];
+    if (isset($base['layout'])) {
+        $projection['layout'] = LayoutStore::published($dir, $base);
+        foreach ($projection['layout'] as $page) {
+            foreach ([$page['header']['logo'], $page['footer']['logo']] as $id) {
+                if ($id !== '') {
+                    $images[$id] = array_intersect_key($base['library']['images'][$id],
+                        array_flip(['src', 'width', 'height']));
+                }
+            }
+        }
+    }
+    return $projection + [
         'library' => ['images' => (object) $images, 'products' => (object) $products]];
 }

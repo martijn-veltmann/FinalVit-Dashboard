@@ -21,15 +21,19 @@ try {
 <link rel="stylesheet" href="blocks.css"><link rel="stylesheet" href="editor.css"><link rel="stylesheet" href="rich.css">
 <script defer src="blocks.js"></script><script defer src="rich-bundle.js"></script><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="media.css">
 <script defer src="media.js"></script><script defer src="palette.js"></script>
-<script defer src="editor.js"></script><script defer src="pages.js"></script>
+<link rel="stylesheet" href="layout-editor.css">
+<script defer src="editor.js"></script><script defer src="layout-editor.js"></script><script defer src="pages.js"></script>
 </head>
 <body>
 <div id="overview">
  <header><a href="./" class="brand"><img src="mark.svg" alt="">HOLOMED</a><div class="trail">Eigen websites <span>/</span> <b>FinalVit</b></div><a href="./">← Assortiment en verzending</a></header>
  <main>
   <div class="bar55">
-   <div><div class="label55">FinalVit · testwinkel 5.6</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
-   <button id="library55" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 6-7 6 7 3-4 3 4"/><circle cx="16" cy="8" r="1"/></svg>Mediabibliotheek</button>
+   <div><div class="label55">FinalVit · testwinkel 5.7</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
+   <div class="site57-links">
+    <a href="websites.php?site=header&amp;taal=nl" id="site57-link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M3 15h18M7 6.5h2"/></svg>Header, menu en footer</a>
+    <button id="library55" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 6-7 6 7 3-4 3 4"/><circle cx="16" cy="8" r="1"/></svg>Mediabibliotheek</button>
+   </div>
   </div>
   <div role="alert" id="listAlert55"></div>
   <div class="tools55">
@@ -48,7 +52,7 @@ try {
  <a href="./" class="brand" title="Terug naar Assortiment"><img src="mark.svg" alt="">HOLOMED</a>
  <a id="pages55" href="websites.php">← Alle pagina’s</a>
  <div class="actions"><span id="state" role="status">Ophalen…</span><button data-action="history">Versies</button>
- <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 5.6</button></div>
+ <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 5.7</button></div>
 </header>
 <div id="feedback" aria-live="polite"></div>
 <div class="toptools">

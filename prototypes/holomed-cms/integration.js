@@ -3,7 +3,7 @@
 // are moved into named positions. Editorial data never supplies HTML or selectors.
 (()=>{
  const lookup=(cms,path)=>{
-   const map=window.FVMap56, key=map?.aliases?.[path]||path;
+   const map=window.FVMap57, key=map?.aliases?.[path]||path;
    return cms?.routes?.[key]||map?.pages?.[key]
  };
  function metadata(page){
@@ -14,7 +14,7 @@
  const source={
    gallery:'.elementor-widget-woocommerce-product-images',
    product:'.elementor-widget-woocommerce-product-price,.elementor-widget-woocommerce-product-add-to-cart,.staffel-box,.elementor-widget-woocommerce-product-rating,.fv45-availability',
-   facts:'.fv56-facts-wrap,.fv56-b6',
+   facts:'.fv57-facts-wrap,.fv57-b6',
    catalog:'.elementor-widget-wc-archive-products',
    featured:'.elementor-widget-loop-grid,.elementor-widget-woocommerce-products',
    posts:'.elementor-widget-posts',
@@ -28,9 +28,9 @@
    account:'.j-surface,.elementor-widget-woocommerce-my-account',
  };
  function env(cms,lang){
-   const base=window.FVMap56?.library;
+   const base=window.FVMap57?.library;
    const library={images:{...base?.images,...cms?.library?.images},products:{...base?.products,...cms?.library?.products}};
-   return {lang,library,asset:src=>src,base:'/v5-6',flags:cms?.flags};
+   return {lang,library,asset:src=>src,base:'/v5-7',flags:cms?.flags};
  }
  function collect(root,key){
    if(key==='service')return [...root.children];
@@ -73,12 +73,12 @@
      }
    }
    root.dataset.kind=kind;root.dataset.revision=String(route.revision);
-   root.classList.add('fv56-content');
+   root.classList.add('fv57-content');
    if(kind==='product'){
      const list=[...article.children],g=list.findIndex(e=>e.dataset.feature==='gallery'),p=list.findIndex(e=>e.dataset.feature==='product');
      if(g>=0&&p>g&&p-g<7){
-       const group=document.createElement('div');group.className='fv56-offer';
-       const copy=document.createElement('div');copy.className='fv56-order-info';
+       const group=document.createElement('div');group.className='fv57-offer';
+       const copy=document.createElement('div');copy.className='fv57-order-info';
        list[g].before(group);group.append(list[g],copy);copy.append(...list.slice(g+1,p+1));
      }
    }
