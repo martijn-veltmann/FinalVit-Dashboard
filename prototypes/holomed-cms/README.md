@@ -62,6 +62,7 @@ Gebruik PHP 8.3 met GD, Node.js en npm. Kies een kleine eigen foto voor de tweed
 php Cms.test.php
 php Layout.test.php
 php WebwinkelKeur.test.php
+php InvitationTrial.test.php
 php media.test.php /pad/naar/eigen-foto.webp
 src="$PWD"
 out="$(mktemp -d)"
@@ -69,11 +70,11 @@ cp package.json package-lock.json "$out/"
 (cd "$out" && npm ci --ignore-scripts --no-audit --no-fund && node "$src/compile.cjs")
 ```
 
-De pagina- en navigatietests controleren respectievelijk 243 en 36 gevallen. De mediatest gebruikt een tijdelijke privémappenstructuur. Voer hem ook uit met een JPG en een PNG. De bouwstap bundelt Tiptap uit `rich.js` en levert `rich-bundle.js` en `NOTICES.txt`. Lever de licenties mee.
+De pagina- en navigatietests controleren respectievelijk 243 en 36 gevallen. De WebwinkelKeur-test toetst 108 gevallen, de uitnodigingstest 72. Beide gebruiken lokale voorbeelden. De mediatest gebruikt een tijdelijke privémappenstructuur. Voer hem ook uit met een JPG en een PNG. De bouwstap bundelt Tiptap uit `rich.js` en levert `rich-bundle.js` en `NOTICES.txt`. Lever de licenties mee.
 
 ## Koppeling in de aparte proef
 
-1. De besloten bouwomgeving maakt `content.php` met `items` per stabiele pagina-ID, `alias` van alternatief naar hoofdpad en `library` met `images`, `products` en `paths`. Elk item heeft een type, labels, taalpaden en pagina’s met titel, SEO-titel, omschrijving en blokken. De winkelbouwer levert `FVMap58.pages`, `FVMap58.aliases` en een beperkte `FVMap58.library` voor de volledige basis. De kassa krijgt haar eigen deelverzameling. Het blok `title` gebruikt de paginatitel, `native` verwijst via een gecontroleerde sleutel naar een bestaande winkelfunctie. Het beheer levert geen uitvoerbare HTML of selectors.
+1. De besloten bouwomgeving maakt `content.php` met `items` per stabiele pagina-ID, `alias` van alternatief naar hoofdpad en `library` met `images`, `products` en `paths`. Elk item heeft een type, labels, taalpaden en pagina’s met titel, SEO-titel, omschrijving en blokken. De winkelbouwer levert `FVMap59.pages`, `FVMap59.aliases` en een beperkte `FVMap59.library` voor de volledige basis. De kassa krijgt haar eigen deelverzameling. Het blok `title` gebruikt de paginatitel, `native` verwijst via een gecontroleerde sleutel naar een bestaande winkelfunctie. Het beheer levert geen uitvoerbare HTML of selectors.
 2. Beide proefmappen gebruiken identieke versies van `WebwinkelKeur.php`, `CmsStore.php`, `LayoutStore.php`, `MediaStore.php`, `content.php`, `blocks.js` en `blocks.css`. De server vergelijkt de bestanden en de tariefreferentie. Maak in de afzonderlijke portaaladapter uit `../holomed-shipping` het tweede argument van `portalPost53` instelbaar. De standaardlimiet is 131072 bytes. Het CMS gebruikt 528384 bytes en de media-aanroep 2900000. Controleer zowel de opgegeven lengte als de gelezen bytes, met één extra byte om overschrijding te detecteren. Gebruik JSON-diepte 32. Behoud HTTPS, hostcontrole, beheerderssessie, oorsprong en CSRF-controle.
 3. Het portaal gebruikt `websites.php`, `cms.php`, `media.php`, de bestandsnaam `picture.php` voor `admin-picture.php`, de editor-, pagina-, media- en blokbestanden, `palette.js`, de bundel en de portaalhuisstijl. `settings.php` bevat de host, het winkelpad, de tariefreferentie en de private mapnaam. Gebruik een eigen map per proef naast de webroots, dezelfde PHP-eigenaar, modus 0700, geen symlinks en een gedeeld exclusief slot op `guard`. De schrijfacties voor elke pagina gebruiken een tijdelijk bestand en een atomaire hernoeming.
 4. De winkel gebruikt `shop-picture.php` als `picture.php`. Roep binnen de geauthenticeerde winkeltransactie `cmsForShop59($dir, $catalog)` aan en lever het resultaat als `cms` naast de beschikbaarheidsvlaggen. Laad de blokrenderer en `integration.js` voor de winkelcode. Gebruik `components.css` voor de winkel en `checkout.css` voor de kassa. Roep `FVEditorial.lookup` aan met het huidige pad en de winkelprojectie. Na initialisatie van de winkelfuncties bouwt `FVEditorial.amend` de volledige pagina op en verplaatst de bestaande bediening naar haar blokken. Geef de kassamodus expliciet door bij afrekenen. De projectie bevat de twee pagina’s Over ons, afwijkende actieve taalversies en de gebruikte mediaverwijzingen. Houd de proef op noindex en buiten gedeelde caches.
