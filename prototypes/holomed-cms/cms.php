@@ -7,7 +7,7 @@ require __DIR__ . '/portal.php';
 try {
     $cfg = require __DIR__ . '/settings.php';
     portalAuth53($cfg['host']);
-    $post = portalPost53($cfg['host']);
+    $post = portalPost53($cfg['host'], 528384);
     require_once __DIR__ . '/CmsStore.php';
 
     $parent = dirname(__DIR__, 2);
@@ -41,7 +41,7 @@ try {
         $base = require __DIR__ . '/content.php';
         if (($post['op'] ?? null) !== 'list') {
             require_once __DIR__ . '/MediaStore.php';
-            $base['library']['images'] = mediaLibrary55($dir, $base['library']['images']);
+            $base['library']['images'] = mediaLibrary56($dir, $base['library']['images']);
         }
         $result = Cms::request($dir, $post, $base);
     } finally {

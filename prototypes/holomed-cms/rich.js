@@ -1,8 +1,12 @@
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 
-const internal = href => typeof href === 'string' && href.length <= 240 &&
-  /^\/(?:(?:[a-zA-Z0-9-]|%[a-fA-F0-9]{2})+\/)*$/.test(href);
+function internal(href) {
+  if (typeof href !== 'string' || href.length > 512 || /%2f/i.test(href) ||
+      !/^\/(?:(?:[a-zA-Z0-9-]|%[a-fA-F0-9]{2})+\/)*$/.test(href)) return false;
+  try { return /^\/(?:[\p{L}\p{M}\p{N}-]+\/)*$/u.test(decodeURIComponent(href)); }
+  catch { return false; }
+}
 
 const paths = {
   bold: 'M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6z',
@@ -39,7 +43,7 @@ export function create(el, doc, onUpdate) {
   root.innerHTML = '<div class="rr54-tools" role="group" aria-label="Tekstopmaak"></div>' +
     '<div class="rr54-link" hidden role="group" aria-label="Interne link">' +
     '<label>Linktekst<input type="text" maxlength="160" autocomplete="off"></label>' +
-    '<label>Paginapad<input type="text" maxlength="240" autocomplete="off" placeholder="/shop/" spellcheck="false"></label>' +
+    '<label>Paginapad<input type="text" maxlength="512" autocomplete="off" placeholder="/shop/" spellcheck="false"></label>' +
     '<div><button type="button" class="rr54-ok">Toepassen</button><button type="button" class="rr54-remove">Link wissen</button>' +
     '<button type="button" class="rr54-cancel">Annuleren</button></div>' +
     '<small role="alert"></small></div><div class="rr54-body"></div>';

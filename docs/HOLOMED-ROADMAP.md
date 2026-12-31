@@ -4,6 +4,16 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.6
+
+**Zelf testen.** Kies in [Holomed](https://mijn.finalvit.com/proef-56/websites.php) een van de 232 pagina’s. Verplaats in het [Nederlandse productvoorbeeld](https://mijn.finalvit.com/proef-56/websites.php?pagina=product-10684&taal=nl) de productfoto’s, voeg een tekst of tabel toe en controleer ook de Engelse versie. Kies **Bewaar concept** en vervolgens **Vrijgeven in 5.6**. Herlaad de [privéwinkel](https://new.finalvit.com/v5-6/) via het persoonlijke startbestand. **Versies** biedt één herstelstap. Beide talen van de gekozen pagina worden tegelijk gepubliceerd.
+
+**Bereik.** Alle 464 taalversies, inclusief de kassa, gebruiken nu dezelfde blokkeneditor als Over ons. De 25 alternatieve paden delen de inhoud van hun hoofdpagina. De basis bevat 9.362 blokken. De beheerder kan 18 typen toevoegen en 237 beelden kiezen. De 872 gekoppelde winkelfuncties zijn verplaatsbaar en blijven per pagina behouden. Prijs, voorraadstatus, winkelwagen, formulieren en betaalproces houden hun eigen werking. Menu en voettekst blijven sitebreed. De [technische uitleg](../prototypes/holomed-cms/README.md) beschrijft de scheiding tussen beheer en winkel.
+
+**Gecontroleerd.** Lokaal zijn de 232 paginaparen gewijzigd, gepubliceerd en hersteld. De pagina- en mediatests omvatten 24.045 controles. De browsertest controleerde de blokvolgorde op 481 winkelpaden op telefoon en desktop met en zonder bewerkingen. De twee kassapaden en hun zes alternatieven zijn apart getest. Online bleven de aangepaste kop en verplaatste contactfunctie privé tot vrijgave. Na herstel kwamen alle 33 blokken terug op hun oorspronkelijke plaats. Het Engels bleef gelijk. Drie rondes van 166 browsercontroles en daarna 340 controles op vier schermbreedtes slaagden. Alle 574 bestandscontroles en 237 beelden kwamen overeen. Bestelproeven gebruikten fictieve betalingen, voorraad en retouren.
+
+**Voor de overstap.** Beoordeel eerst de proef. Vul Juridisch, Cookiebeleid en Disclaimer aan en bepaal de bestemming van de oude affiliate-registratie. Deze vier paginaparen hebben alleen een titel. Vergelijk redactionele wijzigingen en uploads uit 5.5 apart met de basis van 5.6. Verbeter laadtijd en initiële HTML vóór productie. De eerdere controles voor assortiment, belasting, verzending, loyaliteit, orders, facturen en metingen blijven open waar aangegeven. De huidige webshop, eerdere versies, externe meetinstellingen en het bestaande portaalmenu zijn ongewijzigd.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.5
 
 **Eigen websites in Holomed.** Het [paginaoverzicht](https://mijn.finalvit.com/proef-55/websites.php), de [editor](https://mijn.finalvit.com/proef-55/websites.php?pagina=about&taal=nl) en de [mediabibliotheek](https://mijn.finalvit.com/proef-55/websites.php?media=1) staan in een eigen proefmap onder de bestaande beheerderslogin. Publicaties gaan uitsluitend naar de afgeschermde [testwinkel 5.5](https://new.finalvit.com/v5-5/). De bestaande webshop, echte orders, externe meetinstellingen, het portaalmenu en eerdere proeven blijven ongemoeid.

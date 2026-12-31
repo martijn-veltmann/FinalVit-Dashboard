@@ -18,7 +18,7 @@ try {
     require_once __DIR__ . '/MediaStore.php';
     $lock = fopen($dir . '/guard', 'c+b');
     if (!$lock || !flock($lock, LOCK_SH)) throw new RuntimeException('Storage unavailable');
-    mediaBytes55($dir, $id);
+    mediaBytes56($dir, $id);
 } catch (Throwable $e) {
     http_response_code(404);
     exit;

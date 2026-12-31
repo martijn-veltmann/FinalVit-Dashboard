@@ -46,6 +46,7 @@ $doc = ['type' => 'doc', 'content' => [
     ['type' => 'bulletList', 'content' => [$listItem]],
     ['type' => 'orderedList', 'attrs' => ['start' => 2, 'type' => null], 'content' => [$listItem]],
 ]];
+$title = ['id' => 'page-title', 'type' => 'title'];
 $page = ['title' => 'Titel', 'seoTitle' => 'Zoekresultaat', 'description' => 'Beschrijving', 'blocks' => [
     ['id' => 'b-1', 'type' => 'text', 'doc' => $doc],
     ['id' => 'b-2', 'type' => 'button', 'label' => 'Naar winkel', 'href' => '/nl/product/boek/'],
@@ -53,14 +54,21 @@ $page = ['title' => 'Titel', 'seoTitle' => 'Zoekresultaat', 'description' => 'Be
     ['id' => 'b-4', 'type' => 'image', 'image' => 'portret', 'alt' => 'Persoon', 'caption' => ''],
     ['id' => 'b-5', 'type' => 'profile', 'image' => 'portret', 'alt' => 'Wie', 'heading' => 'Naam', 'doc' => $doc],
     ['id' => 'b-6', 'type' => 'product', 'group' => '1'],
+    $title,
 ]];
 $pages = ['nl' => $page, 'en' => ['title' => 'Title'] + $page];
-$source = [
-    ['id' => 'src-1', 'type' => 'source', 'doc' => $doc],
-    ['id' => 'src-2', 'type' => 'source', 'doc' => $doc],
-];
-$news = ['nl' => ['blocks' => $source] + $page, 'en' => ['blocks' => $source] + $page];
-$single = ['en' => array_replace($page, ['blocks' => []])];
+$native = ['id' => 'fn-product', 'type' => 'native', 'key' => 'product', 'label' => 'Productkeuze'];
+$secondary = ['id' => 'fn-price', 'type' => 'native', 'key' => 'price', 'label' => 'Prijs'];
+$news = [];
+foreach (['nl', 'en'] as $lang) {
+    $news[$lang] = ['blocks' => [
+        ['id' => 'text-1', 'type' => 'text', 'doc' => $doc],
+        ['id' => 'text-2', 'type' => 'text', 'doc' => $doc],
+        $title, $lang === 'nl' ? $native : ['label' => 'Product choices'] + $native,
+        $lang === 'nl' ? $secondary : ['label' => 'Price'] + $secondary,
+    ]] + $page;
+}
+$single = ['en' => array_replace($page, ['blocks' => [$title]])];
 $items = [];
 foreach ([
     ['about', ['nl' => '/nl/over/', 'en' => '/about/'], $pages],
@@ -221,55 +229,87 @@ try {
     $reject(fn() => $alter('help', 'save', ['pages' => $news]));
     $reject(fn() => $alter('news', 'save', ['pages' => $single]));
     $alter('help', 'publish');
-    $check(!isset($shop()['/help/']) && $read('news') === $n, 'Eéntalige lege basis zonder onnodige winkelpagina');
+    $check(!isset($shop()['/help/']) && $read('news') === $n, 'Eéntalige basis met alleen paginatitel zonder onnodige winkelpagina');
     $alter('news', 'publish');
     $routes = $shop();
     $check(array_keys($routes) === ['/nl/over/', '/about/', '/nl/nieuws/'], 'Alleen gewijzigde taalpaden en beide basistalen');
-    $check($routes['/nl/nieuws/']['page']['blocks'] === [
-        ['id' => 'src-1', 'type' => 'source', 'unchanged' => true],
-        ['id' => 'src-2', 'type' => 'source', 'unchanged' => true],
-    ], 'Geen herbouw van ongewijzigde brontekst');
+    $check($routes['/nl/nieuws/']['page'] === $adjusted['nl'], 'Ook na een titelwijziging alle blokken verzonden');
+    $check($list()['items'][1]['custom'] && !$list()['items'][2]['custom'], 'Wijziging volgt de inhoud, niet het revisienummer');
     $check($routes['/nl/nieuws/']['revision'] === 1 && $routes['/nl/nieuws/']['page']['title'] === 'Gewijzigde kop',
         'Paginatitel afzonderlijk gepubliceerd');
     $next = $adjusted;
     $next['en']['blocks'][1]['doc']['content'][0]['content'][0]['text'] = 'Changed';
-    array_splice($next['en']['blocks'], 1, 0, [['type' => 'quote', 'id' => 'q', 'text' => 'Between']]);
+    array_splice($next['en']['blocks'], 1, 0, [['id' => 'q', 'type' => 'quote', 'text' => 'Between']]);
     $alter('news', 'save', ['pages' => $next]);
     $alter('news', 'publish');
     $en = $shop()['/news/']['page']['blocks'];
-    $check($en[0]['unchanged'] === true && $en[1]['text'] === 'Between' && $en[2]['doc'] === $next['en']['blocks'][2]['doc'],
-        'Alleen gewijzigd bronblok verstuurd naast invoeging');
+    $check($en === $next['en']['blocks'], 'Volledige pagina na wijziging en invoeging');
     $alter('news', 'undo');
     $check(!isset($shop()['/news/']) && $shop()['/nl/nieuws/']['revision'] === 3, 'Herstel per paar');
     $check($read() === $aboutBefore && $read('help')['revision'] === 1, 'Ongewijzigde andere paren bij herstel');
     $alter('help', 'undo');
     $check($read('help')['active'] === $single && $read('help')['revision'] === 2, 'Eéntalige basis hersteld');
 
-    foreach (['src-x', 'src-2'] as $unknown) {
+    $newsSave = static fn(array $p) => $alter('news', 'save', ['pages' => $p]);
+    $original = $newsInitial['nl']['blocks'];
+    $dup = ['id' => 'copy'] + $original[0];
+    $moved = $newsInitial;
+    $moved['nl']['blocks'] = [$secondary, $original[0], $native, $dup, $title];
+    $newsSave($moved);
+    $alter('news', 'publish');
+    $check($shop()['/nl/nieuws/']['page'] === $moved['nl'], 'Verplaatsen, weglaten en dupliceren van gewone tekst en verplaatsen van vaste onderdelen');
+    $check(!isset($shop()['/news/']), 'Vrijgave wijzigt alleen de aangepaste taal');
+    $moved['nl']['blocks'] = [$title, $secondary, $native];
+    $newsSave($moved);
+    $alter('news', 'publish');
+    $check($shop()['/nl/nieuws/']['page'] === $moved['nl'], 'Alle teksten mogen worden verwijderd');
+    $newsSave($newsInitial);
+    $alter('news', 'publish');
+    $check(!isset($shop()['/nl/nieuws/']) && !$list()['items'][1]['custom'], 'Terug naar exact dezelfde basisinhoud');
+    $reordered = $newsInitial;
+    $reordered['nl']['blocks'][3] = array_reverse($native, true);
+    $newsSave($reordered);
+    $alter('news', 'publish');
+    $check(!isset($shop()['/nl/nieuws/']) && !$list()['items'][1]['custom'], 'Veldvolgorde verandert de pagina niet');
+    $reordered['nl']['blocks'] = array_reverse($original);
+    $newsSave($reordered);
+    $alter('news', 'publish');
+    $check($shop()['/nl/nieuws/']['page'] === $reordered['nl'], 'Blokvolgorde is wel een wijziging');
+    $alter('news', 'undo');
+    $check(!isset($shop()['/nl/nieuws/']), 'Herstel na verplaatsen');
+    foreach ([
+        [$native, $secondary], [$title, $native], [$title, $secondary], [$title, $native, $secondary, $title],
+        [$title, $native, $secondary, $native], [$title, $native, $secondary, ['id' => 'fn-copy'] + $native],
+        [$title, $native, $secondary, ['id' => 'title-two'] + $title],
+        [$title, $native, $secondary, ['id' => 'src-1', 'type' => 'source', 'doc' => $doc]],
+        [$title, $native + ['href' => '/shop/'], $secondary], [$title + ['text' => 'Andere kop'], $native, $secondary],
+        [$title, ['id' => 'fn-other'] + $native, $secondary],
+        [$title, ['label' => 'Productkeuze '] + $native, $secondary],
+        [$title, ['key' => 'price'] + $native, $secondary],
+        [$title, ['id' => 'fn-product'] + $secondary, ['id' => 'fn-price'] + $native],
+        [$title, $newsInitial['en']['blocks'][3], $secondary],
+        [$title, ['id' => 'fn-product'] + $original[0], $secondary],
+        [['id' => 'page-title'] + $original[0], $native, $secondary],
+        [['id' => 'another'] + $title, $native, $secondary],
+    ] as $invalid) {
         $bad = $newsInitial;
-        $bad['nl']['blocks'][0]['id'] = $unknown;
-        $reject(fn() => $alter('news', 'save', ['pages' => $bad]));
+        $bad['nl']['blocks'] = $invalid;
+        $reject(fn() => $newsSave($bad));
     }
-    foreach ([[], [$source[1]], array_reverse($source)] as $blocks) {
-        $bad = $newsInitial;
-        $bad['nl']['blocks'] = $blocks;
-        $alter('news', 'save', ['pages' => $bad]);
-        $reject(fn() => $alter('news', 'publish'));
-        $alter('news', 'discard');
-    }
-    $bad = $newsInitial;
-    $bad['en']['blocks'][0] = ['id' => 'src-1', 'type' => 'quote', 'text' => 'Replacement'];
-    $reject(fn() => $alter('news', 'save', ['pages' => $bad]));
+    $bad = $pages;
+    $bad['en']['blocks'][] = $native;
+    $reject(fn() => $save($bad));
+    $bad = $pages;
+    array_pop($bad['nl']['blocks']);
+    $reject(fn() => $save($bad));
     $bad = $newsInitial;
     $bad['en']['blocks'][0]['doc'] = $emptyDoc;
-    $alter('news', 'save', ['pages' => $bad]);
+    $newsSave($bad);
     $reject(fn() => $alter('news', 'publish'));
     $alter('news', 'discard');
-    $bad = $pages;
-    $bad['nl']['blocks'][] = $source[0];
-    $reject(fn() => $save($bad));
 
     $suite = $single;
+    $suite['en']['blocks'] = [];
     $blocks = [
         ['type' => 'hero', 'heading' => 'Hero', 'text' => 'Inleiding', 'image' => 'portret', 'alt' => 'Portret',
             'label' => 'Meer', 'href' => '/nl/categorie%C3%ABn/voorbeeld/', 'tone' => 'forest'],
@@ -290,21 +330,22 @@ try {
     foreach ($blocks as $k => $block) {
         $suite['en']['blocks'][] = ['id' => 'item-' . $k] + $block;
     }
+    $suite['en']['blocks'][] = $title;
     $helpSave = static fn(array $p) => $alter('help', 'save', ['pages' => $p]);
     $helpSave($suite);
-    $snap = cmsProjection55($dir, $catalog, $base);
+    $snap = cmsProjection56($dir, $catalog, $base);
     $check(!isset($snap['routes']['/help/']) && !isset($snap['library']['images']->tweede) &&
         !isset($snap['library']['products']->{'3'}), 'Afgeschermde conceptverwijzingen');
     $alter('help', 'publish');
-    $snap = cmsProjection55($dir, $catalog, $base);
-    $check(array_column($snap['routes']['/help/']['page']['blocks'], 'type') === array_column($blocks, 'type'), 'Alle elf extra soorten');
+    $snap = cmsProjection56($dir, $catalog, $base);
+    $check(array_column($snap['routes']['/help/']['page']['blocks'], 'type') === [...array_column($blocks, 'type'), 'title'], 'Alle elf extra soorten en titel');
     $check((array) $snap['library']['images'] === ['portret' => ['src' => '/portret.jpg'], 'tweede' => ['src' => '/tweede.jpg']],
         'Ook galerijfoto, geen interne gegevens of ongebruikte afbeelding');
     $check($snap['library']['products']->{'3'}['cents'] === 500 &&
         !isset($snap['library']['products']->{'3'}['stock']), 'Geneste producten met prijs zonder hoeveelheid');
     $held = $catalog;
     $held['g3']['review'] = true;
-    $check(!isset(cmsProjection55($dir, $held, $base)['library']['products']->{'3'}), 'Blokkering op actuele productstatus');
+    $check(!isset(cmsProjection56($dir, $held, $base)['library']['products']->{'3'}), 'Blokkering op actuele productstatus');
     $alter('help', 'undo');
     $check(!isset($shop()['/help/']), 'Herstel naar de oorspronkelijke winkelpagina');
 
@@ -346,18 +387,57 @@ try {
         $reject(fn() => $alter('help', 'publish'));
         $alter('help', 'discard');
     }
+    $table = ['id' => 'grid', 'type' => 'table', 'rows' => [
+        ['Titel', 'Tweede kolom'], ['Waarde'], ['', 'é', "Regel 1\nRegel 2"],
+    ], 'header' => true];
+    $tabular = $single;
+    $tabular['en']['blocks'][] = $table;
+    $helpSave($tabular);
+    $alter('help', 'publish');
+    $check(cmsProjection56($dir, $catalog, $base)['routes']['/help/']['page'] === $tabular['en'],
+        'Volledige tabel met lege cellen, regeleinden en onregelmatige rijen');
+    $maximum = $tabular;
+    $maximum['en']['blocks'][1]['header'] = false;
+    $maximum['en']['blocks'][1]['rows'] = array_fill(0, 100, array_fill(0, 20, 'R'));
+    $helpSave($maximum);
+    $alter('help', 'publish');
+    $check($shop()['/help/']['page'] === $maximum['en'], '100 bij 20 zonder koprij');
+    $alter('help', 'undo');
+    $check($shop()['/help/']['page'] === $tabular['en'], 'Herstel eerdere tabel inclusief koprij');
+    foreach ([
+        ['header', 'true'], ['header', null], ['header', 0], ['rows', []], ['rows', [[]]],
+        ['rows', ['a']], ['rows', [[1]]], ['rows', [[false]]], ['rows', [[null]]],
+        ['rows', [[['text' => 'x']]]], ['rows', [['x' => 'y']]], ['rows', ['x' => ['a']]],
+        ['rows', [["\x00"]]], ['rows', [array_fill(0, 21, 'x')]], ['rows', array_fill(0, 101, ['x'])],
+        ['html', '<table>'],
+    ] as [$field, $value]) {
+        $bad = $tabular;
+        $bad['en']['blocks'][1][$field] = $value;
+        $reject(fn() => $helpSave($bad));
+    }
+    $large = $tabular;
+    $large['en']['blocks'][1]['rows'] = [['é']];
+    $remaining = 524288 - strlen(json_encode($large, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $large['en']['blocks'][1]['rows'][0][0] .= str_repeat('a', $remaining);
+    $check($helpSave($large)['draft'] === $large, '524288 bytes in de genormaliseerde inhoud');
+    $large['en']['blocks'][1]['rows'][0][0] .= 'b';
+    $reject(fn() => $helpSave($large));
+    $alter('help', 'discard');
+
     $many = $single;
-    for ($i = 1; $i <= 72; $i++) {
+    for ($i = 1; $i < 240; $i++) {
         $many['en']['blocks'][] = ['id' => 'blok-' . $i, 'type' => 'divider', 'space' => 'small'];
     }
     $helpSave($many);
     $many['en']['blocks'][] = ['id' => 'nog-een', 'type' => 'divider', 'space' => 'medium'];
     $reject(fn() => $helpSave($many));
     $alter('help', 'discard');
-    $many['en']['blocks'] = array_slice($many['en']['blocks'], 0, 37);
     $reject(fn() => $save($many + ['nl' => $page]));
-    $check($read() === $aboutBefore, 'Latere publicaties veranderen de overige paren nooit.');
-    echo "CMS 5.5 · $count controles geslaagd.\n";
+    array_pop($many['en']['blocks']);
+    $check(count($save($many + ['nl' => $page])['draft']['en']['blocks']) === 240, 'Ook Over ons ondersteunt 240 blokken');
+    $change('discard');
+    $check($read()['active'] === $aboutBefore['active'], 'Latere publicaties veranderen de overige paren nooit.');
+    echo "CMS 5.6 · $count controles geslaagd.\n";
 } finally {
     foreach (array_keys($items) as $key) {
         $file = $dir . '/cms-' . $key . '.json';

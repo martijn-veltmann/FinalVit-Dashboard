@@ -28,7 +28,7 @@ try {
  <header><a href="./" class="brand"><img src="mark.svg" alt="">HOLOMED</a><div class="trail">Eigen websites <span>/</span> <b>FinalVit</b></div><a href="./">← Assortiment en verzending</a></header>
  <main>
   <div class="bar55">
-   <div><div class="label55">FinalVit · testwinkel 5.5</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
+   <div><div class="label55">FinalVit · testwinkel 5.6</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
    <button id="library55" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 6-7 6 7 3-4 3 4"/><circle cx="16" cy="8" r="1"/></svg>Mediabibliotheek</button>
   </div>
   <div role="alert" id="listAlert55"></div>
@@ -48,14 +48,14 @@ try {
  <a href="./" class="brand" title="Terug naar Assortiment"><img src="mark.svg" alt="">HOLOMED</a>
  <a id="pages55" href="websites.php">← Alle pagina’s</a>
  <div class="actions"><span id="state" role="status">Ophalen…</span><button data-action="history">Versies</button>
- <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 5.5</button></div>
+ <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 5.6</button></div>
 </header>
 <div id="feedback" aria-live="polite"></div>
 <div class="toptools">
  <div class="lefttools">
   <button data-action="outline" aria-label="Blokken tonen" class="compact">Blokken</button>
   <div class="segment" id="locale"><button data-lang="nl" lang="nl">NL</button><button data-lang="en" lang="en">EN</button></div>
-  <b id="pageName">Over ons</b>
+  <b id="pageName"></b>
  </div>
  <div class="center">
   <div class="segment"><button data-size="wide" title="Desktop" aria-label="Desktop"></button><button data-size="phone" title="Mobiel" aria-label="Mobiel"></button></div>

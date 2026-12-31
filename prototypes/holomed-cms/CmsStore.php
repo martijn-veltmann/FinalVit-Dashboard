@@ -12,10 +12,12 @@ use RuntimeException;
  */
 final class Cms
 {
-    private const LIMIT = 131072;
+    private const LIMIT = 524288;
     private const SHAPES = [
         'text' => ['doc'],
-        'source' => ['doc'],
+        'title' => [],
+        'native' => ['key', 'label'],
+        'table' => ['rows', 'header'],
         'image' => ['image', 'alt', 'caption'],
         'profile' => ['image', 'alt', 'heading', 'doc'],
         'product' => ['group'],
@@ -158,8 +160,32 @@ final class Cms
         self::check(is_string($type) && isset(self::SHAPES[$type]) && is_string($id) &&
             preg_match('/\A[a-z0-9-]{1,48}\z/D', $id) === 1);
         self::fields($block, ['id', 'type', ...self::SHAPES[$type]]);
-        return ['id' => $id, 'type' => $type] +
-            self::values($type, $block, self::SHAPES[$type], $library, $release);
+        $result = ['id' => $id, 'type' => $type];
+        if ($type === 'native') {
+            self::check(str_starts_with($id, 'fn-') && strlen($id) > 3 &&
+                is_string($block['key']) && self::filled($block['key']) &&
+                is_string($block['label']) && self::filled($block['label']));
+            return $result + ['key' => $block['key'], 'label' => $block['label']];
+        }
+        if ($type === 'title') {
+            self::check($id === 'page-title', 'Behoud het oorspronkelijke titelblok.');
+            return $result;
+        }
+        if ($type === 'table') {
+            $rows = $block['rows'];
+            self::check(is_bool($block['header']));
+            self::check(is_array($rows) && array_is_list($rows) && count($rows) >= 1 && count($rows) <= 100,
+                'Een tabel bevat 1 tot 100 rijen.');
+            foreach ($rows as $row) {
+                self::check(is_array($row) && array_is_list($row) && count($row) >= 1 && count($row) <= 20,
+                    'Een tabelrij bevat 1 tot 20 cellen.');
+                foreach ($row as $cell) {
+                    self::text($cell, self::LIMIT, 'Tabelcel', false);
+                }
+            }
+            return $result + ['rows' => $rows, 'header' => $block['header']];
+        }
+        return $result + self::values($type, $block, self::SHAPES[$type], $library, $release);
     }
 
     private static function values(string $type, array $block, array $fields, array $library, bool $release): array
@@ -217,15 +243,20 @@ final class Cms
         }
     }
 
-private static function sources(array $page): array
+    /** Compare canonical fixed blocks by ID, never by their position in the page. */
+    private static function requiredBlocks(array $original): array
     {
-        $docs = [];
-        foreach ($page['blocks'] as $block) {
-            if ($block['type'] === 'source') {
-                $docs[$block['id']] = $block['doc'];
+        $required = [];
+        foreach ($original['blocks'] as $block) {
+            if (in_array($block['type'], ['title', 'native'], true)) {
+                $fixed = self::block($block, [], true);
+                self::check(!isset($required[$fixed['id']]), 'Dubbel vast onderdeel in de basispagina.');
+                $required[$fixed['id']] = $fixed;
             }
         }
-        return $docs;
+        self::check(($required['page-title']['type'] ?? null) === 'title',
+            'De basispagina mist het titelblok.');
+        return $required;
     }
 
     private static function pages(mixed $pages, array $item, array $library, bool $release): array
@@ -233,7 +264,6 @@ private static function sources(array $page): array
         $languages = array_keys($item['pages']);
         self::check($languages !== [] && !array_diff($languages, ['nl', 'en']));
         self::fields($pages, $languages);
-        $about = $item['id'] === 'about';
         $output = [];
         foreach ($languages as $lang) {
             $p = $pages[$lang];
@@ -246,28 +276,26 @@ private static function sources(array $page): array
                     'blocks' => [],
                 ];
                 $blocks = $p['blocks'];
-                $min = $about ? 1 : 0;
-                $max = $about ? 36 : 72;
-                self::check(is_array($blocks) && array_is_list($blocks) && count($blocks) >= $min &&
-                    count($blocks) <= $max, 'Een pagina bevat ' . $min . ' tot ' . $max . ' blokken.');
-                $source = self::sources($item['pages'][$lang]);
+                self::check(is_array($blocks) && array_is_list($blocks) && count($blocks) >= 1 &&
+                    count($blocks) <= 240, 'Een pagina bevat 1 tot 240 blokken.');
+                $required = self::requiredBlocks($item['pages'][$lang]);
                 $seen = [];
                 foreach ($blocks as $block) {
                     $row = self::block($block, $library, $release);
                     $id = $row['id'];
                     self::check(!isset($seen[$id]), 'Twee blokken hebben dezelfde identificatie.');
-                    self::check(($row['type'] === 'source') === isset($source[$id]),
-                        'Dit bronblok hoort niet bij deze pagina.');
+                    if (isset($required[$id]) || in_array($row['type'], ['title', 'native'], true)) {
+                        self::check(($required[$id] ?? null) === $row,
+                            'Gebruik uitsluitend de oorspronkelijke titel en vaste functies van deze pagina.');
+                        unset($required[$id]);
+                    }
                     $seen[$id] = true;
                     if ($release) {
                         self::links($row, $library);
                     }
                     $result['blocks'][] = $row;
                 }
-                if ($release) {
-                    self::check(array_keys(self::sources($result)) === array_keys($source),
-                        'Behoud alle oorspronkelijke tekstblokken in dezelfde volgorde.');
-                }
+                self::check(!$required, 'Behoud de paginatitel en alle vaste functies.');
                 $output[$lang] = $result;
             } catch (DomainException $e) {
                 throw new DomainException(strtoupper($lang) . ' · ' . $e->getMessage());
@@ -347,7 +375,7 @@ private static function sources(array $page): array
         return ['items' => $items, 'alias' => $base['alias']];
     }
 
-    /** Keep unchanged source HTML in the shop. Never project drafts or history. */
+    /** Publish complete blocks for changed language routes and both About pages only. */
     public static function published(string $dir, array $base): array
     {
         $routes = [];
@@ -360,12 +388,6 @@ private static function sources(array $page): array
                 }
                 $path = $item['paths'][$language];
                 self::check(isset($base['library']['paths'][$path]) && !isset($routes[$path]));
-                $docs = self::sources($original[$language]);
-                foreach ($page['blocks'] as $index => $block) {
-                    if ($block['type'] === 'source' && $block['doc'] === $docs[$block['id']]) {
-                        $page['blocks'][$index] = ['id' => $block['id'], 'type' => 'source', 'unchanged' => true];
-                    }
-                }
                 $routes[$path] = ['id' => $item['id'], 'revision' => $s['revision'] ?? 0,
                     'kind' => $item['kind'], 'page' => $page];
             }

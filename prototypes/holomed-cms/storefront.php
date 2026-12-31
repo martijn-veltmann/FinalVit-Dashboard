@@ -7,14 +7,14 @@ require_once __DIR__ . '/CmsStore.php';
 require_once __DIR__ . '/MediaStore.php';
 
 /** Called only inside the authenticated test shop's shared transaction. */
-function cmsForShop55(string $dir, array $catalog): array
+function cmsForShop56(string $dir, array $catalog): array
 {
     $base = require __DIR__ . '/content.php';
-    $base['library']['images'] = mediaLibrary55($dir, $base['library']['images']);
-    return cmsProjection55($dir, $catalog, $base);
+    $base['library']['images'] = mediaLibrary56($dir, $base['library']['images']);
+    return cmsProjection56($dir, $catalog, $base);
 }
 
-function cmsProjection55(string $dir, array $catalog, array $base): array
+function cmsProjection56(string $dir, array $catalog, array $base): array
 {
     $routes = Cms::published($dir, $base);
     $images = $products = [];

@@ -3,7 +3,7 @@
  const {esc}=FVBlocks;
  const el=s=>document.querySelector(s), $all=s=>[...document.querySelectorAll(s)];
  const root=el('#overview'), store=el('meta[name=store]').content, params=new URLSearchParams(location.search);
- const asset=src=>src.startsWith('/v5-5/picture.php?')?src.slice(6):new URL(src,store).href;
+ const asset=src=>src.startsWith('/v5-6/picture.php?')?src.slice(6):new URL(src,store).href;
  const kinds={home:'Startpagina',page:'Pagina',about:'Over ons',blog:'Blog',collection:'Overzicht',product:'Product',system:'Functie',checkout:'Kassa'};
  const call=async payload=>{
    const r=await fetch('cms.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
@@ -18,7 +18,7 @@
     const row=arr.find(x=>x.id===id);
     if(!row)throw Error('Deze pagina staat niet in de proefwinkel.');
     root.hidden=true;el('#studio').hidden=false;
-    await window.start55(row,lang,asset,call);
+    await window.start56(row,lang,asset,call);
     return
   }
   const weights=['home','about','page','blog','collection','product','system','checkout'];

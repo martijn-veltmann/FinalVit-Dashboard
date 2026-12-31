@@ -1,62 +1,93 @@
 'use strict';
-/* Only compiled templates carry slot markers. Editorial data never supplies
-   selectors or HTML. The DOM is rebuilt by the shop on navigation. */
+// A page is an ordered list. Only trusted, already initialised shop controls
+// are moved into named positions. Editorial data never supplies HTML or selectors.
 (()=>{
- const lookup=(cms,path)=>cms?.routes?.[window.FVMap55?.aliases?.[path]||path];
- const metadata=p=>{
-    document.title=p.seoTitle;
-    const desc=document.head.querySelector('meta[name=description]')||document.head.appendChild(document.createElement('meta'));
-    desc.name='description';desc.content=p.description
+ const lookup=(cms,path)=>{
+   const map=window.FVMap56, key=map?.aliases?.[path]||path;
+   return cms?.routes?.[key]||map?.pages?.[key]
  };
- const env=(cms,lang)=>({lang,library:cms.library,asset:src=>src,base:'/v5-5',flags:cms.flags});
- function amend(cms,route,lang,container=document,checkout=false){
-   if(!route)return;
-   const page=route.page,ctx=env(cms,lang),{block,esc,node}=FVBlocks;
-   metadata(page);
-   if(route.id==='about')return;
-   const main=container.querySelector('main:not([hidden]),[data-elementor-type="wp-page"],[data-elementor-type="product"],.j-surface,.fv-content')||container.querySelector('header+div:not(.dialog)');
-   const base=window.FVMap55?.titles?.[route.id]?.[lang];
-   const title=container.querySelector('[data-fvslot="title"]')||container.querySelector('h1:not(dialog h1)');
-   let fallbackTitle='';
-   if(page.title!==base||checkout){
-     if(title)title.textContent=page.title;
-     else fallbackTitle='<h1>'+esc(page.title)+'</h1>';
-   }
-   const area=(content)=>'<article class="fv55-page fv55-added" lang="'+lang+'" data-cms-revision="'+route.revision+'">'+content+'</article>';
-   const extra=b=>'<section class="fv55-block fv55-'+b.type+'-block" data-bid="'+esc(b.id)+'">'+block(b,ctx)+'</section>';
-   let previous=null,lead=fallbackTitle,buffer='';
-   for(const b of page.blocks){
-     if(b.type!=='source'){buffer+=extra(b);continue}
-     const target=container.querySelector('[data-fvslot="'+b.id+'"]');
-     if(!target){if(!b.unchanged)buffer+=extra(b);continue}
-     if(buffer){
-       if(previous)previous.insertAdjacentHTML('afterend',area(buffer));
-       else target.insertAdjacentHTML('beforebegin',area(buffer));
-       buffer=''
-     }
-     previous=target;
-     if(b.unchanged)continue;
-     const c=b.doc.content;
-     if(c.length===1&&c[0].type==='paragraph'&&target.localName==='p'){
-       target.innerHTML=c[0].content?.map(part=>node(part,ctx)).join('')||'';
-     }else if(c.length===1&&c[0].type==='heading'&&target.localName==='h'+c[0].attrs.level){
-       target.innerHTML=c[0].content?.map(part=>node(part,ctx)).join('')||'';
-     }else{
-       const wrap=document.createElement('div');wrap.className='fv55-edited';
-       wrap.innerHTML=node(b.doc,ctx);target.replaceWith(wrap);previous=wrap
-     }
-   }
-   if(previous&&buffer)previous.insertAdjacentHTML('afterend',area(buffer));
-   else lead+=buffer;
-   if(lead){
-     if(title&&!title.closest('form,header,nav,dialog,footer'))title.insertAdjacentHTML('afterend',area(lead));
-     else if(main)main.insertAdjacentHTML('afterbegin',area(lead));
-     else if(container===document){
-       const header=document.querySelector('body>header')||document.querySelector('body>.fv-preview');
-       if(header)header.insertAdjacentHTML('afterend',area(lead));
-       else document.body.insertAdjacentHTML('afterbegin',area(lead))
-     }else container.insertAdjacentHTML('afterbegin',area(lead))
-   }
+ function metadata(page){
+   document.title=page.seoTitle;
+   const desc=document.head.querySelector('meta[name=description]')||document.head.appendChild(document.createElement('meta'));
+   desc.name='description';desc.content=page.description;
  }
- window.FVEditorial=Object.freeze({lookup,amend,metadata,env});
+ const source={
+   gallery:'.elementor-widget-woocommerce-product-images',
+   product:'.elementor-widget-woocommerce-product-price,.elementor-widget-woocommerce-product-add-to-cart,.staffel-box,.elementor-widget-woocommerce-product-rating,.fv45-availability',
+   facts:'.fv56-facts-wrap,.fv56-b6',
+   catalog:'.elementor-widget-wc-archive-products',
+   featured:'.elementor-widget-loop-grid,.elementor-widget-woocommerce-products',
+   posts:'.elementor-widget-posts',
+   form:'.elementor-widget-form,.elementor-widget-google_maps,form.e-form-b,form.e-atomic-element,.fv-partner-widget',
+   contact:'.elementor-widget-icon-list,.elementor-widget-social-icons',
+   reviews:'valued-widget,.elementor-widget-text-editor:has([data-fv-action="reviews"]),[data-fv-action="reviews"]',
+   action:'[data-fv-action="return-form"],[data-fv-action="choose-cod-liver-oil"],[data-fv-action="h-choosing-the-right-cod-liver-oil"]',
+   shipping:'[data-delivery-preview]',
+   checkout:'.grid',
+   cart:'.j-surface,.wp-block-woocommerce-cart',
+   account:'.j-surface,.elementor-widget-woocommerce-my-account',
+ };
+ function env(cms,lang){
+   const base=window.FVMap56?.library;
+   const library={images:{...base?.images,...cms?.library?.images},products:{...base?.products,...cms?.library?.products}};
+   return {lang,library,asset:src=>src,base:'/v5-6',flags:cms?.flags};
+ }
+ function collect(root,key){
+   if(key==='service')return [...root.children];
+   if(!Object.hasOwn(source,key))return [];
+   const hits=[...root.querySelectorAll(source[key])];
+   return hits.filter(node=>!hits.some(other=>other!==node&&other.contains(node)));
+ }
+ function amend(cms,route,lang,root,checkout=false){
+   if(!route||!root)return;
+   const {page,kind}=route;
+   const markup=document.createElement('template');
+   markup.innerHTML=FVBlocks.render(page,env(cms,lang));
+   const article=markup.content.firstElementChild;
+   const title=article.querySelector('h1');
+   const parts=[...article.querySelectorAll('[data-native]')].map(host=>[host,collect(root,host.dataset.native)]);
+   if(parts.some(([,nodes])=>!nodes.length)){
+     // Do not discard a functioning checkout or account form on integration failure.
+     root.dataset.layoutError='component';
+     return
+   }
+   if(kind==='product')title.classList.add('product_title');
+   if(route.id==='shop'&&new URLSearchParams(location.search).get('q')){
+     const results=root.querySelector('h1');
+     if(results)title.textContent=results.textContent;
+   }
+   for(const [host,nodes] of parts){
+     const key=host.dataset.native;
+     host.closest('section').dataset.feature=key;
+     host.append(...nodes);
+     host.querySelectorAll('h1').forEach(h=>{
+       if(h.textContent.trim().toLowerCase()===title.textContent.trim().toLowerCase()||['service','cart','account'].includes(key))h.remove();
+       else{const sub=document.createElement('h2');sub.textContent=h.textContent;h.replaceWith(sub)}
+     });
+     if(key==='action'){
+       const jump=host.querySelector('[data-fv-action="h-choosing-the-right-cod-liver-oil"],[data-fv-action="choose-cod-liver-oil"]');
+       if(jump){
+         const target=[...article.querySelectorAll('h2,h3')].find(x=>/juiste levertraan|choosing the right cod liver oil/i.test(x.textContent));
+         if(target){target.id='h-choosing-the-right-cod-liver-oil';jump.dataset.fvAction=target.id}
+       }
+     }
+   }
+   root.dataset.kind=kind;root.dataset.revision=String(route.revision);
+   root.classList.add('fv56-content');
+   if(kind==='product'){
+     const list=[...article.children],g=list.findIndex(e=>e.dataset.feature==='gallery'),p=list.findIndex(e=>e.dataset.feature==='product');
+     if(g>=0&&p>g&&p-g<7){
+       const group=document.createElement('div');group.className='fv56-offer';
+       const copy=document.createElement('div');copy.className='fv56-order-info';
+       list[g].before(group);group.append(list[g],copy);copy.append(...list.slice(g+1,p+1));
+     }
+   }
+   if(checkout){
+     const note=root.querySelector(':scope > p');
+     if(note)article.querySelector('[data-native="checkout"]').prepend(note)
+   }
+   root.replaceChildren(article);
+   metadata(page);
+ }
+ window.FVEditorial=Object.freeze({lookup,metadata,amend,env});
 })();
