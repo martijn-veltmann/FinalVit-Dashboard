@@ -1,0 +1,27 @@
+/* One layout for Holomed preview and the shop. */
+.fv54-page, .fv54-page *{box-sizing:border-box}
+.fv54-page{container:content54 / inline-size;width:100%;margin:0 auto;padding:clamp(24px,5%,76px) 7% 7%;max-width:1060px;background:#fff;color:#203a2b;line-height:1.75;font-family:Inter,system-ui,sans-serif;font-weight:400;font-size:16px;overflow-wrap:anywhere;letter-spacing:normal;text-align:left}
+.fv54-page :is(h1,h2,h3,p,blockquote,figure,ul,ol){padding:0;margin:0;font:inherit;color:inherit;letter-spacing:normal;text-transform:none;text-align:inherit}
+.fv54-page h1{font-size:clamp(30px,6.2cqi,53px);letter-spacing:-.043em;font-weight:735;line-height:1.11;padding-bottom:.62em;border-bottom:1px solid #dfe9e1;color:#163723}
+.fv54-page h1:before{display:block;content:'';width:48px;height:5px;border-radius:4px;background:#74a069;margin-bottom:20px}
+.fv54-page :is(h2,h3){font-size:clamp(20px,4cqi,30px);letter-spacing:-.03em;font-weight:680;line-height:1.22;margin:0 0 .58em;color:#173a28}
+.fv54-page h3{font-size:clamp(18px,3.3cqi,24px)}
+.fv54-page :is(ul,ol){padding-left:1.3em;list-style:revert}
+.fv54-page :is(p,ul,ol)+*{margin-top:1em}
+.fv54-page li>p{margin:0}
+.fv54-page a{color:#196b51;text-decoration:underline;text-underline-offset:.2em}
+.fv54-page .fv54-block{margin:clamp(21px,5cqi,40px) 0 0}
+.fv54-page .fv54-copy{color:#385042;line-height:1.78;font-size:clamp(15px,2.4cqi,17px)}
+.fv54-page .fv54-profile{display:grid;grid-template-columns:26% minmax(0,1fr);gap:6%;padding-top:clamp(22px,6cqi,45px);border-top:1px solid #dfe9e1}
+.fv54-page .fv54-profile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;background:#eef3ed}
+.fv54-page figure img{display:block;width:100%;height:auto;border-radius:12px}
+.fv54-page figcaption{font-size:14px;color:#496452;margin:.65em 0}
+.fv54-page blockquote{border:0;border-left:4px solid #75a278;border-radius:0 10px 10px 0;background:#eff5eb;color:#204930;padding:5%;font:italic clamp(19px,3.6cqi,27px)/1.45 Georgia,serif}
+.fv54-page blockquote:before,.fv54-page blockquote:after{content:none}
+.fv54-page a.fv54-cta{display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:13px 20px;border-radius:9px;font:650 15px/1.35 Inter,system-ui,sans-serif;color:white;background:#193825;text-decoration:none}
+.fv54-page a.fv54-cta:hover{background:#2c583e}
+.fv54-page .fv54-product{display:flex;align-items:center;gap:5%;padding:5%;border:1px solid #d4dfd4;border-radius:14px}
+.fv54-page .fv54-product img{width:25%;aspect-ratio:1;object-fit:contain}
+.fv54-page .fv54-price{font-size:18px;font-weight:660;margin-bottom:.6em}
+.fv54-page .fv54-price small{font-weight:480;font-size:13px;color:#526250}
+@container content54 (max-width:520px){.fv54-page .fv54-profile{display:block}.fv54-page .fv54-profile img{display:block;max-width:125px;margin-bottom:18px}.fv54-page .fv54-product{display:block}.fv54-page .fv54-product img{width:42%;margin:6px auto 18px;display:block}.fv54-page .fv54-price small{display:block}}

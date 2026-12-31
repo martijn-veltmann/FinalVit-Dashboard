@@ -4,6 +4,16 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.4
+
+**Koppeling met Holomed bevestigd.** Een ingelogde beheerder heeft in proef 5.3 het eerste Belgische tarief tijdelijk aangepast van € 5,99 naar € 6,49. Met een artikel van € 44,50 bleef het concept in beide talen op € 50,49. De vrijgave veranderde het kassabedrag naar € 50,99. Na herstel waren het tarief en de kassa weer gelijk aan de beginstand. Er is bij deze controle geen bestelling aangemaakt.
+
+**Eigen websites → FinalVit → Pagina’s.** Open de [pagina-editor](https://mijn.finalvit.com/proef-54/websites.php) met de bestaande beheerderslogin. Vanuit [assortiment en verzending](https://mijn.finalvit.com/proef-54/) is de editor ook bereikbaar. De proef gaat over Over ons en About us. Bewerk de opgemaakte tekst direct in de pagina met Tiptap. Voeg tekst, een afbeelding, profiel, citaat, knop of product toe. Verplaats blokken met slepen of de knoppen. De bestaande foto's en teksten vormen de basis. Het productblok verwijst naar de proefcatalogus en de winkel geeft alleen de beschikbaarheid weer. De twee Enerex-producten en Essiac blijven op controle.
+
+**Vrijgave en herstel.** Een concept is alleen in het beheer zichtbaar. De server controleert onder meer versienummer, blokstructuur, interne bestemmingen, alternatieve teksten en artikelstatus. Nederlands en Engels worden samen vrijgegeven aan de aparte 5.4-proef. Een ingelogde wijziging van uitsluitend de Nederlandse kop is online gecontroleerd, inclusief afscherming van het concept, ongewijzigd Engels en herstel. De 160 controles per ronde op mobiel en desktop omvatten de links naar de contactpagina, één zichtbare hoofdkop, SEO-velden, taalverwijzingen en noindex. Alle 571 gecontroleerde statische URL’s op de testhost kwamen overeen met de lokale bestanden, inclusief de oudere ingangen.
+
+**Vervolg voor #57 en #70.** Laat eerst de editor beoordelen. Voeg daarna een paginaoverzicht, afgeschermd mediabeheer, controle van oude URL’s en rollen per organisatie, website en taal toe. Bewaar een herleidbare goedkeuring en meerdere herstelpunten. Gebruik voor alle websites dezelfde centrale verkoopeenheid en kanaalgebonden publicatie. Er is geen koppeling met een ander project of wijziging aan het portaalmenu, WooCommerce of de bestaande webshop. De proef draait op een afzonderlijke catalogus en fictieve voorraad. Voor verkoop blijven de gewichten, btw, drie landen, etiketten, betalingen, externe meetketen, punten, commissies, facturen en pakbonnen, migratie en SEO-vrijgave open.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.3
 
 **Plaats van het beheer.** Voor #57 en #70 blijft Holomed op mijn.finalvit.com het beheer van alle verkoopkanalen. De latere verhuizing naar portal.holomed.nl is een configuratiewijziging met een eigen controle van sessies, rechten en terugval. De eigenaar heeft uitsluitend een aparte proefmap met de bestaande beheerderslogin toegestaan. Het portaalmenu en de echte catalogus blijven intact. De afzonderlijke winkelproef op new.finalvit.com ontvangt alleen de actieve instellingen voor haar kanaal. Er is geen wijziging aan de bestaande webshop.

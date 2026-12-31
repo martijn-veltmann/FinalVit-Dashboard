@@ -1,0 +1,94 @@
+.rr54 {
+  --rr-accent: #046b62;
+  --rr-soft: #d7f0eb;
+  --rr-stroke: #d6e3df;
+  color-scheme: light;
+  min-width: 0;
+  max-width: 100%;
+  color: #19372b;
+  text-align: left;
+}
+.rr54 [hidden] {display: none !important}
+.rr54 .rr54-tools, .rr54 .rr54-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  margin-bottom: 10px;
+  border: 1px solid var(--rr-stroke);
+  border-radius: 10px;
+  background: #f6f9f8;
+  font: 550 13px/1.35 Inter, system-ui, sans-serif;
+}
+.rr54 .rr54-tools :is(button,select), .rr54 .rr54-link :is(input,button) {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  min-height: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  margin: 0;
+  color: #264639;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  box-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  font: inherit;
+  cursor: pointer;
+}
+.rr54 .rr54-tools button {width: 32px}
+.rr54 .rr54-tools select, .rr54 .rr54-link input {background: white; border-color: var(--rr-stroke)}
+.rr54 .rr54-tools button:hover:not(:disabled), .rr54 .rr54-link button:hover {background: #e4efec}
+.rr54 .rr54-tools button[aria-pressed=true] {background: var(--rr-soft); color: var(--rr-accent)}
+.rr54 .rr54-tools button:disabled {opacity: .34; cursor: default}
+.rr54 .rr54-tools button svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rr54 .rr54-tools [data-rr=bold] svg {stroke-width: 2.8}
+.rr54 .rr54-link {padding: 10px; gap: 8px; align-items: end}
+.rr54 .rr54-link label {flex: 1 1 150px; min-width: 0; color: #345b50; font: inherit}
+.rr54 .rr54-link input {display: block; width: 100%; margin-top: 4px; cursor: text; font-size: 15px}
+.rr54 .rr54-link div {display: flex; flex-wrap: wrap; gap: 2px}
+.rr54 .rr54-link button.rr54-ok {background: var(--rr-accent); color: white}
+.rr54 .rr54-link button.rr54-ok:hover {background: #004e47}
+.rr54 .rr54-link small {flex-basis: 100%; color: #942b24; font: inherit}
+.rr54 .rr54-link small:empty {display: none}
+.rr54 :is(select,button,input):focus-visible {outline: 2px solid var(--rr-accent); outline-offset: 1px}
+.rr54 .ProseMirror {
+  min-height: 2.4em;
+  position: relative;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
+  outline: none;
+  cursor: text;
+  caret-color: var(--rr-accent);
+}
+.rr54 .ProseMirror:focus-visible {box-shadow: -2px 0 var(--rr-accent); padding-left: 6px}
+.rr54 .ProseMirror > :first-child {margin-top: 0}
+.rr54 .ProseMirror > :last-child {margin-bottom: 0}
+.rr54 .ProseMirror p {margin: 0 0 .85em}
+.rr54 .ProseMirror :is(ul,ol) {padding-inline-start: 1.5em}
+.rr54 .ProseMirror ul {list-style: disc}
+.rr54 .ProseMirror ol {list-style: decimal}
+.rr54 .ProseMirror li p {margin: .2em 0}
+.rr54 .ProseMirror a {cursor: text; color: var(--rr-accent); text-decoration: underline}
+.rr54 .ProseMirror ::selection {background-color: #b7e7db}
+@media (pointer:coarse) {
+  .rr54 .rr54-link input {font-size: 16px}
+  .rr54 .rr54-tools button {width: 36px; height: 36px}
+}
