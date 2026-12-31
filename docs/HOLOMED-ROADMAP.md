@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### FinalVit · behoud WebwinkelKeur bij de overstap
+
+**Vast besluit.** WebwinkelKeur blijft via het bestaande FinalVit-profiel de bron van de klantbeoordelingen in het Nederlands en Engels. De verwijzingen naar WebwinkelKeur en ValuedShops in proef 5.7 zijn nog geen geteste API-koppeling.
+
+**Voorgestelde uitwerking.** Toon de winkelscore met het bijbehorende aantal en een link naar het profiel. Maak een verplaatsbaar blok voor recente ervaringen in de FinalVit-huisstijl. Holomed beheert plaatsing en opmaak. Cijfers en teksten komen uit de bron. Lees via de [alleen-lezen API](https://docs.webwinkelkeur.nl/api/authentication/) met een korte bewaartermijn op de server. Gebruik [beschikbare vertalingen](https://docs.webwinkelkeur.nl/api/ratings/retrieve/) met een aanduiding en behoud de originele tekst. Toon bij uitval na de bewaartermijn alleen de profiellink.
+
+**Vóór ingebruikname.** Controleer in de besloten proef het juiste profiel, beide talen en mobiel en desktop. Vergelijk [score, schaal en aantal](https://docs.webwinkelkeur.nl/api/ratings/retrieve_summary/) met de huidige winkel en het profiel. Controleer welke externe bronnen meetellen. Houd [productbeoordelingen](https://docs.webwinkelkeur.nl/api/product_reviews/retrieve-summary/) apart en koppel ze alleen na controle van bestaande product-ID’s. Inventariseer ook de huidige uitnodigingen en voorkom dubbele verzending bij de overgang. Stuur vanuit de proef geen uitnodigingen.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.7
 
 Open in Holomed de [header](https://mijn.finalvit.com/proef-57/websites.php?site=header&taal=nl), het [menu](https://mijn.finalvit.com/proef-57/websites.php?site=menu&taal=nl) of de [footer](https://mijn.finalvit.com/proef-57/websites.php?site=footer&taal=nl). Kies Nederlands of Engels. Probeer eerst een melding bovenaan de winkel. Controleer bij menu’s zowel Desktop als Mobiel. Kies **Bewaar concept** en vervolgens **Vrijgeven in 5.7**. Herlaad de [privéwinkel](https://new.finalvit.com/v5-7/) via het persoonlijke startbestand. De drie onderdelen delen één concept en één herstelstap voor beide talen. Paginaconcepten blijven apart.
