@@ -2,32 +2,42 @@
 declare(strict_types=1);
 
 use Holomed\Cms\Cms;
-require_once __DIR__.'/CmsStore.php';
 
-function cmsForShop54(string $dir, array $catalog): array {
-    $base = require __DIR__.'/content.php';
-    $snapshot = Cms::published($dir);
-    $pages = $snapshot['active'] ?? $base['pages'];
+require_once __DIR__ . '/CmsStore.php';
+require_once __DIR__ . '/MediaStore.php';
+
+/** Called only inside the authenticated test shop's shared transaction. */
+function cmsForShop55(string $dir, array $catalog): array
+{
+    $base = require __DIR__ . '/content.php';
+    $base['library']['images'] = mediaLibrary55($dir, $base['library']['images']);
+    return cmsProjection55($dir, $catalog, $base);
+}
+
+function cmsProjection55(string $dir, array $catalog, array $base): array
+{
+    $routes = Cms::published($dir, $base);
     $images = $products = [];
-    foreach ($pages as $page) {
-        foreach ($page['blocks'] as $block) {
-            if (isset($block['image'])) {
-                $id = $block['image'];
-                if (isset($base['library']['images'][$id])) {
-                    $images[$id] = $base['library']['images'][$id];
+    foreach ($routes as $route) {
+        foreach ($route['page']['blocks'] as $block) {
+            foreach ($block['items'] ?? [$block] as $entry) {
+                if (isset($entry['image'])) {
+                    $id = $entry['image'];
+                    $images[$id] = array_intersect_key($base['library']['images'][$id],
+                        array_flip(['src', 'width', 'height']));
                 }
-            }
-            if ($block['type'] === 'product') {
-                $id = $block['group'];
-                $item = $catalog['g'.$id] ?? null;
-                $link = $base['library']['products'][$id] ?? null;
-                if ($item && $link && $item['review'] === false && $link['review'] === false) {
-                    $products[$id] = array_intersect_key($item, array_flip(['name','cents','pic','review'])) +
-                        ['paths' => $link['paths']];
+                if (isset($entry['group'])) {
+                    $id = $entry['group'];
+                    $item = $catalog['g' . $id] ?? null;
+                    $link = $base['library']['products'][$id] ?? null;
+                    if (($item['review'] ?? null) === false && ($link['review'] ?? null) === false) {
+                        $products[$id] = array_intersect_key($item, array_flip(['name', 'cents', 'pic', 'review'])) +
+                            ['paths' => $link['paths']];
+                    }
                 }
             }
         }
     }
-    return ['revision' => $snapshot['revision'], 'pages' => $pages,
-        'library' => ['images' => (object)$images,'products' => (object)$products]];
+    return ['routes' => $routes,
+        'library' => ['images' => (object) $images, 'products' => (object) $products]];
 }

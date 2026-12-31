@@ -1,12 +1,12 @@
 'use strict';
-(()=>{
+window.start55=async (row,initial,asset,call)=>{
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const {esc,render,block}=window.FVBlocks;
  const store=$('meta[name=store]').content,origin=new URL(store).origin;
- const path={nl:'/nl/over-ons/',en:'/about-us/'},display={nl:'Over ons',en:'About us'};
- const names={text:'Tekst',image:'Afbeelding',profile:'Profiel',quote:'Citaat',button:'Knop',product:'Product'};
- const help={text:'Kop, alinea of lijst',image:'Uit de beeldbank',profile:'Portret en verhaal',quote:'Uitgelichte tekst',button:'Link naar een pagina',product:'Uit het assortiment'};
- const glyphs={
+ const {paths:path,label:display}=row;
+ const max=row.id==='about'?36:72;
+ const {names}=HoloPalette;
+ const glyphs={...HoloPalette.glyphs,
   wide:'M2 4h20v13H2zM12 17v4M8 21h8',phone:'M6 4Q6 2 8 2H16Q18 2 18 4V20Q18 22 16 22H8Q6 22 6 20zM11 19h2',
   text:'M4 8V5H20V8M12 5V20M8 20H16',image:'M3 4H21V20H3zM3 16L9 10L14 15L17 12L21 16M14 8a1 1 0 1 0 2 0a1 1 0 0 0-2 0',
   profile:'M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M5 21a7 6 0 0 1 14 0',
@@ -20,8 +20,8 @@
  const icon=k=>'<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>';
  const btn=(k,label,cls='',off=false)=>'<button data-action="'+k+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>';
  const tool=(key,label,off=false)=>'<button title="'+label+'" aria-label="'+label+'" data-action="'+key+'" '+(off?'disabled':'')+'>'+icon(key)+'</button>';
- let state,library,pages,lang='nl',sel=null,dirty=false,preview=false,size='wide',busy=false,rich=null,drag=null;
- const page=()=>pages[lang],list=()=>page().blocks,selected=()=>list().find(b=>b.id===sel),asset=src=>origin+src;
+ let state,library,pages,lang=initial,sel=null,dirty=false,preview=false,size='wide',busy=false,rich=null,drag=null;
+ const page=()=>pages[lang],list=()=>page().blocks,selected=()=>list().find(b=>b.id===sel);
  const env=()=>({lang,asset,library,base:store,edit:true});
  const unique=()=>crypto.randomUUID().slice(0,16);
  const label=b=>b.heading||b.label||b.text||library.products[b.group]?.name[lang]||library.images[b.image]?.label[lang]||b.doc?.content?.[0]?.content?.[0]?.text||names[b.type];
@@ -43,60 +43,73 @@
   busy=true;$('#studio').inert=true;
   if(state)refresh();
   try{
-   const payload={op};
+   const payload={op,id:row.id};
    if(op!=='read')payload.version=state.version;
    if(op==='save')payload.pages=pages;
-   const res=await fetch('cms.php',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-    headers:{'Content-Type':'application/json','X-Holomed-CSRF':$('meta[name=csrf]').content},body:JSON.stringify(payload)});
-   const data=await res.json();
-   if(!res.ok)throw Error(data.error||'Open de editor opnieuw.');
+   const data=await call(payload);
    state=data.state;
    if(data.library)library=data.library;
    pages=structuredClone(state.draft??state.active);
    dirty=false;
-   if(!sel||(!selected()&&sel!=='page'))sel=list()[0].id;
+   if(!sel||(!selected()&&sel!=='page'))sel=list()[0]?.id||'page';
    draw();
-   notify(({read:'',save:'Concept bewaard. De testwinkel is nog ongewijzigd.',publish:'Vrijgegeven in 5.4. Herlaad de pagina in de testwinkel.',discard:'Concept verwijderd.',undo:'Vorige publicatie hersteld. Herlaad de testwinkel.'})[op]);
-  }catch(e){notify(e.message||'Laad de editor opnieuw.',true)}
+   notify(({read:'',save:'Concept bewaard. De testwinkel is nog ongewijzigd.',publish:'Vrijgegeven in 5.5. Herlaad de pagina in de testwinkel.',discard:'Concept verwijderd.',undo:'Vorige publicatie hersteld. Herlaad de testwinkel.'})[op]);
+  }catch(e){if(!state)throw e;notify(e.message||'Laad de editor opnieuw.',true)}
   finally{busy=false;$('#studio').inert=false;if(state)refresh()}
  }
  function outline(){
   $('#outline').innerHTML='<div class="box-title">Paginaopbouw <span>'+list().length+'</span></div>'+
    btn('insert',icon('plus')+'Blok toevoegen','add')+
    '<div class="parts"><button class="part" data-id="page" aria-pressed="'+(sel==='page')+'">'+icon('page')+'<span><b>Pagina & SEO</b><small>'+esc(page().title)+'</small></span></button>'+
-   list().map(b=>'<button class="part" data-id="'+b.id+'" draggable="true" aria-pressed="'+(sel===b.id)+'">'+icon(b.type)+'<span><b>'+names[b.type]+'</b><small>'+esc(label(b))+'</small></span><i aria-hidden="true">⠿</i></button>').join('')+
-   '</div><div class="bottom"><a href="./">← Assortiment & verzending</a><small>Alleen FinalVit · proef 5.4</small></div>';
+   list().map(b=>'<button class="part" data-id="'+b.id+'" draggable="'+(b.type!=='source')+'" aria-pressed="'+(sel===b.id)+'">'+icon(b.type)+'<span><b>'+names[b.type]+'</b><small>'+esc(label(b))+'</small></span><i aria-hidden="true">'+(b.type==='source'?'':'⠿')+'</i></button>').join('')+
+   '</div><div class="bottom">'+btn('library','Mediabibliotheek')+'<a href="./">← Assortiment & verzending</a><small>Alleen FinalVit · proef 5.5</small></div>';
  }
  const field=(k,title,val,limit,lines=0)=>'<label>'+title+(lines?'<textarea rows="'+lines+'" data-field="'+k+'" maxlength="'+limit+'">'+esc(val)+'</textarea>':'<input data-field="'+k+'" maxlength="'+limit+'" value="'+esc(val)+'">')+'</label>';
+ const selectField=(k,title,val,choices)=>'<label>'+esc(title)+'<select data-field="'+k+'">'+Object.entries(choices).map(([v,t])=>'<option value="'+v+'" '+(val===v?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+ const entryName={cards:'Kaart',faq:'Vraag',gallery:'Afbeelding',products:'Artikel'};
  function inspector(){
   const b=selected(),p=page();
   let s='';
   if(!b){
-   s='<div class="box-title">Pagina & SEO</div>'+field('title','Paginakop (H1)',p.title,140,2)+field('seoTitle','SEO-titel',p.seoTitle,120,2)+field('description','Metaomschrijving',p.description,320,5)+
+   s='<div class="box-title">Pagina & SEO</div>'+field('title','Paginakop',p.title,140,2)+field('seoTitle','SEO-titel',p.seoTitle,120,2)+field('description','Metaomschrijving',p.description,320,5)+
    '<div class="hint">Vast adres · '+esc(path[lang])+'</div><p>Beide talen verwijzen naar elkaar. De testwinkel blijft uitgesloten van indexering.</p><div class="snippet"><small>FinalVit · '+esc(path[lang])+'</small><b></b><span></span></div>';
+   if(row.id!=='about')s+='<p class="partial55">Je kunt hier de pagina-inhoud aanpassen. Formulieren, prijzen en winkelbediening blijven in het winkelsjabloon.</p>'+btn('insert','Blok toevoegen','full');
   }else{
-   const i=list().indexOf(b);
+   const i=list().indexOf(b),source=b.type==='source';
    s='<div class="box-title">'+names[b.type]+' <span>'+(i+1)+' / '+list().length+'</span></div>'+
-    '<div class="moves">'+tool('up','Omhoog',i===0)+tool('down','Omlaag',i===list().length-1)+tool('copy','Dupliceren',list().length>=36)+tool('remove','Verwijderen',list().length===1)+'</div>';
-   if(b.type==='text')s+='<p>Klik in de tekst op de pagina. Selecteer een woord en kies de opmaak boven het blok.</p>'+btn('focus','Tekst bewerken','full');
-   if(b.type==='profile')s+=field('heading','Naam of kop',b.heading,120,2)+btn('focus','Tekst bewerken','full');
-   if('image' in b){
-    s+='<div class="thumb"><img src="'+esc(asset(library.images[b.image].src))+'" alt=""></div>'+btn('media','Afbeelding kiezen','full')+field('alt','Alternatieve tekst',b.alt,220,3);
-    if('caption' in b)s+=field('caption','Bijschrift',b.caption,240,2);
-   }
-   if(b.type==='button')s+=field('label','Knoptekst',b.label,80)+field('href','Intern adres',b.href,240)+
+    '<div class="moves">'+tool('up','Omhoog',source||i===0)+tool('down','Omlaag',source||i===list().length-1)+tool('copy','Dupliceren als los blok',list().length>=max)+tool('remove','Verwijderen',source||(row.id==='about'&&list().length===1))+'</div>';
+   if(source)s+='<p class="partial55">Deze tekst hoort bij het bestaande sjabloon. Bewerk de tekst hier op zijn vaste plek of maak er een losse kopie van.</p>';
+   if('tone' in b)s+=selectField('tone','Kleurstelling',b.tone,{forest:'Donkergroen',sage:'Saliegroen',sand:'Zand',white:'Wit'});
+   if('side' in b)s+=selectField('side','Afbeelding',b.side,{left:'Links',right:'Rechts'});
+   if('space' in b)s+=selectField('space','Witruimte',b.space,{small:'Klein',medium:'Normaal',large:'Ruim'});
+   if('heading' in b)s+=field('heading',b.type==='profile'?'Naam of kop':'Kop',b.heading,160,2);
+   if('text' in b)s+=field('text',b.type==='quote'?'Citaat':'Tekst',b.text,2500,4);
+   if('second' in b)s+=field('second','Tweede kop',b.second,160,2)+field('body','Tweede tekst',b.body,2500,4);
+   if(b.doc)s+='<p>Klik in de tekst op de pagina. Selecteer een woord en kies de opmaak boven het blok.</p>'+btn('focus','Tekst bewerken','full');
+   const imageFields=(v,button)=>'<div class="thumb"><img src="'+esc(asset(library.images[v.image].src))+'" alt=""></div>'+button+field('alt','Alternatieve tekst',v.alt,320,3)+('caption' in v?field('caption','Bijschrift',v.caption,320,2):'');
+   if('image' in b)s+=imageFields(b,btn('media','Afbeelding kiezen','full'));
+   if('label' in b)s+=field('label','Knoptekst',b.label,120)+field('href','Intern adres',b.href,512)+
      '<p>Gebruik het pad van de pagina, bijvoorbeeld '+(lang==='nl'?'/nl/producten/':'/shop/')+'.</p>';
-   if(b.type==='quote')s+=field('text','Citaat',b.text,500,6);
-   if(b.type==='product'){
-    const a=library.products[b.group];
-    s+='<p><b>'+esc(a.name[lang])+'</b></p><small>'+esc(a.sku||b.group)+'</small>'+btn('selectProduct','Artikel kiezen','full')+
-     '<p>Prijs en beschikbaarheid komen uit het assortiment bij het openen van de winkel.</p>';
+   const name=v=>esc(library.products[v.group]?.name?.[lang]||'Kies een artikel');
+   if('group' in b)s+='<p><b>'+name(b)+'</b></p>'+btn('selectProduct','Artikel kiezen','full');
+   if(b.type==='products'||b.type==='product')s+='<p>Prijs en beschikbaarheid komen uit het assortiment bij het openen van de winkel.</p>';
+   if(b.items){
+    const type=b.type,maxItems=['cards','products'].includes(type)?4:8;
+    s+=b.items.map((v,j)=>{
+     const op=(k,txt,disabled=false)=>'<button data-entry="'+j+'" data-item="'+k+'" '+(disabled?'disabled':'')+'>'+txt+'</button>';
+     let body='';
+     if(type==='gallery')body=imageFields(v,op('image','Afbeelding kiezen'));
+     else if(type==='products')body='<p>'+name(v)+'</p>'+op('product','Artikel wijzigen');
+     else body=field('heading',type==='faq'?'Vraag':'Kop',v.heading,160,2)+field('text',type==='faq'?'Antwoord':'Tekst',v.text,2500,4)+(type==='cards'?field('label','Knoptekst (optioneel)',v.label,120)+field('href','Intern adres',v.href,512):'');
+     return '<fieldset><legend>'+entryName[type]+' '+(j+1)+'</legend>'+body.replaceAll('data-field=','data-idx="'+j+'" data-field=')+'<div class="groupActions">'+op('up','↑',!j)+op('down','↓',j===b.items.length-1)+op('remove','Verwijder',b.items.length<2)+'</div></fieldset>'
+    }).join('')+btn('addItem','+ '+entryName[type]+' toevoegen','full',b.items.length>=maxItems);
    }
    s+='<div class="rule"></div>'+btn('insert',icon('plus')+'Blok hieronder','full');
   }
   $('#properties').innerHTML=s+'<div class="hint">'+(lang==='nl'?'Nederlands':'Engels')+' · '+esc(path[lang])+'</div>';
   snippet()
  }
+
  function snippet(){
   if(!$('.snippet'))return;
   $('.snippet b').textContent=page().seoTitle;
@@ -109,7 +122,7 @@
   const section=$('[data-bid="'+b.id+'"]');
   section.classList.add('current');
   if(b.doc){
-    const mount=section.querySelector('.fv54-copy');
+    const mount=section.querySelector('.fv55-copy');
     mount.replaceChildren();
     rich=HoloRich.create(mount,b.doc,doc=>{
      b.doc=doc;changed();const n=$('.part[data-id="'+sel+'"] small');if(n)n.textContent=label(b)
@@ -121,15 +134,15 @@
   deactivate();
   $('#studio').classList.toggle('preview',preview);
   $('#paper').classList.toggle('phone',size==='phone');
-  $('#pageName').textContent=display[lang];$('#address').textContent='new.finalvit.com'+path[lang];
+  $('#pageName').textContent=display[lang];$('#pageName').title=display[lang];$('#address').textContent='new.finalvit.com/v5-5'+path[lang];
   $('#visit').href=store+path[lang];
   for(const el of all('[data-lang]'))el.setAttribute('aria-pressed',el.dataset.lang===lang);
   for(const el of all('[data-size]')){el.innerHTML=icon(el.dataset.size);el.setAttribute('aria-pressed',el.dataset.size===size)}
   $('[data-action=preview]').innerHTML=preview?'← Bewerken':icon('preview')+'Voorbeeld';
-  $('#content').innerHTML=render(page(),env());
+  $('#content').innerHTML=render(page(),env())+(row.id==='about'?'':'<p class="context55">De winkel toont de bewerkbare inhoud in het bestaande sjabloon. Bekijk de volledige pagina na vrijgave via de testwinkel.</p>');
   outline();inspector();mount();refresh();
   if(scroll){
-    const el=sel==='page'?$('.fv54-page h1'):$('[data-bid="'+sel+'"]');
+    const el=sel==='page'?$('.fv55-page h1'):$('[data-bid="'+sel+'"]');
     if(el){const viewport=$('#canvas');viewport.scrollTop+=el.getBoundingClientRect().top-viewport.getBoundingClientRect().top-42}
     const part=$('.part[aria-pressed=true]');if(part)part.scrollIntoView({block:'nearest'});
   }
@@ -140,11 +153,11 @@
   if(matchMedia('(max-width:970px)').matches&&(!selected()?.doc||id==='page'))document.body.dataset.side='settings';
  }
  function reorder(from,to){
-  if(from<0||to<0||from>=list().length||to>=list().length||from===to)return;
+  if(from<0||list()[from]?.type==='source'||to<0||from>=list().length||to>=list().length||from===to)return;
   const [b]=list().splice(from,1);list().splice(to,0,b);changed();select(b.id)
  }
  function add(b){
-  if(list().length>=36){notify('Je kunt maximaal 36 blokken gebruiken.',true);return}
+  if(list().length>=max){notify('Je kunt maximaal '+max+' blokken gebruiken.',true);return}
   const i=sel==='page'?0:list().indexOf(selected())+1;
   b.id=unique();list().splice(i,0,b);changed();select(b.id);
   if(b.doc)rich?.focus()
@@ -160,9 +173,31 @@
   nextAction=action;
   modal(title,'<p>'+esc(body)+'</p><div class="confirm">'+btn('close','Annuleren')+btn('yes',esc(title),'primary')+'</div>')
  }
- function media(op){
-  modal('Kies een afbeelding','<div class="media">'+Object.entries(library.images).map(([id,v])=>'<button data-img="'+esc(id)+'" data-mode="'+op+'"><img src="'+esc(asset(v.src))+'" alt=""><span>'+esc(v.label[lang])+'</span></button>').join('')+'</div>',true)
+ const emptyDoc=()=>({type:'doc',content:[{type:'paragraph'}]});
+ function updated(idx){
+  changed();draw();
+  const panel=$('#properties'),groups=panel.querySelectorAll('fieldset');
+  if(groups.length)panel.scrollTop+=groups[Math.min(idx??groups.length-1,groups.length-1)].getBoundingClientRect().top-panel.getBoundingClientRect().top-10;
  }
+ function media(op){
+  window.HoloMedia.open({images:library.images,lang,pick:op!=='library',asset,onChange:images=>{library.images=images},onPick:id=>{
+    const v=library.images[id],f={image:id,alt:v.alt?.[lang]||v.label[lang]};
+    if(op==='replace'){Object.assign(selected(),f);updated();return}
+    if(op==='add'){selected().items.push({...f,caption:''});return updated()}
+    if(op.startsWith('item:')){const i=+op.slice(5);Object.assign(selected().items[i],f);return updated(i)}
+    if(op==='gallery')return add({type:'gallery',items:[{...f,caption:''}]});
+    if(op==='hero')return add({type:op,...f,heading:'',text:'',tone:'forest',...defaultLink()});
+    if(op==='profile'||op==='split')return add({type:op,...f,heading:'',doc:emptyDoc(),...(op==='split'?{side:'left'}:{})});
+    return add({type:'image',...f,caption:''})
+  }})
+ }
+ function addItem(){
+   const b=selected();
+   if(b.type==='products')return products('add');
+   if(b.type==='gallery')return media('add');
+   b.items.push(b.type==='cards'?card():{heading:'',text:''});updated()
+ }
+
  function products(op){
   modal('Artikel uit Holomed','<input type="search" id="find" placeholder="Zoek op naam, SKU of nummer" aria-label="Artikel zoeken"><div id="results"></div>',true);
   const search=()=>{
@@ -173,14 +208,17 @@
   };
   $('#find').oninput=search;search();$('#find').focus()
  }
+ const defaultLink=()=>lang==='nl'?{href:'/nl/producten/',label:'Bekijk alle producten'}:{href:'/shop/',label:'View all products'};
+ const card=()=>({heading:'',text:'',label:'',href:''});
  function insert(type){
   dlg.close();
-  const nl=lang==='nl',doc={type:'doc',content:[{type:'paragraph'}]};
-  if(type==='image'||type==='profile')return media(type);
-  if(type==='product')return products('product');
-  const data={text:{doc},button:{href:nl?'/nl/producten/':'/shop/',label:nl?'Bekijk alle producten':'View all products'},quote:{text:''}};
+  if(['image','profile','hero','split','gallery'].includes(type))return media(type);
+  if(['product','products'].includes(type))return products(type);
+  const title={heading:''},intro={heading:'',text:''};
+  const data={text:{doc:emptyDoc()},button:defaultLink(),quote:{text:''},banner:{...intro,...defaultLink(),tone:'sage'},columns:{...intro,second:'',body:''},cards:{...title,items:[card(),card(),card()]},faq:{heading:lang==='nl'?'Veelgestelde vragen':'Frequently asked questions',items:[{...intro}]},note:{...intro,tone:'sand'},heading:title,divider:{space:'medium'}};
   add({type,...data[type]})
  }
+
  const delta=()=>{
   const result=[];
   for(const l of ['nl','en']){
@@ -205,65 +243,78 @@
   if(k==='close')return dlg.close();
   if(k==='yes'){dlg.close();return nextAction?.()}
   if(k==='save')return rpc('save');
-  if(k==='publish')return confirm('Vrijgeven in 5.4',delta()+'. De Nederlandse en Engelse pagina worden tegelijk bijgewerkt. Dit geldt alleen voor de proefwinkel.',()=>rpc('publish'));
+  if(k==='publish')return confirm('Vrijgeven in 5.5',delta()+'. De Nederlandse en Engelse pagina worden tegelijk bijgewerkt. Dit geldt alleen voor de proefwinkel.',()=>rpc('publish'));
   if(k==='discard')return confirm('Concept verwijderen','Het opgeslagen concept voor beide talen vervalt. De proefwinkel blijft zoals deze is.',()=>rpc('discard'));
   if(k==='undo')return confirm('Vorige versie herstellen','Beide talen gaan terug naar de vorige publicatie in de proefwinkel.',()=>rpc('undo'));
-  if(k==='reset')return confirm('Lokale wijzigingen terugdraaien','De laatste opgeslagen tekst voor beide talen keert terug.',()=>{pages=structuredClone(state.draft??state.active);dirty=false;sel=list()[0].id;draw(true)});
+  if(k==='reset')return confirm('Lokale wijzigingen terugdraaien','De laatste opgeslagen tekst voor beide talen keert terug.',()=>{pages=structuredClone(state.draft??state.active);dirty=false;sel=list()[0]?.id||'page';draw(true)});
   if(k==='history')return versions();
   if(k==='settings'||k==='outline'){
     document.body.dataset.side===k?closeSide():document.body.dataset.side=k;return
   }
   if(k==='preview'){closeSide();preview=!preview;draw();$('#canvas').scrollTop=0;return}
-  if(k==='insert')return modal('Blok toevoegen','<div class="types">'+Object.entries(names).map(([k,t])=>'<button data-type="'+k+'">'+icon(k)+'<span><b>'+t+'</b><small>'+help[k]+'</small></span></button>').join('')+'</div>',true);
+  if(k==='insert')return HoloPalette.open(dlg,modal);
+  if(k==='library')return media('library');
+  if(k==='addItem')return addItem();
   if(k==='focus'){closeSide();rich?.focus();return}
   if(k==='media')return media('replace');
   if(k==='selectProduct')return products('replace');
   const i=list().indexOf(selected());
   if(k==='up'||k==='down')reorder(i,i+(k==='up'?-1:1));
-  if(k==='copy')add(structuredClone(selected()));
+  if(k==='copy'){const copy=structuredClone(selected());if(copy.type==='source')copy.type='text';add(copy)}
   if(k==='remove')confirm('Blok verwijderen','Dit blok wordt uit de '+(lang==='nl'?'Nederlandse':'Engelse')+' versie verwijderd.',()=>{
-   list().splice(i,1);changed();select(list()[Math.min(i,list().length-1)].id)
+   list().splice(i,1);changed();select(list()[Math.min(i,list().length-1)]?.id||'page')
   })
  }
  document.addEventListener('click',e=>{
-   if(!state||busy)return;
+   if(!state||busy||!e.target.closest('#studio,#dialog'))return;
    if(e.target.closest('#content a'))e.preventDefault();
    const hit=e.target.closest('button');
    if(hit){
      const d=hit.dataset;
      if(d.action)return action(d.action);
-     if(d.lang){lang=d.lang;closeSide();draw();$('#canvas').scrollTop=0;return}
+     if(d.entry!==undefined){
+       const i=+d.entry,items=selected().items;
+       if(d.item==='image')return media('item:'+i);
+       if(d.item==='product')return products('item:'+i);
+       if(d.item==='remove'&&items.length>1)items.splice(i,1);
+       if(d.item==='up'&&i>0)[items[i-1],items[i]]=[items[i],items[i-1]];
+       if(d.item==='down'&&i+1<items.length)[items[i],items[i+1]]=[items[i+1],items[i]];
+       updated(i);return
+     }
+     if(d.lang){lang=d.lang;if(sel!=='page'&&!selected())sel=list()[0]?.id||'page';closeSide();draw();$('#canvas').scrollTop=0;return}
      if(d.size){size=d.size;$('#paper').classList.toggle('phone',size==='phone');for(const b of all('[data-size]'))b.setAttribute('aria-pressed',b.dataset.size===size);return}
      if(d.id)return select(d.id);
      if(d.type)return insert(d.type);
-     if(d.img){
-      dlg.close();
-      const f={image:d.img,alt:library.images[d.img].label[lang]};
-      if(d.mode==='replace'){Object.assign(selected(),f);changed();draw();return}
-      return add(d.mode==='image'?{type:'image',...f,caption:''}:{type:'profile',...f,heading:'',doc:{type:'doc',content:[{type:'paragraph'}]}})
-     }
      if(d.product){
-      dlg.close();if(d.mode!=='replace')return add({type:'product',group:d.product});
-      selected().group=d.product;changed();draw();return
+      dlg.close();
+      const p={group:d.product};
+      if(d.mode==='replace'){selected().group=d.product;changed();draw();return}
+      if(d.mode==='products')return add({type:'products',heading:'',items:[p]});
+      if(d.mode==='add'){selected().items.push(p);return updated()}
+      if(d.mode.startsWith('item:')){selected().items[+d.mode.slice(5)]=p;return updated(+d.mode.slice(5))}
+      return add({type:'product',...p})
      }
    }
    if(e.target.closest('#canvas')){
      if(document.body.dataset.side){closeSide();return}
      const b=e.target.closest('[data-bid]');
      if(b&&b.dataset.bid!==sel)select(b.dataset.bid,false);
-     if(e.target.closest('.fv54-page h1'))select('page',false)
+     if(e.target.closest('.fv55-page h1'))select('page',false)
    }
  });
  document.addEventListener('input',e=>{
-  const k=e.target.dataset.field;if(!k||busy)return;
+  const k=e.target.dataset.field;if(!k||busy||!e.target.closest('#properties'))return;
   const b=selected();
-  if(!b){page()[k]=e.target.value;$('.fv54-page h1').textContent=page().title;snippet()}
+  if(!b){page()[k]=e.target.value;$('.fv55-page h1').textContent=page().title;snippet()}
   else{
-   b[k]=e.target.value;
+   const idx=e.target.dataset.idx;
+   const target=idx===undefined?b:b.items[Number(idx)];
+   target[k]=e.target.value;
    const el=$('[data-bid="'+sel+'"]');
    if(!b.doc)el.innerHTML=block(b,env());
    else if(k==='heading')el.querySelector('h2').textContent=b.heading;
    else if(k==='alt')el.querySelector('img').alt=b.alt;
+   else if(k==='side'){changed();draw();return}
   }
   outline();changed()
  });
@@ -282,10 +333,10 @@
  document.addEventListener('dragend',()=>{drag=null;for(const el of all('.over'))el.classList.remove('over')});
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!dlg.open)closeSide();
+  if(e.key==='Escape'&&!document.querySelector('dialog[open]'))closeSide();
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
-   e.preventDefault();if(dirty&&!dlg.open)rpc('save')
+   e.preventDefault();if(dirty&&!document.querySelector('dialog[open]'))rpc('save')
   }
  });
- rpc('read');
-})();
+ await rpc('read');
+};

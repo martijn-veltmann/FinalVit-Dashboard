@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 
 const internal = href => typeof href === 'string' && href.length <= 240 &&
-  /^\/(?:[a-z0-9-]+\/)*$/.test(href);
+  /^\/(?:(?:[a-zA-Z0-9-]|%[a-fA-F0-9]{2})+\/)*$/.test(href);
 
 const paths = {
   bold: 'M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6z',

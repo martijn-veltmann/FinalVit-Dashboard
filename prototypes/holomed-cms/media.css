@@ -1,0 +1,80 @@
+dialog.hm55 {
+  width: min(1110px,96vw); max-width: 96vw; max-height: 94dvh;
+  height: min(840px,94dvh); padding: 0; overflow: hidden;
+  color: var(--text); background: var(--panels);
+}
+dialog.hm55[open] {display: flex; flex-direction: column}
+.hm55 [hidden] {display: none !important}
+.hm55 header, .hm55 .hm55-commands, .hm55 .hm55-filters {
+  display: flex; align-items: center; gap: 10px;
+}
+.hm55 header {padding: 15px 20px; border-bottom: 1px solid var(--line)}
+.hm55 .hm55-upload {margin-left: auto}
+.hm55 .hm55-close {font-size: 22px; padding: 3px 9px}
+.hm55 .hm55-work {display: grid; grid-template-columns: minmax(0,1fr) clamp(285px,30vw,345px); min-height: 0; flex: 1}
+.hm55 .hm55-browse {min-width: 0; min-height: 0; padding: 18px 18px 0; display: flex; flex-direction: column}
+.hm55 .hm55-filters input {flex: 1; min-width: 0}
+.hm55 .hm55-filters select {width: auto; max-width: 43%}
+.hm55 .hm55-count {margin: 12px 0}
+.hm55 .hm55-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(144px,100%),1fr));
+  grid-auto-rows: max-content; gap: 10px; align-content: start; min-height: 0; overflow-y: auto;
+  padding: 4px 8px 18px 4px; margin: -4px; overscroll-behavior: contain;
+}
+.hm55 .hm55-grid > p {grid-column: 1 / -1}
+.hm55 .hm55-grid button {
+  min-width: 0; display: block; text-align: left; padding: 6px 6px 10px;
+  background: var(--canvas); border: 1px solid var(--line); overflow: hidden;
+}
+.hm55 .hm55-grid button[aria-pressed=true] {
+  border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal);
+  background: var(--fill); color: var(--text);
+}
+.hm55 .hm55-grid img {
+  display: block; width: 100%; aspect-ratio: 1.24; object-fit: contain;
+  border-radius: 5px; background: white; margin-bottom: 8px;
+}
+.hm55 .hm55-grid span {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; min-height: 2.7em; margin: 0 4px;
+}
+.hm55 .hm55-grid small {font-weight: 450; margin: 5px 4px 0}
+.hm55 small {display: block; line-height: 1.45; color: var(--muted); font-size: 12px}
+.hm55 .hm55-pane {border-left: 1px solid var(--line); overflow-y: auto; min-width: 0; padding: 17px; overscroll-behavior: contain}
+.hm55 .hm55-preview img, .hm55 canvas {
+  display: block; width: 100%; height: clamp(85px,16vh,180px); object-fit: contain;
+  background: white; border-radius: 8px; margin: 0 0 10px;
+}
+.hm55 fieldset {border: 0; border-top: 1px solid var(--line); margin: 13px 0 10px; min-width: 0; padding: 0}
+.hm55 legend {padding: 0 9px 0 0; font-size: 13px; font-weight: 700; color: var(--teal)}
+.hm55 label {display: block; font-size: 12px; color: var(--muted); margin: 7px 0 0}
+.hm55 :is(input,textarea,select) {display: block; margin: 0; width: 100%; padding: 8px; line-height: 1.4; font-size: 13px; color: var(--text)}
+.hm55 label :is(input,textarea) {margin-top: 4px}
+.hm55 input[type=file] {margin-bottom: 9px}
+.hm55 canvas {margin-top: 10px}
+.hm55 .hm55-commands {position: sticky; bottom: -17px; background: var(--panels); padding: 13px 0; flex-wrap: wrap}
+.hm55 .hm55-commands button {flex: 1 1 124px}
+.hm55 .hm55-commands .hm55-pick, .hm55 .hm55-upload, .hm55 .hm55-commands .hm55-save:not(:disabled) {
+  color: #09353a; background: var(--teal); border-color: transparent;
+}
+.hm55 .hm55-commands button:disabled {background: transparent; color: var(--muted)}
+.hm55 .hm55-upload:hover:not(:disabled), .hm55 .hm55-commands button:not(:disabled):hover {background: #9af4e8; color: #09353a}
+.hm55 .hm55-status:not(:empty) {padding: 10px 20px; font-size: 13px; border-top: 1px solid var(--line); color: var(--teal)}
+.hm55 .hm55-status.hm55-error {color: #fbce89; background: #422b16}
+.hm55 .hm55-back {display: none}
+@media (max-width:740px) {
+  dialog.hm55[open] {height: 100dvh; max-height: 100dvh; width: 100vw; max-width: 100vw; margin: 0; border: 0; border-radius: 0}
+  .hm55 .hm55-work {grid-template-columns: minmax(0,1fr)}
+  .hm55 header {padding: 13px; gap: 7px}
+  .hm55 header small {display: none}
+  .hm55 header h2 {font-size: 16px}
+  .hm55 .hm55-upload {padding: 8px; font-size: 12px}
+  .hm55 .hm55-browse {padding: 12px 12px 0}
+  .hm55 .hm55-grid {grid-template-columns: repeat(2, minmax(0,1fr))}
+  .hm55 .hm55-filters {display: grid; grid-template-columns: 1fr}
+  .hm55 .hm55-filters select {max-width: none; width: 100%}
+  .hm55 .hm55-pane {border-left: 0}
+  .hm55:not(.hm55-detail) .hm55-pane, .hm55.hm55-detail .hm55-browse {display: none}
+  .hm55 .hm55-back {display: block; margin: 0 0 12px}
+  .hm55 :is(input,textarea,select) {font-size: 16px}
+}

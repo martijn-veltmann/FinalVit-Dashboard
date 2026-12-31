@@ -1,36 +1,44 @@
-# Holomed · Pagina-editor voor proef 5.4
+# Holomed · Eigen websites · FinalVit 5.5
 
-De editor beheert één tweetalig paginapaar in de afgeschermde testwinkel. Het portaal toont `/proef-54/websites.php`. De winkel toont `/v5-4/nl/over-ons/` en `/v5-4/about-us/`. Elke pagina bevat een H1, SEO-titel, beschrijving en 1–36 blokken met tekst, citaat, knop, afbeelding, profiel of product.
+De beheerder opent [Alle pagina’s](https://mijn.finalvit.com/proef-55/websites.php) met de bestaande Holomed-login. De inhoud hoort uitsluitend bij de aparte testwinkel onder `/v5-5/`. De release bevat 232 paginaparen, 464 taalversies en 25 alternatieve paden. Een alternatief pad deelt de redactie van zijn hoofdpagina. De proefwinkel en het portaal hebben ieder hun eigen toegang.
 
-## Lokaal bouwen en testen
+## Gebruik
 
-Gebruik PHP CLI 8.3, Node.js 22 en npm. Voer vanuit deze map de volgende opdrachten uit. De tijdelijke werkmap houdt de bundel en afhankelijkheden buiten de bronmap.
+Zoek op titel, pad of artikelnummer en kies de Nederlandse of Engelse titel. **Pagina & SEO** bevat de paginakop, zoektitel en beschrijving. **Blok toevoegen** toont visuele voorbeelden met zoeken en filters.
+
+- Met **Uitlichten** kies je een openingsbanner, informatiekader, oproep met knop of losse knop.
+- **Tekst** bevat een tussenkop, visuele teksteditor, citaat en uitklapbare vragen.
+- Onder **Beeld** staan een afbeelding met bijschrift, fotogalerij en profiel.
+- **Indeling** biedt beeld met tekst, kaarten, twee kolommen en een scheidingslijn met instelbare ruimte.
+- Onder **Winkel** staan een product en een productrij. Prijs en beschikbaarheid komen uit de testcatalogus.
+
+De twee versies van Over ons zijn volledig opgebouwd uit blokken. Op de overige pagina’s kan de beheerder de redactionele velden en herkende tekstfragmenten bewerken en nieuwe blokken invoegen. Herkende bronblokken behouden hun positie ten opzichte van elkaar. Zo blijven navigatie, formulieren, prijsberekening en afrekenfuncties in hun sjabloon. Het voorbeeld toont de redactionele inhoud. Beoordeel de combinatie met de winkel na vrijgave en herladen. De kassa heeft een eigen renderer.
+
+Een concept bevat de inhoud van beide talen voor één pagina. Na **Bewaar concept** blijft de proefwinkel ongewijzigd. **Vrijgeven in 5.5** valideert beide talen en publiceert het paar samen. **Versies** biedt één herstelstap als er geen openstaand concept is. Een gelijktijdige wijziging krijgt HTTP 409. Behoud eigen tekst en vergelijk de nieuwste versie voor je opnieuw opslaat. Het logboek bewaart de laatste 30 acties. De aanduiding Basis keert terug wanneer herstel de oorspronkelijke inhoud terugzet.
+
+De [mediabibliotheek](https://mijn.finalvit.com/proef-55/websites.php?media=1) bevat 114 bestaande afbeeldingen bij installatie. Labels en alternatieve teksten zijn per taal aan te passen. Een blok bewaart zijn eigen alt-tekst. Een bibliotheekwijziging herschrijft bestaande publicaties dus niet. De proef ondersteunt JPG, PNG en WebP tot 2 MiB per bestand, maximaal 4.096 pixels per zijde en 6 megapixels. Eigen uploads delen een limiet van 24 MiB. De server decodeert en hercodeert de beelden met GD. Alleen actieve verwijzingen openen een geüploade afbeelding binnen de ingelogde proefwinkel.
+
+## Lokale controle
+
+Gebruik PHP 8.3 met GD, Node.js en npm. Kies een kleine eigen foto voor de tweede test.
 
 ```sh
 php Cms.test.php
+php media.test.php /pad/naar/eigen-foto.webp
 src="$PWD"
 out="$(mktemp -d)"
 cp package.json package-lock.json "$out/"
 (cd "$out" && npm ci --ignore-scripts --no-audit --no-fund && node "$src/compile.cjs")
 ```
 
-De PHP-test gebruikt synthetische gegevens en een eigen tijdelijke map. Verwacht 84 geslaagde controles. `compile.cjs` bundelt Tiptap uit `rich.js` met esbuild en maakt `rich-bundle.js` en `NOTICES.txt` in de werkmap. Lever beide mee aan het portaal.
+De CMS-test controleert 178 gevallen. De mediatest gebruikt een tijdelijke privémappenstructuur. Voer hem ook uit met een JPG en een PNG. De bouwstap bundelt Tiptap uit `rich.js` en levert `rich-bundle.js` en `NOTICES.txt`. Lever de licenties mee.
 
-De volledige proefomgeving valt buiten Git. De aparte bouwscripts, winkelcode, mediabestanden, catalogus, toegangsconfiguratie en gegenereerde releases zijn nodig voor een integratieproef. Bewaar ook `node_modules`, de bundel, licentie-uitvoer en de bewaarde CMS-inhoud buiten Git. Publiceer nooit de bronmap of testbestanden.
+## Koppeling in de aparte proef
 
-## Aansluiting van de proefmappen
+1. De besloten bouwomgeving maakt `content.php` met `items` per stabiele pagina-ID, `alias` van alternatief naar hoofdpad en `library` met `images`, `products` en `paths`. Elk item heeft een type, labels, taalpaden en pagina’s met titel, SEO-titel, omschrijving en blokken. De winkelbouwer markeert alleen vooraf beoordeelde tekstlocaties met `data-fvslot`. De toepassing genereert `FVMap55.aliases` en `FVMap55.titles`. De browser ontvangt geen vrije HTML of selectors uit het beheer.
+2. Beide proefmappen gebruiken identieke versies van `CmsStore.php`, `MediaStore.php`, `content.php`, `blocks.js` en `blocks.css`. De server vergelijkt de bestanden en de tariefreferentie. Maak in de afzonderlijke portaaladapter uit `../holomed-shipping` het tweede argument van `portalPost53` instelbaar. De standaardlimiet is 131072 bytes en alleen de media-aanroep gebruikt 2900000. Controleer zowel de opgegeven lengte als de gelezen bytes, met één extra byte om overschrijding te detecteren. Gebruik JSON-diepte 32. Behoud HTTPS, hostcontrole, beheerderssessie, oorsprong en CSRF-controle.
+3. Het portaal gebruikt `websites.php`, `cms.php`, `media.php`, de bestandsnaam `picture.php` voor `admin-picture.php`, de editor-, pagina-, media- en blokbestanden, `palette.js`, de bundel en de portaalhuisstijl. `settings.php` bevat de host, het winkelpad, de tariefreferentie en de private mapnaam. Gebruik een eigen map per proef naast de webroots, dezelfde PHP-eigenaar, modus 0700, geen symlinks en een gedeeld exclusief slot op `guard`. De schrijfacties voor elke pagina gebruiken een tijdelijk bestand en een atomaire hernoeming.
+4. De winkel gebruikt `shop-picture.php` als `picture.php`. Roep binnen de geauthenticeerde winkeltransactie `cmsForShop55($dir, $catalog)` aan en lever het resultaat als `cms` naast de beschikbaarheidsvlaggen. Laad de blokrenderer en `integration.js` voor de winkelcode. Hergebruik het bronsjabloon bij ongewijzigde pagina’s. De projectie bevat de twee pagina’s Over ons, afwijkende actieve taalversies en de gebruikte mediaverwijzingen. Houd de proef op noindex en buiten gedeelde caches.
+5. `POST cms.php` met `{"op":"list"}` levert het overzicht. `read` vereist een pagina-ID. Gebruik voor `save`, `publish`, `discard` en `undo` de ID en laatst ontvangen `version`. Alleen vrijgave en herstel verhogen `revision`. Voor een concept bevat `pages` beide talen. Per taal zijn maximaal 72 blokken toegestaan, bij Over ons 36. Controleer ook de totale verzoekgrootte.
 
-1. **Gedeelde basis.** Genereer een vertrouwde `content.php` die een array met `pages.nl`, `pages.en`, `library.images`, `library.products` en `library.paths` (bestaande winkelroutes als sleutels met waarde `true`) teruggeeft. Gebruik stabiele beeld-ID’s en productgroepen met taalpaden. Controleer naam, prijs in centen en beoordelingsstatus tegen de testcatalogus. Lever identieke exemplaren van dit bestand, `CmsStore.php` en `blocks.js` en `blocks.css` aan beide mappen.
-2. **Portaal.** Voeg `websites.php`, `cms.php`, `editor.js`, `editor.css`, `rich.css` en de twee bouwresultaten toe aan de afgeschermde assortimentsproef met huisstijl en `portal.php`. Maak voor 5.4 een eigen kopie van de portaaladapter uit `../holomed-shipping`. Stel in `portalPost53` beide groottetoetsen in op 131072 bytes, de leesgrens op 131073 en de JSON-diepte op 32. Behoud de controle op HTTPS, host, documentroot en bestaande beheerderssessie via `portal-auth.php`. Vereis voor iedere JSON-POST dezelfde oorsprong, geen querystring en een overeenkomende CSRF-cookie en `X-Holomed-CSRF`.
-3. **Opslag.** Genereer alleen voor het portaal `settings.php` met `host` (portaalhost), `store` (winkelhost en versiepad zonder protocol of afsluitende slash), `proof` (SHA-256 van de bijbehorende `zones.php`) en `directory` (naam van de gedeelde privémap). Beide webroots moeten dezelfde bovenliggende map hebben. Reserveer aparte opslag per proefversie. Plaats de privémap naast de webroots, zonder symlinks, met modus 0700 en dezelfde PHP-eigenaar. Beide toepassingen nemen een exclusief `flock` op `guard` tijdens toegang. Het portaal schrijft `cms.json` via een tijdelijk bestand en een atomaire hernoeming.
-4. **Winkel.** Voeg `storefront.php` toe. Roep na winkelauthenticatie binnen het bestaande slot bij `act=store` de functie `cmsForShop54($dir, $catalog)` aan. Geef het resultaat door als `cms`, naast de beschikbaarheidsvlaggen per groep. Laad de blokrenderer vóór de winkelcode en gebruik `FVBlocks.render(page, env)` met `lang`, `library`, `asset`, `base` en `flags` op de twee routes. Neem titel en beschrijving over in de paginametadata. Houd de proef op `noindex` en buiten gedeelde caches.
-
-## Concept, vrijgave en controle
-
-`POST cms.php` met `{"op":"read"}` levert `state` en `library`. Gebruik voor iedere wijziging de laatst ontvangen `version`. Bij HTTP 409 blijft de opgeslagen toestand intact. Bewaar lokale tekst en controleer de fout vóór een nieuwe poging.
-
-- `save` bewaart `pages` met beide talen als één concept. `discard` verwijdert het concept.
-- `publish` controleert beide talen en publiceert samen. De server accepteert gestructureerde Tiptap-inhoud, interne paden en bekende verwijzingen. Vereiste tekst en alternatieve beeldtekst moeten ingevuld zijn. Producten in beoordeling blokkeren publicatie.
-- `undo` herstelt één vorige publicatie of de basis, uitsluitend zonder open concept. Iedere wijziging verhoogt `version`. Alleen vrijgave en herstel verhogen `revision`. De laatste 30 acties vormen een logboek.
-
-De winkel ontvangt na herladen de actieve pagina’s of de basis en alleen de gebruikte bibliotheekitems. Controleer in de geïsoleerde proef dat een concept onzichtbaar blijft, een verouderde versie wordt geweigerd, beide talen tegelijk veranderen en herstel werkt. Test op mobiel en desktop ook taalwisseling, beelden, interne links, titel, beschrijving, canonical en hreflang. Voer in de afzonderlijke proefomgeving `node check/api-cms.mjs` met PHP-WASM en `node check/page54.cjs` met Playwright uit. Beide gebruiken standaard lokale proefgegevens.
+De privébouw, toegangsconfiguratie, foto's, winkeldata, beheerinhoud en testlogboeken blijven buiten Git. Deze map bevat de bron voor het CMS. Zet de bronmap, tests en documentatie nooit integraal in een webroot. Voor de volledige proef zijn de afzonderlijke winkel- en portaalbouw en de besloten testconfiguratie nodig.

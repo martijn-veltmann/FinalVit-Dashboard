@@ -19,15 +19,36 @@ try {
 <meta name="store" content="<?=$store?>">
 <title>FinalVit · Pagina’s bewerken · Holomed</title>
 <link rel="stylesheet" href="blocks.css"><link rel="stylesheet" href="editor.css"><link rel="stylesheet" href="rich.css">
-<script defer src="blocks.js"></script><script defer src="rich-bundle.js"></script><script defer src="editor.js"></script>
+<script defer src="blocks.js"></script><script defer src="rich-bundle.js"></script><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="media.css">
+<script defer src="media.js"></script><script defer src="palette.js"></script>
+<script defer src="editor.js"></script><script defer src="pages.js"></script>
 </head>
 <body>
-<div class="studio" id="studio">
+<div id="overview">
+ <header><a href="./" class="brand"><img src="mark.svg" alt="">HOLOMED</a><div class="trail">Eigen websites <span>/</span> <b>FinalVit</b></div><a href="./">← Assortiment en verzending</a></header>
+ <main>
+  <div class="bar55">
+   <div><div class="label55">FinalVit · testwinkel 5.5</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
+   <button id="library55" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 6-7 6 7 3-4 3 4"/><circle cx="16" cy="8" r="1"/></svg>Mediabibliotheek</button>
+  </div>
+  <div role="alert" id="listAlert55"></div>
+  <div class="tools55">
+   <input type="search" placeholder="Zoek op titel of webadres" aria-label="Pagina’s zoeken" id="query55">
+   <select aria-label="Soort pagina" id="kind55"><option value="">Alle soorten</option></select>
+   <select aria-label="Status" id="filter55"><option value="">Alle statussen</option><option id="draft55" value="draft">Concepten</option><option value="published">Vrijgegeven</option><option value="base">Basis</option><option value="alias">Alternatieve adressen</option></select>
+   <button id="clear55">Wis filters</button><span id="total55" aria-live="polite"></span>
+  </div>
+  <div class="page55 head55"><span>Soort</span><span>Nederlands</span><span>English</span><span>Status</span><span></span></div>
+  <div id="pageList"></div>
+  <p class="foot55">Klik op een titel om die taal te bewerken. Je geeft de twee taalversies samen vrij in de afgeschermde proefwinkel.</p>
+ </main>
+</div>
+<div class="studio" id="studio" hidden>
 <header class="topbar">
  <a href="./" class="brand" title="Terug naar Assortiment"><img src="mark.svg" alt="">HOLOMED</a>
- <div class="trail">Eigen websites <span>/</span> <b>FinalVit</b> <span>/</span> Pagina’s</div>
+ <a id="pages55" href="websites.php">← Alle pagina’s</a>
  <div class="actions"><span id="state" role="status">Ophalen…</span><button data-action="history">Versies</button>
- <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 5.4</button></div>
+ <button data-action="save" disabled>Bewaar concept</button><button data-action="publish" class="primary" disabled>Vrijgeven in 5.5</button></div>
 </header>
 <div id="feedback" aria-live="polite"></div>
 <div class="toptools">

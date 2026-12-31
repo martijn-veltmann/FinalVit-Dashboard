@@ -7,7 +7,7 @@ use DomainException;
 use RuntimeException;
 
 /**
- * One paired NL/EN page in a host-selected, private trial directory.
+ * Independent page pairs in a host-selected, private trial directory.
  * Both callers already hold the same guard as the test shop's order service.
  */
 final class Cms
@@ -15,11 +15,34 @@ final class Cms
     private const LIMIT = 131072;
     private const SHAPES = [
         'text' => ['doc'],
+        'source' => ['doc'],
         'image' => ['image', 'alt', 'caption'],
         'profile' => ['image', 'alt', 'heading', 'doc'],
         'product' => ['group'],
         'button' => ['label', 'href'],
         'quote' => ['text'],
+        'hero' => ['heading', 'text', 'image', 'alt', 'label', 'href', 'tone'],
+        'split' => ['heading', 'doc', 'image', 'alt', 'side'],
+        'banner' => ['heading', 'text', 'label', 'href', 'tone'],
+        'columns' => ['heading', 'text', 'second', 'body'],
+        'cards' => ['heading', 'items'],
+        'gallery' => ['items'],
+        'faq' => ['heading', 'items'],
+        'products' => ['heading', 'items'],
+        'note' => ['heading', 'text', 'tone'],
+        'heading' => ['heading'],
+        'divider' => ['space'],
+    ];
+    private const ITEMS = [
+        'cards' => ['heading', 'text', 'label', 'href'],
+        'gallery' => ['image', 'alt', 'caption'],
+        'faq' => ['heading', 'text'],
+        'products' => ['group'],
+    ];
+    private const OPTIONS = [
+        'tone' => ['forest', 'sage', 'sand', 'white'],
+        'side' => ['left', 'right'],
+        'space' => ['small', 'medium', 'large'],
     ];
 
     private static function check(bool $valid, string $reason = 'Controleer de structuur van de pagina.'): void
@@ -42,7 +65,8 @@ final class Cms
     private static function text(mixed $v, int $max, string $name, bool $required): string
     {
         self::check(is_string($v) && !preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $v));
-        self::check(preg_match_all('/./us', $v) <= $max, $name . ' mag maximaal ' . $max . ' tekens bevatten.');
+        $length = preg_match_all('/./us', $v);
+        self::check($length !== false && $length <= $max, $name . ' mag maximaal ' . $max . ' tekens bevatten.');
         self::check(!$required || self::filled($v), 'Vul het veld ‘' . $name . '’ in vóór vrijgave.');
         return $v;
     }
@@ -50,7 +74,10 @@ final class Cms
     private static function href(mixed $v, bool $required): string
     {
         self::check(is_string($v) && strlen($v) <= 512 &&
-            ((!$required && $v === '') || preg_match('~\A/(?:[a-z0-9-]+/)*\z~D', $v) === 1),
+            ((!$required && $v === '') ||
+            (preg_match('~\A/(?:(?:[a-zA-Z0-9-]|%[a-fA-F0-9]{2})+/)*\z~D', $v) === 1 &&
+             !preg_match('/%2f/i', $v) &&
+             preg_match('~\A/(?:[\p{L}\p{M}\p{N}-]+/)*\z~Du', rawurldecode($v)) === 1)),
             'Gebruik een intern adres dat begint en eindigt met een schuine streep.');
         return $v;
     }
@@ -124,25 +151,43 @@ final class Cms
         return $node;
     }
 
-    private static function block(mixed $block, ?array $library, bool $release): array
+    private static function block(mixed $block, array $library, bool $release): array
     {
         $id = $block['id'] ?? null;
         $type = $block['type'] ?? null;
         self::check(is_string($type) && isset(self::SHAPES[$type]) && is_string($id) &&
             preg_match('/\A[a-z0-9-]{1,48}\z/D', $id) === 1);
         self::fields($block, ['id', 'type', ...self::SHAPES[$type]]);
-        $result = ['id' => $id, 'type' => $type];
-        foreach (self::SHAPES[$type] as $field) {
+        return ['id' => $id, 'type' => $type] +
+            self::values($type, $block, self::SHAPES[$type], $library, $release);
+    }
+
+    private static function values(string $type, array $block, array $fields, array $library, bool $release): array
+    {
+        $result = [];
+        $linkRequired = $release && ($type !== 'cards' || ($block['label'] ?? '') !== '' || ($block['href'] ?? '') !== '');
+        foreach ($fields as $field) {
             $v = $block[$field];
-            if ($field === 'doc') {
+            if ($field === 'items') {
+                $limit = in_array($type, ['cards', 'products'], true) ? 4 : 8;
+                self::check(is_array($v) && array_is_list($v) && count($v) >= 1 && count($v) <= $limit,
+                    'Dit blok heeft 1 tot ' . $limit . ' onderdelen nodig.');
+                foreach ($v as $item) {
+                    self::fields($item, self::ITEMS[$type]);
+                    $result['items'][] = self::values($type, $item, self::ITEMS[$type], $library, $release);
+                }
+            } elseif (isset(self::OPTIONS[$field])) {
+                self::check(in_array($v, self::OPTIONS[$field], true));
+                $result[$field] = $v;
+            } elseif ($field === 'doc') {
                 $visible = false;
                 $result['doc'] = self::node($v, ['doc'], 0, $visible);
                 self::check(!$release || $visible, 'Vul de tekst in of verwijder het lege blok vóór vrijgave.');
             } elseif ($field === 'image' || $field === 'group') {
                 $collection = $field === 'image' ? 'images' : 'products';
-                self::check(is_string($v) && $v !== '' && ($library === null || isset($library[$collection][$v])),
+                self::check(is_string($v) && $v !== '' && isset($library[$collection][$v]),
                     'Kies een beschikbare afbeelding of een artikel uit de lijst.');
-                if ($field === 'group' && $release && $library !== null) {
+                if ($field === 'group' && $release) {
                     self::check(($library['products'][$v]['review'] ?? null) === false,
                         'Kies voor vrijgave een artikel dat niet meer op controle staat.');
                 }
@@ -151,10 +196,10 @@ final class Cms
                 $result[$field] = match ($field) {
                     'alt' => self::text($v, 320, 'Alt-tekst', $release),
                     'caption' => self::text($v, 320, 'Bijschrift', false),
-                    'heading' => self::text($v, 160, 'Kop', $release),
-                    'label' => self::text($v, 120, 'Knoptekst', $release),
-                    'href' => self::href($v, $release),
-                    'text' => self::text($v, 2500, 'Citaat', $release),
+                    'heading', 'second' => self::text($v, 160, 'Kop', $release),
+                    'label' => self::text($v, 120, 'Knoptekst', $linkRequired),
+                    'href' => self::href($v, $linkRequired),
+                    'text', 'body' => self::text($v, 2500, 'Tekst', $release),
                 };
             }
         }
@@ -164,7 +209,7 @@ final class Cms
     private static function links(array $node, array $library): void
     {
         foreach ($node as $field => $value) {
-            if ($field === 'href') {
+            if ($field === 'href' && $value !== '') {
                 self::check(isset($library['paths'][$value]), 'De interne link ' . $value . ' bestaat niet in deze proefwinkel.');
             } elseif (is_array($value)) {
                 self::links($value, $library);
@@ -172,11 +217,25 @@ final class Cms
         }
     }
 
-    private static function pages(mixed $pages, ?array $library, bool $release): array
+private static function sources(array $page): array
     {
-        self::fields($pages, ['nl', 'en']);
+        $docs = [];
+        foreach ($page['blocks'] as $block) {
+            if ($block['type'] === 'source') {
+                $docs[$block['id']] = $block['doc'];
+            }
+        }
+        return $docs;
+    }
+
+    private static function pages(mixed $pages, array $item, array $library, bool $release): array
+    {
+        $languages = array_keys($item['pages']);
+        self::check($languages !== [] && !array_diff($languages, ['nl', 'en']));
+        self::fields($pages, $languages);
+        $about = $item['id'] === 'about';
         $output = [];
-        foreach (['nl', 'en'] as $lang) {
+        foreach ($languages as $lang) {
             $p = $pages[$lang];
             try {
                 self::fields($p, ['title', 'seoTitle', 'description', 'blocks']);
@@ -184,19 +243,30 @@ final class Cms
                     'title' => self::text($p['title'], 140, 'Paginatitel', $release),
                     'seoTitle' => self::text($p['seoTitle'], 120, 'SEO-titel', $release),
                     'description' => self::text($p['description'], 320, 'Omschrijving', $release),
+                    'blocks' => [],
                 ];
                 $blocks = $p['blocks'];
-                self::check(is_array($blocks) && array_is_list($blocks) && count($blocks) >= 1 &&
-                    count($blocks) <= 36, 'Een pagina bevat 1 tot 36 blokken.');
+                $min = $about ? 1 : 0;
+                $max = $about ? 36 : 72;
+                self::check(is_array($blocks) && array_is_list($blocks) && count($blocks) >= $min &&
+                    count($blocks) <= $max, 'Een pagina bevat ' . $min . ' tot ' . $max . ' blokken.');
+                $source = self::sources($item['pages'][$lang]);
                 $seen = [];
                 foreach ($blocks as $block) {
                     $row = self::block($block, $library, $release);
-                    self::check(!isset($seen[$row['id']]), 'Twee blokken hebben dezelfde identificatie.');
-                    $seen[$row['id']] = true;
-                    if ($release && $library !== null) {
+                    $id = $row['id'];
+                    self::check(!isset($seen[$id]), 'Twee blokken hebben dezelfde identificatie.');
+                    self::check(($row['type'] === 'source') === isset($source[$id]),
+                        'Dit bronblok hoort niet bij deze pagina.');
+                    $seen[$id] = true;
+                    if ($release) {
                         self::links($row, $library);
                     }
                     $result['blocks'][] = $row;
+                }
+                if ($release) {
+                    self::check(array_keys(self::sources($result)) === array_keys($source),
+                        'Behoud alle oorspronkelijke tekstblokken in dezelfde volgorde.');
                 }
                 $output[$lang] = $result;
             } catch (DomainException $e) {
@@ -211,9 +281,17 @@ final class Cms
     {
         return json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
-    private static function load(string $dir): array
+
+    private static function item(array $base, mixed $id): array
     {
-        $path = $dir . '/cms.json';
+        self::check(is_string($id) && preg_match('/\A[a-z0-9-]{1,48}\z/D', $id) === 1 &&
+            ($base['items'][$id]['id'] ?? null) === $id, 'Kies een bestaande pagina uit de lijst.');
+        return $base['items'][$id];
+    }
+
+    private static function load(string $dir, string $id): array
+    {
+        $path = $dir . '/cms-' . $id . '.json';
         if (is_link($path)) {
             throw new RuntimeException('Invalid path');
         }
@@ -227,42 +305,100 @@ final class Cms
             throw new RuntimeException('Invalid storage');
         }
         $s = json_decode(file_get_contents($path), true, 48, JSON_THROW_ON_ERROR);
-        self::fields($s, ['version', 'revision', 'active', 'draft', 'previous', 'undo', 'history']);
-        if (!is_int($s['version']) || !is_int($s['revision']) || !is_bool($s['undo']) ||
+        self::fields($s, ['id', 'version', 'revision', 'active', 'draft', 'previous', 'undo', 'history']);
+        if ($s['id'] !== $id || !is_int($s['version']) || !is_int($s['revision']) ||
+            $s['revision'] < 0 || $s['version'] < $s['revision'] || !is_bool($s['undo']) ||
             !is_array($s['history']) || !array_is_list($s['history']) || count($s['history']) > 30) {
             throw new RuntimeException('Invalid state');
         }
+        unset($s['id']);
         return $s;
     }
 
-    /** The store gets only this projection, even while a paired draft is saved. */
-    public static function published(string $dir): array
+    /** One directory scan under the shared lock. Only read state for edited pairs. */
+    private static function states(string $dir, array $base, bool $shop): iterable
     {
-        $s = self::load($dir);
-        return [
-            'revision' => $s['revision'],
-            'active' => $s['active'] === null ? null : self::pages($s['active'], null, true),
-        ];
+        $files = array_flip(scandir($dir, SCANDIR_SORT_NONE));
+        foreach ($base['items'] as $key => $_) {
+            $id = (string) $key;
+            $item = self::item($base, $id);
+            $state = null;
+            if (isset($files['cms-' . $id . '.json'])) {
+                $state = self::load($dir, $id);
+            }
+            if ($shop && $id !== 'about' && !isset($state['active'])) {
+                continue;
+            }
+            yield [$item, $state];
+        }
+    }
+
+    private static function overview(string $dir, array $base): array
+    {
+        $items = [];
+        foreach (self::states($dir, $base, false) as [$item, $s]) {
+            $items[] = [
+                'id' => $item['id'], 'kind' => $item['kind'], 'label' => $item['label'],
+                'paths' => $item['paths'], 'revision' => $s['revision'] ?? 0,
+                'version' => $s['version'] ?? 0, 'draft' => isset($s['draft']),
+                'custom' => isset($s['active']) && $s['active'] !== self::pages($item['pages'], $item, $base['library'], true),
+            ];
+        }
+        return ['items' => $items, 'alias' => $base['alias']];
+    }
+
+    /** Keep unchanged source HTML in the shop. Never project drafts or history. */
+    public static function published(string $dir, array $base): array
+    {
+        $routes = [];
+        foreach (self::states($dir, $base, true) as [$item, $s]) {
+            $original = self::pages($item['pages'], $item, $base['library'], true);
+            $active = isset($s['active']) ? self::pages($s['active'], $item, $base['library'], true) : $original;
+            foreach ($active as $language => $page) {
+                if ($item['id'] !== 'about' && $page === $original[$language]) {
+                    continue;
+                }
+                $path = $item['paths'][$language];
+                self::check(isset($base['library']['paths'][$path]) && !isset($routes[$path]));
+                $docs = self::sources($original[$language]);
+                foreach ($page['blocks'] as $index => $block) {
+                    if ($block['type'] === 'source' && $block['doc'] === $docs[$block['id']]) {
+                        $page['blocks'][$index] = ['id' => $block['id'], 'type' => 'source', 'unchanged' => true];
+                    }
+                }
+                $routes[$path] = ['id' => $item['id'], 'revision' => $s['revision'] ?? 0,
+                    'kind' => $item['kind'], 'page' => $page];
+            }
+        }
+        return $routes;
     }
 
     public static function request(string $dir, array $post, array $base): array
     {
-        $s = self::load($dir);
         $op = $post['op'] ?? '';
+        if ($op === 'list') {
+            self::fields($post, ['op']);
+            return self::overview($dir, $base);
+        }
+        $item = self::item($base, $post['id'] ?? null);
+        $id = $item['id'];
+        $s = self::load($dir, $id);
         $library = $base['library'];
         $write = $op !== 'read';
-        if ($write) {
+        if (!$write) {
+            self::fields($post, ['op', 'id']);
+        } else {
             self::check(($post['version'] ?? null) === $s['version'],
                 'Deze versie is verouderd. Bewaar je eigen tekst en laad de pagina opnieuw.');
-            self::fields($post, $op === 'save' ? ['op', 'version', 'pages'] : ['op', 'version']);
+            self::fields($post, $op === 'save' ? ['op', 'id', 'version', 'pages'] : ['op', 'id', 'version']);
             switch ($op) {
                 case 'save':
-                    $s['draft'] = self::pages($post['pages'], $library, false);
+                    $s['draft'] = self::pages($post['pages'], $item, $library, false);
                     break;
                 case 'publish':
                     self::check($s['draft'] !== null, 'Bewaar eerst een concept.');
                     $s['previous'] = $s['active'];
-                    $s['active'] = self::pages($s['draft'], $library, true);
+                    $s['active'] = self::pages($s['draft'], $item, $library, true);
                     $s['draft'] = null;
                     $s['undo'] = true;
                     ++$s['revision'];
@@ -288,16 +424,17 @@ final class Cms
         }
         $view = $s;
         unset($view['previous']);
-        $view['active'] = self::pages($s['active'] ?? $base['pages'], $library, true);
+        $view['active'] = self::pages($s['active'] ?? $item['pages'], $item, $library, true);
         if ($s['draft'] !== null) {
-            $view['draft'] = self::pages($s['draft'], $library, false);
+            $view['draft'] = self::pages($s['draft'], $item, $library, false);
         }
         if (!$write) {
-            return ['state' => $view, 'library' => $library];
+            return ['state' => $view,
+                'library' => ['images' => $library['images'], 'products' => $library['products']]];
         }
-        $body = self::encode($s);
+        $body = self::encode(['id' => $id] + $s);
         $tmp = $dir . '/cms.' . bin2hex(random_bytes(16)) . '.tmp';
-        if (file_put_contents($tmp, $body) !== strlen($body) || !rename($tmp, $dir . '/cms.json')) {
+        if (file_put_contents($tmp, $body) !== strlen($body) || !rename($tmp, $dir . '/cms-' . $id . '.json')) {
             @unlink($tmp);
             throw new RuntimeException('Storage error');
         }

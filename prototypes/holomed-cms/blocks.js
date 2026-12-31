@@ -3,7 +3,7 @@
    site record or from the editor is inserted without structural validation. */
 (()=>{
  const esc=v=>String(v??'').replace(/[<>"'&]/g,k=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[k]));
- const href=(env,path)=>/^\/(?:[a-z0-9-]+\/)*(?:\?[\w.%=&+-]+)?$/.test(path)?esc(env.base+path):'#';
+ const href=(env,path)=>/^\/(?:(?:[a-zA-Z0-9-]|%[a-fA-F0-9]{2})+\/)*(?:\?[\w.%=&+-]+)?$/.test(path)?esc(env.base+path):'#';
  function node(n,env){
   const inner=()=>n.content?.map(c=>node(c,env)).join('')||'';
   if(n.type==='doc')return inner();
@@ -24,26 +24,41 @@
  function block(b,env){
   const {library,lang,asset}=env,nl=lang==='nl',photo=(src,alt)=>src?'<img loading="lazy" decoding="async" src="'+esc(asset(src))+'" alt="'+esc(alt)+'">':'';
   const picture=()=>photo(library.images[b.image]?.src,b.alt);
-  const rich=()=>'<div class="fv54-copy">'+node(b.doc,env)+'</div>';
+  const rich=()=>'<div class="fv55-copy">'+node(b.doc,env)+'</div>';
+  const heading=v=>'<h2>'+esc(v)+'</h2>';
+  const copy=v=>'<p class="fv55-plain">'+esc(v)+'</p>';
+  const cta=item=>item.label?block({...item,type:'button'},env):'';
+  const theme=' fv55-'+esc(b.tone);
   switch(b.type){
+   case 'heading':return heading(b.heading);
+   case 'hero':return '<div class="fv55-hero'+theme+'"><div>'+heading(b.heading)+copy(b.text)+cta(b)+'</div>'+picture()+'</div>';
+   case 'banner':return '<div class="fv55-banner'+theme+'"><div>'+heading(b.heading)+copy(b.text)+'</div>'+cta(b)+'</div>';
+   case 'split':return '<div class="fv55-split fv55-'+esc(b.side)+'">'+picture()+'<div>'+heading(b.heading)+rich()+'</div></div>';
+   case 'note':return '<div class="fv55-note'+theme+'">'+heading(b.heading)+copy(b.text)+'</div>';
+   case 'columns':return '<div class="fv55-columns"><div>'+heading(b.heading)+copy(b.text)+'</div><div>'+heading(b.second)+copy(b.body)+'</div></div>';
+   case 'cards':return heading(b.heading)+'<div class="fv55-cards">'+b.items.map(v=>'<div><h3>'+esc(v.heading)+'</h3>'+copy(v.text)+cta(v)+'</div>').join('')+'</div>';
+   case 'gallery':return '<div class="fv55-gallery">'+b.items.map(v=>block({...v,type:'image'},env)).join('')+'</div>';
+   case 'products':return heading(b.heading)+'<div class="fv55-products">'+b.items.map(v=>block({...v,type:'product'},env)).join('')+'</div>';
+   case 'faq':return heading(b.heading)+b.items.map(v=>'<details class="fv55-question"><summary>'+esc(v.heading)+'</summary>'+copy(v.text)+'</details>').join('');
+   case 'divider':return '<div class="fv55-divider fv55-'+esc(b.space)+'" role="separator"></div>';
    case 'image':return '<figure>'+picture()+(b.caption?'<figcaption>'+esc(b.caption)+'</figcaption>':'')+'</figure>';
-   case 'profile':return '<div class="fv54-profile">'+picture()+'<div><h2>'+esc(b.heading)+'</h2>'+rich()+'</div></div>';
-   case 'text':return rich();
+   case 'profile':return '<div class="fv55-profile">'+picture()+'<div><h2>'+esc(b.heading)+'</h2>'+rich()+'</div></div>';
+   case 'source':case 'text':return rich();
    case 'quote':return '<blockquote>'+esc(b.text)+'</blockquote>';
-   case 'button':return '<a class="fv54-cta" href="'+href(env,b.href)+'">'+esc(b.label)+' <span aria-hidden="true">→</span></a>';
+   case 'button':return '<a class="fv55-cta" href="'+href(env,b.href)+'">'+esc(b.label)+' <span aria-hidden="true">→</span></a>';
    case 'product':{
     const p=library.products[b.group];
     if(!p||p.review||!Number.isSafeInteger(p.cents))return '';
     const price=new Intl.NumberFormat(nl?'nl-NL':'en-IE',{style:'currency',currency:'EUR'}).format(p.cents/100);
     const stock=env.flags?.[b.group]===true?(nl?'Op voorraad':'In stock'):env.flags?.[b.group]===false?(nl?'Tijdelijk uitverkocht':'Out of stock'):env.edit?'Beschikbaarheid via de winkel':'';
-    return '<div class="fv54-product">'+photo(p.pic,p.name[lang])+'<div><h3>'+esc(p.name[lang])+'</h3><div class="fv54-price">'+esc(price)+' <small>'+esc(stock)+'</small></div><a class="fv54-cta" href="'+href(env,p.paths[lang])+'">'+(nl?'Bekijk product':'View product')+' <span aria-hidden="true">→</span></a></div></div>'
+    return '<div class="fv55-product">'+photo(p.pic,p.name[lang])+'<div><h3>'+esc(p.name[lang])+'</h3><div class="fv55-price">'+esc(price)+' <small>'+esc(stock)+'</small></div><a class="fv55-cta" href="'+href(env,p.paths[lang])+'">'+(nl?'Bekijk product':'View product')+' <span aria-hidden="true">→</span></a></div></div>'
    }
    default:return ''
   }
  }
  function render(page,env){
-  const blocks=page.blocks.map(b=>'<section class="fv54-block fv54-'+b.type+'-block" data-bid="'+esc(b.id)+'">'+block(b,env)+'</section>').join('');
-  return '<article class="fv54-page" lang="'+esc(env.lang)+'"><h1>'+esc(page.title)+'</h1>'+blocks+'</article>'
+  const blocks=page.blocks.map(b=>'<section class="fv55-block fv55-'+b.type+'-block" data-bid="'+esc(b.id)+'">'+block(b,env)+'</section>').join('');
+  return '<article class="fv55-page" lang="'+esc(env.lang)+'"><h1>'+esc(page.title)+'</h1>'+blocks+'</article>'
  }
- window.FVBlocks=Object.freeze({esc,block,render});
+ window.FVBlocks=Object.freeze({esc,block,render,node});
 })();

@@ -17,7 +17,7 @@ try {
         throw new RuntimeException('Missing store reference');
     }
 
-    foreach (['CmsStore.php', 'content.php', 'blocks.js', 'blocks.css'] as $name) {
+    foreach (['CmsStore.php', 'MediaStore.php', 'content.php', 'blocks.js', 'blocks.css'] as $name) {
         $shared = dirname($proof) . '/' . $name;
         if (!is_file($shared) || is_link($shared) || realpath($shared) !== $shared ||
             !hash_equals(hash_file('sha256', __DIR__ . '/' . $name), hash_file('sha256', $shared))) {
@@ -38,7 +38,12 @@ try {
         throw new RuntimeException('Missing lock');
     }
     try {
-        $result = Cms::request($dir, $post, require __DIR__ . '/content.php');
+        $base = require __DIR__ . '/content.php';
+        if (($post['op'] ?? null) !== 'list') {
+            require_once __DIR__ . '/MediaStore.php';
+            $base['library']['images'] = mediaLibrary55($dir, $base['library']['images']);
+        }
+        $result = Cms::request($dir, $post, $base);
     } finally {
         flock($lock, LOCK_UN);
         fclose($lock);

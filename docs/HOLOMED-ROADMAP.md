@@ -4,6 +4,18 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.5
+
+**Eigen websites in Holomed.** Het [paginaoverzicht](https://mijn.finalvit.com/proef-55/websites.php), de [editor](https://mijn.finalvit.com/proef-55/websites.php?pagina=about&taal=nl) en de [mediabibliotheek](https://mijn.finalvit.com/proef-55/websites.php?media=1) staan in een eigen proefmap onder de bestaande beheerderslogin. Publicaties gaan uitsluitend naar de afgeschermde [testwinkel 5.5](https://new.finalvit.com/v5-5/). De bestaande webshop, echte orders, externe meetinstellingen, het portaalmenu en eerdere proeven blijven ongemoeid.
+
+**Reikwijdte.** De inventaris van de 5.4-proef bevat 232 paginaparen, waarvan 101 productparen. De 464 taalversies en 25 alternatieve paden dekken 489 winkeladressen. De 17 bloktypen hebben visuele voorbeelden, categorieën en een zoekfunctie. De editor beheert titel, SEO-velden, 2.522 gemarkeerde tekstfragmenten en extra blokken. Over ons is geheel in blokken opgebouwd. Andere sjablonen behouden vaste elementen, zoals afrekenen, voorraad, prijzen, formulieren en navigatie. Gebruik het privéstartbestand om het resultaat binnen de complete winkel te bekijken. De twee talen worden per pagina samen vrijgegeven.
+
+**Media.** De basis bevat 114 bestaande afbeeldingen. Een bestaand FinalVit-pictogram is via de ingelogde bibliotheek als WebP opgeslagen met Nederlandse en Engelse metadata. De 115 beelden bleven na heropenen beschikbaar. Een nieuw bestand wordt in de proefwinkel pas zichtbaar via een actieve publicatie. Het beheer gebruikt lokale privéopslag en servercontrole per aanvraag. Zie de [bouw- en testinstructies](../prototypes/holomed-cms/README.md).
+
+**Bewijs.** Lokaal zijn de 17 blokken in beide talen toegevoegd en zijn alle pagina’s gelezen, gewijzigd, gepubliceerd en hersteld met 13.301 integratiecontroles. De mediakoppeling heeft 151 controles doorlopen. Op de online Nederlandse contactpagina bleef een tijdelijke kop tijdens het concept afgeschermd, verscheen na vrijgave en verdween bij herstel. De Engelse kop bleef gelijk. Bij deze drie winkelcontroles slaagden telkens 160 browsercontroles. Na herstel slaagden 332 controles op vier breedtes. Alle 573 statische controles kwamen overeen, inclusief de eerdere ingangen op het testdomein. De online bestelproeven voor Nederland, België en Duitsland gebruikten fictieve betalingen en retouren.
+
+**Volgende beoordeling.** Laat de beheerder dezelfde pagina in beide talen met een nieuw blok en eigen media beoordelen. Vergelijk daarna de ontbrekende teksten voor de juridische overzichtspagina, cookiebeleid, disclaimer, de oude affiliate-inschrijving en de tijdelijke Back to Nutrition-pagina met goedgekeurde bronnen. Valideer vóór een eventuele overstap de laadtijd van de grote proefbundels, metadata in de initiële HTML, rollen, bewaartermijnen, herstel en de echte catalogus. De fiscale, logistieke, etiketterings- en externe meetcontroles uit eerdere stappen blijven open. De proef geeft geen toestemming voor een productiewijziging.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 5.4
 
 **Koppeling met Holomed bevestigd.** Een ingelogde beheerder heeft in proef 5.3 het eerste Belgische tarief tijdelijk aangepast van € 5,99 naar € 6,49. Met een artikel van € 44,50 bleef het concept in beide talen op € 50,49. De vrijgave veranderde het kassabedrag naar € 50,99. Na herstel waren het tarief en de kassa weer gelijk aan de beginstand. Er is bij deze controle geen bestelling aangemaakt.
