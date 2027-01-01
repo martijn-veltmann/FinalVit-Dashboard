@@ -1,5 +1,9 @@
 # Holomed · Eigen websites · FinalVit 6.0
 
+Open [Holomed](https://mijn.finalvit.com/) en kies **Business**. Het beheer van de proefwinkel staat in rc.41 onder **Eigen websites** en **Assortiment & verzending**, bij beide herkenbaar aan **FinalVit · proef 6.0**. Het centrale assortiment blijft gescheiden van de verzendinstellingen en het websitebeheer.
+
+De twee startbestanden onder `entry/` horen in de testwinkel op `/` en `/nl/`. Beide verwijzen naar een vast doel op dezelfde host. De scriptcontrole is aan de inhoud gebonden. Werk bij een nieuwe versie het doel, het versienummer, de scriptcontrole, de winkel- en kassavoet in `layout.js` en de beheerknoppen samen bij. Neem eigen inhoud, media en configuratie van de beheerder gecontroleerd mee. Plaats pas na controle van de afscherming en de vorige versie. Publiceer nooit het persoonlijke startbestand of de toegangscode.
+
 De beheerder opent [Alle pagina’s](https://mijn.finalvit.com/proef-60/websites.php) met de bestaande Holomed-login. De inhoud hoort uitsluitend bij de aparte testwinkel onder `/v6-0/`. De release bevat 232 paginaparen, 464 taalversies en 25 alternatieve paden. Een alternatief pad deelt de redactie van zijn hoofdpagina. De proefwinkel en het portaal hebben ieder hun eigen toegang.
 
 ## Productbeoordelingen en uitnodigingen

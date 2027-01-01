@@ -2,6 +2,7 @@
 // Consume the authenticated publication, never the draft or untrusted markup.
 (()=>{
  const base='/v6-0';
+ const release='FinalVit · 6.0';
  const get=(el,s)=>el.querySelector(s);
  const all=(el,s)=>Array.from(el.querySelectorAll(s));
  const widget=(el,id)=>get(el,'[data-id="'+id+'"]');
@@ -151,8 +152,13 @@
   get(last,'p').replaceChildren(...f.legal.slice(1).map(item=>link(item,'fv60-legal')))
  }
  function shop(cms,lang){
-  const page=cms?.layout?.[lang];if(!page)return;
   const head=document.querySelector('body>header.elementor'),foot=document.querySelector('body>footer.elementor');
+  if(foot&&!get(foot,':scope>.fv60-release')){
+   const mark=create('small','fv60-release',release);
+   mark.style.cssText='display:block;background:#000;color:#ccc;padding:0 12px 12px;text-align:center;font:500 12px/1.5 system-ui;letter-spacing:.03em';
+   foot.append(mark)
+  }
+  const page=cms?.layout?.[lang];if(!page)return;
   if(head)header(head,cms,lang,page.header,page.menu);
   if(foot)footer(foot,cms,page.footer)
  }
@@ -174,6 +180,7 @@
  function checkout(cms,lang){
   const top=document.querySelector('body>header'),end=document.querySelector('body>footer');
   if(!top||!end)return;
+  words(get(end,':scope>span:first-child'),release);
   const page=cms?.layout?.[lang];
   const brand=get(top,'.bar>a img');
   top.querySelector('.fv60-pay-nav')?.remove();

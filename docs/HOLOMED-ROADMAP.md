@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 1 januari 2027 · liveportaal en vaste ingangen
+
+De beheerder kiest in [Holomed](https://mijn.finalvit.com/) onder **Business** de knoppen **Eigen websites** en **Assortiment & verzending** met het onderschrift **FinalVit · proef 6.0**. De gewone knop Assortiment blijft bij de centrale catalogus. De twee nieuwe ingangen zijn online getest met de beheerderssessie. Zonder sessie blijven de proefschermen gesloten. Het portaal laadt de 232 pagina’s en 464 taalversies. De tweede ingang beheert gewichten en verzendtarieven en geeft inzage in de btw-beoordelingen.
+
+De [onderhoudsversie rc.41](https://github.com/martijn-veltmann/FinalVit-Dashboard/commit/ca2ac2cce1e9fc1f0e13325879232af5ac1439a3) is een afzonderlijke tak op de daadwerkelijk geïnstalleerde rc.34. Alleen het menu en de versieaanduiding zijn op de host gewijzigd. Dit nummer impliceert geen uitrol van rc.35 tot en met rc.40. Neem de menu-ingangen en de versiecontrole bij integratie over in de volgende portaalversie. Het huidige concept op de rc.40-tak is geen vervangend installatiepakket voor het liveportaal.
+
+De vaste testadressen [Engels](https://new.finalvit.com/) en [Nederlands](https://new.finalvit.com/nl/) verwijzen naar de besloten 6.0. De browser toont de versie in de adresbalk en in de footer van winkel en kassa. Beide talen zijn online getest met en zonder toegang. [Proef 4.1](https://new.finalvit.com/finalvit-4-1.html) is bewaard. Geen wijzigingen aan de bestaande verkoop, koppeling met WooCommerce of werkelijke voorraad. Bij publicatie de bestaande website-inhoud, media, tarieven en toegang behouden en eerst controleren. De volgende stap is één artikel langs concept, prijs, variant, beschikbaarheid, proefwinkel, kassa en herstel volgen.
+
 ### Centrale regie · 31 december 2026 · besloten proef FinalVit 6.0
 
 **Zelf testen.** Open de [proefwinkel](https://new.finalvit.com/v6-0/) met het persoonlijke startbestand. Controleer in beide talen PectaSol 454 g (acht beoordelingen, 4,8 op 5) en de gefermenteerde levertraancapsules in de smaak sinaasappel (één beoordeling, 4 op 5). Wissel van smaak en controleer de [verdeling in Holomed](https://mijn.finalvit.com/proef-60/websites.php?webwinkelkeur=1).
