@@ -4,6 +4,14 @@
 
 ## Start hier in ChatGPT Work
 
+### Centrale regie · 1 januari 2027 · FinalVit 6.0.2
+
+Open **Business → Eigen websites → Open winkel** in [Holomed](https://mijn.finalvit.com/proef-60/websites.php). In dezelfde browser werken [Nederlands](https://new.finalvit.com/nl/) en [Engels](https://new.finalvit.com/) met de bestaande beheerderslogin. Geen aparte winkelcode. De portaalversie blijft rc.41. Alleen de twee proefmappen kregen deze aanpassing. De vorige versies en de huidige webshop blijven intact.
+
+De winkelwagen toont het subtotaal. Vul pas bij afrekenen een fictief bezorgadres in. De winkel gebruikt van het adres alleen het land voor het tarief. De eindprijs vervalt bij een onvolledig adres. Online getest op mobiel en desktop met PectaSol van € 100 en een tweede artikel van € 44,50. Verzendkosten voor het tweede artikel zijn € 4,95 naar Nederland en € 5,99 naar België. Ook bij gelijktijdige wijziging van land en aantal blijft het laatst gekozen land leidend.
+
+De [technische notitie](../prototypes/holomed-cms/README.md) beschrijft de proefrechten. Eén beheerderstoegang is in de bestaande browser gecontroleerd. Zonder sessie blijven beide talen en beide kassa’s gesloten. De proeven hebben geen echte bestellingen, adressen, betalingen of voorraadmutaties aangemaakt. Voor een volgende versie blijft het doel om één artikel van prijs en variant tot beschikbaarheid in de proefkassa te volgen.
+
 ### Centrale regie · 1 januari 2027 · liveportaal en vaste ingangen
 
 De beheerder kiest in [Holomed](https://mijn.finalvit.com/) onder **Business** de knoppen **Eigen websites** en **Assortiment & verzending** met het onderschrift **FinalVit · proef 6.0**. De gewone knop Assortiment blijft bij de centrale catalogus. De twee nieuwe ingangen zijn online getest met de beheerderssessie. Zonder sessie blijven de proefschermen gesloten. Het portaal laadt de 232 pagina’s en 464 taalversies. De tweede ingang beheert gewichten en verzendtarieven en geeft inzage in de btw-beoordelingen.

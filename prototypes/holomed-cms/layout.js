@@ -2,7 +2,7 @@
 // Consume the authenticated publication, never the draft or untrusted markup.
 (()=>{
  const base='/v6-0';
- const release='FinalVit · 6.0';
+ const release='FinalVit · 6.0.2';
  const get=(el,s)=>el.querySelector(s);
  const all=(el,s)=>Array.from(el.querySelectorAll(s));
  const widget=(el,id)=>get(el,'[data-id="'+id+'"]');

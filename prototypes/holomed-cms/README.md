@@ -1,10 +1,18 @@
-# Holomed · Eigen websites · FinalVit 6.0
+# Holomed · Eigen websites · FinalVit 6.0.2
 
 Open [Holomed](https://mijn.finalvit.com/) en kies **Business**. Het beheer van de proefwinkel staat in rc.41 onder **Eigen websites** en **Assortiment & verzending**, bij beide herkenbaar aan **FinalVit · proef 6.0**. Het centrale assortiment blijft gescheiden van de verzendinstellingen en het websitebeheer.
 
 De twee startbestanden onder `entry/` horen in de testwinkel op `/` en `/nl/`. Beide verwijzen naar een vast doel op dezelfde host. De scriptcontrole is aan de inhoud gebonden. Werk bij een nieuwe versie het doel, het versienummer, de scriptcontrole, de winkel- en kassavoet in `layout.js` en de beheerknoppen samen bij. Neem eigen inhoud, media en configuratie van de beheerder gecontroleerd mee. Plaats pas na controle van de afscherming en de vorige versie. Publiceer nooit het persoonlijke startbestand of de toegangscode.
 
-De beheerder opent [Alle pagina’s](https://mijn.finalvit.com/proef-60/websites.php) met de bestaande Holomed-login. De inhoud hoort uitsluitend bij de aparte testwinkel onder `/v6-0/`. De release bevat 232 paginaparen, 464 taalversies en 25 alternatieve paden. Een alternatief pad deelt de redactie van zijn hoofdpagina. De proefwinkel en het portaal hebben ieder hun eigen toegang.
+De beheerder opent [Alle pagina’s](https://mijn.finalvit.com/proef-60/websites.php) met de bestaande Holomed-login. De inhoud hoort uitsluitend bij de aparte testwinkel onder `/v6-0/`. De release bevat 232 paginaparen, 464 taalversies en 25 alternatieve paden. Een alternatief pad deelt de redactie van zijn hoofdpagina. Kies **Open winkel** voor de Nederlandse startpagina. Ook de rechtstreekse adressen voor [Engels](https://new.finalvit.com/) en [Nederlands](https://new.finalvit.com/nl/) werken in dezelfde browser. Bij een verlopen aanmelding opent Holomed de normale beheerderslogin. Ga na het inloggen terug naar het winkeltabblad.
+
+## Toegang en afrekenen vanaf 6.0.2
+
+In de twee afgeschermde proefmappen staan verschillende bestanden onder de naam `winkel.php`. Gebruik `admin-winkel.php` in het beheer bij `websites.php` en `layout-editor.js`. Gebruik `shop-winkel.php` in de winkel naast `shop-boot.js` (als `boot.js`), `layout.js` en het kassascript uit de bijbehorende privébouw. Houd de bestaande instellingen, inhoud en sleutels op hun eigen plaats. De portaalbasis, login en livewinkel veranderen niet.
+
+Holomed controleert de actieve beheerder met de bestaande beveiliging en geeft alleen toegang tot de gewone proefwinkel. Het eenmalige bewijs vervalt na 60 seconden en gaat via een formulier naar de testwinkel. Het verschijnt niet in de URL. De proefwinkel en Holomed houden afzonderlijke sessies. Een geopende proefwinkelsessie kan tot twaalf uur doorlopen, ook na afmelden uit Holomed. Op een gedeeld apparaat ook uitloggen in de kassa. De extra rechten voor testbeheer blijven apart.
+
+Winkelwagen en zijpaneel tonen artikelen, kortingen en subtotaal. Vraag land, straat, huisnummer, postcode en plaats pas in de kassa. Bereken verzending zodra het adres compleet is. Deel van het adres alleen het land met de proefserver. Bewaar adresregels niet. Blokkeer betalen bij een ontbrekend tarief. Herbereken bij landwissel, ook tijdens een lopende wijziging van het aantal.
 
 ## Productbeoordelingen en uitnodigingen
 

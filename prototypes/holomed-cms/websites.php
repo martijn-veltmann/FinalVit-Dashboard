@@ -31,6 +31,7 @@ try {
   <div class="bar55">
    <div><div class="label55">FinalVit · testwinkel 6.0</div><h1>Pagina’s</h1><p id="metrics55">Pagina’s ophalen…</p></div>
    <div class="site57-links">
+    <a href="https://new.finalvit.com/nl/" target="_blank" rel="noopener noreferrer" class="primary" style="border-radius:8px;padding:13px 15px;font-size:14px;font-weight:650">Open winkel ↗</a>
     <a href="websites.php?site=header&amp;taal=nl" id="site57-link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M3 15h18M7 6.5h2"/></svg>Header, menu en footer</a>
     <button id="reviews58"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.7 1.2 6.6-6.0-3.1-6.0 3.1 1.2-6.6-4.9-4.7 6.7-.9z"/></svg>WebwinkelKeur</button>
     <button id="library55" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 6-7 6 7 3-4 3 4"/><circle cx="16" cy="8" r="1"/></svg>Mediabibliotheek</button>
@@ -67,7 +68,7 @@ try {
   <button data-action="preview">Voorbeeld</button>
  </div>
  <div class="righttools"><button data-action="settings" class="compact">Instellingen</button>
- <a id="visit" title="Open de vrijgegeven pagina in de testwinkel. Meld je eerst aan met het privébestand." rel="noopener noreferrer" target="_blank">Naar testwinkel ↗</a></div>
+ <a id="visit" title="Open de vrijgegeven pagina in de testwinkel." rel="noopener noreferrer" target="_blank">Naar testwinkel ↗</a></div>
 </div>
 <div class="work">
  <aside id="outline" aria-label="Paginablokken"></aside>

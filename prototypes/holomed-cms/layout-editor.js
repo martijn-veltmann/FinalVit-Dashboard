@@ -42,7 +42,7 @@ window.startLayout60 = async ({area,lang,asset,call,store}) => {
         <button data-lang="nl" title="Nederlands">NL</button>
         <button data-lang="en" title="Engels">EN</button>
       </div>
-      <a id="site-store" rel="noopener noreferrer" target="_blank" title="Open de proefwinkel eerst via het privébestand">Naar testwinkel ↗</a>
+      <a id="site-store" rel="noopener noreferrer" target="_blank" title="Open de winkel in een nieuw tabblad">Naar testwinkel ↗</a>
     </div>
     <div class="s57-work">
       <aside class="s57-edit" aria-label="Winkelopmaak">
