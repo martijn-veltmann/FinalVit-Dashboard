@@ -1,5 +1,9 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.41 · FinalVit vanuit het Holomed-menu
+
+Onderhoudsversie op de actieve rc.34, zonder de afzonderlijke voorstellen rc.35 tot en met rc.40. Beheerders kunnen onder **Business** met **Eigen websites** en **Assortiment & verzending** bij het onderschrift **FinalVit · proef 6.0** rechtstreeks naar de website-editor en de verzendinstellingen van de besloten testwinkel. Het bestaande centrale assortiment blijft apart beschikbaar. De twee bestemmingen controleren zelf de actieve beheerderssessie. Zij verlenen geen toegang tot de livewinkel.
+
 ## v0.7.0-rc.34 — Productstatus, prullenbak en compacte voorraad
 
 - **Actief / Inactief** in Assortiment. Bij inactief kiest de beheerder **Tijdelijk niet op voorraad** of **Doorverwijzen naar een ander product**. De keuze blijft staan na opnieuw inlezen uit WooCommerce. Het werkelijke fysieke of vrije voorraadaantal verandert hierdoor niet. Een inactief product blijft in Holomed bewerkbaar.

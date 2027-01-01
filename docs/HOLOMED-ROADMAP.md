@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
+## 1 januari 2027 · bestaand portaal en vaste ingangen voor FinalVit
+
+Onderhoudstak op rc.34 voor uitsluitend het Business-menu en versieaanduiding rc.41. Zie ook de vervolghistorie van de winkelproeven in concept-PR #76. De ingangen verwijzen naar de beheerproef 6.0 op dezelfde host. De bestaande productstatus en voorraadfuncties, de database en het portaalbeleid blijven intact. Er is geen wijziging aan WooCommerce. De winkel heeft eigen vaste startadressen voor Engels en Nederlands en behoudt de toegangscontrole.
+
+Volgende stap is een centrale productwijziging als concept voor het proefkanaal beheren, in de proefwinkel inclusief kassa controleren en kunnen herstellen. Een menukoppeling levert nog geen publicatie van centrale prijs en voorraad. Zorg bij een volgende versie voor behoud van de eigen inhoud en vrijgaven.
+
 **Vastgelegd: 14 december 2026.** Status: richting door Martijn bevestigd; technische uitwerking en prioritering hieronder zijn het werkplan. Dit document is de centrale route voor ontwikkelaars en AI-sessies. Lees het vóór elke wijziging en actualiseer de status bij oplevering. Het is geen toestemming om alle genoemde acties uit te voeren.
 
 ## Start hier in ChatGPT Work
