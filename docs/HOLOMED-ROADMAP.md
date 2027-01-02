@@ -1,5 +1,14 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
+## 2 januari 2027 · FinalVit 6.5.3 · openbare controle tot aan betaling
+
+[Implementatie en controles](../storefront/finalvit-6.5/) · [Nederlandse winkel](https://new.finalvit.com/nl/) · [Engelse winkel](https://new.finalvit.com/) · #70
+
+- De twee groene plusjes bij producten met smaken openen weer de productpagina. Getest vanaf de homepage met vijf smaken in beide talen op desktop en mobiele breedte.
+- Voor Nederland toont de kassa één keuze iDEAL | Wero met het officiële beeldmerk. Controleer de eindfase van de uitrol in 2027 bij Mollie en wacht voor de overstap naar alleen Wero op bevestiging voor het eigen winkelprofiel. Geen automatische omschakeling op datum.
+- Kassa met COUPON60, voorbeeldlogin, adrescontrole, gastkeuze en € 45,00 totaal gecontroleerd. De openbare simulatie stopt vóór afrekenen. Betaling, orderverwerking, commissies en meetgegevens zijn hiermee niet getest.
+- Open voor vrijgave blijven onder meer de integratie van de afzonderlijke accountproeven en de bezorgroute naar Israël. De kassa blokkeerde het geteste artikel. Controleer de ontbrekende btw-vrijgave en het verzendtarief vóór activering.
+
 ## 2 januari 2027 · FinalVit 6.5.2 · kassa en winkelvergelijking
 
 [Versie 6.5.2 en controles](../storefront/finalvit-6.5/) · [70 functies](../storefront/finalvit-6.5/audit/functies.json) · [Oude paginalinks](../storefront/finalvit-6.5/audit/paginering.json) · #70

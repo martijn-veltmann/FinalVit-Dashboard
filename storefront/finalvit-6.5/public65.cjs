@@ -23,10 +23,25 @@ const origin='https://new.finalvit.com'
   p.on('pageerror',e=>f.push(e.name))
   const brand=nl?'/nl/merk/green-pasture/':'/brand/green-pasture/'
   const home=nl?'/nl/':'/'
+  await p.goto(origin+home,{waitUntil:'domcontentloaded'})
+  const f1=sel=>p.locator(sel).first(),click=sel=>f1(sel).click()
+  await f1('.shelf').waitFor()
+  await click(width<600?'.fh-burger .elementor-menu-toggle':'.fh-desktop>ul>li>a')
+  await f1(width<600?'.fh-burger nav.fv-open a':'.fh-desktop .fv-open-root .sub-menu a').waitFor()
+  await p.keyboard.press('Escape')
+  await click('#fv61-header .fh-search')
+  const box=f1('dialog[open] .e-search-input'),item=f1('dialog[open] a.fh-result')
+  await box.fill('PectaSol');await item.waitFor();assert.match(await item.innerText(),/pectasol/i)
+  await p.waitForTimeout(360);if(process.env.FV_PROOF)await p.screenshot({path:process.env.FV_PROOF+'/'+lang+'-'+width+'-search.png'})
+  await item.click();await f1('.fv-add button:visible').waitFor()
+  await click('#fv62-footer a[href="'+(nl?'/nl/over-ons/':'/about-us/')+'"]')
+  await p.waitForURL(origin+(nl?'/nl/over-ons/':'/about-us/'))
+  console.log('menu, search, product, footer OK',lang,width)
   for(const [url,selector] of [[home,'.shelf'],[brand,'.pc-grid']]){
    const resp=await p.goto(origin+url,{waitUntil:'domcontentloaded'})
    assert.equal(resp.status(),200)
    await p.waitForSelector(selector+' .pc-action')
+   await p.mouse.move(1,1);await p.waitForTimeout(300)
    const info=await p.evaluate(async sel=>{
     await document.fonts.ready
     const scope=document.querySelector(sel),q=s=>scope.querySelector(s),s=e=>getComputedStyle(e),all=[...scope.querySelectorAll('.fvpc')]
@@ -35,10 +50,10 @@ const origin='https://new.finalvit.com'
      const action=el.querySelector('.pc-action')
      return s(el).borderTopColor==='rgb(225, 226, 217)'&&s(el.querySelector('.pc-photo')).borderBottomColor==='rgba(0, 0, 0, 0)'&&s(el).boxShadow!=='none'&&(!action||(s(action).backgroundColor==='rgb(23, 58, 34)'&&action.getAttribute('aria-label')&&action.querySelector('svg path')?.getAttribute('d')==='M5 12h14M12 5v14'))
     })
-    return {lang:document.documentElement.lang,release:document.querySelector('.fv60-release')?.innerText,bg:s(paper).backgroundColor,ok,count:all.length,fit:document.documentElement.scrollWidth<=innerWidth+2}
+    return {lang:document.documentElement.lang,release:document.querySelector('.fv60-release')?.innerText,bg:s(paper).backgroundColor,ok,details:!ok?all.map(e=>[s(e).borderTopColor,s(e.querySelector('.pc-photo')).borderBottomColor,s(e.querySelector('.pc-action')||e).backgroundColor]):undefined,count:all.length,fit:document.documentElement.scrollWidth<=innerWidth+2}
    },selector)
    console.log(width,url,JSON.stringify(info))
-   assert(info.lang.startsWith(lang)&&info.release.includes('6.5.2')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
+   assert(info.lang.startsWith(lang)&&info.release.includes('6.5.3')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
    if(url===brand){
     assert.equal(info.count,13)
     await p.locator('.pc-action[data-key="11838"]').first().click()
@@ -64,6 +79,14 @@ const origin='https://new.finalvit.com'
     assert(await main('[data-a=forward]:visible').isDisabled())
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))
     await btn('prev');await btn('clear');await main('.delivery').waitFor();await amountIs('.total',8900)
+    if(nl&&width===1280){
+      await main('[name=ship-country]').selectOption('IL')
+      await btn('sample');await main('[data-rate] .problem').waitFor()
+      assert(await main('[data-a=forward]:visible').isDisabled())
+      console.log('Israel blocked',await main('[data-rate] .problem').innerText())
+      await main('[data-rate] .problem').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
+      if(process.env.FV_PROOF)await p.screenshot({path:process.env.FV_PROOF+'/israel.png'})
+    }
     console.log(lang,width,'OK',code,total,'guest blocked, normal NL quote OK')
    }
   }

@@ -65,7 +65,7 @@ function sidebar(q){
  ${!done?savings(q):''}
  <div data-price>${breakdown(q,done)}</div>
  ${done||s.stage===1?'':`<div class="desktopCTA">${cta(q)}</div>`}
- ${s.stage<2&&!io.testing?`<img class="payments" src="@@pay" alt="iDEAL, Bancontact, Visa, Mastercard, PayPal, Apple Pay, Google Pay">`:''}
+ ${s.stage<2&&!io.testing?`<img class="payments" src="@@pay" alt="${nlBankBrand.name}, Bancontact, Visa, Mastercard, PayPal, Apple Pay, Google Pay">`:''}
  ${s.stage===2?'<small class="secure">'+ic('shield',16)+(io.testing?t('Proefbetaling · je betaalt niets.','Test payment · no charge.'):t('Je kunt hier je totaal controleren. Betalen is nog niet mogelijk.','Check your total here. Payment is not available yet.'))+'</small>':''}
  </section>
  ${!done?`<div class="earn" data-earn>${earning(q)}</div>`:''}</aside>`

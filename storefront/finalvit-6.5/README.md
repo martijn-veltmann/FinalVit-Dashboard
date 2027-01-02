@@ -1,6 +1,16 @@
-# FinalVit 6.5.2 · Afrekenen en vergelijking met de bestaande winkel
+# FinalVit 6.5.3 · Afrekenen en vergelijking met de bestaande winkel
 
 Op 2 januari 2027 op new.finalvit.com geplaatst. [Nederlands](https://new.finalvit.com/nl/afrekenen/?cart=%7B%2211838%22%3A2%7D) · [English](https://new.finalvit.com/checkout/?cart=%7B%2211838%22%3A2%7D). Deze links openen de kassa met twee stuks van een voorbeeldartikel. De bestaande winkel, mijn.finalvit.com, productieaccounts, betalingen en metingen bleven ongemoeid.
+
+## 6.5.3 · Vanaf de homepage tot het betaaloverzicht
+
+Op de [Nederlandse](https://new.finalvit.com/nl/) en [Engelse](https://new.finalvit.com/) homepage is de storing bij de groene plusjes voor producten met smaken gereproduceerd en hersteld. De code nam een volledig webadres over en de navigatie accepteert alleen interne paden. Het plusje en de productfoto gebruiken nu hetzelfde winkelpad. Dezelfde aanpassing geldt voor pictogrammen bij bestel- en leveringsinformatie. De regels voor externe links zijn ongewijzigd.
+
+De openbare betaalkeuze voor een Nederlands bezorgadres gebruikt één optie iDEAL | Wero. De optie houdt de bestaande waarde `ideal`. De winkel bundelt het [officiële horizontale logo](https://ideal.nl/ideal-wero-branding.html) in de eigen opmaak. De betaalmethode, toegang, server en koppeling met Mollie zijn onveranderd. Houd bij de volgende controle de [fasering van Wero](https://wero-wallet.eu/nl/ideal-naar-wero) en de [instructie van Mollie voor maatwerk](https://docs.mollie.com/changelog/ideal-logo-updated-to-ideal-wero) bij elkaar. De uitrol is gefaseerd. Controleer vóór de beoogde laatste fase eind 2027 of Mollie de migratie voor dit winkelprofiel heeft bevestigd. Pas daarna de methode, naam en afbeelding in samenhang aan, inclusief de betaalstrook. Er is geen automatische kalenderwijziging.
+
+Op new.finalvit.com zijn beide talen gecontroleerd met Chromium op desktop en WebKit op mobiele breedte. De twee plusjes openen de juiste productpagina. Alle drie smaken olie en beide smaken capsules zijn afzonderlijk toegevoegd. De tweede controle begint met één pot van € 44,50 en COUPON60. Na € 4,45 korting en € 4,95 verzending staat € 45,00 op het scherm, inclusief € 3,72 btw. Robin moest inloggen. Sam kreeg beide keuzes. Het adres 1011 PN / 1 gaf vier bevestigingen. Na wisselen van betaalmethode bleef de knop uitgeschakeld. De controle stopt hier. Geen betaalopdracht of bestelling.
+
+Aandachtspunten voor vrijgave zijn onder meer het koppelen van de aparte voorbeeldsessies van het accounticoon en de kassa, echte klantaccounts, spaarpunten, partnercommissies en voorraadverwerking. Voor twee potten richting Israël bleef de kassa geblokkeerd. In het landenoverzicht ontbreekt de btw-vrijgave. Controleer de belasting- en verzendinstellingen voordat deze route vrijgegeven wordt.
 
 ## 6.5.2 · keuze vóór betaling
 
@@ -30,7 +40,8 @@ Voor Nederlandse adressen start de aanvulling automatisch. Alleen postcode en hu
 
 Deze bronmap bevat de wijzigingen ten opzichte van [6.4](../finalvit-6.4/) en de voor de opbouw gebruikte modules. Gebruik een lokale 6.5.1-werkkopie als basis met de oorspronkelijke 6.3.2-bestanden onder FV632. De testinventaris en de vertrouwelijke serverconfiguratie blijven buiten Git. De tests gebruiken dezelfde lokale PHP-WASM- en Playwright-omgeving als 6.4.
 
-1. Bouw in de lokale werkkopie met `FV632=/pad/naar/6.3.2/web/v6-0 node build65.cjs`. De map web/v6-0 bevat ook de twee nieuwe PHP-bestanden. Vergelijk met release.json. De update van 6.5.1 naar 6.5.2 bevat alleen layout.js en layout.css. De twee winkelmodules onder winkel/ bleven gelijk.
+1. Bouw in de lokale werkkopie met `FV632=/pad/naar/6.3.2/web/v6-0 node build65.cjs`. De map web/v6-0 bevat ook de twee nieuwe PHP-bestanden. Vergelijk met release.json. Voor 6.5.3 veranderen alleen layout.js, layout.css en winkel/shop.js. Het bestand ideal-wero.svg is de originele lichtvariant en blijft ongewijzigd.
 2. Voer lokaal met Node de scripts in qa uit voor check-address65, check-adres65, identity65, offers64, flow65, choice651, required652, check64, extended64 en routes65. De lokale fixtures gebruiken de afzonderlijke testbronnen fase60 en navport60. De kassa, beide klantkeuzes, kortingscodes, postcodes, uitval, schermbreedtes en 574 routes zijn gecontroleerd.
 3. De aparte online controles public65.cjs en online65.cjs gebruiken uitsluitend de proefwinkel met voorbeeldgegevens. Controleer ook de uitvoer voor de openbare adresproef 1011 PN / 1. Deze gaf Amstel in Amsterdam. De accountproef is in beide talen geslaagd.
-4. Voor herstel de twee 6.5.1-bestanden uit het lokale herstelpakket terugzetten. Vergelijk de oude bestandscontrolesommen. Houd de echte winkel buiten de procedure.
+4. Start de controles vanaf de homepage met `node qa/home653.cjs` en `node qa/payment653.cjs` in de lokale proef. `node bewijs653.cjs` gebruikt uitsluitend de openbare proefwinkel. Het script staat alleen de benodigde verzoeken toe en bevat geen betaalactie. `FV_PROOF` bepaalt de uitvoermap voor lokaal bewijs en `FV_RECORD=1` neemt de Nederlandse route op. Houd beeldmateriaal en logbestanden buiten GitHub.
+5. Voor herstel de drie 6.5.2-bestanden uit het lokale herstelpakket terugzetten. Vergelijk de oude bestandscontrolesommen. Houd de echte winkel buiten de procedure.

@@ -191,7 +191,10 @@ body.flow64:has(>#fv64){margin:0;padding:0;max-width:none;min-height:100vh;backg
 #fv64 .method>span{flex:1}
 #fv64 .method strong{color:#274680;letter-spacing:-.025em;font-size:13px}
 #fv64 .method .apple{color:black}
-#fv64 .method .ideal{color:#a71861}
+#fv64 .method .bank-mark{display:block;width:96px;max-width:42%;height:auto;flex-shrink:0;box-sizing:border-box;padding:6px 9px;border-radius:7px;background:white;object-fit:contain}
+#fv64 .method:has(.bank-mark){padding-block:7px;min-height:60px}
+#fv64 .method:has(.bank-mark)>span{white-space:nowrap}
+@media(max-width:370px){#fv64 .method:has(.bank-mark){gap:6px;padding-inline:8px;font-size:13px}#fv64 .method .bank-mark{width:84px;padding:5px 7px}}
 #fv64 .method .paypal{font-style:italic}
 #fv64 .fine{display:block;margin-top:12px}
 #fv64 .done .success{background:#e7f2df;border-radius:50%;width:58px;height:58px;margin-bottom:22px}

@@ -40,7 +40,10 @@ function addressError(q){
 function methods(){
  return [...({NL:['ideal'],BE:['bancontact'],IT:['bancomat']}[s.ship.country]||[]),'card','paypal','apple','transfer']
 }
-const methodName=k=>({ideal:'iDEAL',bancontact:'Bancontact',bancomat:'BANCOMAT Pay',card:t('Creditcard','Credit or debit card'),paypal:'PayPal',apple:'Apple Pay',transfer:t('Bankoverschrijving','Bank transfer')})[k]
+// NL co-branding. Move to standalone Wero only after the provider confirms this merchant's migration.
+// This is customer-facing artwork, never a new payment method or a date-based change to the API.
+const nlBankBrand=Object.freeze({name:'iDEAL | Wero',image:'@@nlBankMark'})
+const methodName=k=>({ideal:nlBankBrand.name,bancontact:'Bancontact',bancomat:'BANCOMAT Pay',card:t('Creditcard','Credit or debit card'),paypal:'PayPal',apple:'Apple Pay',transfer:t('Bankoverschrijving','Bank transfer')})[k]
 
 const stored=calculate
 const message=msg=>{clearTimeout(time);notice.textContent=msg;notice.classList.add('on');time=setTimeout(()=>notice.classList.remove('on'),3000)}
@@ -48,7 +51,3 @@ const tierHint=k=>{
  let n=s.cart[k]||0,r=pick(k),level=[3,6,24,50].findIndex((a,i)=>a>n&&r.tiers[i]>(D.basket({[k]:n||1}).lines[k].pct||0))
  return level<0?'':t('Vanaf ','From ')+[3,6,24,50][level]+t(' stuks ',' items ')+r.tiers[level]+t('% korting','% off')
 }
-
-
-
-
