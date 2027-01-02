@@ -1,5 +1,9 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## 2 januari 2027 · FinalVit 6.3.2
+
+Het goedgekeurde ontwerp met een warm gebroken witte achtergrond, lichte randen en groene plusjes staat in de [Nederlandse](https://new.finalvit.com/nl/merk/green-pasture/) en [Engelse winkel](https://new.finalvit.com/brand/green-pasture/). De winkel gebruikt één gedeelde stijl voor de productkaarten, ook op mobiel en in de productblokken van Holomed. Online zijn toevoegen en verwijderen in beide talen gecontroleerd. [Broncode, tests en herstelprocedure](storefront/finalvit-6.3.2/) horen bij #70.
+
 ## 2 januari 2027 · FinalVit 6.3.1
 
 De [Nederlandse](https://new.finalvit.com/nl/merk/green-pasture/) en [Engelse productkaarten](https://new.finalvit.com/brand/green-pasture/) hebben extra contrast en ronde groene plusknoppen. De bestaande productgegevens, beschikbaarheid, smaken en Holomed-blokken blijven leidend. De wijziging is beperkt tot de twee opmaakbestanden van new.finalvit.com. [Broncode, testresultaten en herstelprocedure](storefront/finalvit-6.3.1/) horen bij #70.
