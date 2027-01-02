@@ -1,5 +1,9 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## 2 januari 2027 · FinalVit 6.4
+
+De [winkelwagen](https://new.finalvit.com/nl/winkelwagen/) en [checkout](https://new.finalvit.com/nl/afrekenen/) zijn op de testwinkel in het Nederlands en Engels bijgewerkt. De adrescontrole, twee proefcodes, proefpunten en partnerregistratie sluiten aan op de bestaande testomgeving. Volgende stap is geverifieerde klanttoegang en controle van de saldi per account. Tot die tijd blijft verzilveren geblokkeerd. [Controles en herstel](https://github.com/martijn-veltmann/FinalVit-Dashboard/tree/codex/finalvit-checkout-64/storefront/finalvit-6.4) · #70.
+
 ## 2 januari 2027 · FinalVit 6.3.2
 
 Het goedgekeurde ontwerp met een warm gebroken witte achtergrond, lichte randen en groene plusjes staat in de [Nederlandse](https://new.finalvit.com/nl/merk/green-pasture/) en [Engelse winkel](https://new.finalvit.com/brand/green-pasture/). De winkel gebruikt één gedeelde stijl voor de productkaarten, ook op mobiel en in de productblokken van Holomed. Online zijn toevoegen en verwijderen in beide talen gecontroleerd. [Broncode, tests en herstelprocedure](storefront/finalvit-6.3.2/) horen bij #70.

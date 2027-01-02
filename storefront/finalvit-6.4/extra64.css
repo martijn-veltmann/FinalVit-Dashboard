@@ -1,0 +1,31 @@
+body.flow64:has(>#fv64)>:not(#fv64,#alert,#fv60-panel,#fv62-footer,script,style,.extra64){display:none!important}
+body.flow64:has(>#fv64) > #fv60-panel{margin-bottom:110px}
+body.flow64:has(>#fv64){display:block!important;opacity:1!important;visibility:visible!important}
+body.flow64:has(>#fv64) > #fv64{margin:0 auto;width:100%;max-width:none;padding:0}
+#fv64 .notes select{padding-inline:10px;font-size:15px}
+#fv64 .notes p{font-size:14px}
+#fv64 .primary[disabled]{opacity:.62;cursor:not-allowed}
+#fv64 .fine{line-height:1.55}
+#fv64 .row .error{display:block}
+#fv64 .footarea small{font-size:11px}
+#fv64 #note64{pointer-events:none}
+#fv64 .mobileCTA .primary{line-height:1.15}
+#fv64 .mobileCTA .primary span{white-space:normal}
+#fv64 section.formbox>.fine{display:block;margin-top:12px}
+#fv64 #store:empty{display:none}
+#fv64 .reward span{min-width:0}
+#fv64 .methods .method{font-size:15px}
+#fv64 .fields label{margin-bottom:0}
+#fv64 .details64{display:block;margin:10px 0}
+#fv64 .tier{text-align:left}
+#fv64 h1{overflow-wrap:anywhere}
+#fv64 dialog{overscroll-behavior:contain}
+#fv64 .method input{margin:0}
+body.flow64:has(>#fv62-footer) #fv64 .footarea{padding-bottom:22px}
+body.flow64:has(>#fv62-footer) #fv64 footer:not(:has([data-a=orders])){display:none}
+body.flow64:has(>#fv62-footer) #fv64 :is(.hills,.footarea .wrap>div:first-child){display:none}
+@media(max-width:860px){body.flow64:has(>#fv64) > #fv62-footer{margin-bottom:calc(90px + env(safe-area-inset-bottom))}}
+@media(max-width:560px){#fv64 .tools{gap:2px}#fv64 .tools button{width:37px;min-width:0}#fv64 .logo{width:min(39vw,154px)}}
+@media(max-width:355px){#fv64 .tools button{width:33px}#fv64 .tools svg{width:19px}}
+#fv64 .fields input:invalid:not([aria-invalid]){box-shadow:none}
+#fv64 .primary svg{flex-shrink:0}
