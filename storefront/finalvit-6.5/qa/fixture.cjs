@@ -110,6 +110,7 @@ async function setup({width=1440,height=900,initialRole="admin",tweak,debug=fals
         const data=q.postDataJSON()
         assert(!/@|SampleStreet|Voorbeeldstraat/i.test(q.postData()))
         const res=await go(endpoint,data,{HTTP_ORIGIN:headers.origin||'',HTTP_X_FV60:headers['x-fv60']||''})
+        if(endpoint==='v6-0/adres65.php')assert.equal(res.status,200,'Address proxy refused request, origin '+headers.origin)
         events.push('sample '+(data.act||'postcode')+' '+res.status)
         return await r.fulfill(phpReply(res,'application/json'))
       }
@@ -157,4 +158,3 @@ async function setup({width=1440,height=900,initialRole="admin",tweak,debug=fals
   return {browser,ctx,p,open,close,shop,go,events,failures};
 }
 module.exports={setup,staticFile,shop,portal,web};
-

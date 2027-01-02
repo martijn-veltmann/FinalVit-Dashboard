@@ -21,9 +21,9 @@ const comp=read('module.js').replace('__CAT__',()=>JSON.stringify(cat)).replace(
  .replaceAll('@@pay','/assets/635ba767276ae500c1-payment-icons-finalvit.webp')
  .replace('function attach(){','s.refreshOffer=()=>{invalidate();go(1)}\n function attach(){')
 assert(!/1250|robin@example\.invalid.*points|FINALVIT5|testPayout|data-a="redeem"|Voorbeeldsaldo/.test(combined))
-const layout=prev('layout.js').replaceAll('FinalVit · 6.3.2','FinalVit · 6.5')+'\n'+comp+'\n'+read('cms64.js')
+const layout=prev('layout.js').replaceAll('FinalVit · 6.3.2','FinalVit · 6.5.1')+'\n'+comp+'\n'+read('cms64.js')
 write('layout.js',layout)
-write('layout.css',prev('layout.css')+'\n'+read('scoped64.css')+'\n'+read('extra64.css')+'\n'+read('flow65.css'))
+write('layout.css',prev('layout.css')+'\n'+read('scoped64.css')+'\n'+read('extra64.css')+'\n'+read('flow65.css')+'\n'+read('choice651.css')+'\n'+read('lookup651.css'))
 let store=prev('winkel/shop.js')
 store=replace(store,'window.FVWish61={open:wishlist,','window.FVWish61={save,open:wishlist,')
 store=replace(store,'function render(){',read('store64.js')+'\nfunction render(){\n view64?.destroy();view64=null;')
@@ -39,4 +39,3 @@ pay=replace(pay,'function chrome(){',read('pay64.js').replace('__SUBMIT__',()=>s
 pay=replace(pay,'}\nasync function checkout(validated',"\n try{mount64()}catch(e){console.error('Checkout unavailable',e)}\n}\nasync function checkout(validated")
 pay=replace(pay,'function zipOk(){',"function zipOk(){\n if(destination==='IE'&&!addr.zip.trim())return true;")
 write('test.js',pay)
-

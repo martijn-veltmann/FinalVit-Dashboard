@@ -96,7 +96,7 @@ const fvAddress = (() => {
       timer = setTimeout(stop, 2500);
       const response = await fetch('/v6-0/adres65.php', {
         method:'POST', mode:'same-origin', credentials:'omit', cache:'no-store',
-        redirect:'error', referrerPolicy:'no-referrer', signal:controller.signal,
+        redirect:'error', referrerPolicy:'strict-origin', signal:controller.signal,
         headers:{'Content-Type':'application/json','X-FV60':'1'},
         body:JSON.stringify({postcode:checked.normalized.replace(' ',''), number})
       });

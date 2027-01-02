@@ -1,0 +1,18 @@
+/* One visible confirmation per matched field. Keep the labels and typed values in place. */
+#fv64 .addressInput651{position:relative;display:block;min-width:0}
+#fv64 .addressInput651 input{display:block}
+#fv64 .addressTick651{display:none;pointer-events:none;position:absolute;inset-inline-end:12px;top:14px;width:19px;height:19px;border-radius:50%;place-items:center;background:#257241;color:white}
+#fv64 .addressTick651 svg{stroke-width:2.6px}
+#fv64 .addressInput651 input[data-verified]:not([aria-invalid]){padding-inline-end:40px;border-color:#95b89a}
+#fv64 .addressInput651 input[data-verified]:not([aria-invalid])~.addressTick651{display:grid}
+#fv64 .addressFields65 .addressHelp651{display:block;color:#546a55;font-size:12px;line-height:1.45;font-weight:370;margin:-5px 0 -3px}
+#fv64 .addressFields65 .addressInput651 .field-error{display:block;margin-top:6px}
+@media(max-width:680px){
+ #fv64 .addressFields65 .addressHelp651{min-height:2.9em}
+ #fv64 .addressFields65 .street,#fv64 .addressFields65 .city{grid-column:1/-1}
+ #fv64 .addressTick651{inset-inline-end:8px}
+ #fv64 .addressInput651 input[data-verified]:not([aria-invalid]){padding-inline-end:33px}
+}
+@media(max-width:360px){
+ #fv64 .addressFields65 .zip,#fv64 .addressFields65 .number{grid-column:1/-1}
+}

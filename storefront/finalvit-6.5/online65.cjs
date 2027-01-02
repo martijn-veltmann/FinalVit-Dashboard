@@ -1,7 +1,7 @@
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const origin='https://new.finalvit.com'
 ;(async()=>{
- const b=await chromium.launch({executablePath:process.env.HOME+'/Library/Caches/ms-playwright/chromium_headless_shell-1187/chrome-mac/headless_shell',args:['--disable-background-networking']})
+ const b=process.env.FV_ENGINE==="webkit"?await require("playwright-core").webkit.launch({headless:true,executablePath:process.env.FV_WEBKIT}):await chromium.launch({executablePath:process.env.HOME+'/Library/Caches/ms-playwright/chromium_headless_shell-1187/chrome-mac/headless_shell',args:['--disable-background-networking']})
  try{
  for(const lang of ['nl','en']){
  const ctx=await b.newContext({viewport:{width:lang==='nl'?390:1280,height:950},serviceWorkers:'block'})
@@ -28,13 +28,23 @@ const origin='https://new.finalvit.com'
  await wait('#addressForm');await mail('robin');await wait('#demoPass65');await btn('login65');await wait('.member65')
  await wait('.delivery');await btn('leave65');await l('#address65').waitFor({state:'hidden'})
  await mail('sam');await wait('#address65')
- if(lang==='nl'){
-  await l('[name=ship-country]').selectOption('NL');await l('[name=ship-zip]').fill('1011 PN');await l('[name=ship-number]').fill('1');await l('[data-lookup-enable=ship]').check()
-  await p.waitForTimeout(3600)
+ {
+  await btn('sample');await wait('#join65')
+  await l('[name=ship-number]').fill('');await l('[name=ship-zip]').fill('1011 PN');await l('[name=ship-number]').fill('1');await wait('[name=ship-city][data-verified]')
+  assert.equal(await p.locator('#fv64 .addressTick651:visible').count(),4)
   const success=await l('[name=ship-street]').inputValue()==='Amstel'&&await l('[name=ship-city]').inputValue()==='Amsterdam'
-  console.log('PDOK city hall',success)
+  assert(success);console.log('PDOK city hall',success);await wait('.delivery');assert(await l('[data-a=forward]:visible').isDisabled())
+  await p.evaluate(()=>document.fonts.ready)
+  await l('[name=ship-zip]').blur()
+  await l('[name=ship-zip]').evaluate(n=>n.scrollIntoView({block:'start'}));await p.evaluate(()=>window.scrollBy(0,-48))
+  await p.screenshot({path:'online-'+(process.env.FV_ENGINE||'chromium')+'-'+lang+'-address.png'})
+  await l('.guest651').evaluate(n=>n.scrollIntoView({block:'center'}));await p.screenshot({path:'online-'+(process.env.FV_ENGINE||'chromium')+'-'+lang+'-choice.png'})
  }
- await btn('sample');await wait('#join65');await l('#join65').check();await wait('.delivery');await btn('forward');await wait('.methods')
+ await btn('sample');await wait('#join65');await wait('.delivery');await wait('[name=ship-city][data-verified]')
+ assert(await l('[data-a=forward]:visible').isDisabled())
+ assert.equal(await p.locator('#fv64 input[name=orderMode65]:checked').count(),0)
+ await l('.guest651').click();assert(await l('[data-a=forward]:visible').isEnabled());assert(!await l('#demoPass65').isVisible())
+ await l('#join65').check();await wait('#demoPass65');assert(!await l('#guestOrder65').isChecked());await btn('forward');await wait('.methods')
  assert(await l('[data-a=forward]:visible').isDisabled())
  await btn('prev');await l('.member65 summary').click();await btn('delete65');await btn('drop65');await l('.member65').waitFor({state:'hidden'})
  await mail('sam');await wait('#address65')

@@ -82,9 +82,9 @@ function sample(){
  if(account65.profile)request65('leave',account65.profile.sample).catch(()=>{})
  clear65()
  s.bill=bill
- const examples={NL:['Utrecht','3500 AA'],BE:['Brussel','1000'],DE:['Berlin','10115'],FR:['Paris','75001'],IT:['Roma','00100'],GB:['London','SW1A 1AA']}
+ const examples={NL:['Amsterdam','1011 PN'],BE:['Brussel','1000'],DE:['Berlin','10115'],FR:['Paris','75001'],IT:['Roma','00100'],GB:['London','SW1A 1AA']}
  const [city,zip]=examples[c]||[t('Voorbeeldstad','Sample City'),fvAddress.check(c,'').example||'10000']
- s.ship={first:'Sam',last:'Proef',street:t('Voorbeeldstraat','Example Street'),number:'12',city,zip,country:c}
+ s.ship={first:'Sam',last:'Proef',street:c==='NL'?'Amstel':t('Voorbeeldstraat','Example Street'),number:c==='NL'?'1':'12',city,zip,country:c}
  s.contact={email:'sam@example.invalid',tel:''}
  account65.key='sam';account65.phase='checking'
  const n=account65.serial
@@ -92,11 +92,11 @@ function sample(){
   if(account65.serial!==n||!host.isConnected)return
   account65.phase=result.known?'known':'new'
   if(result.known){s.ship={};s.bill=false;s.invoice={};invalidate();paint()}
-  else{sync65();refreshPrices()}
+  else{sync65();refreshPrices();if(c==='NL'&&$('#address65'))lookup65('ship','sample')}
  }).catch(()=>{
   if(account65.serial===n&&host.isConnected){account65.phase='manual';sync65();refreshPrices()}
  })
- if(s.bill)s.invoice={...s.ship,number:'14'}
+ if(s.bill)s.invoice={...s.ship}
  invalidate();paint()
 }
 function act(a,k,el){
@@ -207,11 +207,13 @@ host.addEventListener('input',e=>{
 host.addEventListener('change',e=>{
  e.stopPropagation()
  const n=e.target
- if(n.id==='join65'){
-  account65.join=n.checked&&mayJoin65()&&!!ready65()
-  $('#joinPw65').hidden=!account65.join;$('#guestNote65').hidden=account65.join
- }else if(n.dataset.lookupEnable){
-  const area=n.dataset.lookupEnable;s[area].auto=n.checked;lookup65(area,'opt')
+ if(n.name==='orderMode65'){
+  if(!account65.working&&mayJoin65()&&ready65()&&n.checked&&['account','guest'].includes(n.value)){
+   account65.choice=n.value
+   message65('#error65','')
+   syncInvite65()
+   refreshPrices()
+  }
  }else if(n.dataset.name==='zip'&&zipValid(s[n.dataset.area])){
   n.value=s[n.dataset.area].zip=zipInfo(s[n.dataset.area]).normalized
  }else if(n.dataset.qty){
@@ -227,7 +229,3 @@ host.addEventListener('change',e=>{
 })
 host.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.qty){e.preventDefault();e.target.blur()}})
 modal.addEventListener('cancel',e=>{e.preventDefault();hide()})
-
-
-
-

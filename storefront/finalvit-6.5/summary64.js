@@ -56,7 +56,7 @@ function breakdown(q,receipt=false){
  ${charged?`<details class="vat"><summary>${t('Inclusief ','Includes ')+cash(q.vat)+t(' btw',' VAT')} ${ic('down',14)}</summary>${q.taxes.map(x=>pair(t('Btw ','VAT ')+fmt(x.bp/100)+'%',cash(x.tax))).join('')}</details>`:fail?`<div class="error" role="alert">${esc(fail)}</div>`:q.ready&&!q.reason?`<div class="shipping" role="status">${t('Bezorgkosten berekenen…','Calculating delivery…')}</div>`:q.reason?`<div class="error" role="alert">${addressError(q)}</div>`:`<div class="shipping">${ic('truck',21)}<span>${s.stage?t('Vul je bezorgadres in voor de verzendkosten en het totaal.','Enter your delivery address to see shipping and the total.'):t('We berekenen de verzendkosten bij het afrekenen, zodra je adres bekend is.','We calculate shipping at checkout once you enter your address.')}</span></div>`}
  </div>`
 }
-const cta=q=>btn('forward',ic('lock',18)+`<span>${[t('Naar afrekenen','Checkout'),t('Naar betalen','Continue to payment'),io.testing?(s.method==='mollie'?t('Naar Mollie','Go to Mollie'):t('Betaling oefenen','Practise payment')):t('Betaal ','Pay ')+cash(q.total||0)][s.stage]}</span>`+ic('arrow',20),'primary','','',q.reason||!qty()||(s.stage===1&&['checking','known'].includes(account65.phase))||(s.stage===2&&(!io.testing||!rated))?'disabled':'')
+const cta=q=>btn('forward',ic('lock',18)+`<span>${[t('Naar afrekenen','Checkout'),fail?t('Probeer opnieuw','Try again'):t('Naar betalen','Continue to payment'),io.testing?(s.method==='mollie'?t('Naar Mollie','Go to Mollie'):t('Betaling oefenen','Practise payment')):t('Betaal ','Pay ')+cash(q.total||0)][s.stage]}</span>`+ic('arrow',20),'primary','','',q.reason||!qty()||(s.stage===1&&!canAdvance65(q))||(s.stage===2&&(!io.testing||!rated))?'disabled':'')
 function sidebar(q){
  const done=false,form=s.stage>0
  return `<aside><section class="surface order">
@@ -64,7 +64,7 @@ function sidebar(q){
  ${form?`<div class="shortlist">${Object.keys(s.cart).map(k=>row(k,true,q)).join('')}</div>`:''}
  ${!done?savings(q):''}
  <div data-price>${breakdown(q,done)}</div>
- ${done?'':`<div class="desktopCTA">${cta(q)}</div>`}
+ ${done||s.stage===1?'':`<div class="desktopCTA">${cta(q)}</div>`}
  ${s.stage<2&&!io.testing?`<img class="payments" src="@@pay" alt="iDEAL, Bancontact, Visa, Mastercard, PayPal, Apple Pay, Google Pay">`:''}
  ${s.stage===2?'<small class="secure">'+ic('shield',16)+(io.testing?t('Proefbetaling · je betaalt niets.','Test payment · no charge.'):t('Je kunt hier je totaal controleren. Betalen is nog niet mogelijk.','Check your total here. Payment is not available yet.'))+'</small>':''}
  </section>
@@ -72,4 +72,3 @@ function sidebar(q){
 }
 const earning=()=>''
 function mobileBar(q){return s.paid||!qty()?'':`<div class="mobileCTA"><div><small>${q.total==null?t('Subtotaal','Subtotal'):t('Totaal','Total')}</small><strong>${cash(q.total??q.net)}</strong></div>${cta(q)}</div>`}
-

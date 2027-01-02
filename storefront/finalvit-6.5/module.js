@@ -93,15 +93,20 @@ function mount(io){
       return
     }
     if(!validate())return
+    if(needChoice65()){
+      $('#join65')?.focus()
+      return
+    }
     const id=revision
-    if(await quoteNow()&&id===revision&&s.stage===1&&validate()){
-      if(account65.join&&mayJoin65()&&!(await auth65('join')))return
-      if(id===revision&&s.stage===1)go(2)
+    if(await quoteNow()&&id===revision&&s.stage===1&&validate()&&canAdvance65(calculate())){
+      // Only the two fixtures can start a sample session. Other entries stay in this page.
+      if(account65.choice==='account'&&mayJoin65()&&who65()&&!(await auth65('join')))return
+      if(id===revision&&s.stage===1&&canAdvance65(calculate()))go(2)
     }
     else if(fail)$('#formError')?.scrollIntoView({block:'center'})
     return
    }
-   if(!io.testing||!rated||s.stage!==2)return
+   if(!io.testing||!rated||s.stage!==2||needChoice65())return
    inFlight=true;host.inert=true
    try{await io.place(rated,{...s.ship},s.method,s.consent)}
    catch(e){if(host.isConnected){message(e.message||t('Controleer je bestelling bij Bestellingen.','Check your order under Orders.'))}}
@@ -135,5 +140,3 @@ function mount(io){
 }
 window.FVCart64=mount
 })();
-
-

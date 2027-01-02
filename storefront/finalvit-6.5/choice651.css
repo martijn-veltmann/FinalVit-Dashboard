@@ -1,0 +1,37 @@
+/* FinalVit checkout · explicit account choice */
+#fv64 .entry65 > svg{position:absolute;left:15px;top:16px;pointer-events:none;color:#60755f}
+#fv64 .entry65 input{padding-left:45px}
+#fv64 .entry65 input::-webkit-calendar-picker-indicator{opacity:.55}
+#fv64 .primary[data-a=forward]:disabled,
+#fv64 .primary[data-a=forward]:disabled:hover{opacity:1;background:#e4e6e5;color:#535d58;cursor:not-allowed;box-shadow:none}
+#fv64 .flow65 .desktopCTA{max-width:330px;margin-top:24px}
+#fv64 .orderChoice65{min-width:0;padding:0;border:0;margin:0}
+#fv64 .orderChoice65 legend{padding:0;margin:0 0 15px;font:400 27px/1.2 var(--serif);letter-spacing:-.037em}
+#fv64 #invite65{margin-top:22px;border-top:1px solid var(--rule);padding-top:23px}
+#fv64 .choice651{display:flex;align-items:center;gap:14px;padding:17px 18px;cursor:pointer;border:1px solid var(--choiceOutline);border-radius:14px;color:var(--choiceInk);background:var(--choiceBg);transition:box-shadow .14s,background .14s}
+#fv64 .choice651 + .choice651{margin-top:10px}
+#fv64 .account651{--choiceInk:#234b2e;--choiceBg:#edf5e9;--choiceOutline:#afc7a6;--choiceSelected:#376740}
+#fv64 .guest651{--choiceInk:#4b5351;--choiceBg:#f5f6f5;--choiceOutline:#dedfdd;--choiceSelected:#626a65}
+#fv64 .choice651 > span{flex:1}
+#fv64 .choice651 b{font-size:16px;display:block;font-weight:555}
+#fv64 .choice651 small{color:inherit;display:block;margin:3px 0 0;font-size:13px;font-weight:355;line-height:1.55}
+#fv64 .choice651 > svg{margin:0 3px;color:var(--choiceSelected)}
+#fv64 .choice651 input[type=radio]{box-sizing:border-box;appearance:none;-webkit-appearance:none;border:1.5px solid var(--choiceSelected);width:20px;height:20px;padding:0;cursor:pointer;margin:0;border-radius:50%;background:white;flex-shrink:0}
+#fv64 .choice651 input[type=radio]:checked{background:var(--choiceSelected);box-shadow:inset 0 0 0 4px white}
+#fv64 .choice651:has(input:checked){box-shadow:inset 0 0 0 1px var(--choiceSelected);border-color:var(--choiceSelected)}
+#fv64 .choice651:has(input:focus-visible){outline:2px solid #98671f;outline-offset:3px}
+#fv64 .choice651 input:focus{outline:none}
+#fv64 #joinPw65>small{display:flex;align-items:flex-start;gap:7px;margin-top:10px}
+#fv64 #joinPw65>small svg{margin-top:1px}
+#fv64 #joinPw65 .field input{font-size:16px}
+#fv64 .flow65 .desktopCTA .primary:not(:disabled):hover{background:#275633;color:#fff}
+#fv64 .flow65 .field,#fv64 .choice651,#fv64 .flow65 .desktopCTA{scroll-margin-block:65px 120px}
+@media (hover:hover){#fv64 .choice651:hover{border-color:var(--choiceSelected)}}
+@media(max-width:680px){
+ #fv64 .choice651{gap:11px;padding:15px 13px;align-items:flex-start}
+ #fv64 .choice651 input[type=radio]{margin-top:2px}
+ #fv64 .choice651 > svg{display:none}
+ #fv64 .choice651 b{font-size:15px}
+ #fv64 .orderChoice65 legend{font-size:25px}
+}
+@media (forced-colors:active){#fv64 .choice651 input[type=radio]{appearance:auto}}

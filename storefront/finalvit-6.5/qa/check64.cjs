@@ -34,7 +34,7 @@ const name=(private?'private':'guest')+width+(en?'en':'nl')+(process.env.FV_ENGI
  assert.equal(await l('[name=ship-country]').inputValue(),'')
  assert(!events.some(e=>e.includes('quote ')))
  await a('sample');await l('.delivery').waitFor({timeout:3200});await fit();await snap('address');await has('.total','8010')
- await a('forward');stage='pay'
+ assert(await l('[data-a=forward]:visible').isDisabled());await click('#guestOrder65');await a('forward');stage='pay'
  await l('.methods').waitFor({timeout:3200});await fit();await snap('pay')
  if(private){
   await p.locator('#fv64 input[value=internal]').check()
@@ -48,7 +48,7 @@ const name=(private?'private':'guest')+width+(en?'en':'nl')+(process.env.FV_ENGI
   assert(await l('[data-a=forward]').isDisabled())
   assert(!events.some(e=>e.includes('private ')))
   await a('step',1);await l('[name=ship-country]').selectOption('BE');assert.equal(await p.locator('#fv64 .delivery').count(),0)
-  await a('sample');await l('.delivery').waitFor({timeout:3200});await a('forward');await l('input[value=bancontact]').waitFor({timeout:1800})
+  await a('sample');await l('.delivery').waitFor({timeout:3200});await click('#guestOrder65');await a('forward');await l('input[value=bancontact]').waitFor({timeout:1800})
   await a('lang');await fit()
  }
  assert.deepEqual(failures,[])

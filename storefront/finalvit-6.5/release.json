@@ -1,14 +1,10 @@
 {
   "old": {
-    "v6-0/layout.css": "fa4de03c011dea313f6188743052ecbca43cba61617d721449f1eeec16441b79",
-    "v6-0/layout.js": "619c1cea1ae9ea10054ff31a83edae9fd28d981654dc77d20779f7714649a41b",
-    "v6-0/test.js": "ce78b8ded549f395cc2c3bac87f5fcb83be2b708d0830e372b9156d2ce233d92"
+    "v6-0/layout.css": "34cd0351a60673b8b380038cf7485b9f15eb107ac70e0ba3bdc9c7de98a9edf6",
+    "v6-0/layout.js": "36802271744df46b1abbf4859f6d97c5b6b3f012ad52c8bc80d7256b34752b34"
   },
   "current": {
-    "v6-0/account65.php": "f1ad9f82e8f1d81fb238c613ae0c1015b4c75f286d609dd2c7a826b709bcabcb",
-    "v6-0/adres65.php": "04e1d2d606a8ba9c72818b2d092d4da21b688fe8d22118679591402ec774020d",
-    "v6-0/layout.css": "34cd0351a60673b8b380038cf7485b9f15eb107ac70e0ba3bdc9c7de98a9edf6",
-    "v6-0/layout.js": "36802271744df46b1abbf4859f6d97c5b6b3f012ad52c8bc80d7256b34752b34",
-    "v6-0/test.js": "aa9a9ffc6ab5aa354cf27adc96c779d642f1cd7a7f2ff73736a229307488ec87"
+    "v6-0/layout.css": "d9b6c7a5889688f787e7a7c7faf41a2359600b602fe14b5763dad2c88d91fa5a",
+    "v6-0/layout.js": "0906cfe24c213e7d11327fab43664472ac98475c7df4aa1cee38be627efb8f52"
   }
 }

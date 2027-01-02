@@ -1,10 +1,10 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
-## 2 januari 2027 · FinalVit 6.5 · kassa en winkelvergelijking
+## 2 januari 2027 · FinalVit 6.5.1 · kassa en winkelvergelijking
 
-[Versie 6.5 en controles](../storefront/finalvit-6.5/) · [70 functies](../storefront/finalvit-6.5/audit/functies.json) · [Oude paginalinks](../storefront/finalvit-6.5/audit/paginering.json) · #70
+[Versie 6.5.1 en controles](../storefront/finalvit-6.5/) · [70 functies](../storefront/finalvit-6.5/audit/functies.json) · [Oude paginalinks](../storefront/finalvit-6.5/audit/paginering.json) · #70
 
-De eerder geparkeerde accountkeuze staat nu als proef op [de Nederlandse kassa](https://new.finalvit.com/nl/afrekenen/?cart=%7B%2211838%22%3A2%7D) en [de Engelse kassa](https://new.finalvit.com/checkout/?cart=%7B%2211838%22%3A2%7D). Alleen de twee voorbeeldaccounts zijn actief. De postcodevorm wordt lokaal gecontroleerd voor 61 landen en gebieden, inclusief Israël. Voor Nederland kan de klant straat en plaats laten invullen via PDOK. Handmatig invoeren blijft mogelijk. De echte winkel, het klantenbestand en de betaalomgeving zijn ongewijzigd.
+De eerder geparkeerde accountkeuze staat nu als proef op [de Nederlandse kassa](https://new.finalvit.com/nl/afrekenen/?cart=%7B%2211838%22%3A2%7D) en [de Engelse kassa](https://new.finalvit.com/checkout/?cart=%7B%2211838%22%3A2%7D). Alleen de twee voorbeeldaccounts zijn actief. Nieuwe klanten kiezen na het adres expliciet voor een account of voor bestellen als gast. Tot die keuze blijft de knop grijs. De postcodevorm wordt lokaal gecontroleerd voor 61 landen en gebieden, inclusief Israël. Bij een Nederlands bezorg- of factuuradres vult de kassa straat en plaats automatisch in via PDOK. Vier groene vinkjes geven een eenduidige overeenkomst aan. Handmatig invoeren blijft mogelijk. De echte winkel, het klantenbestand en de betaalomgeving zijn ongewijzigd.
 
 **Advies · nog niet overstappen.** Alle 427 adressen uit de inhoudelijke sitemaps openen op de proefwinkel. Het verslag onderscheidt bereikbaarheid, inhoud, voorbeeldfuncties en ontbrekend bewijs. De eerstvolgende stappen zijn in volgorde van risico opgesteld.
 
@@ -24,7 +24,7 @@ Het prototype met automatische herkenning van het e-mailadres is goedgekeurd. De
 
 1. **Eén scherm.** Laat de checkout op desktop en mobiel in het Nederlands en Engels automatisch reageren zodra het e-mailadres compleet is. Houd het veld op zijn plaats, zonder klantkeuzeknoppen, bevestigingsmail als tussenstap, pop-up of herladen. Verwerk alleen de laatste controle. Wis bij een ander adres direct de vorige klantcontext, inclusief puntenkorting. Behoud winkelwagen en geldige kortingscode.
 2. **Bekend adres.** Toon direct het wachtwoordveld, met klein “Wachtwoord vergeten?” eronder. Bied inloggen en verdergaan als gast aan. Toon bewaard adres, bestellingen en puntensaldo pas na geslaagde authenticatie. Controleer de koppeling met het juiste lidnummer en het saldo op de server vóór verzilvering. Laat bij uitloggen geen klantgegevens of puntenkorting achter. Behoud de bestaande controles voor RewardsWP en AffiliateWP.
-3. **Nieuw adres.** Toon het bezorgformulier. Plaats pas na de adresgegevens een standaard uitgevinkt vakje “Ik wil een FinalVit-account” met de tekst “Bekijk je bestellingen, volg je pakket en spaar punten voor korting.” Alleen na aanvinken verschijnen “Kies een wachtwoord” en de uitleg dat de klant het account altijd zelf kan verwijderen via Mijn FinalVit. Zonder vinkje gaat de klant rechtstreeks als gast verder. De bestelgegevens staan dan in de e-mail.
+3. **Nieuw adres.** Toon het bezorgformulier. Toon na de adresgegevens twee opties zonder standaardkeuze. De groene optie “Ik wil een account” bevat de tekst “Bekijk je bestellingen, volg je pakket en spaar punten voor korting.” Alleen na deze keuze verschijnen het wachtwoordveld en de uitleg dat de klant het account altijd zelf kan verwijderen via Mijn FinalVit. De grijze optie “Ik bestel als gast” legt uit dat de bestelgegevens per e-mail komen en dat de gast geen punten spaart.
 4. **Vóór ingebruikname.** Beoordeel het risico dat het wachtwoordveld verraadt of een e-mailadres bekend is. Toets bescherming tegen geautomatiseerd opvragen, herstel, aanmelding, uitloggen, accountverwijdering en behoud van het winkelmandje in beide talen. Controleer ook een snelle adreswissel, een trage reactie en een storing. De demonstratie bewijst geen identiteit.
 
 ### Adrescontrole in heel Europa en Israël · uitgangspunten

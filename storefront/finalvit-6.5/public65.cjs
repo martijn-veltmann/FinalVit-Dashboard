@@ -11,6 +11,7 @@ const origin='https://new.finalvit.com'
     const req=r.request(),u=new URL(req.url())
     if(u.origin===origin){
       if(req.method()==='GET')return r.continue()
+      if(req.method()==='POST'&&u.pathname==='/v6-0/adres65.php'&&req.postData()==='{"postcode":"1011PN","number":"1"}')return r.continue()
       if(req.method()==='POST'&&u.pathname==='/v6-0/account65.php'&&req.postDataJSON().act==='recognise'&&req.postDataJSON().sample==='sam')return r.continue()
       if(req.method()==='POST'&&['/v6-0/etalage.php','/v6-0/korting64.php'].includes(u.pathname)&&!/(?:street|example\.invalid|email|address|postcode)/i.test(req.postData()||'')&&['store','reviews','basket','quote'].includes(req.postDataJSON().act))return r.continue()
     }
@@ -37,7 +38,7 @@ const origin='https://new.finalvit.com'
     return {lang:document.documentElement.lang,release:document.querySelector('.fv60-release')?.innerText,bg:s(paper).backgroundColor,ok,count:all.length,fit:document.documentElement.scrollWidth<=innerWidth+2}
    },selector)
    console.log(width,url,JSON.stringify(info))
-   assert(info.lang.startsWith(lang)&&info.release.includes('6.5')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
+   assert(info.lang.startsWith(lang)&&info.release.includes('6.5.1')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
    if(url===brand){
     assert.equal(info.count,13)
     await p.locator('.pc-action[data-key="11838"]').first().click()
@@ -56,7 +57,10 @@ const origin='https://new.finalvit.com'
     await btn('forward');await main('#addressForm').waitFor();await amountIs('.total',total)
     assert.equal(await main('[name=ship-country]').inputValue(),'')
     await btn('sample');await main('.delivery').waitFor();await amountIs('.total',total)
-    await btn('forward');await main('.methods').waitFor()
+    assert(await main('[data-a=forward]:visible').isDisabled())
+    assert.equal(await main('[data-a=forward]:visible').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(228, 230, 229)')
+    await main('.guest651').click()
+    assert(await main('[data-a=forward]:visible').isEnabled());await btn('forward');await main('.methods').waitFor()
     assert(await main('[data-a=forward]:visible').isDisabled())
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))
     await btn('prev');await btn('clear');await main('.delivery').waitFor();await amountIs('.total',8900)
@@ -68,4 +72,3 @@ const origin='https://new.finalvit.com'
  }
  }finally{await b.close()}
 })().catch(err=>{console.error(err.message.slice(0,320),err.stack?.match(/public-check\.cjs:\d+/)?.[0]);process.exitCode=1})
-

@@ -1,0 +1,58 @@
+const {setup}=require('./fixture.cjs'), assert=require('node:assert/strict')
+const mobile=process.env.FV_ENGINE==='webkit',width=mobile?390:1370
+;(async()=>{
+ const {p,open,failures,close}=await setup({width,height:mobile?864:1010,initialRole:'guest'})
+ p.setDefaultTimeout(5200)
+ const l=sel=>p.locator('#fv64 '+sel).first(),field=(k,g='ship')=>l('[name="'+g+'-'+k+'"]'),click=sel=>l(sel).click(),btn=key=>click('[data-a='+key+']:visible')
+ const snap=async (k)=>{await p.mouse.move(0,0);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(215);await p.screenshot({path:'proof651-'+width+'-'+k+'.png'})}
+ const cta=l('[data-a=forward]:visible'),ticks=async n=>assert.equal(await p.locator('#fv64 .addressTick651:visible').count(),n)
+ let calls=0
+ await p.route('**/adres65.php',async r=>{
+  const d=r.request().postDataJSON();calls++
+  assert.deepEqual(Object.keys(d).sort(),['number','postcode'])
+  if(d.number==='3')return r.abort()
+  const rows=d.postcode==='1011PN'&&d.number==='1'?[{street:'Amstel',city:'Amsterdam',letter:'',suffix:''}]:[]
+  await r.fulfill({json:{rows}})
+ })
+ try{
+ await open('/nl/afrekenen/?cart=%7B%2211838%22%3A2%7D')
+ await l('#addressForm').waitFor();assert(await cta.isDisabled())
+ await btn('sample');await l('#join65').waitFor()
+ await l('[name=ship-city][data-verified]').waitFor();await ticks(4)
+ await field('number').fill('');await ticks(0)
+ assert.equal(await field('street').inputValue(),'')
+ await field('zip').fill('1011pn');await field('number').fill('1')
+ await l('[name=ship-city][data-verified]').waitFor()
+ await l('.delivery').waitFor();await ticks(4)
+ assert.equal(await field('street').inputValue(),'Amstel');assert.equal(await field('city').inputValue(),'Amsterdam')
+ assert(await cta.isDisabled())
+ await l('#addressForm').evaluate(f=>f.requestSubmit());assert(await cta.isDisabled());await l('#join65').blur()
+ await field('zip').evaluate(n=>n.scrollIntoView({block:'start'}));await p.evaluate(()=>window.scrollBy(0,-45))
+ await snap('address')
+ await l('.guest651').evaluate(n=>n.scrollIntoView({block:'center'}));await snap('choice')
+ await click('.account651');await l('#demoPass65').waitFor();assert(await cta.isEnabled());await snap('join')
+ await click('.guest651');assert(await cta.isEnabled());assert(!await l('#demoPass65').isVisible())
+ await click('[data-check=bill]');assert(await cta.isDisabled())
+ await field('zip','invoice').fill('1011PN');await field('number','invoice').fill('1')
+ await l('[name=invoice-city][data-verified]').waitFor();await ticks(8)
+ await field('first','invoice').fill('Voorbeeld');await field('last','invoice').fill('Proef')
+ assert(await cta.isEnabled());assert(await l('#guestOrder65').isChecked())
+ await click('[data-check=bill]');await ticks(4)
+ await field('city').fill('Correctie');await ticks(0)
+ await field('city').fill('');await field('number').fill('3')
+ await p.locator('[data-found=ship]').filter({hasText:'Vul zelf'}).waitFor()
+ await ticks(0);assert(await cta.isDisabled())
+ await field('city').fill('Plaats');await field('street').fill('Straat')
+ await l('.delivery').waitFor();assert(await cta.isEnabled())
+ await l('#fv-email65').fill('nieuw@example.invalid');await l('#address65').waitFor()
+ assert(await cta.isDisabled())
+ await field('first').fill('Voorbeeld');await field('last').fill('Proef');await field('country').selectOption('NL')
+ await field('zip').fill('1011PN');await field('number').fill('1')
+ await l('.delivery').waitFor();await ticks(4);assert(await cta.isDisabled())
+ assert(!await l('#guestOrder65').isChecked());assert(!await l('#join65').isChecked())
+ await click('.guest651');await btn('forward');await l('.methods').waitFor();assert(await cta.isDisabled())
+ assert.deepEqual(failures,[])
+ console.log('PASS',width,'prefilled + invoice, corrections, offline, switch, guest, blocked',calls)
+ }catch(e){await snap('error');console.error(e.message.slice(0,350),e.stack?.match(/choice651.cjs:\d+/)?.[0],failures.slice(0,3));process.exitCode=1}
+ finally{await close()}
+})().catch(e=>{console.error(e.message.slice(0,350));process.exitCode=1})

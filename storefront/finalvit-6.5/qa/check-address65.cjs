@@ -52,7 +52,7 @@ async function test(){
     assert.equal(url,'/v6-0/adres65.php');
     assert.equal(opts.credentials,'omit');
     assert.equal(opts.redirect,'error');
-    assert.equal(opts.referrerPolicy,'no-referrer');
+    assert.equal(opts.referrerPolicy,'strict-origin');
     assert.equal(opts.method,'POST');
     assert.deepEqual(JSON.parse(opts.body),{postcode:'1011PN',number:'1'});
   }

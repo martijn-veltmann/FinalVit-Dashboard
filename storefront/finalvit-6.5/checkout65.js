@@ -1,23 +1,24 @@
 // No customer identity, password, note or real address is persisted by the checkout.
 // The test service only recognises two public fixture IDs. A sample is not a payment session.
-const account65={phase:'empty',key:'',profile:null,serial:0,timer:null,join:false,working:false}
+const account65={phase:'empty',key:'',profile:null,serial:0,timer:null,choice:'',working:false}
 const who65=()=>({ 'robin@example.invalid':'robin','sam@example.invalid':'sam' })[s.contact.email?.trim().toLowerCase()]||''
 const q65=group=>name=>$('[name="'+group+'-'+name+'"]')
 const message65=(selector,text)=>{const node=$(selector);if(node)node.textContent=text}
 const active65=()=>['guest','new','member','manual'].includes(account65.phase)
-const mayJoin65=()=>account65.phase==='new'&&!!who65()
+const mayJoin65=()=>account65.phase==='new'
 const ready65=()=>active65()&&addressReady(s.ship)&&s.ship.first?.trim()&&s.ship.last?.trim()&&(!s.bill||(s.invoice.first?.trim()&&s.invoice.last?.trim()&&s.invoice.country&&s.invoice.city?.trim()&&s.invoice.number?.trim()&&s.invoice.street?.trim()&&zipValid(s.invoice)))
-const pass65=joining=>`<div class="pw65"><label class="field"><span>${joining?t('Kies een wachtwoord','Choose a password'):t('Wachtwoord','Password')}</span>
-<input id="demoPass65" type="password" value="Voorbeeld!" autocomplete="off" readonly aria-describedby="hint65"></label>
+const pass65=joining=>`<div class="pw65"><label class="field"><span>${joining?t('Wachtwoord voor je account','Account password'):t('Wachtwoord','Password')}</span>
+<input id="demoPass65" type="password" aria-description="${t('Voorbeeldwachtwoord, al ingevuld','Sample password, already filled in')}" value="Voorbeeld!" autocomplete="off" readonly aria-describedby="hint65"></label>
 ${btn('eye65',ic('eye65',19),'tool','',t('Toon of verberg het voorbeeldwachtwoord','Show or hide sample password'),'aria-pressed="false"')}</div>`
 paths.eye65='M2 12c5-9 15-9 20 0-5 9-15 9-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+paths.mail651='M3 5h18v14H3z M3 6l9 7 9-7'
 function entry65(){
  return `<div class="contact65">
  <div class="between"><label for="fv-email65">${t('E-mailadres','Email address')}</label>${btn('sample',ic('edit',15)+t('Vul voorbeeld in','Fill example'),'link accent')}</div>
- <div class="entry65"><input id="fv-email65" name="contact-email" data-area="contact" data-name="email" placeholder="${t('Je e-mailadres','Your email address')}" type="email" dir="ltr" maxlength="160" autocomplete="off" autocapitalize="off" required list="demo65" aria-describedby="hint65" value="${esc(s.contact.email)}">
+ <div class="entry65">${ic("mail651",19)}<input id="fv-email65" name="contact-email" data-area="contact" data-name="email" placeholder="${t('Je e-mailadres','Your email address')}" type="email" dir="ltr" maxlength="160" autocomplete="off" autocapitalize="off" required list="demo65" aria-describedby="hint65" value="${esc(s.contact.email)}">
  <span id="icon65"></span></div>
  <datalist id="demo65"><option value="robin@example.invalid"></option><option value="sam@example.invalid"></option></datalist>
- <small id="hint65" class="fine">${t('Test met robin@example.invalid of sam@example.invalid. Gebruik geen echte gegevens.','Try robin@example.invalid or sam@example.invalid. Use sample details only.')}</small>
+ <small id="hint65" class="fine">${t('Gebruik alleen voorbeeldgegevens.','Use sample details only.')}</small>
  <div id="state65" aria-live="polite"></div></div>`
 }
 function member65(){
@@ -39,23 +40,37 @@ function sync65(){
  ${btn('forgot65',t('Wachtwoord vergeten?','Forgot your password?'),'lineLink lost65','','','aria-expanded="false" aria-controls="reset65"')}
  <p id="reset65" hidden>${t('Het voorbeeldwachtwoord is al ingevuld. Er wordt geen herstelmail verstuurd.','The sample password is already filled in. No recovery email will be sent.')}</p>
  <div class="choices65">${btn('login65',t('Inloggen','Sign in')+ic('arrow',18),'primary')}${btn('guest65',t('Verder als gast','Continue as guest'),'lineLink')}</div></div>`:
- a.phase==='member'?member65():a.phase==='guest'?btn('back65',t('Toch inloggen','Sign in instead'),'lineLink'):a.phase==='manual'?`<small>${t('Je kunt verder als gast. Alleen de twee voorbeeldadressen hebben een testaccount.','Continue as a guest. Accounts are limited to the two sample addresses.')}</small>`:''
+ a.phase==='member'?member65():a.phase==='guest'?btn('back65',t('Toch inloggen','Sign in instead'),'lineLink'):''
  $('#address65').hidden=!active65()
  $('#address65').disabled=!active65()
  const reward=$('.savings .reward small')
  if(reward)reward.textContent=a.profile?fmt(a.profile.points)+t(' proefpunten',' sample points'):t('Alleen na inloggen','Sign-in required')
  syncInvite65()
 }
+const needChoice65=()=>mayJoin65()&&!['account','guest'].includes(account65.choice)
+const canAdvance65=q=>!!ready65()&&!needChoice65()&&!account65.working&&!q.invalid&&!q.reason&&(q.total!==null||!!fail)
 function syncInvite65(){
  const el=$('#invite65')
  if(!el)return
  el.hidden=!(mayJoin65()&&ready65())
- if(el.hidden&&account65.join){account65.join=false;el.innerHTML=''}
- if(el.hidden||el.childElementCount)return
- el.innerHTML=`<div class="enrol65"><label><input id="join65" type="checkbox" autocomplete="off" ${account65.join?'checked':''}>
- <span><b>${t('Ik wil een FinalVit-account','Create a FinalVit account for me')}</b><small>${t('Bekijk je bestellingen, volg je pakket en spaar punten voor korting.','See your orders, track your parcel and earn points for discounts.')}</small></span></label>
- <div id="joinPw65" ${account65.join?'':'hidden'}>${pass65(true)}<small>${t('Je kunt je account altijd zelf verwijderen via Mijn FinalVit.','You can delete your account anytime in My FinalVit.')}</small></div></div>
- <small class="fine" id="guestNote65" ${account65.join?'hidden':''}>${t('Als gast vind je je bestelgegevens in je e-mail.','As a guest, you’ll find your order details in your email.')}</small>`
+ if(el.hidden){el.replaceChildren();return}
+ const a=account65
+ if(!el.childElementCount)el.innerHTML=`<fieldset class="orderChoice65">
+ <legend>${t('Hoe wil je bestellen?','How would you like to check out?')}</legend>
+ <label class="choice651 account651">
+  <input type="radio" name="orderMode65" id="join65" value="account" required autocomplete="off" aria-controls="joinPw65" aria-labelledby="createTitle65" aria-describedby="perks65">
+  <span><b id="createTitle65">${t('Ik wil een account','Create an account')}</b>
+  <small id="perks65">${t('Bekijk je bestellingen, volg je pakket en spaar punten voor korting.','View your orders, track your parcel and earn points for discounts.')}</small></span>${ic('gift',24)}
+ </label>
+ <label class="choice651 guest651">
+  <input type="radio" name="orderMode65" id="guestOrder65" value="guest" required autocomplete="off" aria-labelledby="guestTitle65" aria-describedby="guestNote65">
+  <span><b id="guestTitle65">${t('Ik bestel als gast','Check out as a guest')}</b>
+  <small id="guestNote65">${t('Je ontvangt je bestelgegevens per e-mail. Je spaart geen punten.','You’ll get your order details by email. You won’t earn points.')}</small></span>${ic('mail651',22)}
+ </label>
+ </fieldset><div id="joinPw65" hidden>${pass65(true)}<small>${ic('shield',16)}${t('Je kunt je account altijd zelf verwijderen via Mijn FinalVit.','You can delete your account at any time in My FinalVit.')}</small></div>`
+ $('#join65').checked=a.choice==='account'
+ $('#guestOrder65').checked=a.choice==='guest'
+ $('#joinPw65').hidden=a.choice!=='account'
 }
 async function request65(act,sample){
  const control=new AbortController(),timeout=setTimeout(()=>control.abort(),4200)
@@ -69,7 +84,7 @@ async function request65(act,sample){
 }
 function clear65(){
  const a=account65
- clearTimeout(a.timer);a.serial++;a.profile=null;a.phase='empty';a.working=false;a.join=false;a.key=''
+ clearTimeout(a.timer);a.serial++;a.profile=null;a.phase='empty';a.working=false;a.choice='';a.key=''
  for(const area of ['ship','invoice'])stopLookup65(area)
  s.ship={};s.invoice={};s.method='';s.bill=false;s.extras=false;s.note='';s.contact.tel='';s.redeem=0
  invalidate()
@@ -85,7 +100,7 @@ function recognise65(){
  if(!el.value.trim()||!el.checkValidity()||!/^.+@[^@.]+\..+/.test(el.value.trim())){sync65();return}
  a.phase='checking';a.key=key;sync65()
  a.timer=setTimeout(async()=>{
-  let next='manual',problem=false
+  let next='new',problem=false
   if(key){
     try{const r=await request65('recognise',key);if(typeof r.known!=='boolean')throw Error();next=r.known?'known':'new'}
     catch{problem=true}
@@ -96,9 +111,12 @@ function recognise65(){
  },330)
 }
 async function auth65(act){
- const a=account65,key=who65(),serial=++a.serial
+ const a=account65,key=who65()
  if(!key||a.working||key!==a.key)return false
+ const serial=++a.serial
  a.working=true
+ if($('#invite65'))$('#invite65').inert=true
+ refreshPrices()
  message65('#error65','')
  try{
   const result=await request65(act,key)
@@ -109,7 +127,7 @@ async function auth65(act){
    return true
   }
   if(!result.signed||result.sample!==key||!Number.isSafeInteger(result.points))throw Error()
-  a.profile=result;a.phase='member';a.join=false
+  a.profile=result;a.phase='member';a.choice=''
   if(act==='signIn'&&result.hasExampleOrder){
    s.ship={first:'Robin',last:'Proef',street:t('Voorbeeldstraat','Example Street'),number:'12',city:'Utrecht',zip:'3500 AA',country:'NL'}
    $('#address65').innerHTML=delivery65(calculate())
@@ -120,7 +138,13 @@ async function auth65(act){
  }catch{
   if(serial===a.serial)message65('#error65',t('Dat lukte niet. Probeer opnieuw of ga verder als gast.','Please try again or continue as a guest.'))
   return false
- }finally{if(serial===a.serial)a.working=false}
+ }finally{
+  if(serial===a.serial){
+   a.working=false
+   if($('#invite65'))$('#invite65').inert=false
+   refreshPrices()
+  }
+ }
 }
 function accountAction65(key,el){
  const a=account65
@@ -136,4 +160,3 @@ function accountAction65(key,el){
   case 'drop65':void auth65('drop');break
  }
 }
-
