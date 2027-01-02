@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## 2 januari 2027 · FinalVit 6.2
+
+De [Engelse winkel](https://new.finalvit.com/) en [Nederlandse winkel](https://new.finalvit.com/nl/) hebben vaste adressen. De navigatie, zoekfunctie en footer staan ook op productpagina’s, bij de klantenservice en in de kassa. In [Holomed](https://mijn.finalvit.com/?kanalen=websites&website=new.finalvit.com) beheer je de inhoud per taal via Verkoopkanalen → Eigen websites → new.finalvit.com. [Broncode en controles](storefront/finalvit-6.2/) horen bij #70 en #76.
+
+Zoek op 10739, open de gel met chocoladesmaak en wissel bij het afrekenen van taal. Controleer ook de footerlinks. De bestaande webshop en de externe meet- en betaalomgevingen zijn ongewijzigd.
+
 ## 2 januari 2027 · FinalVit 6.1
 
 De nieuwe homepage en navigatie staan op [new.finalvit.com](https://new.finalvit.com/) en [new.finalvit.com/nl/](https://new.finalvit.com/nl/). De bestaande winkelwagen, kassa en Holomed-publicaties blijven actief. De vijf producten in de foto verwijzen naar de bijbehorende productpagina’s. [Broncode, testresultaten en herstelprocedure](storefront/finalvit-6.1/) horen bij #70 en bouwen voort op de afgeschermde winkel van #76.

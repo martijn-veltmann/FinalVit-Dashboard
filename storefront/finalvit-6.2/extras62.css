@@ -1,0 +1,23 @@
+body.fv-checkout62>header[hidden],body.fv-checkout62>footer[hidden],body.fv-checkout62 #nav [hidden],#fv61-header [hidden]{display:none!important}
+body.fv-checkout62 #fv61-header{border:0}
+body.fv-checkout62 #fv61-header nav{margin:0;padding:0;gap:0;flex-wrap:nowrap}
+body.fv-checkout62 #fv61-header ul{list-style:none;padding-inline-start:0}
+body.fv-checkout62 #fv61-header .fh-main button,body.fv-checkout62 #fv61-header .fh-tools a{border:0;background:none;color:inherit;min-height:0}
+body.fv-checkout62 #fv61-header .fh-desktop a{border:0}
+body.fv-checkout62 #fv61-header a{box-shadow:none}
+body.fv-checkout62 .fv62-paytools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;margin:9px auto 0}
+body.fv-checkout62 .fv62-paytools a,body.fv-checkout62 .fv62-paytools button{padding:7px 10px;font-size:13px;font-weight:450}
+body.fv-checkout62 .fv62-paytools a:first-child{margin-right:auto}
+#fv61-header .fv62-list{width:min(92vw,460px);max-height:88dvh;overflow:auto;border:0;border-radius:20px;padding:26px;color:#23422a}
+#fv61-header .fv62-list>button{float:right;padding:8px 12px;border:0;background:#21442e;color:white}
+#fv61-header .fv62-list>a{display:block;padding:14px 0;border-bottom:1px solid #ddd}
+#fv61-header .fv62-list img{max-width:160px}
+#fv61-header .fv62-list::backdrop{background:#11281d70}
+#fv60-panel{position:relative;max-width:100%;margin:0 auto}
+@media print{body.fv-checkout62 #fv61-header,body.fv-checkout62 #fv62-footer,body.fv-checkout62 #nav{display:none!important}}
+#fv61-header .fh-burger nav.fv-open a[aria-expanded=false]+ul.sub-menu{display:none!important}
+#fv61-header .fh-burger nav.fv-open a[aria-expanded=true]+ul.sub-menu{display:block!important}
+#fv61-header .fh-burger nav.fv-open a[aria-expanded=true]>.j-menu-chevron{transform:rotate(180deg)}
+#fv61-header .fh-desktop li li>a[aria-expanded=false]+ul.sub-menu{display:none!important}
+#fv61-header .fh-desktop li li>a[aria-expanded=true]+ul.sub-menu{display:block!important}
+#fv61-header .lang-dropdown>a>img{max-width:20px}

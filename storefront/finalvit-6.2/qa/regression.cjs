@@ -1,0 +1,96 @@
+'use strict';
+const {setup}=require('./fixture.cjs');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const cases=[['en',1440],['nl',390],['nl',1440],['en',320]];
+const cents=s=>parseInt(s.replace(/\D/g,''),10);
+async function run([lang,width]){
+ const nl=lang==='nl',route=nl?'/nl/product/levertraan-boterolie-capsules-green-pasture/':'/product/cod-liver-oil-butter-oil-capsules-green-pasture/';
+ const checkout=nl?'/nl/afrekenen/':'/checkout/',home=nl?'/nl/':'/';
+ const {p,open,close,events,failures}=await setup({width,simulate:true});
+ const loc=s=>p.locator(s).first(),wait=async s=>loc(s).waitFor(),click=async s=>loc(s).click();
+ const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'document overflow');
+ const q=()=>events.filter(e=>e.startsWith('quote ')).length;
+ const check=async(sel,count)=>{
+    await wait(sel);
+    const area=p.locator(sel);
+    assert.equal(await area.locator('select,#destination,progress,.j-location,.j-meter,.j-total,.fv60-rate').count(),0);
+    assert.equal(await area.locator('[data-qty="11838"]').inputValue(),String(count));
+    assert.equal(await area.locator('.j-subtotal').getAttribute('data-cart-subtotal'),String(count*4450));
+    assert.match(await area.locator('.j-shipping-note').innerText(),nl?/verzendkosten bij het afrekenen.*adres/i:/shipping.*checkout.*address/i);
+    const target=new URL(await area.locator('.j-primary').getAttribute('href'),p.url());
+    assert.equal(target.pathname,checkout);assert.deepEqual([...target.searchParams.keys()],['cart']);
+    assert.deepEqual(JSON.parse(target.searchParams.get('cart')),{'11838':count});
+    await fit();
+ };
+ const absent=async()=>{assert.equal(await p.locator('.total').count(),0);assert(await loc('[data-act=create]').isDisabled());};
+ let stage='open';
+ try{
+  await open(home);
+  assert(await p.evaluate(()=>!!window.FVCms60?.layout?.en && !!window.FVCms60?.layout?.nl && Object.keys(window.FVCms60.flags).length===106));
+  await fit();
+  stage='PDP';
+  await open(route);
+  await click('.fv-add button:visible');
+  const bag='dialog[open] .j-bag',full='.j-cart';
+  stage='bag';
+  await check(bag,1);
+  await click(bag+' [data-act=plus]');
+  await check(bag,2);
+  stage='cart';
+  await click(bag+' .j-viewcart');
+  await check(full,2);
+  await click(full+' [data-act=minus]');
+  await check(full,1);
+  await p.reload({waitUntil:'domcontentloaded'});
+  await check(full,1);
+  stage='checkout';
+  await click(full+' .j-primary');
+  await wait('#ship-fields');
+  assert.equal(new URL(p.url()).pathname,checkout);
+  assert.equal(await p.inputValue('#destination'),'');
+  await absent();
+  const calls=q();
+  stage='incomplete address';
+  await p.selectOption('#destination','NL');
+  for(const [k,v] of [['street','DemoStreet'],['number','9bcd'],['zip','8796'],['city','SpecTown']])await p.fill('#ship-'+k,v);
+  await p.waitForTimeout(380);await absent();assert.equal(q(),calls);
+  stage='NL quote';
+  await p.fill('#ship-zip','8796 ZZ');await wait('.total');
+  const price=async()=>cents(await loc('.total').innerText());
+  assert.equal(await price(),4945);
+  await fit();
+  stage='language';
+  await click('#fv61-header .lang-active');await click('#fv61-header .lang-dropdown a:not(.active)');
+  await wait('#ship-street');assert.equal(await p.inputValue('#ship-street'),'DemoStreet');assert.equal(await price(),4945);
+  await click('#fv61-header .lang-active');await click('#fv61-header .lang-dropdown a:not(.active)');
+  await wait('#ship-street');
+  stage='BE quote';
+  await p.selectOption('#destination','BE');await absent();
+  await p.fill('#ship-zip','2301');await wait('.total');const be=await price();assert.notEqual(be,4945);
+  assert.ok((await loc('.summary').innerText()).includes(nl?'België':'Belgium'));
+  stage='address reset';
+  await p.fill('#ship-street',' ');await absent();
+  assert(!await p.evaluate(()=>/DemoStreet|SpecTown|9bcd|8796 ZZ|SpecRoad/.test(JSON.stringify([history.state,sessionStorage,localStorage,location.href]))));
+  await p.fill('#ship-street','SpecRoad');await wait('.total');
+  stage='quantity change';
+  await click('[data-act=inc]');await p.waitForFunction(()=>document.querySelector('[data-qty]')?.value==='2');
+  await p.selectOption('#destination','NL');await absent();await p.fill('#ship-zip','8796 ZZ');await wait('.total');assert.equal(await price(),8900);
+  assert.equal(await p.inputValue('#ship-street'),'SpecRoad');
+  await fit();
+  stage='coupon';
+  if(await p.locator('#programme').count()){
+    await p.selectOption('#programme','partner_coupon');
+    await p.waitForFunction(()=>document.querySelector('#programme')?.value==='partner_coupon'&&!document.querySelector('[aria-busy=true]'));
+    await wait('.total');assert.ok(await price()<=8900);
+  }
+  stage='internal payment';
+  await loc('input[value=internal]').check();await loc('#consent').uncheck();
+  await click('[data-act=create]');await wait('[data-act=paid]');await click('[data-act=paid]');await wait('.customer-order');
+  await fit();
+  assert.deepEqual(failures,[]);
+  console.log('OK',lang,width,'CMS, PDP, cart x2→1, reload, checkout, NL €49.45, BE cents',be,'language, invalidation, 2x NL €89, local payment',events.filter(e=>/create|paid/.test(e)));
+ }catch(e){console.error('FAIL',lang,width,stage,e.name,e.stack?.match(/regression\.cjs:\d+/)?.[0],events,failures);throw e}
+ finally{await close()}
+}
+(async()=>{for(const scenario of cases)await run(scenario)})().then(()=>process.exit(0)).catch(()=>process.exit(1));

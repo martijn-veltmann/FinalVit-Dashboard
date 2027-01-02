@@ -1,0 +1,13 @@
+# Private invoer en gegenereerde winkel- en beheerbestanden
+/live/
+/origin/
+/original-portal/
+/portal/
+/web/
+/route-map.json
+/qa/sandbox.mjs
+/qa/*.json
+/qa/*.png
+*.log
+*.zip
+__pycache__/
