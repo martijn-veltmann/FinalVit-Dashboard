@@ -2,7 +2,26 @@
 
 ## 2 januari 2027 · FinalVit 6.4
 
-De [winkelwagen](https://new.finalvit.com/nl/winkelwagen/) en [checkout](https://new.finalvit.com/nl/afrekenen/) zijn op de testwinkel in het Nederlands en Engels bijgewerkt. De adrescontrole, twee proefcodes, proefpunten en partnerregistratie sluiten aan op de bestaande testomgeving. Volgende stap is geverifieerde klanttoegang en controle van de saldi per account. Tot die tijd blijft verzilveren geblokkeerd. [Controles en herstel](https://github.com/martijn-veltmann/FinalVit-Dashboard/tree/codex/finalvit-checkout-64/storefront/finalvit-6.4) · #70.
+De [winkelwagen](https://new.finalvit.com/nl/winkelwagen/) en [checkout](https://new.finalvit.com/nl/afrekenen/) zijn op de testwinkel in het Nederlands en Engels bijgewerkt. De adrescontrole, twee proefcodes, proefpunten en partnerregistratie sluiten aan op de bestaande testomgeving. De accountfunctie staat op pauze. Echte punten kunnen pas na geverifieerde klanttoegang en saldocontrole worden verzilverd. [Controles en herstel](https://github.com/martijn-veltmann/FinalVit-Dashboard/tree/codex/finalvit-checkout-64/storefront/finalvit-6.4) · #70.
+
+### Geparkeerd tot de website af is · account bij afrekenen
+
+Het prototype met automatische herkenning van het e-mailadres is goedgekeurd. Voer deze functie pas uit als de rest van de website af is. Gebruik tot die tijd uitsluitend het lokale prototype met fictieve gegevens. Er is geen klant- of ordermigratie gestart.
+
+1. **Eén scherm.** Laat de checkout op desktop en mobiel in het Nederlands en Engels automatisch reageren zodra het e-mailadres compleet is. Houd het veld op zijn plaats, zonder klantkeuzeknoppen, bevestigingsmail als tussenstap, pop-up of herladen. Verwerk alleen de laatste controle. Wis bij een ander adres direct de vorige klantcontext, inclusief puntenkorting. Behoud winkelwagen en geldige kortingscode.
+2. **Bekend adres.** Toon direct het wachtwoordveld, met klein “Wachtwoord vergeten?” eronder. Bied inloggen en verdergaan als gast aan. Toon bewaard adres, bestellingen en puntensaldo pas na geslaagde authenticatie. Controleer de koppeling met het juiste lidnummer en het saldo op de server vóór verzilvering. Laat bij uitloggen geen klantgegevens of puntenkorting achter. Behoud de bestaande controles voor RewardsWP en AffiliateWP.
+3. **Nieuw adres.** Toon het bezorgformulier. Plaats pas na de adresgegevens een standaard uitgevinkt vakje “Ik wil een FinalVit-account” met de tekst “Bekijk je bestellingen, volg je pakket en spaar punten voor korting.” Alleen na aanvinken verschijnen “Kies een wachtwoord” en de uitleg dat de klant het account altijd zelf kan verwijderen via Mijn FinalVit. Zonder vinkje gaat de klant rechtstreeks als gast verder. De bestelgegevens staan dan in de e-mail.
+4. **Vóór ingebruikname.** Beoordeel het risico dat het wachtwoordveld verraadt of een e-mailadres bekend is. Toets bescherming tegen geautomatiseerd opvragen, herstel, aanmelding, uitloggen, accountverwijdering en behoud van het winkelmandje in beide talen. Controleer ook een snelle adreswissel, een trage reactie en een storing. De demonstratie bewijst geen identiteit.
+
+### Pas na de accountfunctie · adrescontrole in heel Europa en Israël
+
+FinalVit levert in heel Europa, ook buiten de EU, en in Israël. Neem het VK en Israël expliciet mee in de vergelijking met de nieuwe winkel. Controleer per land de verzendzone, het tarief, de beschikbare vervoerder en de weergave op het verzendlabel. Het gekozen bezorgland bepaalt de velden en postcoderegels, onafhankelijk van de taal. Leg per land vast welke controle beschikbaar is en of dat land voor dit kanaal is vrijgegeven. Deze planning verandert geen leverlanden, btw of tarieven.
+
+- Controleer de schrijfwijze lokaal volgens de [landelijke adresregels van de Wereldpostunie](https://www.upu.int/en/Postal-Solutions/Programmes-Services/Addressing-Solutions). Ondersteun onder meer toevoegingen, busnummers, letters, accenten en afwijkende postcodeformaten. Onderscheid suggesties, adresvalidatie en bezorgbaarheid.
+- Onderzoek voor Nederland de [gratis BAG API van het Kadaster](https://www.kadaster.nl/zakelijk/producten/adressen-en-gebouwen/bag-api-individuele-bevragingen) voor postcode, huisnummer en toevoeging. Vul straat en woonplaats alleen in bij een eenduidig resultaat.
+- Ondersteun voor Israël (IL) de [zevencijferige postcode](https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/isrEn.pdf) met behoud van voorloopnullen. Test huisnummer, appartement en adresregels in Hebreeuws en Latijns schrift. Controleer ook de leesrichting en de eisen van de vervoerder.
+- Vergelijk per ander land lokale bronnen en internationale diensten op dekking, kwaliteit, responstijd, kosten en gegevensgebruik. In beide gepubliceerde FunnelKit-kassa’s staat de optie [Google-adresaanvulling](https://funnelkit.com/docs/checkout-pages/optimizations/how-to-enable-google-address-autocomplete/) aan. Werkende suggesties zijn niet bevestigd. Beoordeel [adresvalidatie per land](https://developers.google.com/maps/documentation/address-validation/coverage) apart. Israël staat niet op die dekkingslijst. Er is nog geen leverancier gekozen.
+- Houd handmatige invoer en correctie mogelijk. Laat een storing of een ontbrekende suggestie de checkout niet blokkeren. Behoud de verzendregels van Holomed. Test per land met fictieve adressen en verstuur geen e-mailadres of bestelgegevens naar een adresdienst.
 
 ## 2 januari 2027 · FinalVit 6.3.2
 
