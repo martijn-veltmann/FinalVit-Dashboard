@@ -25,7 +25,11 @@ const origin='https://new.finalvit.com'
  const l=s=>p.locator('#fv64 '+s).first(),btn=a=>l('[data-a='+a+']:visible').click(),wait=s=>l(s).waitFor(),mail=v=>l('#fv-email65').fill(v+'@example.invalid')
  try{
  await p.goto(origin+(lang==='nl'?'/nl/afrekenen/':'/checkout/')+'?cart=%7B%2211838%22%3A2%7D',{waitUntil:'domcontentloaded'})
- await wait('#addressForm');await mail('robin');await wait('#demoPass65');await btn('login65');await wait('.member65')
+ await wait('#addressForm');await mail('robin');await wait('#demoPass65')
+ assert.equal(await p.locator('#fv64 [data-a=guest65],#fv64 .guest651,#fv64 [data-a=forward]:visible').count(),0)
+ await p.evaluate(()=>document.fonts.ready);await p.mouse.move(0,0);await p.waitForTimeout(210)
+ await p.screenshot({path:'online-'+(process.env.FV_ENGINE||'chromium')+'-'+lang+'-login.png'})
+ await btn('login65');await wait('.member65')
  await wait('.delivery');await btn('leave65');await l('#address65').waitFor({state:'hidden'})
  await mail('sam');await wait('#address65')
  {
@@ -38,6 +42,8 @@ const origin='https://new.finalvit.com'
   await l('[name=ship-zip]').blur()
   await l('[name=ship-zip]').evaluate(n=>n.scrollIntoView({block:'start'}));await p.evaluate(()=>window.scrollBy(0,-48))
   await p.screenshot({path:'online-'+(process.env.FV_ENGINE||'chromium')+'-'+lang+'-address.png'})
+  const a=await l('.account651').boundingBox(),g=await l('.guest651').boundingBox()
+  assert(a&&g&&a.y===g.y&&a.height===g.height&&Math.abs(a.x+a.width-g.x)<1)
   await l('.guest651').evaluate(n=>n.scrollIntoView({block:'center'}));await p.screenshot({path:'online-'+(process.env.FV_ENGINE||'chromium')+'-'+lang+'-choice.png'})
  }
  await btn('sample');await wait('#join65');await wait('.delivery');await wait('[name=ship-city][data-verified]')

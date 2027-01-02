@@ -87,6 +87,7 @@ function mount(io){
    if(s.stage===1){
     if(account65.working)return
     if(account65.phase==='known'){accountAction65('login65');return}
+    if(account65.phase==='unavailable'){$('[data-a=retry65]')?.focus();return}
     if(!active65()){
       const input=$('#fv-email65')
       if(input){input.focus();message65('#error65',account65.phase==='checking'?t('Even geduld…','One moment…'):t('Controleer je e-mailadres.','Check your email address.'))}
@@ -101,14 +102,17 @@ function mount(io){
     if(await quoteNow()&&id===revision&&s.stage===1&&validate()&&canAdvance65(calculate())){
       // Only the two fixtures can start a sample session. Other entries stay in this page.
       if(account65.choice==='account'&&mayJoin65()&&who65()&&!(await auth65('join')))return
+      if(!(await confirmGuest652()))return
       if(id===revision&&s.stage===1&&canAdvance65(calculate()))go(2)
     }
     else if(fail)$('#formError')?.scrollIntoView({block:'center'})
     return
    }
-   if(!io.testing||!rated||s.stage!==2||needChoice65())return
+   if(!io.testing||!rated||s.stage!==2||!active65()||needChoice65())return
    inFlight=true;host.inert=true
-   try{await io.place(rated,{...s.ship},s.method,s.consent)}
+   try{
+    if(await confirmGuest652()&&s.stage===2&&rated)await io.place(rated,{...s.ship},s.method,s.consent)
+   }
    catch(e){if(host.isConnected){message(e.message||t('Controleer je bestelling bij Bestellingen.','Check your order under Orders.'))}}
    finally{host.inert=false;inFlight=false}
  }

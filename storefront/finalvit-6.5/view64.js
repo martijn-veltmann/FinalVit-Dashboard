@@ -158,7 +158,7 @@ function paymentPage(q){
  </section>`
 }
 function foot(){
- return `<footer><div class="hills"></div><div class="footarea"><div class="wrap"><div>FinalVit <small>· 6.5.1</small></div><div>${btn('help',t('Hulp bij bestellen','Help with ordering'))}${io.checkout&&io.testing?btn('orders',t('Bestellingen','Orders'))+btn('logout',t('Uitloggen','Sign out')):''}${btn('support',t('Klantenservice','Customer service'))}</div></div></div></footer>`
+ return `<footer><div class="hills"></div><div class="footarea"><div class="wrap"><div>FinalVit <small>· 6.5.2</small></div><div>${btn('help',t('Hulp bij bestellen','Help with ordering'))}${io.checkout&&io.testing?btn('orders',t('Bestellingen','Orders'))+btn('logout',t('Uitloggen','Sign out')):''}${btn('support',t('Klantenservice','Customer service'))}</div></div></div></footer>`
 }
 function paint(){
  if(mini)return

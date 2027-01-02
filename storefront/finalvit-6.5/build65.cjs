@@ -21,7 +21,7 @@ const comp=read('module.js').replace('__CAT__',()=>JSON.stringify(cat)).replace(
  .replaceAll('@@pay','/assets/635ba767276ae500c1-payment-icons-finalvit.webp')
  .replace('function attach(){','s.refreshOffer=()=>{invalidate();go(1)}\n function attach(){')
 assert(!/1250|robin@example\.invalid.*points|FINALVIT5|testPayout|data-a="redeem"|Voorbeeldsaldo/.test(combined))
-const layout=prev('layout.js').replaceAll('FinalVit · 6.3.2','FinalVit · 6.5.1')+'\n'+comp+'\n'+read('cms64.js')
+const layout=prev('layout.js').replaceAll('FinalVit · 6.3.2','FinalVit · 6.5.2')+'\n'+comp+'\n'+read('cms64.js')
 write('layout.js',layout)
 write('layout.css',prev('layout.css')+'\n'+read('scoped64.css')+'\n'+read('extra64.css')+'\n'+read('flow65.css')+'\n'+read('choice651.css')+'\n'+read('lookup651.css'))
 let store=prev('winkel/shop.js')

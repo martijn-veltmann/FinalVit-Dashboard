@@ -88,13 +88,11 @@ function sample(){
  s.contact={email:'sam@example.invalid',tel:''}
  account65.key='sam';account65.phase='checking'
  const n=account65.serial
- request65('recognise','sam').then(result=>{
+ status652('sam').then(phase=>{
   if(account65.serial!==n||!host.isConnected)return
-  account65.phase=result.known?'known':'new'
-  if(result.known){s.ship={};s.bill=false;s.invoice={};invalidate();paint()}
-  else{sync65();refreshPrices();if(c==='NL'&&$('#address65'))lookup65('ship','sample')}
- }).catch(()=>{
-  if(account65.serial===n&&host.isConnected){account65.phase='manual';sync65();refreshPrices()}
+  if(phase!=='new'){block652(phase);return}
+  account65.phase='new';sync65();refreshPrices()
+  if(c==='NL'&&$('#address65'))lookup65('ship','sample')
  })
  if(s.bill)s.invoice={...s.ship}
  invalidate();paint()

@@ -38,7 +38,7 @@ const origin='https://new.finalvit.com'
     return {lang:document.documentElement.lang,release:document.querySelector('.fv60-release')?.innerText,bg:s(paper).backgroundColor,ok,count:all.length,fit:document.documentElement.scrollWidth<=innerWidth+2}
    },selector)
    console.log(width,url,JSON.stringify(info))
-   assert(info.lang.startsWith(lang)&&info.release.includes('6.5.1')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
+   assert(info.lang.startsWith(lang)&&info.release.includes('6.5.2')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
    if(url===brand){
     assert.equal(info.count,13)
     await p.locator('.pc-action[data-key="11838"]').first().click()

@@ -4,7 +4,7 @@ const account65={phase:'empty',key:'',profile:null,serial:0,timer:null,choice:''
 const who65=()=>({ 'robin@example.invalid':'robin','sam@example.invalid':'sam' })[s.contact.email?.trim().toLowerCase()]||''
 const q65=group=>name=>$('[name="'+group+'-'+name+'"]')
 const message65=(selector,text)=>{const node=$(selector);if(node)node.textContent=text}
-const active65=()=>['guest','new','member','manual'].includes(account65.phase)
+const active65=()=>account65.phase==='new'||(account65.phase==='member'&&!!account65.profile&&account65.profile.sample===who65())
 const mayJoin65=()=>account65.phase==='new'
 const ready65=()=>active65()&&addressReady(s.ship)&&s.ship.first?.trim()&&s.ship.last?.trim()&&(!s.bill||(s.invoice.first?.trim()&&s.invoice.last?.trim()&&s.invoice.country&&s.invoice.city?.trim()&&s.invoice.number?.trim()&&s.invoice.street?.trim()&&zipValid(s.invoice)))
 const pass65=joining=>`<div class="pw65"><label class="field"><span>${joining?t('Wachtwoord voor je account','Account password'):t('Wachtwoord','Password')}</span>
@@ -39,8 +39,9 @@ function sync65(){
  $('#state65').innerHTML=known?`<div class="return65">${pass65(false)}
  ${btn('forgot65',t('Wachtwoord vergeten?','Forgot your password?'),'lineLink lost65','','','aria-expanded="false" aria-controls="reset65"')}
  <p id="reset65" hidden>${t('Het voorbeeldwachtwoord is al ingevuld. Er wordt geen herstelmail verstuurd.','The sample password is already filled in. No recovery email will be sent.')}</p>
- <div class="choices65">${btn('login65',t('Inloggen','Sign in')+ic('arrow',18),'primary')}${btn('guest65',t('Verder als gast','Continue as guest'),'lineLink')}</div></div>`:
- a.phase==='member'?member65():a.phase==='guest'?btn('back65',t('Toch inloggen','Sign in instead'),'lineLink'):''
+ <div class="choices65">${btn('login65',t('Inloggen','Sign in')+ic('arrow',18),'primary')}</div></div>`:
+ a.phase==='member'?member65():a.phase==='unavailable'?`<div class="retry65"><p role="alert">${t('We kunnen je e-mailadres nu niet controleren.','We can’t check your email address right now.')}</p>${btn('retry65',t('Opnieuw proberen','Try again'),'lineLink')}</div>`:''
+ host.classList.toggle('signIn652',known||a.phase==='unavailable')
  $('#address65').hidden=!active65()
  $('#address65').disabled=!active65()
  const reward=$('.savings .reward small')
@@ -57,6 +58,7 @@ function syncInvite65(){
  const a=account65
  if(!el.childElementCount)el.innerHTML=`<fieldset class="orderChoice65">
  <legend>${t('Hoe wil je bestellen?','How would you like to check out?')}</legend>
+ <div class="segments652">
  <label class="choice651 account651">
   <input type="radio" name="orderMode65" id="join65" value="account" required autocomplete="off" aria-controls="joinPw65" aria-labelledby="createTitle65" aria-describedby="perks65">
   <span><b id="createTitle65">${t('Ik wil een account','Create an account')}</b>
@@ -65,12 +67,52 @@ function syncInvite65(){
  <label class="choice651 guest651">
   <input type="radio" name="orderMode65" id="guestOrder65" value="guest" required autocomplete="off" aria-labelledby="guestTitle65" aria-describedby="guestNote65">
   <span><b id="guestTitle65">${t('Ik bestel als gast','Check out as a guest')}</b>
-  <small id="guestNote65">${t('Je ontvangt je bestelgegevens per e-mail. Je spaart geen punten.','You’ll get your order details by email. You won’t earn points.')}</small></span>${ic('mail651',22)}
+  <small id="guestNote65">${t('Je krijgt je bestelgegevens per e-mail en spaart geen punten.','Get your order details by email without earning points.')}</small></span>${ic('mail651',22)}
  </label>
- </fieldset><div id="joinPw65" hidden>${pass65(true)}<small>${ic('shield',16)}${t('Je kunt je account altijd zelf verwijderen via Mijn FinalVit.','You can delete your account at any time in My FinalVit.')}</small></div>`
+ </div></fieldset><div id="joinPw65" hidden>${pass65(true)}<small>${ic('shield',16)}${t('Je kunt je account altijd zelf verwijderen via Mijn FinalVit.','You can delete your account at any time in My FinalVit.')}</small></div>`
  $('#join65').checked=a.choice==='account'
  $('#guestOrder65').checked=a.choice==='guest'
  $('#joinPw65').hidden=a.choice!=='account'
+}
+// A failed account check never implies a new customer.
+async function status652(key){
+ if(!key)return 'new'
+ try{
+  const result=await request65('recognise',key)
+  if(result?.known===true)return 'known'
+  if(result?.known===false)return 'new'
+ }catch{}
+ return 'unavailable'
+}
+function block652(phase){
+ const key=who65()
+ clear65()
+ account65.key=key;account65.phase=phase
+ s.stage=1
+ paint()
+}
+// A different tab may have registered the same sample since the address step.
+async function confirmGuest652(){
+ const a=account65
+ if(!active65())return false
+ if(a.phase==='member'||a.choice!=='guest')return true
+ if(!who65())return true
+ if(a.key!==who65()||a.working)return false
+ const serial=++a.serial
+ a.working=true
+ if($('#invite65'))$('#invite65').inert=true
+ refreshPrices()
+ const phase=await status652(a.key)
+ if(!host.isConnected||serial!==a.serial)return false
+ a.working=false
+ if(phase!=='new'){
+  block652(phase)
+  $('#fv-email65')?.scrollIntoView({block:'center'})
+  return false
+ }
+ if($('#invite65'))$('#invite65').inert=false
+ refreshPrices()
+ return a.phase==='new'&&a.choice==='guest'
 }
 async function request65(act,sample){
  const control=new AbortController(),timeout=setTimeout(()=>control.abort(),4200)
@@ -100,14 +142,9 @@ function recognise65(){
  if(!el.value.trim()||!el.checkValidity()||!/^.+@[^@.]+\..+/.test(el.value.trim())){sync65();return}
  a.phase='checking';a.key=key;sync65()
  a.timer=setTimeout(async()=>{
-  let next='new',problem=false
-  if(key){
-    try{const r=await request65('recognise',key);if(typeof r.known!=='boolean')throw Error();next=r.known?'known':'new'}
-    catch{problem=true}
-  }
+  const next=await status652(key)
   if(serial!==a.serial||!host.isConnected||key!==who65())return
   a.phase=next;sync65();refreshPrices()
-  if(problem)message65('#error65',t('Inloggen lukt nu niet. Je kunt verder als gast.','Sign-in is unavailable. You can continue as a guest.'))
  },330)
 }
 async function auth65(act){
@@ -136,7 +173,7 @@ async function auth65(act){
   sync65();refreshPrices()
   return true
  }catch{
-  if(serial===a.serial)message65('#error65',t('Dat lukte niet. Probeer opnieuw of ga verder als gast.','Please try again or continue as a guest.'))
+  if(serial===a.serial)message65('#error65',t('Dat lukte niet. Probeer het opnieuw.','That didn’t work. Please try again.'))
   return false
  }finally{
   if(serial===a.serial){
@@ -151,8 +188,7 @@ function accountAction65(key,el){
  if(a.working)return
  switch(key){
   case 'login65':if(a.phase==='known')void auth65('signIn');break
-  case 'guest65':a.phase='guest';sync65();refreshPrices();break
-  case 'back65':clear65();a.phase='known';a.key=who65();$('#address65').innerHTML=delivery65(calculate());sync65();refreshPrices();break
+  case 'retry65':if(a.phase==='unavailable'){recognise65();refreshPrices()}break
   case 'forgot65':$('#reset65').hidden=!$('#reset65').hidden;el.setAttribute('aria-expanded',String(!$('#reset65').hidden));break
   case 'eye65':{const pass=el.parentElement.querySelector('input');pass.type=pass.type==='password'?'text':'password';el.setAttribute('aria-pressed',String(pass.type==='text'));break}
   case 'leave65':void auth65('leave');break

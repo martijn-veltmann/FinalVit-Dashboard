@@ -4,7 +4,7 @@ const mobile=process.env.FV_ENGINE==='webkit',width=mobile?390:1370
  const {p,open,failures,close}=await setup({width,height:mobile?864:1010,initialRole:'guest'})
  p.setDefaultTimeout(5200)
  const l=sel=>p.locator('#fv64 '+sel).first(),field=(k,g='ship')=>l('[name="'+g+'-'+k+'"]'),click=sel=>l(sel).click(),btn=key=>click('[data-a='+key+']:visible')
- const snap=async (k)=>{await p.mouse.move(0,0);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(215);await p.screenshot({path:'proof651-'+width+'-'+k+'.png'})}
+ const snap=async (k)=>{await p.mouse.move(0,0);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(215);await p.screenshot({path:'proof652-'+width+'-'+k+'.png'})}
  const cta=l('[data-a=forward]:visible'),ticks=async n=>assert.equal(await p.locator('#fv64 .addressTick651:visible').count(),n)
  let calls=0
  await p.route('**/adres65.php',async r=>{
@@ -30,6 +30,13 @@ const mobile=process.env.FV_ENGINE==='webkit',width=mobile?390:1370
  await field('zip').evaluate(n=>n.scrollIntoView({block:'start'}));await p.evaluate(()=>window.scrollBy(0,-45))
  await snap('address')
  await l('.guest651').evaluate(n=>n.scrollIntoView({block:'center'}));await snap('choice')
+ for(const w of [320,360,375,390,430,480,560,680,768,860,861,980,1100,1440,1920]){
+  await p.setViewportSize({width:w,height:870})
+  const a=await l('.account651').boundingBox(),g=await l('.guest651').boundingBox()
+  assert(a&&g&&Math.abs(a.x+a.width-g.x)<1&&a.y===g.y&&a.height===g.height,w+' connected options')
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.choice651,.choice651 b,.choice651 small')].every(x=>x.scrollWidth<=x.clientWidth+1)),w+' overflow')
+ }
+ await p.setViewportSize({width,height:mobile?864:1010})
  await click('.account651');await l('#demoPass65').waitFor();assert(await cta.isEnabled());await snap('join')
  await click('.guest651');assert(await cta.isEnabled());assert(!await l('#demoPass65').isVisible())
  await click('[data-check=bill]');assert(await cta.isDisabled())

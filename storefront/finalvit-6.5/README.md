@@ -1,16 +1,16 @@
-# FinalVit 6.5.1 · Afrekenen en vergelijking met de bestaande winkel
+# FinalVit 6.5.2 · Afrekenen en vergelijking met de bestaande winkel
 
 Op 2 januari 2027 op new.finalvit.com geplaatst. [Nederlands](https://new.finalvit.com/nl/afrekenen/?cart=%7B%2211838%22%3A2%7D) · [English](https://new.finalvit.com/checkout/?cart=%7B%2211838%22%3A2%7D). Deze links openen de kassa met twee stuks van een voorbeeldartikel. De bestaande winkel, mijn.finalvit.com, productieaccounts, betalingen en metingen bleven ongemoeid.
 
-## 6.5.1 · keuze vóór betaling
+## 6.5.2 · keuze vóór betaling
 
-Bij een nieuw e-mailadres verschijnen na de adresgegevens twee keuzerondjes. De groene optie ‘Ik wil een account’ licht bestelhistorie, pakkettracking en punten toe. De grijze optie ‘Ik bestel als gast’ verwijst naar de bevestiging per e-mail. Er staat geen keuze vooraf aan. De knop ‘Naar betalen’ wacht op de keuze, de vereiste adresgegevens en een geldige prijsberekening. Ook de formulieractie via Enter controleert de keuze. Een aanmelding of eerdere bewuste gastkeuze bij een herkend adres hoeft niet opnieuw bevestigd te worden.
+Bij een nieuw e-mailadres verschijnen na de adresgegevens twee aaneengesloten horizontale opties. De groene optie ‘Ik wil een account’ licht bestelhistorie, pakkettracking en punten toe. De grijze optie ‘Ik bestel als gast’ verwijst naar de bevestiging per e-mail. Er staat geen keuze vooraf aan. De knop ‘Naar betalen’ wacht op de keuze, de vereiste adresgegevens en een geldige prijsberekening. Ook de formulieractie via Enter controleert de keuze. Bij herkende voorbeeldaccounts is inloggen verplicht. Als de controle mislukt, blokkeert de kassa en kan de gebruiker de controle opnieuw proberen. Een gastkeuze voor het tijdelijke voorbeeldaccount wordt opnieuw gecontroleerd voor de betaalstap en vóór een besloten proeforder.
 
 Voor Nederlandse adressen start de aanvulling automatisch. Alleen postcode en huisnummer gaan via de bestaande server naar PDOK. De toevoeging wordt lokaal verwerkt. De vier groene vinkjes verschijnen alleen bij één overeenkomst en verdwijnen na een handmatige aanpassing. Wijzigingen en trage antwoorden zijn getest voor zowel bezorg- als factuuradres. In WebKit houdt de aanvraag de vereiste oorsprong van de winkel en stuurt hij geen URL-pad of cookies mee. Het voorbeeld voor Sam gebruikt het openbare adres van het Amsterdamse stadhuis (1011 PN, 1).
 
 ## Probeer met fictieve gegevens
 
-- Bij `robin@example.invalid` verschijnt het vooraf ingevulde voorbeeldwachtwoord. Test aanmelden, afmelden en doorgaan als gast. Wachtwoord vergeten toont uitleg en verstuurt geen mail.
+- Bij `robin@example.invalid` verschijnt het vooraf ingevulde voorbeeldwachtwoord. Test aanmelden en afmelden. Een gastbestelling is voor een herkend e-mailadres uitgesloten. Wachtwoord vergeten toont uitleg en verstuurt geen mail.
 - Gebruik ‘Vul voorbeeld in’ voor `sam@example.invalid`. Kies na de adresgegevens voor een account of een gastbestelling. Probeer ook wisselen en een leeg keuzepaar. Een voorbeeldregistratie kan vanuit de kassa worden verwijderd. Alleen Sam en Robin kennen een tijdelijke sessie van maximaal 30 minuten. Bij andere adressen blijft de keuze een lokale weergave, zonder registratie. Aanmelden geeft geen klant- of beheerdersrechten en geen verzilverbaar saldo.
 - De postcodevorm wordt lokaal gecontroleerd in 61 landen en gebieden. In Nederland zoekt de kassa automatisch straat en woonplaats op. De toevoeging wordt lokaal verwerkt. Handmatige correctie blijft beschikbaar. Dit bevestigt geen bezorgbaarheid.
 - De openbare kassa stopt vóór betaling. Bestaande private proefkoppelingen blijven apart. Ga pas over op echte accounts na veilige authenticatie, bescherming tegen het achterhalen van bestaande adressen, saldocontrole en migratietests.
@@ -28,9 +28,9 @@ Voor Nederlandse adressen start de aanvulling automatisch. Alleen postcode en hu
 
 ## Bouw en controle
 
-Deze bronmap bevat de wijzigingen ten opzichte van [6.4](../finalvit-6.4/) en de voor de opbouw gebruikte modules. Gebruik een lokale 6.5-werkkopie als basis met de oorspronkelijke 6.3.2-bestanden onder FV632. De testinventaris en de vertrouwelijke serverconfiguratie blijven buiten Git. De tests gebruiken dezelfde lokale PHP-WASM- en Playwright-omgeving als 6.4.
+Deze bronmap bevat de wijzigingen ten opzichte van [6.4](../finalvit-6.4/) en de voor de opbouw gebruikte modules. Gebruik een lokale 6.5.1-werkkopie als basis met de oorspronkelijke 6.3.2-bestanden onder FV632. De testinventaris en de vertrouwelijke serverconfiguratie blijven buiten Git. De tests gebruiken dezelfde lokale PHP-WASM- en Playwright-omgeving als 6.4.
 
-1. Bouw in de lokale werkkopie met `FV632=/pad/naar/6.3.2/web/v6-0 node build65.cjs`. De map web/v6-0 bevat ook de twee nieuwe PHP-bestanden. Vergelijk met release.json. De update van 6.5 naar 6.5.1 bevat alleen layout.js en layout.css. De twee winkelmodules onder winkel/ bleven gelijk.
-2. Voer lokaal met Node de scripts in qa uit voor check-address65, check-adres65, identity65, offers64, flow65, choice651, check64, extended64 en routes65. De lokale fixtures gebruiken de afzonderlijke testbronnen fase60 en navport60. De kassa, beide klantkeuzes, kortingscodes, postcodes, uitval, schermbreedtes en 574 routes zijn gecontroleerd.
+1. Bouw in de lokale werkkopie met `FV632=/pad/naar/6.3.2/web/v6-0 node build65.cjs`. De map web/v6-0 bevat ook de twee nieuwe PHP-bestanden. Vergelijk met release.json. De update van 6.5.1 naar 6.5.2 bevat alleen layout.js en layout.css. De twee winkelmodules onder winkel/ bleven gelijk.
+2. Voer lokaal met Node de scripts in qa uit voor check-address65, check-adres65, identity65, offers64, flow65, choice651, required652, check64, extended64 en routes65. De lokale fixtures gebruiken de afzonderlijke testbronnen fase60 en navport60. De kassa, beide klantkeuzes, kortingscodes, postcodes, uitval, schermbreedtes en 574 routes zijn gecontroleerd.
 3. De aparte online controles public65.cjs en online65.cjs gebruiken uitsluitend de proefwinkel met voorbeeldgegevens. Controleer ook de uitvoer voor de openbare adresproef 1011 PN / 1. Deze gaf Amstel in Amsterdam. De accountproef is in beide talen geslaagd.
-4. Voor herstel de twee 6.5-bestanden uit het lokale herstelpakket terugzetten. Vergelijk de oude bestandscontrolesommen. Houd de echte winkel buiten de procedure.
+4. Voor herstel de twee 6.5.1-bestanden uit het lokale herstelpakket terugzetten. Vergelijk de oude bestandscontrolesommen. Houd de echte winkel buiten de procedure.

@@ -24,7 +24,7 @@ const apple=process.env.FV_ENGINE==='webkit'
  stage='login';await email('robin@example.invalid');await wait('#demoPass65')
  assert.equal(start.y,(await l('#fv-email65').boundingBox()).y)
  await fit();await check('#address65');await snap('login');await btn('forgot65');await wait('#reset65');await btn('eye65')
- await btn('guest65');await wait('#address65');await check('#join65');await btn('back65');await btn('login65')
+ await check('[data-a=guest65]');await check('.guest651');await check('[data-a=forward]');await btn('login65')
  await wait('.member65');await wait('.delivery');assert.equal(await field('city').inputValue(),'Utrecht')
  await click('.member65 summary');assert((await l('.member65').innerText()).includes('1.250'));await snap('member')
  await btn('leave65');await l('#address65').waitFor({state:'hidden'});await check('#address65');await check('.member65')

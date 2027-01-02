@@ -1,10 +1,10 @@
 {
   "old": {
-    "v6-0/layout.css": "34cd0351a60673b8b380038cf7485b9f15eb107ac70e0ba3bdc9c7de98a9edf6",
-    "v6-0/layout.js": "36802271744df46b1abbf4859f6d97c5b6b3f012ad52c8bc80d7256b34752b34"
-  },
-  "current": {
     "v6-0/layout.css": "d9b6c7a5889688f787e7a7c7faf41a2359600b602fe14b5763dad2c88d91fa5a",
     "v6-0/layout.js": "0906cfe24c213e7d11327fab43664472ac98475c7df4aa1cee38be627efb8f52"
+  },
+  "current": {
+    "v6-0/layout.css": "74dcc6d1688e61bd8f532671350dcab785f4e9734c9b873083ac34d313afd42e",
+    "v6-0/layout.js": "2f7b4586030d9dee64401aa8bcbb833156d9736f8d0be37bd741cc1b8ab569a9"
   }
 }
