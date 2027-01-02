@@ -1,5 +1,59 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
+## 2 januari 2027 · FinalVit en Holomed · klantmigratie, Mijn account en Mollie TEST
+
+**Voorstel voor #70, ter beoordeling.** De volgende stap is uitsluitend de inventarisatie met klikbare prototypes. De opdracht geeft nu geen startsein om gegevens te kopiëren, systemen op te schonen, de testwinkel om te zetten of live te gaan. De bestaande winkel blijft de bron tot het afgesproken overstapmoment.
+
+**Uitgangspunt.** De [orderlijst](https://github.com/martijn-veltmann/FinalVit-Dashboard/blob/d1950f98fb2e0cecce10dcfb230b25a4bee1273b/index.html#L639-L708) en de [orderbron](https://github.com/martijn-veltmann/FinalVit-Dashboard/blob/d1950f98fb2e0cecce10dcfb230b25a4bee1273b/orders.php#L49-L63) zijn bruikbaar. De gedeeltelijke historie volstaat niet als volledige export. Controleer het [klantenscherm](https://github.com/martijn-veltmann/FinalVit-Dashboard/blob/d1950f98fb2e0cecce10dcfb230b25a4bee1273b/index.html#L770) en de daadwerkelijk geplaatste portaalversie naast de broncode. De [openbare 6.5.4-kassa](../storefront/finalvit-6.5/README.md) heeft een bevestiging in de browser. De besloten betaalproef en rekenvoorbeelden zijn nog geen geïntegreerde bestellingen, klanten, puntensaldi of partneruitbetalingen.
+
+### 1. Eerst de inventarisatie en de klikbare prototypes
+
+- Controleer de huidige menu’s, rollen en schermen op mijn.finalvit.com. Behoud de bruikbare bediening van Business → Klanten en Bestellingen. Koppel de schermen aan organisatie Holomed en kanaal FinalVit. Houd test en productie ook in filters en totalen uit elkaar.
+- Breng per bron de beschikbare versies, gegevenstypen, rechten, relaties, historische perioden en exportmogelijkheden in kaart. Neem gastorders, terugbetalingen, documenten en eventuele uitbreidingen mee. Benoem ontbrekende gegevens. Gebruik hiervoor nog geen klantkopie.
+- Toon eerst een klikbaar klantdossier, zoeken op naam, e-mail en ordernummer, orderdetails met factuur en zending, een beperkt klantbeeld voor de klantenservice, puntenoverzicht en affiliateadministratie. Maak ook een prototype van Mijn account, inclusief registratie, in de eigen FinalVit-stijl. Gebruik lege of afgeschermde weergaven buiten de winkel. Geen nieuwe demorecords.
+- **Beslismoment** — Beoordeel eerst de prototypes en de ontbrekende functies. Pas na akkoord volgt de bouw. Presenteer vóór de eerste kopie wat wordt overgenomen, welke gegevens afgeschermd blijven en hoe de testomgeving wordt afgesloten.
+
+### 2. Toegang en scheiding van gegevens
+
+- Leg doel, grondslag, noodzakelijke velden, toegangsrechten, bewaartermijn en opruimdatum vast. Controleer of een herkenbare kopie per gegevenssoort nodig is. Scherm overige kenmerken af. Beoordeel de risico’s en zo nodig de noodzaak van een gegevensbeschermingseffectbeoordeling. Zie [AVG, met name artikelen 5, 6, 25, 32 en 35](https://eur-lex.europa.eu/eli/reg/2016/679/oj/nld).
+- Gebruik een aparte, versleutelde database en afgeschermde opslag onder Holomed voor de historische kopie. Bewaar nieuwe testmutaties afzonderlijk. Geen gegevensbestanden, toegangssleutels of persoonsgegevens in de openbare webmap, GitHub, rapporten of technische logs. Maak een herstelkopie en test het herstel.
+- Laat alleen bevoegde medewerkers de eigen beheeromgeving gebruiken. Beperk meekijken tot het gekozen klantdossier, met reden, duur, zichtbare aanduiding en registratie van de inzage. Geen wachtwoord, sessieovername, wijziging of bestelling namens de klant. Beperk gevoelige gegevens tot de noodzakelijke rol.
+- De openbare winkel geeft geen toegang tot de gekopieerde accounts of herkenning van bestaande adressen. Beperk de gekoppelde testomgeving aan de serverkant tot één vooraf aangewezen, geverifieerd testaccount. Een ingetikt e-mailadres volstaat niet. Test registratie als afzonderlijke route zonder een tweede klant te maken.
+- Verwijder na inventarisatie uit de actieve winkel, kassa, Mijn account en het beheer alle voorbeelden in beide talen. Dit omvat ‘Vul voorbeeld in’ / ‘Fill example’, vooraf ingevulde voorbeeldgegevens en wachtwoorden, fictieve accounts, demobestellingen, vaste proefcodes en proefpunten, fictieve orderhistorie, instructies om voorbeelden te gebruiken, simulatiemeldingen en alle knoppen om een betaling te laten slagen of mislukken. Ruim ook de bijbehorende voorbeeldlogica, oude proefsessies en lokale bevestigingen op. Controleer op mobiel en desktop met een nieuwe en een eerder gebruikte browser. Behoud gewone adresaanvulling, echte kortingscodes, inloggen, verdiende punten, de accountkeuze voor nieuwe klanten en de normale bevestigingspagina. Toon de teststatus afzonderlijk in het beheer. Behoud historische bronorders, ook oudere tests van de eigenaar, met een gecontroleerde markering. Baseer verwijdering nooit alleen op het e-mailadres.
+- **Voorwaarde voor import** — Test ongeoorloofde toegang, bescherming van downloads en caches, de scheiding van andere kanalen en het blokkeren van echte mail, WebwinkelKeur, labels, voorraadboekingen, boekhouding, uitbetalingen, advertenties en productiemetingen. Controleer ook oude testadressen en directe API-aanroepen.
+
+### 3. Herhaalbare migratie naar de eigen Holomed-omgeving
+
+Lees de huidige winkel uitsluitend uit. Registreer per bron een peilmoment en een uniek bronnummer per gegevenstype en kanaal. Koppel op betrouwbare sleutels. Voeg accounts of gastorders met hetzelfde e-mailadres niet blind samen. Zet onzekere koppelingen apart voor beoordeling.
+
+| Bron | Overnemen en vergelijken |
+| --- | --- |
+| Klanten en gasten | Klantnummers, toegestane contactgegevens, adressen, taal, registratiedatum, toestemmingen en intrekkingen. Controleer het aangewezen account en de bijbehorende historische orders afzonderlijk. Geen wachtwoordkopieën, sessies of betaalgegevens waarmee iemand kan afrekenen. |
+| WooCommerce | Bestelnummers, datums, orderregels, varianten, statussen, valuta, btw, verzending, kortingen, betalingen, retouren, terugbetalingen, factuurreferenties, documenten en zendingen voor zover aanwezig. Behoud de oorspronkelijke orderbedragen. |
+| AffiliateWP | Partners, relaties met gebruikers, links, codes, relevante bezoeken en verwijzingen, tarieven, uitzonderingen, commissies per status en uitbetalingshistorie. Voorkom opnieuw uitbetalen van eerder verwerkte commissies. |
+| RewardsWP | Leden, uitnodigingen, verwijzingen, toegekende beloningen, vouchers, openstaande rechten, bestedingen en verval. Controleer welke toepassing punten beheert. Neem het complete mutatieverloop en saldo uit de werkelijke bron over. Bereken oude rechten niet opnieuw met de regels van vandaag. |
+
+**Controleverslag** — Vergelijk alle tellingen, oorspronkelijke bedragen per valuta, btw, retouren, open en betaalde commissies en saldi per klant en partner. Controleer de oudste en nieuwste orders, gastorders, afwijkingen, ontbrekende koppelingen en documenten. Herhaal dezelfde import zonder nieuwe records of dubbele mutaties. Houd herkenbare persoonsgegevens buiten het gedeelde controleverslag. Verklaar en herstel verschillen vóór vrijgave voor de praktijkproef.
+
+### 4. Mijn account en de klantenservice
+
+- Gebruik de bestaande navigatie, kleuren, lettertypen, knoppen en rustige formulieranimaties van FinalVit op mobiel en desktop, in beide talen. Behoud de bestaande accountlinks of maak een gecontroleerde verwijzing. Zorg dat registratie, inloggen, herstellen, uitloggen en de kassa dezelfde identiteit en sessie gebruiken. Werk de veilige activering van bestaande accounts uit zonder mails naar klanten tijdens de proef.
+- Toon bestelling en bestelstatus, herbestellen, factuur, track & trace, adressen, gegevensbeheer en accountverwijdering met passende afhandeling van te behouden ordergegevens. Toon saldo, verdiende, gebruikte, gecorrigeerde en vervallende punten met datum en bijbehorende order. Alleen een ingelogde klant kan eigen punten verzilveren. Neem partnerregistratie, verwijzingen en het partneroverzicht voor bevoegde gebruikers mee.
+- **Praktijkproef** — Zoek een klant, open een oudere order en vergelijk factuur, zending en beloning met het klantbeeld. Controleer dat een andere klant niets kan zien. Zet tijdens deze proef de toegang vanuit de nieuwe applicatie tot WordPress en WooCommerce uit. De bestaande winkel blijft gewoon werken.
+
+### 5. Alle nieuwe testorders via Mollie TEST
+
+- Gebruik uitsluitend de [Mollie Test API](https://docs.mollie.com/reference/testing) via de server. Controleer profiel, testmodus, retouradres en meldingen. Blokkeer de bestelling bij ontbrekende testconfiguratie. Geen lokale succesknop of uitwijk naar live. Gebruik geen historische betaalreferenties voor een nieuwe betaling of retour.
+- Test met de geverifieerde eigenaar op desktop en mobiel in beide talen. Doorloop registratie of toegang, winkelwagen, adres, verzending, btw, code, punten, partnerverwijzing, iDEAL | Wero en andere beschikbare betaalmethoden. Gebruik een kort herkenbaar testnummer. Volg het orderverloop in Holomed en Mijn account.
+- Controleer de status bij Mollie op de server, inclusief orderkoppeling, bedrag, valuta en testmodus. Test openstaand, geslaagd, mislukt, annulering, verlopen, terugkeer vóór de melding, dubbele of late meldingen, opnieuw proberen en volledige en gedeeltelijke terugbetaling. Eén aankoop leidt tot één betaalde order. Verwerk reservering, proefvoorraad, beloning en commissie elk eenmaal en corrigeer ze bij een retour.
+- **Bewijs** — Toon dezelfde bevestiging en bedragen in winkel, account en beheer. Controleer factuur, pakbon, zending en mailvoorbeeld intern. Geen daadwerkelijke verzending, uitbetaling, productieboeking of klantbericht. Leg gebreken en wensen vast, herstel ze en herhaal de controles.
+
+### 6. Laatste synchronisatie en afzonderlijk besluit over livegang
+
+- Oefen een bijwerking vanaf het peilmoment, inclusief gewijzigde en verwijderde gegevens, retouren, statuswijzigingen, nieuwe registraties, punten, gebruikte codes en partnerbetalingen. Voorkom herintroductie van gewiste gegevens. Herhaal de controles per bron en bestudeer de openstaande betalingen en uitgestelde meldingen.
+- Bouw de definitieve omgeving op uit de gecontroleerde bronhistorie en latere wijzigingen. Sluit alle nieuwe testorders, testidentiteiten, logs, proefsaldi, testcommissies en voorraadeffecten uit. Wijzig of verwijder geen bronhistorie op basis van alleen een testadres.
+- Plan een kort overdrachtsmoment met één schrijvende winkel, laatste synchronisatie, vergelijking van totalen en een geoefend terugvalplan dat nieuw binnengekomen orders behoudt. Beslis apart over echte accounts, berichten, betalingen, meetdiensten en domeinwisseling. **Geen livegang zonder sluitend verslag en expliciet akkoord.**
+
 ## 2 januari 2027 · FinalVit 6.5.4 · proefbetaling en bevestiging
 
 [Implementatie en tests](../storefront/finalvit-6.5/) · [Nederlandse winkel](https://new.finalvit.com/nl/) · [Engelse winkel](https://new.finalvit.com/) · #70
