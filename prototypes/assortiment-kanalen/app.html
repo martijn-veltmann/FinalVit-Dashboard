@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Assortiment · Holomed · Klikbaar prototype</title>
+<style>
+@font-face{font-family:Inter;src:url(data:font/woff2;base64,##FONT##) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#101b28;--base:#1a2939;--head:#1d2e40;--hov:#21374a;--input:#132130;--line:#33475b;--text:#eff5fa;--muted:#aec1d2;--a:#79dfd4;--soft:#1d4149;--action:#73ded2;--on:#092b32;--warn:#ffd08c;--warnbg:#3c342a;--bar:#334b62;--info:#8ebdfb;--danger:#ffac9f;--shadow:0 6px 26px #0b111a21}
+:root.light{color-scheme:light;--bg:#edf3f8;--base:#fff;--head:#f7fafc;--hov:#f0f7fb;--input:#f9fbfd;--line:#d6e0ea;--text:#16283b;--muted:#52677b;--a:#00726f;--soft:#def4f0;--action:#007975;--on:#fff;--warn:#895215;--warnbg:#fff3de;--bar:#a0adbf;--info:#2966ac;--danger:#ab3628;--shadow:0 5px 16px #173a5808}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums}h1,h2,h3,p{margin:0}h1,h2,h3{letter-spacing:-.035em;line-height:1.25}h1{font-size:30px;font-weight:780}h2{font-size:21px;overflow-wrap:anywhere}h3{font-size:16px}button,input,select{font:inherit;color:inherit;background:var(--input);border:1px solid var(--line);border-radius:8px;min-width:0;max-width:100%;outline-offset:3px}input,select{padding:9px 10px;width:100%;height:41px}input::placeholder{color:var(--muted)}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:8px 13px;font-size:13px;font-weight:630;line-height:1.4;background:transparent;cursor:pointer}button:not(:disabled):hover{background:var(--hov);border-color:var(--muted)}button:disabled,select:disabled{opacity:.52;cursor:not-allowed}button.primary{color:var(--on);background:var(--action);border-color:transparent;font-weight:720}button.primary:not(:disabled):hover{background:var(--action);filter:brightness(1.09);border-color:transparent}button.flat{border:0;color:var(--a);padding:4px;min-height:28px}button.ghost{color:var(--muted);border:0;padding:7px}button.small{font-size:12px;padding:6px 9px;min-height:32px}button.active{background:var(--soft);border-color:var(--a);color:var(--a)}:focus-visible{outline:2px solid var(--a);outline-offset:-2px}svg{width:17px;height:17px;flex-shrink:0;vertical-align:middle}label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:590;min-width:0}label input,label select{font-weight:450;font-size:14px}small,.sm{font-size:12px;line-height:1.5}.muted{color:var(--muted)}.good{color:var(--a)}.warn{color:var(--warn)}.bad{color:var(--danger)}.num{font-variant-numeric:tabular-nums}.row{display:flex;align-items:center;gap:10px;min-width:0}.spread{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.stack{display:grid;gap:15px;min-width:0;grid-template-columns:minmax(0,1fr)}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.twelve{font-size:12px}.divider{border-top:1px solid var(--line);padding-top:16px}.cap{font-size:11px;letter-spacing:.065em;text-transform:uppercase;font-weight:760;color:var(--muted)}
+header{border-bottom:1px solid var(--line);background:var(--base)}.shell{width:min(100%,1520px);padding:0 clamp(16px,2.4vw,36px);margin:auto}.mast{height:60px}.logo{gap:9px;font-size:17px;line-height:1;font-weight:825;letter-spacing:.015em}.logo svg{width:35px;height:24px;fill:currentColor}.crumb{font-size:13px;color:var(--muted);font-weight:530;gap:10px;margin-left:12px}.crumb:before{content:'';height:19px;border-left:1px solid var(--line);margin-right:8px}.pill{display:inline-flex;align-items:center;gap:6px;border-radius:6px;font-size:12px;font-weight:610;background:var(--soft);color:var(--a);padding:5px 9px;line-height:1.45}.mast .pill{background:var(--warnbg);color:var(--warn)}.mast .pill svg{width:15px}.hero{padding:24px 0 20px;align-items:center}.hero p{margin-top:5px;font-size:13px}.workspace{display:grid;grid-template-columns:minmax(370px, .92fr) minmax(0, 1.15fr);align-items:start;gap:18px;padding-bottom:24px}.panel{background:var(--base);border:1px solid var(--line);border-radius:14px;min-width:0;box-shadow:var(--shadow)}.catalog{overflow:hidden}.filters{display:grid;grid-template-columns:minmax(120px,1fr) minmax(138px,35%);gap:10px;padding:16px 16px 12px}.search{position:relative}.search input{padding-left:36px;font-size:13px}.search svg{position:absolute;top:12px;left:11px;color:var(--muted)}.filters select{font-size:13px}.filters select:focus{overflow:visible}.filters .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}.chips button{font-size:12px;color:var(--muted);line-height:1.4;padding:6px 9px;border:1px solid transparent;min-height:30px}.chips button.active{background:var(--soft);color:var(--a)}.chips span{font-size:11px;opacity:.93;font-weight:540}.listhead,.item{display:grid;grid-template-columns:minmax(0,1fr) 78px 59px 14px;align-items:center;gap:10px;text-align:right;padding:0 16px}.listhead{background:var(--head);border-block:1px solid var(--line);min-height:36px}.listhead button{font-size:11.5px;line-height:1.3;font-weight:600;color:var(--muted);padding:0;border:0;min-height:30px;justify-content:end;gap:3px}.listhead button:first-child{justify-content:start}.listhead svg{width:13px}.item{width:100%;padding-block:12px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:13px;letter-spacing:-.01em;line-height:1.4;font-weight:560;background:var(--base)}.item:last-child{border-bottom:0}.item[aria-current=true],.item[aria-current=true]:hover{background:var(--soft);box-shadow:inset 4px 0 var(--a)}.item .row{text-align:left}.item .title{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-weight:660}.item small{font-size:11px;font-weight:480;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.thumb{width:42px;height:48px;display:grid;align-items:center;justify-items:center;flex-shrink:0;border-radius:7px;background:#fff;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:contain;display:block;min-height:0;max-height:100%}.thumb.empty{background:var(--hov);color:var(--muted)}.thumb.big{width:72px;height:82px;border-radius:10px}.thumb.big svg{width:25px;height:25px}.item>.qty{font-size:15px;font-weight:720}.item .muted svg{margin-left:auto;width:14px}.item .signal{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-right:5px;vertical-align:2px}.results{max-height:calc(100dvh - 380px);min-height:310px;overflow:auto;scrollbar-color:var(--line) transparent}.listfoot{padding:11px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.emptyState{padding:44px 20px;display:grid;justify-items:center;gap:8px;text-align:center}.emptyState svg{width:26px;height:26px;color:var(--a)}
+.detailhead{padding:20px 21px 0;gap:15px}.detailhead .sku{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}.detailhead .cap{color:var(--a)}.detailhead h2{margin:4px 0}.detailhead .price{text-align:right;font-size:20px;letter-spacing:-.035em;font-weight:700;flex-shrink:0}.price small{font-size:11px;font-weight:470;letter-spacing:0;display:block}.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);padding:0 21px;overflow:auto;margin-top:12px}.tabs button{padding:13px 0;min-height:42px;border-radius:0;color:var(--muted);border:0;border-bottom:3px solid transparent;font-size:13px;white-space:nowrap}.tabs button.active,.tabs button.active:hover{background:none;color:var(--a);border-bottom-color:var(--a)}.tabs button:hover{background:transparent;color:var(--text)}.detailbody{padding:19px 21px 22px;gap:18px}.sub{padding:15px;background:var(--head);border-radius:10px;border:1px solid var(--line)}.sub .stack{gap:11px}.stock{display:flex;align-items:center;justify-content:space-between;gap:7px}.stock .measure{min-width:0;display:grid;gap:3px}.measure small{font-size:12px;color:var(--muted);font-weight:500;overflow-wrap:anywhere}.measure b{font-size:26px;line-height:1.25;letter-spacing:-.04em}.stock>span{font-size:21px;color:var(--muted)}.bar{width:100%;height:7px;display:flex;overflow:hidden;border-radius:7px;background:var(--line);margin:13px 0 9px}.bar i:first-child{background:var(--a)}.bar i:nth-child(2){background:var(--info)}.bar i:last-child{background:var(--bar)}.line{display:flex;justify-content:space-between;align-items:center;gap:11px;min-width:0}.line+.line{padding-top:11px;margin-top:11px;border-top:1px solid var(--line)}.line>div{min-width:0;overflow-wrap:anywhere}.line button{flex-shrink:0}.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}.flow button{display:flex;justify-content:flex-start;gap:9px;line-height:1.4;text-align:left;background:var(--head);padding:9px 10px}.flow button.active{background:var(--soft)}.flow small{display:block;color:var(--muted);font-size:11px;font-weight:500}.flow b{font-size:18px;font-weight:720;letter-spacing:-.03em}.flow .thumb{width:36px;height:41px}.flow>svg{color:var(--muted)}.notice{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.5;border-radius:9px;padding:12px 14px;color:var(--warn);background:var(--warnbg)}.notice p{flex:1}.notice button{color:inherit;border-color:currentColor;font-size:12px;padding:5px 9px;min-height:30px}.note{font-size:12px;color:var(--muted);line-height:1.55}.block{display:block}.slot{min-width:0;overflow-wrap:anywhere}.strip{display:flex;flex-wrap:wrap;gap:6px}.strip button{font-size:12px;min-height:35px;padding:7px 12px}.choice{width:100%;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:9px;text-align:left;overflow-wrap:anywhere}.choice div{min-width:0}.choice .tick{padding:4px;border:1px solid var(--line);border-radius:5px;width:22px;height:22px;display:grid;place-content:center;flex-shrink:0}.choice.active .tick{color:var(--on);background:var(--action)}.choice small{display:block;color:var(--muted);font-weight:460;margin-top:3px}.section-title{margin-bottom:10px}.history{font-size:13px}.history small{display:block}.history .event{padding-left:13px;border-left:2px solid var(--a);margin-left:2px}.history .event+.event{margin-top:20px}.back{display:none}.sticky{position:sticky;top:14px}.grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:end}.grid3 button{height:41px}.meta{margin-top:7px}.meta p{min-width:0;overflow-wrap:anywhere}.inputline{display:flex;gap:10px;align-items:flex-end}.inputline label{flex:1}.inputline button{min-height:41px}.entry{margin-top:14px;row-gap:8px}.entry button{padding-block:6px}.picker{width:auto}.info{max-width:500px;line-height:1.68}.info ul{padding-left:1.25em;margin:0}.info li+li{margin-top:9px}dialog{border:none;border-radius:15px;box-shadow:0 20px 90px #070d1866;background:var(--base);color:var(--text);padding:22px;width:min(460px,calc(100vw - 28px));max-height:90dvh}dialog::backdrop{background:#020a168e;backdrop-filter:blur(3px)}dialog .actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}form{margin:0}.msg{font-size:13px;color:var(--danger)}.msg:empty{display:none}#snack{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:9px;box-shadow:var(--shadow);font-size:13px;max-width:min(550px,92vw);width:max-content;z-index:5;font-weight:600}#snack:empty{display:none}
+@media(min-width:1350px){.workspace{grid-template-columns:minmax(470px,1fr) minmax(0,1.3fr);gap:22px}.thumb.big{width:84px;height:90px}.detailbody{padding:20px 24px 24px}.detailhead{padding:22px 24px 0}.tabs{padding-inline:24px}.item{font-size:14px}.results{max-height:calc(100dvh - 380px)}}
+@media(max-width:1120px){.workspace{grid-template-columns:minmax(330px,.82fr) minmax(0,1.18fr);gap:13px}.shell{padding-inline:18px}.item,.listhead{grid-template-columns:minmax(0,1fr) 68px 45px;gap:6px;padding-inline:12px}.item>:last-child,.listhead>:last-child{display:none}.detailhead{padding:17px 16px 0}.detailbody{padding:16px;gap:15px}.tabs{padding-inline:16px;gap:15px}.stock .measure small{font-size:11px}.thumb.big{width:59px;height:68px}.filters{padding:12px}.tabs button{font-size:12.5px}.hero{padding:18px 0}.crumb{display:none}.flow button{padding-inline:7px}.detailhead .price{font-size:18px}.flow .thumb{width:31px;height:38px}}
+@media(max-width:890px){.workspace{display:block}.detail,.showDetail .catalog,.showDetail .hero{display:none}.showDetail .detail{display:block;margin-top:14px}.back{display:inline-flex;margin:5px 12px 0}.results{max-height:none;min-height:175px}.item{padding:11px 15px}.item,.listhead{grid-template-columns:minmax(0,1fr) 74px 50px 14px;gap:8px}.item>:last-child,.listhead>:last-child{display:block}.hero h1{font-size:26px}.hero p{font-size:12px}.detailhead{padding-top:10px}.sticky{position:static}.filters{padding:14px}.hero .hint{display:none}.shell{padding-inline:14px}.hero{padding:16px 0}.detailbody{padding:18px}.mast{height:54px}.logo{font-size:14px;gap:6px}.logo svg{width:28px}.hero .row{gap:7px}}
+@media(max-width:600px){.mast .label,.mast .logo span,.mast .pill .sample,.hero .primary span,.hero .help{display:none}.mast .pill{font-size:11px}.hero .primary{font-size:12px;min-height:38px}.shell{padding-inline:10px}.catalog,.panel{border-radius:11px}.filters{padding:12px;grid-template-columns:1fr;gap:8px}.filters select{width:100%;max-width:100%}.filters .chips{gap:2px}.chips button{font-size:11.5px;padding:6px}.item,.listhead{grid-template-columns:minmax(0,1fr) 62px 36px 12px;gap:6px;padding-inline:10px}.item .row{gap:8px}.item .thumb{width:36px;height:44px}.item .title{font-size:12.5px}.item{font-size:12px}.item small{font-size:10.5px}.item>.qty{font-size:14px}.detailhead{gap:11px;padding-inline:13px}.detailhead h2{font-size:17px}.detailhead .price{font-size:15px}.detailhead .sku{font-size:10.5px}.detailbody{padding:14px}.tabs{padding:0 12px;gap:14px;justify-content:space-between}.tabs button{font-size:12px}.thumb.big{width:50px;height:59px}.flow{gap:6px}.flow span small{font-size:10px}.flow button{gap:6px}.stock{gap:5px}.measure b{font-size:23px}.measure small{font-size:11px}.notice{font-size:12px;padding:11px;gap:8px}.notice>svg{display:none}.sub{padding:12px}.grid3{grid-template-columns:1fr 1fr}.grid3 button{grid-column:1/-1}.entry{margin-top:10px}.actions button{flex:1}.inputline{flex-wrap:wrap}.inputline button{width:100%}select,input{font-size:16px!important}.two{gap:9px}.sm{font-size:11px}.strip button{padding:6px 8px}h3{font-size:15px}.stepAction{font-size:12px}.flow .thumb{width:30px}.line{gap:7px}.listfoot{font-size:11px}.summaryHint{max-width:175px}}
+@media(max-width:390px){.flow .thumb{display:none}.flow b{font-size:17px}.sub{padding:11px}.item>:last-child,.listhead>:last-child{display:none}.item,.listhead{grid-template-columns:minmax(0,1fr) 63px 33px}.stock>span{font-size:14px}.stock .measure small{font-size:10px}.tabs{gap:10px}.tabs button{font-size:11px}.detailbody{padding:11px}.detailhead .price{display:none}.hero h1{font-size:23px}.notice{flex-wrap:wrap}.mast{gap:4px}.mast .row{gap:5px}.listfoot{flex-wrap:wrap}.measure b{font-size:20px}.line{flex-wrap:wrap}.measure{min-width:unset}.stock .measure{flex-shrink:1}.sub .row .good{white-space:normal}}
+#snack{pointer-events:none}
+.alloc {border-top:1px solid var(--line);padding-top:15px}
+.alloc .line{font-size:13px}.alloc .line+.line{margin-top:7px;padding-top:7px}
+.alloc .line button{padding-left:0;font-size:13px}
+.alloc summary{cursor:pointer;line-height:1.55;font-size:13px;font-weight:650;color:var(--a)}
+.alloc summary::marker{font-size:.9em}
+.alloc[open] summary{margin-bottom:10px}
+.alloc .note{margin-bottom:10px}
+.alloc em{font-size:11.5px;font-weight:500;font-style:normal;color:var(--muted)}
+#reserve{grid-template-columns:1.35fr 1fr auto}
+#reserve .primary{white-space:nowrap}
+@media(min-width:891px) and (max-width:1070px){#reserve{grid-template-columns:1.4fr 1fr auto}.detail .tabs{gap:20px}}
+@media(max-width:600px){#reserve{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}#reserve select{padding-inline:7px}.mast .pill .sample{display:inline;font-size:10px}.mast .pill{gap:4px;padding-inline:7px}.tabs button{font-size:12px}.detailbody .sub .line{flex-wrap:wrap}}
+@media(max-width:419px){#reserve,.detailbody .two{grid-template-columns:1fr}#reserve label{gap:3px}#reserve input,#reserve select{height:39px}.tabs{gap:7px}.flow{gap:4px}.tabs button{font-size:11.8px}.mast .pill .sample{display:none}.mast .pill:after{content:"· Voorbeeld"}.tabs button{min-height:44px}.detailhead .sku{font-size:10px}.alloc .line button{font-size:12px}}
+@media(max-width:340px){.alloc .line{flex-wrap:wrap}.mast .pill{padding-inline:6px}.mast .pill:after{content:"· Proefdata"}.mast .pill svg{display:none}.tabs button{font-size:11.5px}}
+</style></head>
+<body><header><div class="shell mast row spread"><div class="row"><div class="logo row">##LOGO##<span>HOLOMED</span></div><div class="crumb row">Business <span>›</span> Assortiment</div></div><div class="row"><button id="info" class="pill" data-do="info" title="Uitleg over het prototype"><span data-icon="info"></span>Prototype<span class="sample">· Voorbeeldwaarden</span></button><button type="button" class="ghost" data-do="reset" title="Voorbeeld herstellen" aria-label="Voorbeeld herstellen"><span data-icon="undo"></span><span class="label">Herstellen</span></button><button aria-label="Wissel licht en donker" title="Wissel licht en donker" data-do="theme" class="ghost" id="theme"></button></div></div></header>
+<main class="shell"><div class="hero row spread"><div><h1>Assortiment</h1><p class="muted">Eén voorraad voor alle verkoopkanalen.<span class="hint"> Kies een artikel om te starten.</span></p></div><button class="primary" data-do="new"><span data-icon="plus"></span>Nieuw artikel</button></div>
+<div class="workspace"><section class="panel catalog" aria-label="Artikelen"><div class="filters"><label class="search"><span data-icon="search"></span><input id="q" type="search" aria-label="Zoek op naam of artikelcode" placeholder="Naam of SKU" autocomplete="off"></label><select aria-label="Filter op verkoopkanaal" id="channelFilter"></select><div id="chips" class="chips"></div></div><div class="listhead" id="sort"></div><div id="results" class="results"></div><div class="row spread listfoot"><span id="counter"></span><span><span style="color:var(--warn)">●</span> Aandacht nodig</span></div></section>
+<section class="panel detail" id="detail" aria-label="Artikelgegevens" tabindex="-1"></section></div></main>
+<div role="status" id="snack"></div><dialog id="modal"></dialog>
+<script>
+'use strict';
+const source=##CAT##;
+
+
+const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[<>&"']/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[x]));
+const ico={
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>',undo:'<path d="M4 5v6h6M4 11a8.6 8.6 0 1 1 2.5 7"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>',moon:'<path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/>',plus:'<path d="M5 12h14M12 5v14"/>',search:'<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/>',next:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m15 6-6 6 6 6"/>',box:'<path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>',check:'<path d="m4 12 5 5L20 6"/>',x:'<path d="M6 6l12 12M6 18 18 6"/>',edit:'<path d="m4 16 12-12 4 4L8 20H4v-4Zm10-10 4 4"/>',down:'<path d="M12 3v18m-6-6 6 6 6-6"/>',up:'<path d="M12 21V3m6 6-6-6-6 6"/>',link:'<path d="M3 9h18m-5-5 5 5-5 5m5 1H3m5 5-5-5 5-5"/>',warning:'<path d="M12 3 2 20h20L12 3Zm0 6v4m0 3v.2"/>',layers:'<path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/>',history:'<path d="M4 4v6h6M4 10a8.6 8.6 0 1 1 2.5 8M12 7v5l4 2"/>'};
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[k]}</svg>`;
+document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon));$('#theme').innerHTML=icon('sun');
+const destinations=[
+ ['finalvit','new.finalvit.com','Eigen websites'],['holomed','Holomed','Eigen websites'],['stonemarrow','stonemarrow.com','Eigen websites'],['perivia','perivia.eu','Eigen websites'],['levertraan','Levertraan · komt nog','Eigen websites','paused'],
+ ['amznl','Amazon.nl','Amazon Europe'],['amzde','Amazon.de','Amazon Europe'],['amzus','Amazon.com','Amazon overige markten','foreign'],['bol','bol','Overige marktplaatsen'],['google','Google Shopping','Marketing & Productfeeds','feed']
+];
+const markets=['NL','BE','DE','FR','ES','IT',...Object.keys(source[0].vat).filter(x=>!['NL','BE','DE','FR','ES','IT'].includes(x)).sort()];
+const countryName=k=>new Intl.DisplayNames('nl',{type:'region'}).of(k);
+const channelName=k=>destinations.find(d=>d[0]===k)[1];
+const reservationChannels=destinations.filter(d=>!['paused','feed'].includes(d[3]));
+const channels=k=>destinations.find(d=>d[0]===k);
+const money=n=>n===null||n===undefined?'—':(n/100).toLocaleString('nl-NL',{style:'currency',currency:'EUR'}), nstr=n=>n===null?'—':n, num=s=>Number(s.replace(',','.'));
+const options=(list,sel)=>list.map(([k,label])=>`<option value="${esc(k)}" ${sel===k?'selected':''}>${esc(label)}</option>`).join('');
+const channelsHtml=(sel,list=destinations)=>[...new Set(list.map(x=>x[2]))].map(g=>`<optgroup label="${esc(g)}">${options(list.filter(x=>x[2]===g),sel)}</optgroup>`).join('');
+let articles,entries,trail,id,tab,filter,sort,desc,channel,country,seq,toastTimer;
+function initialize(){
+ articles=structuredClone(source).map((a,i)=>({...a,targets:['finalvit',...(i<6?['holomed']:[]),...(i<4?['bol']:[]),...(i===2?['google']:[])],prices:{},external:{},draft:false}));
+ entries=[];trail=[];id=articles[0].id;tab='stock';filter='all';sort='';desc=false;channel='finalvit';country='NL';seq=10000;
+ $('#channelFilter').innerHTML='<option value="">Alle kanalen</option>'+channelsHtml('',destinations.filter(x=>x[3]!=='paused'));$('#q').value='';document.body.classList.remove('showDetail');render();$('#results').scrollTop=0;
+}
+const one=k=>articles.find(a=>a.id===k),sel=()=>one(id),base=a=>one(a.pack||a.id),factor=a=>a.pack?2:1,held=a=>entries.filter(e=>e.base===base(a).id&&e.status==='hold').reduce((n,e)=>n+e.units,base(a).existing),available=a=>base(a).stock===null?null:Math.max(0,base(a).stock-held(a)-base(a).buffer),free=a=>available(a)===null?null:Math.floor(available(a)/factor(a)),counterpart=a=>a.pack?base(a):articles.find(p=>p.pack===a.id);
+const effectiveWeight=a=>a.weight??(a.pack&&base(a).weight!==null?base(a).weight*2:null);
+const problems=a=>[...(free(a)===null?['Voorraad onbekend']:[]),...(effectiveWeight(a)===null?['Gewicht ontbreekt']:[]),...(a.hold?['Productcontrole']:[]),...(a.cents===null?['Prijs ontbreekt']:[]),...(a.draft?['Concept']:[]),...(!a.targets.length?['Geen kanaal']:[])];
+const low=a=>free(a)!==null&&free(a)<=5;
+const attention=a=>low(a)||problems(a).length>0;
+const thumb=(a,big=false)=>`<span class="thumb ${big?'big':''} ${!a.pic?'empty':''}">${a.pic?`<img src="${a.pic}" alt="">`:icon('box')}</span>`;
+
+const tip=(content,action='',button='Aanvullen')=>`<div class="notice">${icon('info')}<p>${content}</p>${action?`<button data-do="${action}">${button}</button>`:''}</div>`;
+const btn=(doit,label,cls='',attrs='')=>`<button type="button" class="${cls}" data-do="${doit}" ${attrs}>${label}</button>`;
+function toast(text){clearTimeout(toastTimer);$('#snack').textContent=text;toastTimer=setTimeout(()=>$('#snack').textContent='',3200)}
+function record(a,what,desc,shared=false){
+ trail.unshift({id:a.id,base:shared?base(a).id:a.id,shared,what,desc,at:new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'})})
+}
+function list(follow=false){
+ const q=$('#q').value.toLowerCase().trim(),ch=$('#channelFilter').value;
+ let pool=articles.filter(a=>(!ch||a.targets.includes(ch))&&(!q||[a.label,a.name,a.english,a.code,a.brand].join(' ').toLowerCase().includes(q)));
+ const filters=[['all','Alle artikelen',()=>true],['attention','Aandacht',attention],['low','Bijna op',low],['draft','Concept',a=>a.draft]];
+ $('#chips').innerHTML=filters.filter(([k])=>k!=='draft'||articles.some(a=>a.draft)).map(([k,t,f])=>btn('filter',t+` <span>${pool.filter(f).length}</span>`,filter===k?'active':'',`data-id="${k}" aria-pressed="${filter===k}"`)).join('');
+ const shown=pool.filter(filters.find(x=>x[0]===filter)[2]);
+ if(sort)shown.sort((a,b)=>{
+ const get=a=>sort==='stock'?free(a):a[sort],x=get(a),y=get(b);if(x===null||y===null)return x===y?0:x===null?1:-1;
+ return (typeof x==='string'?x.localeCompare(y,'nl'):x-y)*(desc?-1:1)
+ });
+ if(follow&&!shown.some(x=>x.id===id)){
+   if(shown.length){id=shown[0].id;tab='stock';detail()}
+   else $('#detail').innerHTML='<div class="emptyState">'+icon('search')+'<h3>Geen artikel geselecteerd</h3><p class="note">Pas de zoekopdracht aan of wis de filters.</p>'+btn('clear','Alle artikelen tonen','flat')+'</div>';
+ }else if(follow&&!$('#detail .detailhead'))detail();
+ $('#sort').innerHTML=[['label','Artikel'],['cents','Prijs'],['stock','Vrij']].map(([k,t])=>btn('sort',t+(k===sort?icon(desc?'down':'up'):''),'',`data-id="${k}" aria-label="Sorteer op ${t}"`)).join('')+'<span></span>';
+ $('#results').innerHTML=shown.map(a=>`<button class="item" data-do="select" data-id="${a.id}" aria-current="${a.id===id}">
+ <span class="row">${thumb(a)}<span class="grow"><span class="title">${esc(a.label)}</span><small class="muted">${attention(a)?`<i class="signal" aria-label="Aandacht"></i>`:''}${a.pack?'Duopak · ':a.draft?'Concept · ':''}${esc(a.code)}</small></span></span>
+ <span>${money(a.cents)}</span><span class="qty ${low(a)?'warn':free(a)===null?'muted':''}">${nstr(free(a))}</span><span class="muted">${icon('next')}</span></button>`).join('')||`<div class="emptyState">${icon('search')}<h3>Geen artikelen gevonden</h3>${btn('clear','Alle artikelen tonen','flat')}</div>`;
+ $('#counter').textContent=shown.length+' van '+articles.length+' artikelen';
+}
+function render(){list();detail()}
+function detail(){
+ const a=sel(),actions={stock:stockView,basic:basicView,channels:channelView,history:historyView};
+ const tabs=[['stock','Voorraad'],['basic','Artikel'],['channels','Kanalen'],['history','Historie']];
+ $('#detail').innerHTML=btn('back',icon('back')+'Alle artikelen','back flat')+`<div class="detailhead row">${thumb(a,true)}
+ <div class="grow"><div class="cap">${esc(a.brand)}</div><h2>${esc(a.label)}</h2><p class="sku">${esc(a.code)}</p></div><div class="price">${money(a.cents)}<small>Basisprijs</small></div></div>
+ <div class="tabs">${tabs.map(([k,t])=>btn('tab',t,k===tab?'active':'',`data-id="${k}" aria-pressed="${k===tab}"`)).join('')}</div>
+ <div class="detailbody stack">${actions[tab](a)}</div>`
+}
+const atMobile=()=>window.matchMedia('(max-width:890px)').matches;
+function openArticle(k=sel().id,toTab=tab,view=true){
+ id=k;tab=toTab;document.body.classList.add('showDetail');render();
+ if(view){
+ let active=$('.item[aria-current="true"]');if(!atMobile()&&active){let box=active.getBoundingClientRect(),scroll=$('#results').getBoundingClientRect();if(box.top<scroll.top||box.bottom>scroll.bottom)$('#results').scrollTop+=box.top-scroll.top-50}
+ if(atMobile()||$('#detail').getBoundingClientRect().top<0)window.scrollTo(0,0);
+ $('#detail').focus({preventScroll:true})
+ }
+}
+function stockView(a){
+ const b=base(a),q=available(a),other=counterpart(a),chosen=reservationChannels.filter(d=>a.targets.includes(d[0])),m=held(b);
+ const chip=(k,n,extra='')=>`<div class="measure"><small>${k}</small><b class="${extra}">${nstr(n)}</b></div>`;
+ const eq=`<div><div class="row spread section-title"><h3>Voorraad in ${b.unit==='fles'?'flessen':b.unit==='pot'?'potten':'stuks'}</h3>${btn('adjust',icon('edit')+'Aanpassen','small')}</div>
+ <div class="stock">${chip('Op voorraad',b.stock)}<span>−</span>${chip('Gereserveerd',m,'')}<span>−</span>${chip('Buffer',b.buffer)}<span>=</span>${chip('Vrij',q,'good')}</div>
+ <div class="bar" aria-hidden="true">${b.stock?[q,m,b.buffer].map(x=>`<i style="width:${100*x/b.stock}%"></i>`).join(''):''}</div>
+ <p class="note">${b.stock===null?'De bronvoorraad ontbreekt. Vul een voorbeeldtelling in om te reserveren.':`Voorbeeldmagazijn · ${b.existing} al gereserveerd, ${m-b.existing} in deze proef.`}</p></div>`;
+ const bundles=other?`<div><h3 class="section-title">Eén voorraad, twee verpakkingen</h3><div class="flow">${[b,a.pack?a:other].map(o=>btn('link',thumb(o)+`<span><b>${nstr(free(o))}</b> ${o.pack?'duopakken':'losse potten'}<small>${o.pack?'2 potten per set':'1 pot per stuk'}</small></span>`,a===o?'active':'',`data-id="${o.id}"`)).join(icon('link'))}</div><p class="note meta">Dezelfde potten worden los of per twee verkocht. Elk duopak reserveert twee potten.</p></div>`:'';
+ const family=articles.filter(x=>x.parent===a.parent);
+ const siblings=family.length>1?`<div><h3 class="section-title">Varianten met eigen voorraad</h3><div class="strip">${family.map(x=>btn('link',esc(x.label.split(' · ').pop())+' · '+nstr(free(x)),x.id===id?'active':'',`data-id="${x.id}"`)).join('')}</div></div>`:'';
+ const reservations=entries.filter(e=>e.base===b.id&&e.status!=='cancelled'&&e.status!=='returned');
+ const byChannel=reservationChannels.filter(d=>a.targets.includes(d[0])||reservations.some(e=>e.channel===d[0]&&e.status==='hold'));
+ const allocations=byChannel.length?`<details class="alloc" ${reservations.some(e=>e.status==='hold')?'open':''}><summary>Reserveringen per kanaal</summary>
+ <p class="note">Alle gekozen kanalen gebruiken dezelfde vrije voorraad. De aantallen hieronder zijn gereserveerde ${b.unit==='pot'?'potten':b.unit==='fles'?'flessen':'stuks'}, inclusief gekoppelde verpakkingen.</p>
+ ${byChannel.map(([k,label])=>`<div class="line"><div>${btn('goChannel',esc(label)+' '+icon('next'),'flat',`data-id="${k}"`)}</div>
+ <span><b>${reservations.filter(e=>e.status==='hold'&&e.channel===k).reduce((sum,e)=>sum+e.units,0)}</b> <em>in deze proef</em></span></div>`).join('')}
+ <div class="line muted"><span>Eerdere reserveringen</span><b>${b.existing}</b></div>
+ <div class="line"><b>Totaal gereserveerd</b><b>${m}</b></div></details>`:'';
+ const order=`<div class="sub"><div class="row spread"><h3>Reservering testen</h3><span class="sm muted">${nstr(free(a))} vrij</span></div>
+ ${chosen.length?`<form id="reserve" class="grid3 entry"><label>Verkoopkanaal<select name="channel" required>${channelsHtml(channel,chosen)}</select></label><label>Aantal ${a.pack?'duopakken':a.unit==='fles'?'flessen':a.unit==='pot'?'potten':'stuks'}<input type="number" name="qty" value="1" min="1" max="${Math.max(free(a),1)}" required></label><button class="primary" type="submit" ${!free(a)?'disabled':''}>Reserveer</button></form>
+ <p class="note meta">${free(a)?`Probeer een reservering. Alle verkoopkanalen delen dezelfde voorraad.`:'Er is geen bevestigde vrije voorraad.'}</p>`:`<p class="note meta">Kies eerst een verkoopkanaal.</p>${btn('assign','Kanalen kiezen','flat')}`}
+ ${reservations.length?`<div class="divider entry">${reservations.map(e=>`<div class="line"><div><b>${esc(e.ref)} · ${esc(channelName(e.channel))}</b><small class="block muted">${e.qty} × ${esc(one(e.id).label)} · ${e.status==='hold'?'Gereserveerd':'Verzonden'}</small></div><div class="row wrap">${e.status==='hold'?btn('cancel','Vrijgeven','small',`data-id="${e.ref}"`)+btn('send','Verzenden','small',`data-id="${e.ref}"`):btn('return','Retour','small',`data-id="${e.ref}"`)}</div></div>`).join('')}</div>`:''}</div>`;
+ const hint=a.hold?tip('Controleer eerst het etiket en de productgegevens.','basic','Bekijk'):effectiveWeight(a)===null?tip(a.pack?'Verzendgewicht van de losse pot ontbreekt.':'Het verzendgewicht ontbreekt. Vul het één keer in voor alle kanalen.','weight','Aanvullen'):low(a)?tip('Er zijn nog hooguit vijf verkoopeenheden beschikbaar.','adjust','Tellen'):'';
+ return eq+bundles+siblings+order+hint+allocations
+}
+
+
+function basicView(a){
+ const field=(title,value)=>`<div class="slot"><small class="muted">${title}</small><p>${value}</p></div>`;
+ const w=effectiveWeight(a);
+ return `<div class="row spread"><h3>Artikelgegevens</h3>${btn('edit',icon('edit')+'Bewerken','small')}</div><div class="two">
+ ${field('Verkoopcode',esc(a.code))}${field('Verkoopeenheid',a.pack?'Duopak van 2 potten':esc(a.unit))}${field('Merk',esc(a.brand))}${field('Basisprijs incl. btw',money(a.cents))}</div>
+ <div class="divider stack">${field('Titel · Nederlands',esc(a.name))}${field('Titel · Engels',esc(a.english)||'Nog aanvullen')}<p class="note">Een tweede taal gebruikt hetzelfde artikel en dezelfde voorraad.</p></div>
+ <div class="sub"><div class="line"><div><b>Verzendgewicht</b><p class="note">${a.pack?'Som van twee losse potten.':'Gewicht met verpakking voor alle kanalen.'}</p></div><b class="${w===null?'warn':''}">${w===null?'Onbekend':w+' g'}</b></div>${btn('weight',icon('edit')+(a.pack?'Losse pot aanpassen':'Gewicht aanpassen'),'flat meta')}</div>
+ ${a.hold?tip('Het etiket en de productgegevens moeten nog worden gecontroleerd. De verkoop blijft geblokkeerd.'):''}
+ ${a.tiers.length?`<div><h3 class="section-title">Staffelkorting in FinalVit</h3><div class="strip">${a.tiers.map((x,i)=>`<span class="pill">${[3,6,24,50][i]}+ · ${x}%</span>`).join('')}</div></div>`:''}
+ <div class="row spread wrap"><span class="note">${a.draft?'Nieuw voorbeeldconcept':'Bron · FinalVit 6.0'}</span>${btn('new','Als basis voor nieuw artikel','flat','data-id="copy"')}</div>`
+}
+const marketList=ch=>ch==='amznl'?['NL']:ch==='amzde'?['DE']:ch==='amzus'?['US']:ch==='bol'?['NL','BE']:markets;
+function channelView(a){
+ const mar=marketList(channel);if(!mar.includes(country))country=mar[0];const ch=channels(channel),feed=ch[3]==='feed',us=ch[3]==='foreign';
+ const market=countryName(country),selected=a.targets.includes(channel),key=channel+'-'+country;
+ const price=a.prices[key]??a.cents,vat=a.vat[country]??null;
+ const issues=[];
+ if(a.hold)issues.push(['Productcontrole vereist','basic','Bekijk']);
+ if(effectiveWeight(a)===null&&!feed)issues.push(['Verzendgewicht ontbreekt','weight','Aanvullen']);
+ if(vat===null&&!us)issues.push(['Btw ontbreekt voor '+market,'tax','Aanvullen']);
+ if(!free(a))issues.push([free(a)===null?'Onbekende voorraad':'Geen vrije voorraad','adjust','Tellen']);
+ if(a.cents===null&&(feed?a.prices['finalvit-'+country]:a.prices[key])===undefined)issues.push(['Basisprijs ontbreekt','edit','Aanvullen']);
+ if(a.draft&&!a.english)issues.push(['Engelse titel ontbreekt','edit','Aanvullen']);
+ if(us)issues.push(['De tarieven en belastingregels voor de VS zijn nog niet ingericht.']);
+ return `<div class="row spread"><h3>Instellingen per kanaal</h3>${btn('assign',a.targets.length+' gekozen · Wijzig','small')}</div>
+ <div class="two"><label>Kanaal<select id="dest">${channelsHtml(channel,destinations.filter(x=>x[3]!=='paused'))}</select></label><label>Land<select id="market" ${mar.length<2?'disabled':''}>${options(mar.map(k=>[k,countryName(k)]),country)}</select></label></div>
+ <div class="sub stack"><div class="line"><div class="slot"><b>${esc(ch[1])}</b><p class="note">${selected?'Gekozen in dit voorbeeld':'Nog niet gekozen voor dit artikel'}</p></div>${btn('toggle',selected?'Uitzetten':'Kiezen',selected?'small':'primary small')}</div>
+ <div class="two"><div><span class="muted sm">Klant ziet</span><h3 class="meta">${free(a)===null?'Onbekend':free(a)>0?'Op voorraad':'Uitverkocht'}</h3></div><div><span class="muted sm">Verzendgewicht</span><h3 class="meta">${effectiveWeight(a)===null?'Onbekend':effectiveWeight(a)+' g'}</h3></div></div>
+ ${feed?'<p class="note">De feed gebruikt de prijs van new.finalvit.com voor dit land. Hij verwerkt geen bestellingen.</p>':''}
+ <div class="line"><div><b>${us?'Dollarprijs nog in te richten':money(feed?(a.prices['finalvit-'+country]??a.cents):price)}</b><p class="note">${feed?'Uit FinalVit':us?'Niet beschikbaar':a.prices[key]===undefined?'Basisprijs incl. btw':'Eigen kanaalprijs incl. btw'}</p></div>${feed||us?'':btn('price','Prijs wijzigen','small')}</div>
+ ${us?'':`<div class="line"><div><b>${vat===null?'Btw onbekend':(vat/100).toLocaleString('nl-NL')+'% btw'}</b><p class="note">Voor alle kanalen in ${esc(market)}</p></div>${btn('tax','Btw wijzigen','small')}</div>`}</div>
+ <div><h3 class="section-title">Controle voor ${esc(market)}</h3><div class="stack">${issues.map(([msg,act,t])=>tip(msg,act,t)).join('')||'<p class="good">De voorbeeldvelden zijn compleet.</p>'}</div></div>
+ <p class="note">Concept · Geen publicatie of actieve koppeling. Prijzen, btw en kanaalkeuzes zijn alleen ter illustratie.</p>`
+}
+function historyView(a){
+ const events=trail.filter(e=>e.id===a.id||e.shared&&e.base===base(a).id);
+ return `<div><h3>Wijzigingen in deze proef</h3><p class="note meta">De geschiedenis van de voorraad geldt ook voor gekoppelde verpakkingen.</p></div>${events.length?`<div class="history">${events.map(e=>`<div class="event"><div class="line"><b>${esc(e.what)}</b><small class="muted">${esc(e.at)}</small></div><p>${esc(e.desc)}</p><small class="muted">${esc(one(e.id).label)}</small></div>`).join('')}</div>`:`<div class="emptyState">${icon('history')}<h3>Nog geen wijzigingen</h3><p class="muted">Test een reservering of pas een productgegeven aan.</p>${btn('gotoStock','Naar voorraad','flat')}</div>`}<div class="divider"><p class="note">Alles blijft in dit tabblad. Bij herladen of herstellen vervallen je wijzigingen.</p></div>`
+}
+function pickTargets(a){
+ const set=new Set(a.targets);
+ popup('Verkoopkanalen',`<p class="note">Kies waar ${esc(a.label)} in dit voorbeeld beschikbaar moet worden.</p><div class="stack" id="targetlist" style="gap:8px">${destinations.map(([k,label,group,type],i)=>(i===0||destinations[i-1][2]!==group?`<div class="cap meta">${esc(group)}</div>`:'')+`<button type="button" class="choice ${set.has(k)?'active':''}" aria-pressed="${set.has(k)}" data-target="${k}" ${type==='paused'?'disabled':''}><span>${esc(label)}</span><span class="tick">${set.has(k)?icon('check'):''}</span></button>`).join('')}</div>`,()=>{
+ a.targets=[...set];record(a,'Kanalen aangepast',a.targets.map(channelName).join(', ')||'Geen kanalen geselecteerd');return 'Kanaalkeuze aangepast'
+ });
+ $('#targetlist').onclick=e=>{const b=e.target.closest('button[data-target]');if(!b||b.disabled)return;let k=b.dataset.target;if(set.has(k))set.delete(k);else set.add(k);b.classList.toggle('active',set.has(k));b.setAttribute('aria-pressed',String(set.has(k)));b.lastElementChild.innerHTML=set.has(k)?icon('check'):''}
+}
+function popup(title,body,save=null,label='Opslaan'){
+ const d=$('#modal');
+ d.innerHTML=`<form id="editForm" class="stack"><div class="row spread"><h2 id="modalHeading">${esc(title)}</h2>${btn('close',icon('x'),'ghost','aria-label="Sluiten"')}</div>${body}<p class="msg" role="alert" id="feedback"></p><div class="actions">${btn('close',save?'Annuleren':'Sluiten')}${save?`<button class="primary" type="submit">${label}</button>`:''}</div></form>`;
+ d.setAttribute('aria-labelledby','modalHeading');d.showModal();d.scrollTop=0;
+ $('#editForm').onsubmit=e=>{e.preventDefault();if(!save)return;try{
+ const form=Object.fromEntries(new FormData(e.target));const msg=save(form);
+ d.close();render();if(msg)toast(msg)
+ }catch(err){$('#feedback').textContent=err.message}}
+}
+const input=(label,key,value,extra='')=>`<label>${esc(label)}<input name="${key}" value="${esc(value)}" autocomplete="off" ${extra}></label>`;
+const whole=(label,key,v,req=true)=>input(label,key,v,'type="number" step="1" min="0" max="99999" '+(req?'required':''));
+const euro=(label,v)=>input(label,'price',v==null?'':(v/100).toFixed(2).replace('.',','),'inputmode="decimal" maxlength="10"');
+function parseCents(s,limit=99999999){
+ if(!s.trim())return null;
+ if(!/^\d+(?:[.,]\d{1,2})?$/.test(s)||num(s)<0||Math.round(num(s)*100)>limit)throw Error('Gebruik een geldig bedrag met hooguit twee decimalen.');
+ return Math.round(num(s)*100)
+}
+function change(a,action,copy){
+ const b=base(a);
+ if(action==='adjust'){
+  popup('Voorraadtelling',`<p>${esc(b.label)}</p><p class="note">Pas de fictieve telling van de basiseenheid aan. Er zijn ${held(b)} stuks gereserveerd. De buffer blijft apart.</p><div class="two">${whole('Fysiek geteld','count',b.stock)}${whole('Buffer','buffer',b.buffer)}</div>${input('Toelichting','why','Voorbeeldtelling','required maxlength="95"')}`,f=>{
+   if(!f.why.trim())throw Error('Geef aan waarom je de telling wijzigt.');
+   if(+f.count<held(b)+Number(f.buffer))throw Error('De telling moet ten minste de reserveringen en de buffer dekken.');
+   record(b,'Telling aangepast',`${nstr(b.stock)} → ${+f.count} stuks, buffer ${+f.buffer}. ${f.why}`,true);b.stock=+f.count;b.buffer=+f.buffer;return 'Voorraad voor alle gekozen kanalen aangepast'
+  });return
+ }
+ if(action==='weight'){
+  popup('Verzendgewicht aanpassen',`<p>${esc(b.label)}</p>${whole('Gewicht met verpakking (g)','grams',b.weight,false)}<p class="note">Gebruik het gewogen verzendgewicht. Leeg betekent onbekend.${counterpart(b)?' Het duopak rekent met twee maal dit gewicht.':''}</p>`,f=>{
+   if(f.grams!==''&&+f.grams===0)throw Error('Vul een positief gewicht in of laat dit veld leeg.');
+   b.weight=f.grams===''?null:+f.grams;record(b,'Verzendgewicht aangepast',b.weight===null?'Gewicht onbekend':b.weight+' gram voor alle kanalen',true);return 'Verzendgewicht bijgewerkt'
+  });return
+ }
+ if(action==='price'||action==='tax'){
+  const tax=action==='tax',key=channel+'-'+country,v=tax?a.vat[country]:a.prices[key]??a.cents;
+  popup(tax?'Btw in '+countryName(country):'Kanaalprijs',`<p>${esc(a.label)} · ${tax?'Alle kanalen':esc(channelName(channel))} · ${esc(countryName(country))}</p>${euro(tax?'Voorbeeldtarief (%)':'Prijs incl. btw (€)',v)}<p class="note">${tax?'Leeg betekent onbekend. Deze voorbeeldtarieven zijn niet fiscaal gevalideerd.':'Laat het veld leeg om de basisprijs van '+money(a.cents)+' te gebruiken.'}</p>`,f=>{
+   let x=parseCents(f.price,tax?10000:99999999);
+   if(tax){a.vat[country]=x;record(a,'Btw aangepast',countryName(country)+' · '+(x===null?'Onbekend':x/100+'%'))}
+   else{if(x===0)throw Error('Vul een positieve prijs in.');if(x===null)delete a.prices[key];else a.prices[key]=x;record(a,'Prijs aangepast',channelName(channel)+' · '+country+' · '+(x===null?'Basisprijs':money(x)))}
+   return 'Concept bijgewerkt'
+  });return
+ }
+ if(action==='new'||action==='edit'){
+  const fresh=action==='new',p=fresh&&!copy?{}:a;
+  popup(fresh?'Nieuw artikel':'Artikel bewerken',`${fresh?input('Unieke artikelcode (SKU)','sku','','maxlength="40" required placeholder="Bijv. HM-1001"'):'<p class="note">'+esc(a.code)+' · '+esc(a.unit)+'</p>'}
+  ${input('Korte naam','label',p.label,'required maxlength="70"')}${input('Merk','brand',p.brand,'required maxlength="50"')}${input('Titel Nederlands','name',p.name,'maxlength="140"')}${input('Titel Engels','english',p.english,'maxlength="140"')}${euro('Basisprijs incl. btw (€)',fresh?null:p.cents)}
+  ${fresh?'<p class="note">Nieuw concept per stuk. Voorraad, verkoopkanalen en gewichten vul je daarna apart in.</p>':''}`,f=>{
+    const cents=f.price.trim()?parseCents(f.price):null;if(cents===0)throw Error('De prijs moet groter zijn dan nul.');
+    const code=(f.sku||a.code).toUpperCase().trim();
+    if(fresh&&!/^[A-Z0-9][A-Z0-9._/-]*$/.test(code))throw Error('Gebruik letters, cijfers, punt, streepje of schuine streep.');
+    if(fresh&&articles.some(x=>x.code.toUpperCase()===code))throw Error('Deze artikelcode bestaat al. Zoek het bestaande artikel op.');
+    if(!f.label.trim()||!f.brand.trim())throw Error('Vul een naam en een merk in.');
+    if(fresh){
+      const k='draft-'+(++seq);a={id:k,code,unit:'stuk',stock:null,existing:0,buffer:0,weight:null,vat:{},targets:[],prices:{},external:{},parent:k,draft:true,tiers:[],hold:false,pack:null};
+      articles.unshift(a);id=k;clearFilters();document.body.classList.add('showDetail');tab='basic';$('#results').scrollTop=0;
+    }
+    Object.assign(a,{brand:f.brand.trim(),name:f.name.trim()||f.label.trim(),label:f.label.trim(),english:f.english.trim(),cents});record(a,fresh?'Concept aangemaakt':'Artikel gewijzigd',a.code+' · '+a.label);return fresh?'Artikel als concept toegevoegd':'Artikel bijgewerkt'
+  },fresh?'Concept toevoegen':'Opslaan');if(fresh)$('#editForm input').focus()
+ }
+}
+
+
+function clearFilters(){filter='all';sort='';desc=false;$('#q').value='';$('#channelFilter').value=''}
+function reserve(e){
+ e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),a=sel(),b=base(a),qty=+f.qty;
+ if(!Number.isInteger(qty)||qty<1||qty>free(a)||!a.targets.includes(f.channel)||!reservationChannels.some(d=>d[0]===f.channel)){toast('Controleer de hoeveelheid en het kanaal');return}
+ const ref='HM-'+(++seq);channel=f.channel;
+ entries.unshift({ref,id:a.id,base:b.id,units:qty*factor(a),qty,channel,status:'hold'});
+ record(a,'Gereserveerd · '+ref,channelName(channel)+' · '+qty+' × '+a.label+' · '+free(b)+' stuks vrij',true);
+ render();toast(`${ref} gereserveerd · ${free(b)} stuks vrij`)
+}
+function processEntry(k,action){
+ const e=entries.find(x=>x.ref===k);if(!e||(action==='return'?e.status!=='sent':e.status!=='hold'))return;
+ const b=one(e.base);let msg;
+ if(action==='return'){b.stock+=e.units;e.status='returned';msg='Retour op voorraad'}
+ if(action==='cancel'){e.status='cancelled';msg='Reservering vrijgegeven'}
+ if(action==='send'){b.stock-=e.units;e.status='sent';msg='Verzending verwerkt'}
+ record(one(e.id),msg+' · '+k,channelName(e.channel)+' · '+e.units+' stuks · '+free(b)+' vrij',true);
+ render();toast(msg+' in het voorbeeld')
+}
+function help(){popup('Zo werkt het prototype',`<div class="info stack">
+<p>Alles gebeurt in dit tabblad. Geen enkele handeling wijzigt een echte winkel, bestelling of voorraad.</p>
+<ol><li>Kies <b>Collageen poeder 2 × 454 g</b>. Reserveer één duopak. Bekijk daarna de losse potten. Er zijn er twee minder vrij.</li>
+<li>Test een verzending of geef de reservering vrij. Kijk bij <b>Historie</b> wat er veranderde.</li>
+<li>Vul het verzendgewicht van de losse pot aan. Het duopak rekent met twee potten. Het echte verpakkingsgewicht moet nog worden gecontroleerd.</li>
+<li>Onder <b>Kanalen</b> bepaal je de prijs per bestemming en de btw per land. Een feed gebruikt de prijs van FinalVit.</li></ol>
+<p class="note">Selectie uit de artikelgegevens en foto's van FinalVit 6.0. Voorraad, reserveringen, buffers en kanaalkeuzes zijn fictief. Getoonde tarieven zijn voorbeelden. Gebruik Herstellen of herlaad de pagina om opnieuw te beginnen.</p>
+</div>`)}
+document.addEventListener('submit',e=>{if(e.target.id==='reserve')reserve(e)});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button[data-do]');if(!el||el.disabled)return;
+ const action=el.dataset.do,k=el.dataset.id,a=sel();
+ switch(action){
+  case 'info':help();break;
+  case 'close':$('#modal').close();break;
+  case 'reset':popup('Voorbeeld herstellen','<p>Alle wijzigingen in dit prototype vervallen. Je begint opnieuw met de oorspronkelijke voorbeeldwaarden.</p>',()=>{initialize();window.scrollTo(0,0);return 'Voorbeeld hersteld'},'Herstellen');break;
+  case 'theme':$('#theme').innerHTML=icon(document.documentElement.classList.toggle('light')?'moon':'sun');break;
+  case 'select':openArticle(k,'stock');break;
+  case 'link':openArticle(k,'stock',false);break;
+  case 'tab':tab=k;detail();$('.tabs .active').focus({preventScroll:true});break;
+  case 'basic':openArticle(id,'basic');break;
+  case 'goChannel':channel=k;openArticle(id,'channels');break;
+  case 'gotoStock':openArticle(id,'stock');break;
+  case 'filter':filter=k;list(true);$('#results').scrollTop=0;break;
+  case 'clear':clearFilters();list(true);break;
+  case 'sort':desc=k===sort?!desc:k!=='label';sort=k;list();$('#results').scrollTop=0;break;
+  case 'back':document.body.classList.remove('showDetail');$('.item[aria-current="true"]')?.focus();break;
+  case 'adjust':case 'weight':case 'price':case 'tax':case 'edit':case 'new':change(a,action,k==='copy');break;
+  case 'return':case 'send':case 'cancel':processEntry(k,action);break;
+  case 'assign':pickTargets(a);break;
+  case 'toggle':
+    a.targets=a.targets.includes(channel)?a.targets.filter(c=>c!==channel):[...a.targets,channel];
+    record(a,'Kanaal gewijzigd',channelName(channel)+(a.targets.includes(channel)?' gekozen':' uitgezet'));
+    render();toast('Kanaalkeuze bijgewerkt');break;
+ }
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='dest'){channel=e.target.value;detail()}
+ if(e.target.id==='market'){country=e.target.value;detail()}
+ if(e.target.id==='channelFilter'){if(e.target.value)channel=e.target.value;detail();list(true);$('#results').scrollTop=0}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').open&&atMobile()&&document.body.classList.contains('showDetail')){$('.back').click()}});
+$('#q').oninput=()=>{list(true);$('#results').scrollTop=0};
+initialize();
+</script>
+<!-- ##OFL## -->
+</body></html>

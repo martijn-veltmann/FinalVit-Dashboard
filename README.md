@@ -1,5 +1,15 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.42 · Verkoopkanalen
+
+De beheerder kiest **Verkoopkanalen** in de hoofdnavigatie en daarna **Eigen websites**, **Amazon Europe**, **Amazon overige markten**, **Overige marktplaatsen** of **Marketing & Productfeeds**. Het register blijft bereikbaar. De vijf eigen websites staan in de afgesproken volgorde. Levertraan is gereserveerd.
+
+De ingang [new.finalvit.com](https://mijn.finalvit.com/?kanalen=websites&website=new.finalvit.com) verbindt de bestaande pagina's, blokken, media, header, menu, footer, WebwinkelKeur en verzendinstellingen. De afgeschermde winkel blijft onder new.finalvit.com. Het actieve WooCommerce-kanaal finalvit en Holomed Groothandel blijven apart.
+
+**Website toevoegen** registreert op verzoek een eigen kanaal met privé-opslag, versiecontrole, NL/EN, editor, vormgeving, nieuwe pagina's en media. De gebruiker opent het resultaat als voorbeeld in het beheer. Externe publicatie, catalogus en beoordelingen worden per site afzonderlijk aangesloten. Het instellen van een kanaal draait geen externe synchronisatie en reserveert geen voorraad.
+
+Deze onderhoudstak bouwt voort op de geplaatste rc.41. De code gebruikt de bestaande afgeschermde CMS-onderdelen uit de 6.0-reeks in /proef-60/ (zie #76). In de uitrol horen nieuwe bestanden onder kanalen/, de twee versie- en menubestanden in de hoofdmap en de drie aangepaste beheerbestanden in proef-60/. Het zelfstandige assortimentvoorbeeld wordt alleen als afgeschermd bestand gebouwd met de lokale proefcatalogus. Het bevat geen echte voorraad. De productgegevens en media blijven buiten Git.
+
 ## v0.7.0-rc.41 · FinalVit vanuit het Holomed-menu
 
 Onderhoudsversie op de actieve rc.34, zonder de afzonderlijke voorstellen rc.35 tot en met rc.40. Beheerders kunnen onder **Business** met **Eigen websites** en **Assortiment & verzending** bij het onderschrift **FinalVit · proef 6.0** rechtstreeks naar de website-editor en de verzendinstellingen van de besloten testwinkel. Het bestaande centrale assortiment blijft apart beschikbaar. De twee bestemmingen controleren zelf de actieve beheerderssessie. Zij verlenen geen toegang tot de livewinkel.

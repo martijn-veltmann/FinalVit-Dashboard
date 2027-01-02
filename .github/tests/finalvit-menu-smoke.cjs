@@ -51,52 +51,35 @@ const menu = new Function("$", "document", "window", "location", "esc", `
   }
 `)($, document, window, location, String);
 
-const targets = { website: "./proef-60/websites.php", assortment: "./proef-60/" };
-const preview = b => b.dataset.finalvitPreview || b.attrs["data-finalvit-preview"];
 const flatten = el => [el, ...el.children.flatMap(flatten)];
 const buttons = id => flatten($(id)).filter(el => el.tagName === "button");
-const labels = { website: new Set(), assortment: new Set() };
+const groups = ["websites", "amazon_eu", "amazon_other", "marketplaces", "feeds"];
 for (const lang of ["nl", "en", "de"]) {
   for (const role of ["admin", "member", ""]) {
+    const admin=role==="admin";
     menu.show(lang, role, "Instellingen");
-    assert.equal(buttons("nav").filter(preview).length, 0);
-    const mobile = $("mobile-nav").children;
+    const mobile=$("mobile-nav").children;
     assert.deepEqual(mobile.map(b => b.attrs["aria-label"]),
-      ["Holomed", ...["Business", "Marketing & Markt", "Actiecentrum", "Instellingen"].map(menu.groupLabel)]);
+      ["Holomed", ...["Business",...(admin?["Verkoopkanalen"]:[]),"Marketing & Markt","Actiecentrum","Instellingen"].map(menu.groupLabel)]);
+    assert(!buttons("nav").some(b=>b.className==="nav-sub"&&b.title===menu.groupLabel("Verkoopkanalen")));
     mobile[1].onclick();
-    assert.equal(document.body.dataset.navDrawer, "true");
-    assert.equal($("nav").dataset.openGroup, "Business");
-    assert.equal($("mobile-nav").children.length, 5);
-    assert.equal(buttons("mobile-nav").filter(preview).length, 0);
-    assert.equal(buttons("favoriteNav").filter(preview).length, 0);
-    const sub = buttons("nav").filter(b => b.className.split(/\s+/).includes("nav-sub"));
-    const base = ["Bestellingen", "Business", "Finance", "Assortiment", "Klanten"];
-    assert.deepEqual(sub.filter(b => !preview(b)).map(b => b.title), base.map(menu.label));
-    const links = buttons("nav").filter(preview);
-    assert.deepEqual(links.map(preview).sort(), role === "admin" ? Object.keys(targets).sort() : []);
-    for (const button of links) {
-      const key = preview(button);
-      assert(sub.includes(button) && button.type === "button");
-      assert.match(button.innerHTML, /nav-label/);
-      assert.equal(button.attrs["aria-current"], "false");
-      const label = button.innerHTML.replace(/<[^>]*>/g, "").trim();
-      assert(label && !/undefined|null/.test(label));
-      labels[key].add(label);
-      button.onclick();
-      assert.deepEqual(visits.splice(0), [targets[key]]);
-      assert.equal(menu.page(), "Assortiment");
+    assert.equal(document.body.dataset.navDrawer,"true");
+    assert.equal($("nav").dataset.openGroup,"Business");
+    assert.equal(buttons("nav").filter(b=>b.dataset.finalvitPreview).length,0);
+    buttons("nav").find(b=>b.title===menu.label("Assortiment")).onclick();
+    assert.equal(menu.page(),"Assortiment");
+    assert.equal(buttons("nav").filter(b=>b.dataset.channels42Main).length,admin?1:0);
+    if(admin){
+      $("mobile-nav").children[2].onclick();assert.equal(menu.page(),"Verkoopkanalen");
+      const subs=()=>buttons("nav").filter(b=>b.dataset.channelGroup42);
+      assert.deepEqual(subs().map(b=>b.dataset.channelGroup42),groups);
+      for(const id of groups){
+        subs().find(b=>b.dataset.channelGroup42===id).onclick();
+        assert.equal(menu.page(),"Verkoopkanalen");
+        assert.equal(subs().find(b=>b.dataset.channelGroup42===id).attrs["aria-current"],"page");
+      }
     }
-    const catalogue = sub.find(b => b.title === menu.label("Assortiment"));
-    assert.equal(catalogue.attrs["aria-current"], "page");
-    sub.find(b => b.title === menu.label("Bestellingen")).onclick();
-    assert.equal(menu.page(), "Bestellingen");
-    buttons("nav").find(b => !preview(b) && b.title === menu.label("Assortiment")).onclick();
-    assert.equal(menu.page(), "Assortiment");
-    assert.equal(buttons("nav").filter(preview).length, role === "admin" ? 2 : 0);
-    assert.deepEqual(visits, []);
+    assert.deepEqual(visits,[]);
   }
 }
-for (const [key, values] of Object.entries(labels)) {
-  assert.equal(values.size, 3, "Missing translated label for " + key);
-}
-console.log("FinalVit preview menu OK · NL/EN/DE, admin/member/unknown, five mobile tabs, two exact destinations");
+console.log("Verkoopkanalen · drie talen en drie rollen, vijf groepen, bestaand assortiment intact");

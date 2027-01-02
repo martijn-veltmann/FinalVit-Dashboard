@@ -1,5 +1,13 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
+## 2 januari 2027 · H02, #57 en #70 · Verkoopkanalen en websitebeheer
+
+De prioriteit is nu het centrale beheer per verkoopkanaal. Via [Verkoopkanalen](https://mijn.finalvit.com/?kanalen=websites) gaat de beheerder naar Levertraan (komt nog), Holomed, new.finalvit.com (later finalvit.com), stonemarrow.com en perivia.eu. De nieuwe ingangen vervangen de twee voorlopige knoppen onder Business. Verkoopkanalen is een eigen hoofdgroep. De gewone catalogus en de koppelingen blijven behouden.
+
+De CMS-werkruimte voor nieuwe websites gebruikt dezelfde blokken, rijke tekst, media en vormgeving. Elk domein krijgt eigen inhoud en historie. De instellingen van Amazon, andere marktplaatsen en productfeeds zijn interne voorkeuren. Geen wijziging in bestellingen, voorraad, prijzen, externe publicaties of de bestaande webshop.
+
+**Eerst beoordelen**. Het [klikbare prototype](https://mijn.finalvit.com/kanalen/assortiment.php) toont voor H02 de centrale artikelen, verpakkingen, kanaalkeuzes, berekening van beschikbare voorraad en reserveringen. Eén duopak gebruikt twee losse potten. Voorraadmutaties bestaan uitsluitend in het geopende tabblad. De eigenaar beoordeelt het prototype vóór samenvoeging van het echte assortiment en de kanaalregels. Deze opdracht verleent geen toestemming voor een voorraadmigratie.
+
 ## 1 januari 2027 · bestaand portaal en vaste ingangen voor FinalVit
 
 Onderhoudstak op rc.34 voor uitsluitend het Business-menu en versieaanduiding rc.41. Zie ook de vervolghistorie van de winkelproeven in concept-PR #76. De ingangen verwijzen naar de beheerproef 6.0 op dezelfde host. De bestaande productstatus en voorraadfuncties, de database en het portaalbeleid blijven intact. Er is geen wijziging aan WooCommerce. De winkel heeft eigen vaste startadressen voor Engels en Nederlands en behoudt de toegangscontrole.
