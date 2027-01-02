@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
+## 2 januari 2027 · FinalVit 6.1
+
+De nieuwe homepage en navigatie staan op [new.finalvit.com](https://new.finalvit.com/) en [new.finalvit.com/nl/](https://new.finalvit.com/nl/). De bestaande winkelwagen, kassa en Holomed-publicaties blijven actief. De vijf producten in de foto verwijzen naar de bijbehorende productpagina’s. [Broncode, testresultaten en herstelprocedure](../storefront/finalvit-6.1/) horen bij #70 en bouwen voort op de afgeschermde winkel van #76.
+
+De test voor de beheerder begint bij het middelste plusje op de productfoto. Voeg de chocoladesmaak toe, kies Afrekenen en wissel van taal. Het aantal en de smaak moeten behouden blijven. De huidige WooCommerce-winkel, de overstap en de externe meetproeven vallen buiten deze wijziging.
+
 ## 2 januari 2027 · Vormgeving rc.43
 
 De goedgekeurde vormgeving geldt voor het bestaande Holomed-portaal, inclusief Verkoopkanalen, de pagina-editor en verzendinstellingen. Behoud de echte modules en de bestaande databronnen. Deze release wijzigt geen winkel, voorraad, prijs, bestelling of publicatie. Het aparte voorraadprototype blijft ter beoordeling. Samenvoegen van het assortiment blijft een afzonderlijke beslissing.

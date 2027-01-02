@@ -1,0 +1,16 @@
+{
+  "origin": {
+    "layout.css": "08d1d83abeb1ccc500218c0e8c13b908d14f3c4ab5689dd86ab22565ac5363e2",
+    "layout.js": "4d68dc3f84ee466d436563922884fb8d307578034a9bc049653ae57ed0823dfa",
+    "integration.js": "1ca0ae8609c9f7aa67db9bf1f23981945d5a78ac47843827dd7c958e17851190",
+    "test.js": "3d0853cde9f255e6a05f14615b20b999dd1c878e39fe5d940b7451f1ffeddcc1",
+    "winkel/shop.js": "3df5c79a79c1ca1ba078035a0ff35aae5bd7bfb1e9f85ad04e9ea715d1b709e4"
+  },
+  "live": {
+    "layout.css": "e5cb0e7c833d720de0d7eb040d418ca8b56bffc287d6ce5872a9d86c14d94de9",
+    "layout.js": "cb26ec66cff61e03d8197ea69d7c262c0a3e5ff9ab31ad9cf04f2563e9cc0ed1",
+    "integration.js": "0b131507b68aeea89f8d22bbe6cb6d7903c0c9004326de8469e0f8275cf0b4b1",
+    "test.js": "77a890d96db1188b7154fe6c07fb4a6fd9748d9b03fed39793b5429b247fa2f6",
+    "winkel/shop.js": "4ece61b1f585b40ef02d27ad89b76f8dedcddaad9b2b3a7ac156ede3a7e2f025"
+  }
+}
