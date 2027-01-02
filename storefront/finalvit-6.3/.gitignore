@@ -1,0 +1,10 @@
+/baseline/
+/live/
+/web/
+/portal/
+/qa/sandbox.mjs
+*.png
+*.log
+*.zip
+/qa/*.json
+__pycache__/

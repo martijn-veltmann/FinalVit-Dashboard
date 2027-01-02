@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## 2 januari 2027 · FinalVit 6.3
+
+De [Engelse winkel](https://new.finalvit.com/) en [Nederlandse winkel](https://new.finalvit.com/nl/) openen zonder beheerderslogin. Categorieën, merken en productpagina’s gebruiken de stijl van de homepage. De inhoud wordt gepubliceerd vanuit [Holomed](https://mijn.finalvit.com/?kanalen=websites&website=new.finalvit.com). De publieke kassa rekent de bezorgkosten uit na adresinvoer. Proefbetalingen vereisen een geldige testsessie. De huidige webshop blijft ongewijzigd.
+
+Controleer de [collectie](https://new.finalvit.com/nl/merk/green-pasture/) en kies de chocoladesmaak. Wissel van taal en controleer smaak en aantal in de winkelwagen. Voor drie Georganics-producten ontbreken de originele foto’s. [Broncode en controles](storefront/finalvit-6.3/) horen bij #70 en #76.
+
 ## 2 januari 2027 · FinalVit 6.2
 
 De [Engelse winkel](https://new.finalvit.com/) en [Nederlandse winkel](https://new.finalvit.com/nl/) hebben vaste adressen. De navigatie, zoekfunctie en footer staan ook op productpagina’s, bij de klantenservice en in de kassa. In [Holomed](https://mijn.finalvit.com/?kanalen=websites&website=new.finalvit.com) beheer je de inhoud per taal via Verkoopkanalen → Eigen websites → new.finalvit.com. [Broncode en controles](storefront/finalvit-6.2/) horen bij #70 en #76.
