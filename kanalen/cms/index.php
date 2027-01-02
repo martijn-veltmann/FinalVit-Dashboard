@@ -22,6 +22,7 @@ try {
 <script defer src="workspace.js"></script><link rel="stylesheet" href="workspace.css"><script defer src="media.js"></script><script defer src="../../proef-60/palette.js"></script>
 <link rel="stylesheet" href="../../proef-60/layout-editor.css">
 <script defer src="editor.js"></script><script defer src="layout-editor.js"></script><script defer src="pages.js"></script>
+<link rel="stylesheet" href="../cms-43.css?v=43">
 </head>
 <body>
 <div id="overview">

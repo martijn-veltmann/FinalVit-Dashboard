@@ -23,6 +23,7 @@ try {
 <script defer src="media.js"></script><script defer src="palette.js"></script>
 <link rel="stylesheet" href="layout-editor.css">
 <script defer src="editor.js"></script><script defer src="layout-editor.js"></script><script defer src="pages.js"></script>
+<link rel="stylesheet" href="../kanalen/cms-43.css?v=43">
 </head>
 <body>
 <div id="overview">

@@ -1,5 +1,13 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
+## 2 januari 2027 · Vormgeving rc.43
+
+De goedgekeurde vormgeving geldt voor het bestaande Holomed-portaal, inclusief Verkoopkanalen, de pagina-editor en verzendinstellingen. Behoud de echte modules en de bestaande databronnen. Deze release wijzigt geen winkel, voorraad, prijs, bestelling of publicatie. Het aparte voorraadprototype blijft ter beoordeling. Samenvoegen van het assortiment blijft een afzonderlijke beslissing.
+
+Op 2 januari is rc.43 geplaatst in de webmap van mijn.finalvit.com. De openbare HTML en vier stijlbestanden zijn met de lokale versies vergeleken. De inlogpagina toont rc.43. Anonieme verzoeken aan de afgeschermde beheerpagina’s bleven geweigerd. Ingelogd zijn de bestellijst, de weergaveopties, het bestaande assortiment, Verkoopkanalen, beide pagina-editors en de verzendzones geopend. Er zijn geen echte bewerkingen of proeforders uitgevoerd. De vorige vijf vervangen bestanden zijn lokaal beschikbaar voor herstel.
+
+De lokale browsercontrole omvat de 31 schermen van de hoofdnavigatie op vier schermbreedtes. De functionele regressietest gebruikt testgegevens en een expliciete UTC-tijdzone voor het vergelijken van voorraadmomenten. De zestien geteste winkelvoorbeelden bleven visueel gelijk.
+
 ## 2 januari 2027 · H02, #57 en #70 · Verkoopkanalen en websitebeheer
 
 De prioriteit is nu het centrale beheer per verkoopkanaal. Via [Verkoopkanalen](https://mijn.finalvit.com/?kanalen=websites) gaat de beheerder naar Levertraan (komt nog), Holomed, new.finalvit.com (later finalvit.com), stonemarrow.com en perivia.eu. De nieuwe ingangen vervangen de twee voorlopige knoppen onder Business. Verkoopkanalen is een eigen hoofdgroep. De gewone catalogus en de koppelingen blijven behouden.

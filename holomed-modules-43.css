@@ -1,0 +1,444 @@
+/* Holomed rc.43 | Modules in the portal only. Existing controls, semantics and
+   responsive desktop/mobile switches stay with their respective modules. */
+#grid :is(.hc-catalog,.daily-shell,.gsc-panel,.competitor-panel,.registry-panel,.channel-panel),
+#hm-channels42 {
+  min-width:0;
+  color:var(--hm-ink);
+  font-variant-numeric:tabular-nums;
+  --line:var(--hm-line);
+  --muted:var(--hm-sub);
+  --green:var(--hm-accent);
+  --green2:var(--hm-tint);
+  --white:var(--hm-panel);
+  --surface-soft:var(--hm-soft);
+}
+#grid :is(.hc-catalog,.daily-card,.gsc-panel,.competitor-panel,.registry-panel,.channel-panel),
+#grid #hm-channels42 {
+  border:0;
+  background:var(--hm-high);
+  box-shadow:var(--hm-shadow);
+  border-radius:var(--hm-radius);
+}
+#grid .registry-panel {padding:var(--hm-pad)!important}
+#grid :is(.hc-catalog,.daily-card,.gsc-panel,.competitor-panel,.registry-panel,.channel-panel) h2,
+#grid #hm-channels42 h2 {
+  font-size:clamp(16px,1.3vw,19px);
+  font-weight:620;
+  line-height:1.35;
+  letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+}
+#grid :is(.hc-catalog,.daily-card,.gsc-panel,.competitor-panel,.registry-panel,.channel-panel) h3,
+#grid #hm-channels42 h3 {font-weight:600;letter-spacing:-.012em}
+#grid :is(.hc-filters,.gsc-toolbar,.registry-toolbar,.comp-toolbar) input[type=search],
+#grid #gscText {
+  color:var(--hm-ink);
+  border:1px solid transparent;
+  background:var(--hm-soft);
+  border-radius:10px;
+  min-height:39px;
+  padding:9px 13px;
+}
+#grid :is(.hc-filters,.gsc-toolbar,.registry-toolbar,.comp-toolbar) input[type=search]:focus,
+#grid #gscText:focus {border-color:var(--hm-accent);background:var(--hm-panel)}
+#grid :is(.hc-scroll,.daily-table-scroll,.gsc-scroll,.price-scroll,.registry-wrap,.compact-table-wrap) {
+  max-width:100%;
+  min-width:0;
+  border:0;
+  border-radius:10px;
+  overscroll-behavior-inline:contain;
+}
+#grid :is(.hc-table,.daily-table,.gsc-table,.comp-table,.registry-table,.compact-provider-table) {
+  color:var(--hm-ink);
+  font-size:var(--hm-text);
+  line-height:1.42;
+}
+#grid :is(.hc-table,.daily-table,.gsc-table,.comp-table,.registry-table,.compact-provider-table) th {
+  font-size:var(--hm-label);
+  font-weight:540;
+  color:var(--hm-mid);
+  background:var(--hm-soft);
+  height:42px;
+  padding-block:8px;
+  border-color:var(--hm-line);
+}
+#grid :is(.hc-table,.gsc-table,.comp-table,.registry-table,.compact-provider-table) td {
+  height:var(--hm-row);
+  border-color:var(--hm-line);
+  vertical-align:middle;
+}
+#grid :is(.hc-table,.registry-table,.compact-provider-table) tbody tr:nth-child(even) {background:transparent}
+#grid :is(.hc-table,.registry-table,.compact-provider-table,.daily-table) tbody tr:is(:hover,:focus-within),
+#grid .gsc-table tbody tr:is(:hover,:focus-within) td {
+  background:color-mix(in srgb,var(--hm-tint) 48%,var(--hm-panel));
+}
+
+/* Portal tabs, channel list and the existing per-channel controls. */
+#grid #hm-channels42 {padding:0}
+#grid #hm-channels42 .c42-tabs,
+#grid :is(.hc-tabs,.registry-tabs) {
+  border-bottom:1px solid var(--hm-line);
+  background:transparent;
+  gap:0 clamp(14px,1.5vw,26px);
+}
+#grid :is(.hc-tabs,.registry-tabs) {padding-block:0}
+#grid #hm-channels42 .c42-tabs,
+#grid .hc-tabs {padding-inline:var(--hm-pad)}
+#grid #hm-channels42 .c42-tabs button,
+#grid :is(.hc-tabs,.registry-tabs) button {
+  min-height:51px;
+  padding:11px 0 9px;
+  background:transparent;
+  color:var(--hm-sub);
+  border:0;
+  border-bottom:2px solid transparent;
+  border-radius:0;
+  box-shadow:none;
+  font-size:13.4px;
+  font-weight:505;
+  line-height:1.35;
+}
+#grid #hm-channels42 .c42-tabs button:is(:hover,[aria-pressed=true]),
+#grid :is(.hc-tabs,.registry-tabs) button:is(:hover,[aria-selected=true],[aria-pressed=true]) {
+  color:var(--hm-accent);
+  border-bottom-color:currentColor;
+  font-weight:600;
+}
+#grid #hm-channels42 .c42-body {padding:var(--hm-pad)}
+#grid #hm-channels42 .c42-head {margin:0 0 18px}
+#grid #hm-channels42 .c42-list {border:0;border-top:1px solid var(--hm-line);border-bottom:1px solid var(--hm-line);border-radius:0}
+#grid #hm-channels42 .c42-row {padding-inline:4px;line-height:1.4;min-height:70px}
+#grid #hm-channels42 .c42-row:disabled {background:transparent;opacity:.62}
+#grid #hm-channels42 .c42-info strong {font-weight:560}
+#grid #hm-channels42 .c42-icon {border-radius:12px;background:var(--hm-soft);color:var(--hm-sub)}
+#grid #hm-channels42 .current .c42-icon {background:var(--hm-tint);color:var(--hm-accent)}
+#grid #hm-channels42 .c42-status {justify-self:start;background:var(--hm-soft);color:var(--hm-mid);padding:4px 10px;border-radius:20px;font-weight:510}
+#grid #hm-channels42 .current .c42-status {color:var(--hm-accent);background:var(--hm-tint)}
+#grid #hm-channels42 .c42-status:before {content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:currentColor;vertical-align:2px}
+#grid #hm-channels42 .c42-status:empty {display:none}
+#grid #hm-channels42 .c42-end {font-weight:510;color:var(--hm-sub)}
+#grid #hm-channels42 .c42-row:hover .c42-end {color:var(--hm-accent)}
+#grid #hm-channels42 .c42-btn {font-weight:540;border-radius:10px;overflow-wrap:anywhere}
+#grid #hm-channels42 .c42-btn:not(.quiet,.solid){border-color:var(--hm-line)}
+#grid #hm-channels42 .c42-btn.solid:not(:hover){background:var(--hm-accent);color:var(--hm-panel)}
+#grid #hm-channels42 .c42-tile {font-weight:540;border-color:var(--hm-line);border-radius:12px;overflow-wrap:anywhere}
+#grid #hm-channels42 .c42-tile:hover {background:var(--hm-tint)}
+#grid #hm-channels42 label {font-weight:520;color:var(--hm-mid)}
+#grid #hm-channels42 :is(input,select) {border-radius:10px;color:var(--hm-ink);font-weight:430}
+#grid #hm-channels42 form .failed {color:var(--hm-amber)}
+@container(max-width:680px){
+  #grid #hm-channels42 .c42-tabs {gap:0 14px;padding-block:5px}
+  #grid #hm-channels42 .c42-tabs button {font-size:12.4px;min-height:42px;max-width:100%;overflow-wrap:anywhere}
+  #grid #hm-channels42 .c42-row {padding-inline:0}
+  #grid #hm-channels42 .c42-status {font-size:11.5px}
+}
+
+/* Product catalog and inventory. Keep wide data inside local scroll wrappers. */
+#grid .hc-catalog .hc-top {padding:18px var(--hm-pad);align-items:center}
+#grid .hc-catalog .hc-body {padding:18px var(--hm-pad)}
+#grid .hc-catalog .hc-title-line {flex-wrap:wrap}
+#grid .hc-catalog .hc-title-line>div {flex:1 1 155px}
+#grid .hc-catalog .hc-filters {gap:10px;margin-bottom:16px}
+#grid .hc-catalog .hc-filters select {max-width:100%;min-width:0;min-height:39px;border-radius:10px}
+#grid .hc-catalog .hc-back {color:var(--hm-accent);margin-bottom:10px}
+#grid .hc-catalog .hc-product {
+  min-height:0;
+  color:var(--hm-ink);
+  border:0;
+  box-shadow:none;
+  background:transparent;
+  text-align:left;
+  padding:0;
+  font-size:13.6px;
+  font-weight:560;
+  line-height:1.4;
+  white-space:normal;
+}
+#grid .hc-catalog button.hc-product:hover {color:var(--hm-accent)}
+#grid .hc-catalog .hc-product-name {overflow-wrap:anywhere}
+#grid .hc-catalog .hc-product small {font-size:11.8px;color:var(--hm-sub);margin-top:3px}
+#grid .hc-catalog .hc-product .hc-thumb {width:40px;height:40px;padding:3px;border-radius:9px;border:1px solid var(--hm-line)}
+#grid .hc-table td {padding:9px 11px}
+#grid .hc-table .hc-stock-sort {padding:0;border:0;background:transparent;color:inherit;font-weight:550;min-height:28px}
+#grid .hc-table .hc-stock-number {font-weight:580}
+#grid .hc-table .hc-tag {
+  font-size:12px;
+  font-weight:520;
+  padding:5px 10px;
+  border:1px solid transparent;
+  border-radius:20px;
+  line-height:1.35;
+  color:var(--hm-mid);
+  background:var(--hm-soft);
+}
+#grid .hc-table button.hc-tag:hover {border-color:var(--hm-accent)}
+#grid .hc-table .hc-availability:not(.hc-inactive) {background:var(--hm-tint);color:var(--hm-accent)}
+#grid .hc-table .hc-warning {background:color-mix(in srgb,var(--hm-amber) 11%,var(--hm-panel));color:var(--hm-amber)}
+#grid .hc-table :is(.hc-availability,.hc-warning):before {content:"";display:inline-block;vertical-align:2px;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:7px}
+#grid .hc-pagination {flex-wrap:wrap;gap:12px;margin:15px 0 0}
+#grid .hc-pagination .hc-muted {margin-right:auto}
+#grid .hc-pagination button {min-width:34px;padding:5px 9px}
+#grid .hc-catalog :is(.hc-detail-block,.hc-group,.hc-alert) {border-color:var(--hm-line);border-radius:12px}
+#grid .hc-catalog :is(.hc-grouphead,.hc-channel,.hc-actions) {flex-wrap:wrap;overflow-wrap:anywhere}
+#grid .hc-catalog :is(.hc-channel label,.hc-channel .hc-muted,.hc-actions button) {min-width:0;white-space:normal}
+#grid .hc-catalog :is(.hc-detail-block summary,.hc-grouphead button span:first-child) {font-size:13.6px;font-weight:560}
+#grid .hc-catalog .hc-grouphead button {background:transparent;padding:0;border:0;box-shadow:none}
+#grid .hc-catalog .hc-groups {margin-top:12px}
+#grid .hc-catalog input[type=checkbox] {accent-color:var(--hm-accent)}
+#grid .hc-catalog .hi-catalog-strip {padding:16px var(--hm-pad) 0}
+#grid .hc-catalog .hi-catalog-overview {background:var(--hm-soft);border-radius:12px;border-color:transparent;color:var(--hm-mid)}
+#grid .hc-catalog .hi-catalog-summary {gap:8px 15px}
+#grid .hc-catalog .hi-catalog-summary .hc-muted {font-size:12px}
+#grid .hc-catalog .hi-catalog-overview>* {min-width:0;max-width:100%;overflow-wrap:anywhere}
+#grid .hc-catalog .hi-stock-manage summary {color:var(--hm-accent);font-weight:540}
+#grid .hc-catalog :is(.hm-visual-row,.hm-context,.hm-tile,.hm-gallery-card,.hm-library-card,.hm-image-card) {border-radius:12px;border-color:var(--hm-line)}
+#grid .hc-catalog :is(.hm-context,.hm-visual-row) {padding:clamp(10px,1.2vw,18px)}
+#grid .hc-catalog .hm-context {background:var(--hm-soft);border-color:transparent}
+#grid .hc-catalog .hm-column-label {font-size:12px;font-weight:530;overflow-wrap:anywhere}
+#grid .hc-catalog .hm-visual-title {flex-wrap:wrap}
+#grid .hc-catalog .hm-visual-title strong {font-weight:590}
+#grid .hc-catalog .hm-seo-preview strong {color:var(--hm-blue)}
+body :is(.hi-hover,.hi-stock-dialog,.hi-import-dialog,.hc-text-dialog,.hc-stock-dialog,.hc-lifecycle-dialog,.hm-media-dialog) {
+  --white:var(--hm-panel);
+  --ink:var(--hm-ink);
+  --muted:var(--hm-sub);
+  --line:var(--hm-line);
+  --surface-soft:var(--hm-soft);
+  --accent:var(--hm-accent);
+  --green:var(--hm-accent);
+  color:var(--hm-ink);
+  border-color:var(--hm-edge);
+  border-radius:var(--hm-radius);
+}
+body dialog:is(.hi-stock-dialog,.hi-import-dialog,.hc-text-dialog,.hc-stock-dialog,.hc-lifecycle-dialog,.hm-media-dialog) {
+  background:var(--hm-panel);
+  box-shadow:0 14px 54px #102f4929;
+  overscroll-behavior:contain;
+}
+body :is(.hi-stock-dialog,.hi-import-dialog,.hc-text-dialog,.hc-stock-dialog,.hc-lifecycle-dialog,.hm-media-dialog) :is(input:not([type=checkbox],[type=radio]),select,textarea){
+  border-radius:9px;
+  color:var(--hm-ink);
+  border-color:var(--hm-line);
+}
+body :is(.hi-warning,.hc-warning) {color:var(--hm-amber)}
+body .hi-overview {border-radius:var(--hm-radius);box-shadow:var(--hm-shadow)}
+body .hi-map-count {border-radius:11px}
+body .hi-map-count strong {font-weight:610;letter-spacing:-.02em}
+body .hi-map-count:hover {background:var(--hm-tint)}
+body .hi-stock-dialog .hi-metrics>label {border-radius:11px}
+body :is(.hi-import-dialog,.hi-stock-dialog,.hm-media-dialog) h2 {font-weight:620;letter-spacing:-.025em}
+body .hm-media-dialog .hm-picker-choice {border-radius:11px}
+body .hm-media-dialog .hm-upload-zone {background:var(--hm-soft);border-radius:13px}
+body :is(.hi-import-dialog,.hi-stock-dialog,.hm-media-dialog,.hc-text-dialog,.hc-lifecycle-dialog) button {overflow-wrap:anywhere}
+
+
+/* Search performance, market comparisons and channel reports. */
+#grid :is(.gsc-main-kpis,.registry-kpis,.channel-metrics,.comp-overview,.daily-kpis) {
+  min-width:0;
+  gap:1px;
+  background:var(--hm-line);
+  border:0;
+  border-radius:14px;
+  overflow:hidden;
+}
+#grid :is(.gsc-main-kpis,.registry-kpis,.channel-metrics,.comp-overview,.daily-kpis)>:is(div,.metric,.daily-kpi) {
+  background:var(--hm-soft);
+  color:var(--hm-ink);
+  padding:clamp(13px,1.3vw,20px);
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#grid :is(.gsc-main-kpis,.registry-kpis,.channel-metrics,.comp-overview,.daily-kpis) strong {
+  font-size:clamp(21px,1.72vw,28px);
+  letter-spacing:-.032em;
+  font-weight:615;
+  line-height:1.28;
+}
+#grid :is(.gsc-main-kpis,.registry-kpis,.channel-metrics,.comp-overview,.daily-kpis) small {
+  color:var(--hm-sub);
+  line-height:1.4;
+  font-size:12px;
+}
+#grid .gsc-panel .registry-header-actions,
+#grid .registry-panel .registry-header-actions {min-width:0;gap:8px}
+#grid .gsc-panel .registry-header-actions button,
+#grid .registry-panel .registry-header-actions button {max-width:100%;overflow-wrap:anywhere;white-space:normal}
+#grid .gsc-panel :is(.gsc-toolbar,.gsc-legend,.gsc-pagination,.gsc-keyword) {gap:10px;flex-wrap:wrap}
+#grid .gsc-search-label {flex:1 1 165px}
+#grid .gsc-panel :is(.gsc-active-filters,#gscFilterPanel,.gsc-connection) {background:var(--hm-soft);color:var(--hm-mid);border-radius:11px}
+#grid .gsc-feedback {color:var(--hm-amber);overflow-wrap:anywhere}
+#grid .gsc-feedback:empty {min-height:0;margin:0}
+#grid .gsc-panel .gsc-keyword label {min-width:0;flex:1 1 200px}
+#grid .gsc-panel .gsc-list-heading {margin:19px 0 10px}
+#grid .gsc-panel .gsc-product-link,
+#grid .gsc-panel .gsc-mobile-item {
+  padding:0;
+  border:0;
+  box-shadow:none;
+  border-radius:0;
+  background:transparent;
+  color:var(--hm-ink);
+  text-align:left;
+  font-size:13.6px;
+  font-weight:560;
+}
+#grid .gsc-panel .gsc-mobile-item {padding:15px 0;border-bottom:1px solid var(--hm-line)}
+#grid .gsc-panel :is(.gsc-mobile-item,.gsc-product-link):hover {color:var(--hm-accent)}
+#grid .gsc-panel :is(.gsc-position,.gsc-chip) {
+  --signal:var(--hm-mid);
+  border:0;
+  border-radius:18px;
+  font-size:12.3px;
+  font-weight:550;
+  padding:5px 9px;
+  background:color-mix(in srgb,var(--signal) 10%,var(--hm-panel));
+  color:var(--signal);
+}
+#grid .gsc-panel .top3 {--signal:var(--hm-green)}
+#grid .gsc-panel .top10 {--signal:var(--hm-blue)}
+#grid .gsc-panel .top20 {--signal:var(--hm-amber)}
+#grid .gsc-panel .outside {--signal:var(--hm-red)}
+#grid .gsc-panel .gsc-position:hover {box-shadow:inset 0 0 0 1px currentColor}
+#grid .gsc-table .gsc-sticky {box-shadow:1px 0 0 var(--hm-line)}
+#grid .gsc-table .gsc-sticky small {font-size:11.5px}
+#grid .gsc-table .gsc-sticky a {color:var(--hm-accent)}
+#grid .gsc-panel dialog.gsc-detail {color:var(--hm-ink);background:var(--hm-panel)}
+@media(min-width:761px){
+  #grid .gsc-panel dialog.gsc-detail {
+    margin:12px 12px 12px auto;
+    max-width:calc(100vw - 24px);
+    height:calc(100dvh - 24px);
+    border-radius:20px;
+    border:1px solid var(--hm-edge);
+    box-shadow:0 12px 55px #102f4929;
+  }
+}
+body :is(.gsc-detail,.hi-stock-dialog,.hi-import-dialog,.hc-text-dialog,.hc-stock-dialog,.hc-lifecycle-dialog,.hm-media-dialog)::backdrop {
+  background:#0d243345;
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+}
+#grid .competitor-panel .price-matrix :is(.own-price,.self) {background:var(--hm-tint);color:var(--hm-ink)}
+#grid .price-matrix thead :is(th,.core-provider,.other-provider) {background:var(--hm-soft)}
+#grid .price-matrix .core-provider {background:color-mix(in srgb,var(--hm-soft) 64%,var(--hm-panel))}
+#grid .price-matrix .price-amount {font-weight:600;letter-spacing:-.015em}
+#grid .comp-table :is(.higher,.over),
+#grid .compact-lamp.green {color:var(--hm-green)}
+#grid .comp-table .lower {color:var(--hm-red)}
+#grid .comp-table .under,
+#grid .compact-lamp.orange {color:var(--hm-amber)}
+#grid .price-matrix .no-price {color:var(--hm-sub)!important}
+#grid .product-cell {gap:10px}
+#grid .product-cell img {border-radius:7px;border:1px solid var(--hm-line)}
+#grid .registry-panel :is(.registry-provider,.registry-provider-metrics,.scan-job,.compact-detail-inner,.compact-add-form) {
+  border-color:var(--hm-line);
+  box-shadow:none;
+  overflow-wrap:anywhere;
+}
+#grid :is(.registry-panel,.competitor-panel) :is(.scan-panel,.registry-filter-panel,.comp-tip,.registry-country,.compact-detail-inner) {
+  background:var(--hm-soft);
+  color:var(--hm-mid);
+  border:0;
+  border-radius:12px;
+}
+#grid :is(.registry-panel,.competitor-panel) :is(.registry-filter-heading p,.registry-filter-footer,.scan-history-note,.scan-no-new) {color:var(--hm-sub)}
+#grid .registry-filter-fields :is(label,input,select) {color:var(--hm-ink)}
+#grid .registry-filter-fields :is(input,select) {outline-color:var(--hm-accent);background:var(--hm-panel);border-color:var(--hm-line)}
+#grid :is(.registry-panel,.competitor-panel) :is(.registry-provider-status.status-confirmed,.matrix-link-status.green,.scan-new,.scan-outcome-summary .has-new) {
+  background:color-mix(in srgb,var(--hm-green) 10%,var(--hm-panel));
+  color:var(--hm-green);
+  border-color:transparent;
+}
+#grid :is(.registry-panel,.competitor-panel) :is(.registry-provider-status.status-review,.matrix-link-status.orange,.compact-notice) {
+  background:color-mix(in srgb,var(--hm-amber) 11%,var(--hm-panel));
+  color:var(--hm-amber);
+  border-color:transparent;
+}
+#grid :is(.registry-panel,.competitor-panel) :is(.matrix-link-status,.compact-lamp):is(.orange,.green) :is(.matrix-lamp,i) {
+  background:currentColor;
+  box-shadow:none;
+}
+#grid .scan-progress {height:8px}
+#grid .scan-progress:not(.scan-failed,.scan-partial,.scan-running) i {background:var(--hm-accent)}
+#grid :is(.registry-panel,.competitor-panel,.channel-panel) :is(.comp-header,.comp-toolbar,.compact-filters,.registry-tabs,.registry-form,.scan-progress-label,.scan-queue-heading)>* {
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+#grid .channel-panel .channel-connection-link {padding:13px;border-radius:10px}
+
+/* Group related daily values. Keep their existing warning levels visible. */
+#grid :is(.daily-workspace,.daily-stack,.daily-work-grid) {gap:18px}
+#grid .daily-card {padding:var(--hm-pad)}
+#grid .daily-kpis {box-shadow:var(--hm-shadow);border-radius:var(--hm-radius)}
+#grid .daily-kpis .daily-kpi {background:var(--hm-panel)}
+#grid .daily-kpi :is(.daily-label,small) {font-size:12px;font-weight:450;overflow-wrap:anywhere}
+#grid .daily-kpis .daily-kpi-good .daily-label {color:var(--hm-green)}
+#grid .daily-kpis .daily-kpi-warn .daily-label {color:var(--hm-amber)}
+#grid .daily-kpis .daily-kpi-bad .daily-label {color:var(--hm-red)}
+#grid .daily-kpis :is(.daily-kpi-good,.daily-kpi-warn,.daily-kpi-bad) .daily-label:before {
+  content:"";
+  display:inline-block;
+  background:currentColor;
+  border-radius:50%;
+  width:6px;
+  height:6px;
+  vertical-align:2px;
+  margin-right:6px;
+}
+#grid .daily-toolbar-tabs {padding:4px;gap:4px;background:var(--hm-glass);border-color:var(--hm-edge);border-radius:12px}
+#grid .daily-toolbar-tabs button {font-size:13px;font-weight:520;color:var(--hm-mid);border:0;box-shadow:none;background:transparent}
+#grid .daily-toolbar-tabs button[aria-pressed=true] {background:var(--hm-panel);box-shadow:var(--hm-shadow);color:var(--hm-accent);font-weight:600}
+#grid .daily-card .daily-table td {height:44px}
+#grid .daily-card .daily-chip {font-size:11.8px;font-weight:520;border-color:transparent;overflow-wrap:anywhere}
+#grid .daily-card .daily-mini-stats div {border:0;background:var(--hm-soft);border-radius:10px;overflow-wrap:anywhere}
+#grid .daily-card .daily-mini-stats strong {font-weight:610;letter-spacing:-.025em}
+#grid .daily-card :is(.daily-channel,.daily-run,.daily-source>summary,.daily-check) {padding-block:11px}
+#grid .daily-card :is(.daily-channel,.daily-run){white-space:normal}
+#grid .daily-card :is(.daily-run.selected,.daily-channel[aria-pressed=true]) {background:var(--hm-tint)}
+#grid .daily-card :is(.daily-next,.daily-muted,.daily-source-name,.daily-detail) {line-height:1.55}
+#grid .daily-card .daily-bar {height:7px}
+#grid .daily-toolbar :is(button,.daily-link-button) {white-space:normal;overflow-wrap:anywhere;max-width:100%}
+
+@media(max-width:760px){
+  #grid .hc-catalog .hc-filters>* {flex:1 1 135px}
+  #grid .hc-catalog .hc-filters input[type=search] {flex-basis:100%}
+  #grid .hc-catalog .hc-top,
+  #grid .hc-catalog .hc-body {padding-block:14px}
+  #grid .hc-catalog .hc-tabs {flex-wrap:wrap;gap:0 13px}
+  #grid :is(.hc-tabs,.registry-tabs) button {font-size:12.5px;min-height:43px;white-space:normal}
+  #grid .hc-catalog .hc-product {min-width:150px;gap:8px;font-size:13px}
+  #grid .hc-catalog .hc-product .hc-thumb {width:33px;height:36px}
+  #grid .hc-catalog .hc-body .hc-table td {padding-inline:7px}
+  #grid .hc-catalog :is(.hc-title-line,.hm-visual-title,.hc-stock-manage,.hi-import-buttons) {overflow-wrap:anywhere;max-width:100%}
+  #grid .hc-catalog :is(.hc-top,.hi-catalog-overview,.hc-actions,.hm-inline) button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  #grid :is(.gsc-main-kpis,.registry-kpis,.channel-metrics,.comp-overview,.daily-kpis)>:is(div,.metric,.daily-kpi) {padding:12px}
+  #grid :is(.gsc-main-kpis,.registry-kpis,.channel-metrics,.comp-overview,.daily-kpis) strong {font-size:20px}
+  #grid :is(.gsc-main-kpis,.registry-kpis,.channel-metrics,.comp-overview,.daily-kpis) small {font-size:11.5px}
+  #grid .gsc-panel .gsc-main-kpis {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #grid .gsc-panel .gsc-main-kpis .metric {padding:12px 8px}
+  #grid .gsc-panel :is(.gsc-main-kpis,.gsc-kpis) .metric strong {font-size:18px}
+  #grid :is(.daily-workspace,.daily-stack,.daily-work-grid) {gap:13px}
+  #grid .daily-card :is(.daily-run,.daily-channel,.daily-check) {flex-wrap:wrap}
+  #grid .daily-card .daily-mini-stats div {padding-inline:7px}
+  #grid .daily-card .daily-mini-stats strong {font-size:18px}
+  #grid .daily-card .daily-table td {max-width:240px}
+  #grid :is(.daily-toolbar-tabs,.daily-toolbar-actions) {max-width:100%}
+  #grid .price-scroll {--product-width:clamp(126px,38vw,180px);--own-width:90px}
+  #grid .price-matrix :is(th,td).own-price {position:static}
+  #grid .price-matrix thead th.own-price {position:sticky;left:auto;z-index:6}
+  #grid .price-matrix .product-cell {flex-wrap:wrap;gap:5px;overflow-wrap:anywhere}
+}
+@media(max-width:420px){
+  #grid .gsc-panel .gsc-main-kpis {grid-template-columns:minmax(0,1fr)}
+  #grid .gsc-panel .gsc-main-kpis .metric {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px}
+  #grid .gsc-panel .gsc-main-kpis .metric small {text-align:left}
+  #grid .registry-panel .registry-header-actions button {flex-basis:100%}
+}
+body[data-large-text=true] #grid :is(.hc-catalog,.daily-shell,.gsc-panel,.competitor-panel,.registry-panel,.channel-panel) :is(small,.hc-muted,.daily-label,.gsc-chip,.gsc-position,.daily-chip,.hc-tag) {font-size:13px}
+body[data-large-text=true] #grid :is(.hc-table,.daily-table,.gsc-table,.comp-table,.registry-table,.compact-provider-table) {font-size:15px}
+body[data-high-contrast=true] #grid :is(.hc-catalog,.daily-card,.gsc-panel,.competitor-panel,.registry-panel,.channel-panel,#hm-channels42) {outline:1px solid currentColor}
+body[data-high-contrast=true] #grid :is(.gsc-chip,.gsc-position,.hc-tag,.daily-chip,.c42-status) {box-shadow:inset 0 0 0 1px currentColor}

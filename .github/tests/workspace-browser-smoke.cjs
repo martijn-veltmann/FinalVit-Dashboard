@@ -645,6 +645,14 @@ async function orders(page,w){
  assert((await page.locator("#orderGrowthDelta").innerText()).includes("+50%"));
  assert.equal(await page.locator(".order-growth-detail").getAttribute("open"),null);
  const summary=await page.locator(".order-summary").boundingBox();assert(summary.height<=(w>1050?110:180),"Compact summary at "+w+": "+summary.height);
+ const options=page.locator("#hmOptionTrigger");
+ await options.click();await page.locator("#hmDense").check();await page.locator("#hmTotals").uncheck();
+ assert.equal(await page.locator("body").getAttribute("data-hm-dense"),"true");
+ assert(await page.locator(".order-summary").isHidden());
+ assert(await list.first().isVisible(),"Orders remain visible without the summary");
+ await page.keyboard.press("Escape");assert(await page.locator("#hmDense").isHidden());
+ await options.click();await page.locator("#hmTotals").check();await page.locator("#hmDense").uncheck();
+ await page.keyboard.press("Escape");assert(await page.locator(".order-summary").isVisible());
  await page.waitForFunction(()=>[...document.querySelectorAll(".order-flag img")].some(e=>e.getBoundingClientRect().width>0&&e.complete&&e.naturalWidth>0));
  await page.locator(".order-growth-detail summary").click();
  assert((await page.locator("#orderGrowthDetail").innerText()).includes("42"));
@@ -948,7 +956,8 @@ async function catalogLifecycle(url,w){
  }
  for(const w of [1440,820,390,320]){
   if(w===390)noticePrefs.martijn={configured:false,types:[],read:[]};
-  const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1});
+  // Stock fixtures use UTC. Local 12:00 must be later than the previous 11:00 UTC snapshot.
+  const context=await browser.newContext({viewport:{width:w,height:w===1440?1000:w===820?1180:844},deviceScaleFactor:1,timezoneId:"UTC"});
   await setup(context,"martijn");const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(10000);
   await ready(page,url);
   assert.equal(await page.locator("#pageTitle").textContent(),"Holomed");

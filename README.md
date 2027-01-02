@@ -1,5 +1,9 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## v0.7.0-rc.43 · Vormgeving van Holomed
+
+De centrale werkruimte behoudt de bestaande navigatie, gegevens en rechten. Het menu met drie punten biedt compacte tabellen, kerncijfers en de bestaande themawissel. De eerste twee keuzes gelden tot het herladen van het scherm. Bij Bestellingen toont een klik op de rij de snelle weergave en opent de pijl het detailvenster. De periode geldt voor de groeicijfers. De aparte CMS- en verzendpagina’s hebben een eigen stijlblad dat de winkelvoorbeelden ongemoeid laat.
+
 ## v0.7.0-rc.42 · Verkoopkanalen
 
 De beheerder kiest **Verkoopkanalen** in de hoofdnavigatie en daarna **Eigen websites**, **Amazon Europe**, **Amazon overige markten**, **Overige marktplaatsen** of **Marketing & Productfeeds**. Het register blijft bereikbaar. De vijf eigen websites staan in de afgesproken volgorde. Levertraan is gereserveerd.

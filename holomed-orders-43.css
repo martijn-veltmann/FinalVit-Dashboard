@@ -1,0 +1,192 @@
+/* Real orders, rc.43. The period applies to growth only. */
+.workspace-page #grid[data-page="Bestellingen"] .orders-panel:has(.order-board){
+ --o-pad:var(--hm-pad,24px);--o-r:var(--hm-radius,18px);
+ --o-f:var(--hm-text,13.6px);
+ background:transparent;border:0;box-shadow:none;padding:0;min-width:0;overflow:visible;
+ display:block;font-variant-numeric:tabular-nums;color:var(--hm-ink);
+}
+#grid .orders-panel:has(.order-board)>p:first-of-type{font-size:12px;color:var(--hm-sub);margin:0 0 11px}
+#grid .orders-panel .order-summary{
+ display:grid;grid-template-columns:1.28fr .94fr 1fr 1fr 1.1fr 1fr;gap:0;min-width:0;
+ margin:0;padding:0;background:var(--hm-glass);border:0;box-shadow:var(--hm-shadow);
+ border-radius:var(--o-r);overflow:hidden;backdrop-filter:blur(20px);
+}
+body[data-hm-summary=false] #grid .orders-panel .order-summary{display:none}
+#grid .orders-panel .order-summary .order-today{
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;
+ background:transparent;border:0;border-radius:0;padding:15px clamp(13px,1.2vw,24px);
+ position:relative;min-width:0;line-height:1.35;
+}
+#grid .orders-panel .order-today+.order-today:before{
+ content:"";position:absolute;inset:19% auto 19% 0;width:1px;
+ background:color-mix(in srgb,var(--hm-sub) 18%,transparent)
+}
+#grid .orders-panel .order-today strong{font-size:clamp(22px,1.48vw,27px);font-weight:635;letter-spacing:-.037em;line-height:1.2;color:var(--hm-ink)}
+#grid .orders-panel .order-today small{font-size:11.5px;line-height:1.32;color:var(--hm-sub);font-weight:420;min-width:0;overflow-wrap:anywhere}
+#grid .orders-panel .order-today small:first-child{color:var(--hm-mid);font-size:clamp(12px,.74vw,13.4px);font-weight:500;letter-spacing:-.013em}
+#grid .orders-panel .order-mix-track{background:color-mix(in srgb,var(--hm-blue) 30%,transparent);height:5px;margin-top:6px;max-width:145px;width:100%}
+#grid .orders-panel .order-mix-track span{background:var(--hm-accent)}
+#grid .orders-panel .order-growth-area{padding:9px 0;margin:0;position:relative}
+#grid .orders-panel .order-growth-detail{font-size:12px;margin:0;color:var(--hm-mid)}
+#grid .orders-panel .order-growth-detail summary{font-weight:530;line-height:1.35;color:var(--hm-mid);padding:10px 196px 10px 3px;min-height:37px;cursor:pointer}
+#grid .orders-panel .order-growth-detail summary:hover{color:var(--hm-accent)}
+#grid .orders-panel .order-period-control{top:9px;font-size:12px;gap:9px;color:var(--hm-sub)}
+#grid .orders-panel .order-period-control select{min-height:35px;max-width:128px;border:1px solid var(--hm-edge);border-radius:10px;background:var(--hm-glass);box-shadow:var(--hm-shadow);padding:6px 10px;font-size:12.5px;color:var(--hm-ink)}
+#grid .orders-panel :is(.order-custom-period,.order-growth-body){border-radius:14px;padding:15px var(--o-pad);background:var(--hm-glass);box-shadow:var(--hm-shadow);margin:7px 0;font-size:13px}
+#grid .orders-panel :is(.order-growth-facts,.order-origin-breakdown){padding-block:6px}
+#grid .orders-panel .order-board{border-radius:var(--o-r);box-shadow:var(--hm-shadow);background:var(--hm-panel);min-width:0;container-type:inline-size}
+#grid .orders-panel .order-toolbar{margin:0;display:flex;align-items:center;gap:9px;min-height:72px;padding:0 var(--o-pad);flex-wrap:wrap}
+#grid .orders-panel .order-shortcuts{display:flex;gap:clamp(14px,1.45vw,26px);align-items:stretch;align-self:stretch;margin-right:auto;min-width:0}
+#grid .orders-panel .order-shortcuts button{
+ position:relative;min-height:44px;font-size:13.3px;letter-spacing:-.01em;line-height:1.3;
+ font-weight:520;background:none;border:0;padding:0;color:var(--hm-sub);border-radius:0;
+}
+#grid .orders-panel .order-shortcuts button[aria-pressed=true]{color:var(--hm-accent);font-weight:630}
+#grid .orders-panel .order-shortcuts button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:currentColor;border-radius:2px}
+#grid .orders-panel .order-search{display:block;position:relative;flex:0 1 clamp(185px,17vw,310px);min-width:0;margin:0}
+#grid .orders-panel .order-search label{display:block;min-width:0;width:100%}
+#grid .orders-panel .order-search input{padding:8px 10px 8px 38px;min-height:39px;background:var(--hm-soft);border:1px solid transparent;color:var(--hm-ink);border-radius:10px;font-size:13px;font-weight:410}
+#grid .orders-panel .order-search input::placeholder{color:var(--hm-sub)}
+#grid .orders-panel .order-toolbar :is(#orderRefresh,.order-column-menu summary,.order-search button){
+ display:inline-flex;align-items:center;justify-content:center;min-height:39px;width:39px;padding:0;vertical-align:middle;border:1px solid var(--hm-line);border-radius:10px;color:var(--hm-mid);background:var(--hm-panel)
+}
+#portalShell #grid .orders-panel .order-toolbar .order-search button[type=submit]{position:absolute;top:0;bottom:0;left:0;border-color:transparent;background:transparent;color:var(--hm-sub);box-shadow:none}
+#grid .orders-panel .order-toolbar .order-filter select{min-height:39px;min-width:0;max-width:100%;border:1px solid var(--hm-line);border-radius:10px;padding:8px 10px;font-size:13px;background:var(--hm-panel);color:var(--hm-ink);font-weight:510}
+#grid .orders-panel .order-toolbar :is(#orderRefresh,.order-column-menu summary,.order-search button):hover{background:var(--hm-tint);color:var(--hm-accent)}
+#grid .orders-panel .order-column-options{border-radius:14px;background:var(--hm-panel);border-color:var(--hm-line);padding:15px;box-shadow:0 12px 40px #102f4922}
+#grid .orders-panel .order-column-options input{accent-color:var(--hm-accent)}
+#grid .orders-panel .order-status-line{padding:8px var(--o-pad) 0;border-top:1px solid var(--hm-line);color:var(--hm-sub)}
+#grid .orders-panel .order-status-line>div{color:var(--hm-sub);font-size:11.5px;gap:7px;line-height:1.42;min-height:0;overflow-wrap:anywhere}
+#grid .orders-panel .order-status-line button{padding:1px 0;background:none;color:var(--hm-accent);min-height:0;font-size:inherit;text-underline-offset:2px}
+#grid .orders-panel .order-results>.caption,#grid .orders-panel .order-empty{padding:10px var(--o-pad) 14px;margin:0;color:var(--hm-sub);font-size:12px}
+#grid .orders-panel .order-result-heading{padding:7px var(--o-pad) 12px;margin:0;align-items:center;font-size:12.5px;line-height:1.5}
+#grid .orders-panel .order-result-heading>div{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;min-width:0}
+#grid .orders-panel .order-result-heading strong{font-weight:570}
+#grid .orders-panel .order-result-heading :is(small,.caption){font-size:11.5px;color:var(--hm-sub);margin:0}
+#grid .orders-panel .order-result-heading .caption{flex:none}
+#grid .orders-panel .order-table{font-size:var(--o-f);text-align:left;color:var(--hm-ink);line-height:1.38;letter-spacing:-.01em}
+#grid .orders-panel .order-table tr.order-click-row td{padding:9px clamp(8px,.86vw,16px);min-width:0;height:var(--hm-row,57px);font-weight:450;border-bottom:1px solid var(--hm-line)}
+#grid .orders-panel .order-table th{background:var(--hm-soft);padding:10px clamp(8px,.86vw,16px);height:42px;font-size:clamp(12px,.73vw,13px);font-weight:545;color:var(--hm-sub);white-space:nowrap;border-bottom:1px solid var(--hm-line)}
+#grid .orders-panel .order-table :is(th,td):first-child{padding-left:var(--o-pad)}
+#grid .orders-panel .order-table tr.order-click-row td.order-number{padding-left:calc(var(--o-pad) - 5px)}
+#grid .orders-panel .order-table :is(th,td).order-detail-cell{padding:0 10px 0 0;width:42px}
+#grid .orders-panel .order-click-row .order-view-details{display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;border-radius:9px;min-width:34px;min-height:36px;color:var(--hm-sub);vertical-align:middle}
+#grid .orders-panel .order-click-row .order-view-details:hover{background:var(--hm-tint);color:var(--hm-accent)}
+#grid .orders-panel .order-click-row .order-ref.order-quick-toggle{color:var(--hm-accent);font-size:var(--o-f);font-weight:595;gap:5px;min-height:34px;letter-spacing:-.01em}
+#grid .orders-panel .order-row-chevron{width:13px;opacity:.8}
+#grid .orders-panel .order-table .order-click-row .order-amount{font-weight:590}
+#grid .orders-panel .order-table .order-click-row .order-customer{font-weight:505;min-width:112px}
+#grid .orders-panel .order-table .order-click-row :is(.order-date,.order-col-checkout_type,.order-col-channel),#grid .orders-panel .order-origin{color:var(--hm-mid);font-size:calc(var(--o-f) - .4px);line-height:1.45}
+#grid .orders-panel .order-col-country{text-align:left!important}
+#grid .orders-panel .order-flag{vertical-align:middle;gap:6px}
+#grid .orders-panel .order-flag img{border-radius:2px;box-shadow:0 0 0 .75px #56758a20;border:0;width:18px;height:13px;object-fit:fill}
+#grid .orders-panel .order-flag small{font-size:12px!important;color:var(--hm-mid);font-weight:455}
+#grid .orders-panel .order-status{font-size:12px;font-weight:455;border-radius:0;background:none;padding:0;color:var(--hm-mid);line-height:1.35}
+#grid .orders-panel .order-status[data-status]{font-size:12px;font-weight:540;gap:7px;color:var(--hm-mid);background:var(--hm-soft);padding:5px 10px;border-radius:24px}
+#grid .orders-panel .order-status[data-status]:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+#grid .orders-panel .order-status[data-status=processing]{color:var(--hm-accent);background:var(--hm-tint)}
+#grid .orders-panel .order-status[data-status=completed]{color:var(--hm-blue);background:color-mix(in srgb,var(--hm-blue) 11%,var(--hm-panel))}
+#grid .orders-panel .order-status:is([data-status=on_hold],[data-status=awaiting_payment]){color:var(--hm-amber);background:color-mix(in srgb,var(--hm-amber) 11%,var(--hm-panel))}
+#grid .orders-panel .order-status[data-status=failed]{color:var(--hm-red);background:color-mix(in srgb,var(--hm-red) 11%,var(--hm-panel))}
+#grid .orders-panel .order-click-row:is(:hover,[data-expanded=true]){background:color-mix(in srgb,var(--hm-tint) 48%,transparent)}
+#grid .orders-panel .order-pagination{padding:14px var(--o-pad) 5px}
+#grid .orders-panel .order-pagination small{font-size:12px;color:var(--hm-sub)}
+#grid .orders-panel .order-detail-dialog{
+ inset:12px 12px 12px auto;margin:0;max-height:calc(100dvh - 24px);height:calc(100dvh - 24px);width:min(510px,calc(100vw - 24px));padding:24px;
+ border:1px solid var(--hm-edge);border-radius:21px;color:var(--hm-ink);background:color-mix(in srgb,var(--hm-panel) 95%,transparent);backdrop-filter:blur(30px);box-shadow:0 10px 54px #102f4929
+}
+#grid .orders-panel .order-detail-dialog::backdrop{background:#0d243333;backdrop-filter:blur(3px)}
+#grid .orders-panel .order-detail-heading h2{font-size:22px;font-weight:640;letter-spacing:-.03em}
+#grid .orders-panel .order-detail-total{border-radius:12px;padding:15px 18px;font-size:14px;background:var(--hm-soft)}
+#grid .orders-panel .order-detail-total strong{font-weight:625;letter-spacing:-.035em;font-size:25px}
+#grid .orders-panel .order-facts{line-height:1.5;gap:10px;font-size:13px}
+#grid .orders-panel .order-item{font-size:13px;line-height:1.45;align-items:center}
+#grid .orders-panel .order-item strong{font-weight:550}
+#grid .orders-panel .order-thumbnail{width:48px;height:48px;flex:0 0 48px;padding:2px;border-radius:9px}
+#grid .orders-panel .order-quick-content{padding:17px var(--o-pad)}
+#grid .orders-panel .order-quick-content .order-items{max-width:745px}
+#grid .orders-panel .order-item small,#grid .orders-panel .order-detail-body .caption{font-size:12px;color:var(--hm-sub);line-height:1.5}
+@container(max-width:990px){
+ #grid .orders-panel .order-toolbar{padding:12px var(--o-pad) 0}
+ #grid .orders-panel .order-shortcuts{order:5;flex:1 1 100%;gap:20px}
+ #grid .orders-panel .order-search{flex:1 1 160px}
+}
+@container(max-width:575px){
+ #grid .orders-panel .order-search{flex:1 1 100%}
+ #grid .orders-panel .order-search input{font-size:16px}
+ #grid .orders-panel .order-shortcuts{gap:8px;justify-content:space-between;overflow-x:auto}
+ #grid .orders-panel .order-shortcuts button{font-size:clamp(11.5px,3.2cqi,12px);white-space:nowrap;overflow-wrap:normal}
+ #grid .orders-panel .order-filter{flex:1 1 110px}
+ #grid .orders-panel .order-status-line>div{flex:1 1 100%}
+ #grid .orders-panel .order-result-heading{align-items:flex-start}
+}
+@media(min-width:1051px) and (max-width:1320px){
+ #grid .orders-panel .order-summary .order-today{padding:12px 8px;gap:4px}
+ #grid .orders-panel .order-summary .order-today small:first-child{font-size:11.8px}
+ #grid .orders-panel .order-summary .order-today strong{font-size:20px}
+ #grid .orders-panel .order-table{min-width:810px}
+}
+@media(max-width:1050px){
+ #grid .orders-panel .order-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #grid .orders-panel .order-summary .order-today{padding:10px 14px;gap:3px}
+ #grid .orders-panel .order-summary .order-today strong{font-size:20px}
+ #grid .orders-panel .order-summary .order-today small{font-size:11px}
+ #grid .orders-panel .order-summary .order-today:nth-child(4):before{display:none}
+ #grid .orders-panel .order-summary .order-today:nth-child(n+4){border-top:1px solid var(--hm-line)}
+ #grid .orders-panel .order-mobile-row{padding:15px var(--o-pad)}
+ #grid .orders-panel .order-mobile-main strong{font-size:14px;font-weight:575}
+ #grid .orders-panel .order-mobile-main small{font-size:12px;line-height:1.4;margin:3px 0 5px}
+ #grid .orders-panel .order-mobile-tags{gap:8px}
+}
+@media(max-width:760px){
+ .workspace-page #grid[data-page="Bestellingen"] .orders-panel:has(.order-board){--o-pad:15px}
+ #grid .orders-panel .order-detail-dialog{inset:0;height:100dvh;max-height:100dvh;width:100vw;border:0;border-radius:0;padding:16px 16px calc(22px + env(safe-area-inset-bottom))}
+ #grid .orders-panel .order-period-control{max-width:110px}
+ #grid .orders-panel .order-period-control select{max-width:108px;padding-inline:5px}
+ #grid .orders-panel .order-growth-detail summary{padding-right:115px;font-size:11.5px}
+ #grid .orders-panel .order-mobile-row{align-items:flex-start;gap:6px}
+ #grid .orders-panel .order-mobile-total{font-weight:585;font-size:13.5px}
+ #grid .orders-panel .order-status[data-status]{font-size:11.5px;padding:4px 8px}
+ #grid .orders-panel .order-thumbnail{width:36px;height:36px;flex-basis:36px}
+ #grid .orders-panel .order-quick-content{padding:14px 10px}
+ #grid .orders-panel .order-item{gap:6px}
+}
+@media(max-width:590px){
+ #grid .orders-panel .order-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #grid .orders-panel .order-summary .order-today{padding:3.75px 10px;gap:1px;align-content:center}
+ #grid .orders-panel .order-summary .order-today:nth-child(n+3){border-top:1px solid var(--hm-line)}
+ #grid .orders-panel .order-summary .order-today:nth-child(odd):before{display:none}
+ #grid .orders-panel .order-summary .order-today:nth-child(even):before{display:block}
+ #grid .orders-panel .order-summary .order-today small{font-size:10px;line-height:1.2}
+ #grid .orders-panel .order-summary .order-today small:first-child{font-size:11.5px}
+ #grid .orders-panel .order-summary .order-today strong{font-size:17px;line-height:1.14}
+ #grid .orders-panel .order-summary .order-mix-track{margin-top:4px;height:4px}
+}
+@media(max-width:360px){
+ #grid .orders-panel .order-summary .order-today{padding:4px 7px}
+ #grid .orders-panel .order-summary .order-today small:first-child{font-size:10.8px}
+ #grid .orders-panel .order-mobile-row{flex-wrap:wrap}
+ #grid .orders-panel .order-pagination{font-size:11.5px;gap:5px}
+ #grid .orders-panel .order-pagination small{flex:1 1 100%}
+}
+
+body[data-hm-dense=true] #grid .orders-panel .order-table tr.order-click-row td{padding-block:3px}
+body[data-hm-dense=true] #grid .orders-panel .order-mobile-row{padding-block:8px}
+body[data-large-text=true] #grid .orders-panel :is(.order-status,.order-flag small,.order-today small,.order-toolbar button,.order-growth-detail summary,.order-result-heading,.order-mobile-main strong,.order-period-control select){font-size:14px!important}
+body[data-high-contrast=true] #grid .orders-panel :is(.order-status[data-status],.order-board,.order-summary){border:1px solid var(--hm-line)}
+@media(max-width:760px){
+ #grid .orders-panel .order-toolbar :is(#orderRefresh,.order-column-menu summary,.order-search button){min-height:43px}
+ #grid .orders-panel .order-filter select{min-height:43px}
+ #grid .orders-panel .order-mobile-main .order-status:not([data-status]){color:var(--hm-sub);font-weight:420}
+}
+
+@container(max-width:350px){
+ /* All statuses are always available via the adjacent native filter. */
+ #grid .orders-panel .order-shortcuts button[data-order-status=refunded]{display:none}
+ #grid .orders-panel .order-result-heading{flex-wrap:wrap;gap:3px}
+ #grid .orders-panel .order-toolbar{padding-inline:13px}
+}
+@media(min-width:1051px) and (max-width:1510px){
+ #grid .orders-panel .order-summary .order-today{padding-block:11px}
+}
+#grid .orders-panel .order-today #orderTodayInfo{white-space:normal;overflow:visible;text-wrap:pretty}

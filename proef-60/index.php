@@ -13,6 +13,7 @@ try {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="csrf" content="<?=$csrf?>">
 <title>Verzending · Holomed</title><link rel="stylesheet" href="screen.css"><script defer src="screen.js?v=42"></script>
+<link rel="stylesheet" href="../kanalen/cms-43.css?v=43">
 </head>
 <body>
 <div id="layout">
