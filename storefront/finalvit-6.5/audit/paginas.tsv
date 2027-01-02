@@ -1,0 +1,704 @@
+Pad	Taal	Soort	Herkomst	HTTP oud	Meting oud	HTTP nieuw	Uitkomst	Tekstproef	Gevonden	Totaal	Voorkeurs-URL nakijken	Toelichting
+/	EN	Home	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	4	4		
+/about-us/	EN	Pagina	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	10	10		
+/affiliate-area/	EN	Affiliate	Sitemap	302	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Bron gaf HTTP 302 in de meting · Doorsturing naar /affiliate-login/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/affiliate-explanation/	EN	Affiliate	Alleen in inventaris nieuwe winkel			200	Functie testen	Deels gevonden	1	4		Doorsturing naar /partner-support/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/affiliate-login/	EN	Affiliate	Sitemap	200	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/affiliate-registratie/	EN	Affiliate	Sitemap	200	2026-12-30	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Alleen pagina bekeken, werkende dienst niet bewezen
+/affiliate-registration/	EN	Affiliate	Sitemap	200	2026-12-30	200	Formulier ontbreekt	Deels gevonden	3	5		Alleen pagina bekeken, werkende dienst niet bewezen · Partneraanmelding mist het oorspronkelijke formulier
+/affiliate-terms/	EN	Affiliate	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/attribute/taste/chocolate/	EN	Smaak	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/attribute/taste/cinnamon/	EN	Smaak	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/attribute/taste/neutral/	EN	Smaak	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/attribute/taste/orange/	EN	Smaak	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/brand-identity/	EN	Overige link	Eerdere crawl	403	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 403 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/brand/algosource/	EN	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/biofrid/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/books/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/brand/econugenics/	EN	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/enerex/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/essiac/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		
+/brand/finalvit/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/brand/georganics/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/great-lakes-wellness/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/brand/green-pasture/	EN	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	3	3		
+/brand/hbc-protocols/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/holomed/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/brand/kalawalla-supplement/	EN	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/la-vie/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/brand/lauricidin/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/mitolife/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/oro-verde/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/oro-verde/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /brand/oro-verde/?page=2
+/brand/sutherlandia/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/brand/talyala-emu-oil/	EN	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/cart/	EN	Winkelwagen	Eerdere crawl	200	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/category/cod-liver-oil-cat/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	15	15		Doorsturing naar /cod-liver-oil/
+/category/content-review/	EN	Blogcategorie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/category/news-2/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/category/news/	EN	Overige link	Eerdere crawl	410	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Bron gaf HTTP 410 in de meting
+/category/nutrition-lifestyle/	EN	Overige link	Eerdere crawl	410	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Bron gaf HTTP 410 in de meting
+/category/partners-specialists/	EN	Blogcategorie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		
+/checkout/	EN	Afrekenen	Alleen in inventaris nieuwe winkel			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/checkouts/afrekenen-2/	EN	Afrekenen	Sitemap			200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /checkout/ · Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/checkouts/afrekenen/	EN	Afrekenen	Sitemap			200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /checkout/ · Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/checkouts/checkout-en/	EN	Afrekenen	Sitemap			200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /checkout/ · Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/cod-liver-oil	EN	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/cod-liver-oil-cat/cod-liver-guide/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	46	46		
+/cod-liver-oil-cat/cod-liver-oil-quality/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	13	13		
+/cod-liver-oil-cat/discover-green-pasture/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		
+/cod-liver-oil-cat/fermented-cod-liver-oil/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	12	12		
+/cod-liver-oil-cat/spoonful-of-cod-liver-oil/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		
+/cod-liver-oil-cat/what-is-cod-liver-oil-good-for/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	23	23		
+/cod-liver-oil-cat/what-is-cod-liver-oil/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		
+/cod-liver-oil/	EN	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		
+/cod-liver-oil/2/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		
+/cod-liver-oil/cod-liver-guide/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	46	46		Doorsturing naar /cod-liver-oil-cat/cod-liver-guide/
+/cod-liver-oil/cod-liver-oil-quality/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	13	13		Doorsturing naar /cod-liver-oil-cat/cod-liver-oil-quality/
+/cod-liver-oil/discover-green-pasture/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	11	11		Doorsturing naar /cod-liver-oil-cat/discover-green-pasture/
+/cod-liver-oil/fermented-cod-liver-oil/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	12	12		Doorsturing naar /cod-liver-oil-cat/fermented-cod-liver-oil/
+/cod-liver-oil/spoonful-of-cod-liver-oil/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	14	14		Doorsturing naar /cod-liver-oil-cat/spoonful-of-cod-liver-oil/
+/cod-liver-oil/what-is-cod-liver-oil-good-for/	EN	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	23	23		Doorsturing naar /cod-liver-oil-cat/what-is-cod-liver-oil-good-for/
+/cod-liver-oil/what-is-cod-liver-oil/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	19	19		Doorsturing naar /cod-liver-oil-cat/what-is-cod-liver-oil/
+/collections/amino-acids-proteins/	EN	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Geen tekstproef	0	0		Doorsturing naar /collections/specialist-supplements/
+/collections/books/	EN	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/collagen-bone-broth/	EN	Collectie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/enzymes/	EN	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /collections/gut-fibre-enzymes/
+/collections/gut-fibre-enzymes	EN	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/collections/gut-fibre-enzymes/	EN	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/herbs-extracts/	EN	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/herbs-extracts/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /collections/herbs-extracts/?page=2
+/collections/herbs-extracts/page/3/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /collections/herbs-extracts/?page=3
+/collections/lifestyle-accessories/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/minerals/	EN	Collectie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/omega-3-fatty-acids-oils/	EN	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/personal-care/	EN	Collectie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/collections/personal-care/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /collections/personal-care/?page=2
+/collections/specialist-supplements	EN	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/collections/specialist-supplements/	EN	Collectie	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/collections/supergreens-fiber-detox/	EN	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Geen tekstproef	0	0		Doorsturing naar /collections/specialist-supplements/
+/collections/vitamins/	EN	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/complaints-procedure/	EN	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		
+/concept-content/	EN	Overige link	Eerdere crawl	200	2026-12-30	404	Doel ontbreekt	Geen tekstproef	0	0		Buiten de sitemap, bepaal of deze link moet blijven · Nieuwe URL geeft HTTP 404
+/contact/	EN	Pagina	Sitemap	200	2027-01-02	200	Functie testen	Deels gevonden	6	8		Alleen pagina bekeken, werkende dienst niet bewezen
+/content-review/back-to-nutrition/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/content-review/shopping-list-for-a-healthy-breakfast-for-the-whole-family/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	23	23		
+/customer-reviews/	EN	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		
+/customer-support/	EN	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	8	9		Alleen pagina bekeken, werkende dienst niet bewezen
+/customer-support/delivery/	EN	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	15	19		Alleen pagina bekeken, werkende dienst niet bewezen
+/customer-support/ordering/	EN	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	30	30		Alleen pagina bekeken, werkende dienst niet bewezen
+/customer-support/privacy-policy/	EN	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	27	27		Alleen pagina bekeken, werkende dienst niet bewezen
+/customer-support/returns-and-refunds/	EN	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	17	17		Alleen pagina bekeken, werkende dienst niet bewezen
+/email-preferences/	EN	Nieuwsbrief	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/finalvit-partner-support/	EN	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	17	25		
+/health-goals/active-lifestyle/	EN	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	2	2		
+/health-goals/active-lifestyle/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/active-lifestyle/?page=2
+/health-goals/allergies-support/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/anti-aging/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/blood-sugar/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/burnout/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/cholesterol/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/daily-foundations/	EN	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	2	2		
+/health-goals/daily-foundations/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/daily-foundations/?page=2
+/health-goals/daily-foundations/page/3/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/daily-foundations/?page=3
+/health-goals/daily-foundations/page/4/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/daily-foundations/?page=4
+/health-goals/daily-foundations/page/5/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/daily-foundations/?page=5
+/health-goals/detox-support/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/digestion/	EN	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	2	2		
+/health-goals/endurance-sports-support/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Lege productcategorie
+/health-goals/eyes/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/female-libido/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/hair-support/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/high-intensity-fitness/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Lege productcategorie
+/health-goals/immune-system/	EN	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/immune-system/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/immune-system/?page=2
+/health-goals/lifestyle-men-30/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/lifestyle-men-50-support/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/lifestyle-men-70-support/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/liver-gallbladder-support/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/male-libido/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/menopause/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/mental-support/	EN	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		
+/health-goals/microbiome/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/nails/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/oral-health/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/personal-care/	EN	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		
+/health-goals/personal-care/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/personal-care/?page=2
+/health-goals/pollen/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/postpartum-recovery/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/pregnancy/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/prostate/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/rest-relaxation/	EN	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		
+/health-goals/rest-relaxation/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /health-goals/rest-relaxation/?page=2
+/health-goals/sleep-rest/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/support-heart-and-circulation/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/toddler-to-teen/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/urinary-tract/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/weight-loss/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/womens-lifestyle-30/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/womens-lifestyle-50/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/health-goals/womens-lifestyle-70/	EN	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/legal/	EN	Juridisch	Sitemap	200	2026-12-30	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Ook de eerdere HTML-bron had geen hoofdtekst
+/legal/cookie-policy/	EN	Juridisch	Sitemap	200	2027-01-02	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Ook de eerdere HTML-bron had geen hoofdtekst
+/legal/disclaimer/	EN	Juridisch	Sitemap	200	2027-01-02	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Ook de eerdere HTML-bron had geen hoofdtekst
+/legal/general-conditions	EN	Juridisch	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/legal/general-conditions/	EN	Juridisch	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	45	46		
+/legal/privacy-policy/	EN	Juridisch	Sitemap	200	2026-12-30	200	Andere doelroute	Alle fragmenten	27	27		Doorsturing naar /customer-support/privacy-policy/
+/legal/terms-conditions/	EN	Juridisch	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Deels gevonden	45	46		Doorsturing naar /legal/general-conditions/
+/levertraan	EN	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/levertraan-gefermenteerd-blue-ice-cinnamon-tingle-176	EN	Overige link	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/levertraan-gefermenteerd-blue-ice-oslo-orange-180ml	EN	Overige link	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/levertraan/	EN	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	15	15		Doorsturing naar /nl/levertraan/
+/manage-profile/	EN	Pagina	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/merk/algosource/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/algosource/
+/merk/biofrid/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	2	2		Doorsturing naar /nl/merk/biofrid/
+/merk/boeken/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Geen tekstproef	0	0		Doorsturing naar /nl/merk/boeken/
+/merk/econugenics/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/econugenics/
+/merk/enerex/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/enerex/
+/merk/essiac/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	3	3		Doorsturing naar /nl/merk/essiac/
+/merk/georganics/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/georganics/
+/merk/great-lakes-wellness/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Geen tekstproef	0	0		Doorsturing naar /nl/merk/great-lakes-wellness/
+/merk/green-pasture/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	3	3		Doorsturing naar /nl/merk/green-pasture/
+/merk/hbc-protocols/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/hbc-protocols/
+/merk/kalawalla/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/kalawalla/
+/merk/lauricidin/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/lauricidin/
+/merk/mitolife/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/mitolife/
+/merk/oro-verde/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/oro-verde/
+/merk/talyala-emu-oil/	EN	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/merk/talyala-emu-oil/
+/mijn-account/	EN	Bestellen en account	Eerdere crawl	200	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /nl/mijn-account/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/my-account/	EN	Bestellen en account	Eerdere crawl	200	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/my-account/finalvit-rewards/	EN	Bestellen en account	Alleen in inventaris nieuwe winkel			200	Functie testen	Deels gevonden	3	4		Doorsturing naar /rewards-program/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/my-account/lost-password/	EN	Bestellen en account	Alleen in inventaris nieuwe winkel			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/news/19552/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	12	12		
+/news/history-of-cod-liver-oil/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	29	29		
+/news/what-makes-the-blue-zones-so-healthy-in-terms-of-nutrition/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	25	25		
+/newsletter-confirmation/	EN	Nieuwsbrief	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/newsletter-english/	EN	Nieuwsbrief	Sitemap	200	2026-12-30	200	Functie testen	Geen gevonden	0	4		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/	NL	Home	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	4	4		
+/nl/affiliate-inloggen/	NL	Affiliate	Sitemap	200	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/affiliate-omgeving/	NL	Affiliate	Sitemap	302	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Bron gaf HTTP 302 in de meting · Doorsturing naar /nl/affiliate-inloggen/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/affiliate-registratie-2/	NL	Affiliate	Sitemap	200	2026-12-30	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/affiliate-registratie/	NL	Affiliate	Sitemap	200	2026-12-30	200	Formulier ontbreekt	Deels gevonden	3	6		Alleen pagina bekeken, werkende dienst niet bewezen · Partneraanmelding mist het oorspronkelijke formulier
+/nl/afrekenen/	NL	Afrekenen	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/attribute/Smaak/chocolade/	NL	Smaak	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/attribute/Smaak/kaneel/	NL	Smaak	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/attribute/Smaak/neutraal/	NL	Smaak	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/attribute/Smaak/sinaasappel/	NL	Smaak	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/bedankt-2/	NL	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/bedankt/	NL	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/bevestiging-nieuwsbrief/	NL	Nieuwsbrief	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/categorieën/concept-content/	NL	Blogcategorie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/categorieën/levertraan/	NL	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	15	15		Doorsturing naar /nl/levertraan/
+/nl/categorieën/nieuws-kennis/	NL	Blogcategorie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		
+/nl/categorieën/nieuws/	NL	Blogcategorie	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/categorieën/partners-specialisten/	NL	Blogcategorie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		
+/nl/categorieën/voeding-leefstijl/	NL	Blogcategorie	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/checkouts/afrekenen-2/	NL	Afrekenen	Sitemap			200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /nl/afrekenen/ · Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/checkouts/afrekenen/	NL	Afrekenen	Sitemap			200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /nl/afrekenen/ · Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/checkouts/checkout-nl/	NL	Afrekenen	Sitemap			200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /nl/afrekenen/ · Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/collecties/aminozuren-eiwitten/	NL	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/collecties/darmen-vezels-enzymen/
+/nl/collecties/boeken/	NL	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/collageen-bottenbouillon/	NL	Collectie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/darmen-vezels-enzymen	NL	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/collecties/darmen-vezels-enzymen/	NL	Collectie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/enzymen/	NL	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	1	1		Doorsturing naar /nl/collecties/darmen-vezels-enzymen/
+/nl/collecties/kruiden-extracten/	NL	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/kruiden-extracten/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/collecties/kruiden-extracten/?page=2
+/nl/collecties/kruiden-extracten/page/3/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/collecties/kruiden-extracten/?page=3
+/nl/collecties/lifestyle-accessoires/	NL	Overige link	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/mineralen/	NL	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/omega-3-vetzuren-olien/	NL	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/persoonlijke-verzorging/	NL	Collectie	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/collecties/persoonlijke-verzorging/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · geen overeenkomstig paginanummer
+/nl/collecties/specialistische-supplementen	NL	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/collecties/specialistische-supplementen/	NL	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/collecties/supergreens-vezels-detox/	NL	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Geen tekstproef	0	0		Doorsturing naar /nl/collecties/specialistische-supplementen/
+/nl/collecties/vitamines/	NL	Collectie	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/concept-content-nl	NL	Overige link	Eerdere crawl	200	2026-12-30	404	Doel ontbreekt	Geen tekstproef	0	0		Buiten de sitemap, bepaal of deze link moet blijven · Nieuwe URL geeft HTTP 404
+/nl/concept-content-nl/	NL	Overige link	Eerdere crawl	200	2026-12-30	404	Doel ontbreekt	Geen tekstproef	0	0		Buiten de sitemap, bepaal of deze link moet blijven · Nieuwe URL geeft HTTP 404
+/nl/concept-content/boodschappenlijst-voor-een-gezond-ontbijt-voor-het-hele-gezin/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	24	24		
+/nl/concept-content/terug-naar-voeding/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/contact-nl-2/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	8	10		Doorsturing naar /nl/contact-nl/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/contact-nl/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	8	10		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/e-mailvoorkeuren/	NL	Nieuwsbrief	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/finalvit-partnerondersteuning/	NL	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	17	25		
+/nl/gezondheidsdoelen/actieve-leefstijl/	NL	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	2	2		
+/nl/gezondheidsdoelen/actieve-leefstijl/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/actieve-leefstijl/?page=2
+/nl/gezondheidsdoelen/afvallen/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/allergie-ondersteuning/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/anti-aging/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/bloed-suiker/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/burnout/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/cholesterol/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/dagelijkse-basis/	NL	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/dagelijkse-basis/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/dagelijkse-basis/?page=2
+/nl/gezondheidsdoelen/dagelijkse-basis/page/3/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/dagelijkse-basis/?page=3
+/nl/gezondheidsdoelen/dagelijkse-basis/page/4/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/dagelijkse-basis/?page=4
+/nl/gezondheidsdoelen/dagelijkse-basis/page/5/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/dagelijkse-basis/?page=5
+/nl/gezondheidsdoelen/detox-support/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/endurance-sports-support/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Lege productcategorie
+/nl/gezondheidsdoelen/haar-support/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/hart-en-bloedvaten/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/high-intensity-fitness/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Lege productcategorie
+/nl/gezondheidsdoelen/huid-ondersteuning/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/huid-ondersteuning/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/huid-ondersteuning/?page=2
+/nl/gezondheidsdoelen/immuunsysteem/	NL	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	6	6		
+/nl/gezondheidsdoelen/immuunsysteem/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/immuunsysteem/?page=2
+/nl/gezondheidsdoelen/leefstijl-mannen-30/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/leefstijl-mannen-50/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/leefstijl-mannen-70/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/liver-gallbladder-support/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		
+/nl/gezondheidsdoelen/manlijk-libido/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/menopauze/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		
+/nl/gezondheidsdoelen/mentale-ondersteuning/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		
+/nl/gezondheidsdoelen/microbioom/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/mondgezondheid/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/nagels/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/ogen/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/peuters-tot-tieners/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/pollen/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/postpartum-herstel/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/prostaat/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/slaap-rust/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/spijsvertering/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/stress-ontspanning/	NL	Gezondheidsdoel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/stress-ontspanning/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/gezondheidsdoelen/stress-ontspanning/?page=2
+/nl/gezondheidsdoelen/urinewegen/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		
+/nl/gezondheidsdoelen/vrouwen-30/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/vrouwen-50/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/vrouwen-70/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/vrouwlijk-libido/	NL	Gezondheidsdoel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/gezondheidsdoelen/zwangerschap/	NL	Gezondheidsdoel	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		
+/nl/hoofdpagina/	NL	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/huisstijl/	NL	Overige link	Eerdere crawl	200	2026-12-30	404	Doel ontbreekt	Geen tekstproef	0	0		Buiten de sitemap, bepaal of deze link moet blijven · Nieuwe URL geeft HTTP 404
+/nl/juridisch/	NL	Juridisch	Sitemap	200	2026-12-30	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Ook de eerdere HTML-bron had geen hoofdtekst
+/nl/juridisch/algemene-voorwaarden	NL	Juridisch	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/juridisch/algemene-voorwaarden-2/	NL	Juridisch	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Deels gevonden	46	47		Doorsturing naar /nl/juridisch/algemene-voorwaarden/
+/nl/juridisch/algemene-voorwaarden/	NL	Juridisch	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	46	47		
+/nl/juridisch/cookiebeleid/	NL	Juridisch	Sitemap	200	2027-01-02	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Ook de eerdere HTML-bron had geen hoofdtekst
+/nl/juridisch/disclaimer/	NL	Juridisch	Sitemap	200	2027-01-02	200	Alleen titel	Geen tekstproef	0	0		Hoofdinhoud bevat alleen de titel · Ook de eerdere HTML-bron had geen hoofdtekst
+/nl/juridisch/privacybeleid/	NL	Juridisch	Sitemap	200	2026-12-30	200	Andere doelroute	Alle fragmenten	31	31		Doorsturing naar /nl/klantenservice/privacybeleid/
+/nl/klachtenprocedure/	NL	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		
+/nl/klantbeoordelingen/	NL	Overige link	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Geen tekstproef	0	0		
+/nl/klantenservice/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	10	11		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/klantenservice/bestellen/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	34	34		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/klantenservice/levering/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	15	19		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/klantenservice/privacybeleid/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	31	31		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/klantenservice/retouren/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	17	17		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/levertraan	NL	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/levertraan/	NL	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		
+/nl/levertraan/2/	NL	Overige link	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		
+/nl/levertraan/gefermenteerde-levertraan/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	12	12		
+/nl/levertraan/lepeltje-levertraan/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		
+/nl/levertraan/levertraan-kwaliteit/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		
+/nl/levertraan/waar-is-levertraan-goed-voor/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	24	24		
+/nl/levertraan/waarom-verkoopt-finalvit-green-pasture/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		
+/nl/levertraan/wat-is-levertraan/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		
+/nl/levertraan/welke-levertraan-geschikt/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	46	46		
+/nl/merk/algosource	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/algosource/	NL	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/biofrid	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/biofrid/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		
+/nl/merk/boeken	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/boeken/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/merk/econugenics	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/econugenics/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/enerex	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/enerex/	NL	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/essiac	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/essiac/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		
+/nl/merk/finalvit/	NL	Merk	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Geen tekstproef	0	0		
+/nl/merk/georganics	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/georganics/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/great-lakes-wellness	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/great-lakes-wellness/	NL	Merk	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/merk/green-pasture	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/green-pasture/	NL	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	3	3		
+/nl/merk/hbc-protocols	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/hbc-protocols/	NL	Merk	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/holomed/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/merk/kalawalla	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/kalawalla/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/la-vie/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/merk/lauricidin	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/lauricidin/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/mitolife	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/mitolife/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/oro-verde	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/oro-verde/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/oro-verde/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/merk/oro-verde/?page=2
+/nl/merk/phyto-nova	NL	Merk	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/nl/merk/phyto-nova/	NL	Merk	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/nl/merk/sutherlandia/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/merk/talyala-emu-oil	NL	Merk	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/merk/talyala-emu-oil/	NL	Merk	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		
+/nl/mijn-account	NL	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/mijn-account-2/	NL	Overige link	Alleen in inventaris nieuwe winkel			200	Functie testen	Geen tekstproef	0	0		Doorsturing naar /nl/mijn-account/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/mijn-account/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/mijn-account/wachtwoord-vergeten/	NL	Bestellen en account	Alleen in inventaris nieuwe winkel			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/neem-contact-op-met/	NL	Overige link	Eerdere crawl	404	2026-12-30	200	Functie testen	Deels gevonden	8	10		Bron gaf HTTP 404 in de meting · Doorsturing naar /nl/contact-nl/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/nieuws-kennis/geschiedenis-van-levertraan/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	29	29		
+/nl/nieuws-kennis/vitavie-codliveroilshop-zijn-officieel-finalvit-geworden/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	12	12		
+/nl/nieuws-kennis/wat-maakt-de-blue-zones-zo-gezond-op-het-gebied-van-voeding/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	25	25		
+/nl/nieuwsbrief-engels/	NL	Nieuwsbrief	Alleen in inventaris nieuwe winkel			200	Functie testen	Geen gevonden	0	4		Doorsturing naar /nl/nieuwsbrief-nederlands/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/nieuwsbrief-nederlands	NL	Nieuwsbrief	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/nieuwsbrief-nederlands/	NL	Nieuwsbrief	Sitemap	200	2026-12-30	200	Functie testen	Geen gevonden	0	4		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/order-confirmed/bedankt/	NL	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/over-ons/	NL	Pagina	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	10	10		
+/nl/partnerkeuzehulp-test/	NL	Overige link	Eerdere crawl	200	2026-12-30	404	Doel ontbreekt	Geen tekstproef	0	0		Buiten de sitemap, bepaal of deze link moet blijven · Nieuwe URL geeft HTTP 404
+/nl/partnerondersteuning/	NL	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	2	5		
+/nl/partners-specialisten/hans-silderhuis-de-oprichter-van-finalvit/	NL	Artikel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	6	6		
+/nl/partners-specialisten/weston-a-price-en-het-vergeten-geheim-van-voeding/	NL	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	24	24		
+/nl/product/achiote-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/alkala-n-indicatorstrips/	NL	Product	Sitemap	200	2027-01-02	200	Product verwisseld	Geen gevonden	0	14		Doorsturing naar /nl/product/alkala-n-poeder-met-zink/ · Oud product Alkala N Indicator Strips – pH teststrips → Alkala N Poeder met Zink (BioFrid) · Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/nl/product/alkala-n-poeder-met-zink/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/nl/product/alkala-s-poeder/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	17	17		Product-JSON-LD ontbreekt
+/nl/product/arnica-creme-biofrid-cosmetics/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		Product-JSON-LD ontbreekt
+/nl/product/bamboo-silica-silicium-calium-tab/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	9	9		Doorsturing naar /nl/product/enerex-bamboe-silica-180-capsules/
+/nl/product/beauty-bar-citroen/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	21	21		Product-JSON-LD ontbreekt
+/nl/product/biofrid-teunisbloemolie-100-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/nl/product/biologische-kokos-ghee-798-ml	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/biologische-kokos-ghee-798-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	24	24		Product-JSON-LD ontbreekt
+/nl/product/biologische-oil-pulling-mondspoeling-houtskool-275-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/biologische-oil-pulling-mondspoeling-pepermunt-275-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/biologische-oil-pulling-mondspoeling-tea-tree-275-ml	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/biologische-oil-pulling-mondspoeling-tea-tree-275-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/biologische-virgin-kokosolie-379-l/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	21	21		Product-JSON-LD ontbreekt
+/nl/product/biologische-virgin-kokosolie-798-ml/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	27	27		Doorsturing naar /nl/product/biologische-kokos-ghee-798-ml/
+/nl/product/boek-legaal-maar-fataal/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/nl/product/boek-supplementen-onder-de-loep/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/nl/product/boek-voeding-en-fysieke-degeneratie/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/nl/product/boterolie-green-pasture/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	21	21		Product-JSON-LD ontbreekt
+/nl/product/butter-oil-capsules-green-pasture/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	21	21		Product-JSON-LD ontbreekt
+/nl/product/caihua/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/calendula-creme-calendula-creme	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/calendula-creme-calendula-creme/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	16	16		Product-JSON-LD ontbreekt
+/nl/product/canchalagua-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/chanca-piedra-thee-extract-50-g/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/chanca-piedra-theezakjes-20-x-15-g/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/nl/product/chuchuhuasa-thee-maytenus-macrocarpa-gedroogde-binnenbast/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/circutol-60-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	13	13		Product-JSON-LD ontbreekt
+/nl/product/co-enzym-q10-200mg/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	21	21		Doorsturing naar /nl/product/co-enzym-q10-ubiquinon-200-mg-ua-200/
+/nl/product/co-enzym-q10-500mg/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	22	22		Doorsturing naar /nl/product/co-enzym-q10-ubiquinon-500-mg-ua-500/
+/nl/product/co-enzym-q10-ubiquinon-200-mg-ua-200	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/co-enzym-q10-ubiquinon-200-mg-ua-200/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/nl/product/co-enzym-q10-ubiquinon-500-mg-ua-500	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/co-enzym-q10-ubiquinon-500-mg-ua-500/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/nl/product/collageen-poeder-454-g-great-lakes-wellness-kopie/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/nl/product/collageen-poeder-454-g-great-lakes-wellness/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/nl/product/cuti-cuti-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/de-ongelooflijke-lever-en-galblaaszuivering/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	8	8		Product-JSON-LD ontbreekt
+/nl/product/eco-metabolic-formula-90-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	13	13		Product-JSON-LD ontbreekt
+/nl/product/ecodigest-60-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/nl/product/econugenics-multi-botanical-complex-dim-plantenextracten-120-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/ecosupport-lever-metabolisme-capsules-90/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	32	32		Product-JSON-LD ontbreekt
+/nl/product/ecosupport-liver-metabolism-90-capsules/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	35	35		Doorsturing naar /nl/product/ecosupport-lever-metabolisme-capsules-90/
+/nl/product/egcg-groene-thee-capsules/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/nl/product/emu-olie-1000-mg-100-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/emu-olie-boronia-zeep/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/emu-olie-limoenzeep/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/emu-olie-pure-olie-100-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/nl/product/emu-olie-shampoo/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/nl/product/enerex-bamboe-silica-180-capsules	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/enerex-bamboe-silica-180-capsules/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/enerex-memoria-huperzine-a-60-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/nl/product/enerex-satisfaction/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen gevonden	0	13		Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/nl/product/enerex-sensational-women-60-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen gevonden	0	15		Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/nl/product/essiac-kruidenthee-origineel-recept/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Deels gevonden	23	24		Doorsturing naar /nl/product/essiac-kruidenthee-traditionele-mix-van-vier-kruiden/
+/nl/product/essiac-kruidenthee-traditionele-mix-van-vier-kruiden	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/essiac-kruidenthee-traditionele-mix-van-vier-kruiden/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	20	21		Product-JSON-LD ontbreekt
+/nl/product/flor-de-arena-350-mg-100-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/geconcentreerde-boterolie-vitamine-k2-green-pasture-120-capsules/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	24	24		Doorsturing naar /nl/product/butter-oil-capsules-green-pasture/
+/nl/product/geconcentreerde-boterolie-vitamine-k2-green-pasture-188ml/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	24	24		Doorsturing naar /nl/product/boterolie-green-pasture/
+/nl/product/gefermenteerde-levertraan-boterolie-green-pasture-120-capsules/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	28	28		Doorsturing naar /nl/product/levertraan-boterolie-capsules-green-pasture/
+/nl/product/gefermenteerde-levertraan-en-boterolie-green-pasture-120-capsules	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-en-boterolie-green-pasture-120-capsules/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	28	28		Doorsturing naar /nl/product/levertraan-boterolie-capsules-green-pasture/
+/nl/product/gefermenteerde-levertraan-en-boterolie-van-green-pasture-188-ml/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	23	23		Doorsturing naar /nl/product/levertraan-boterolie-gel-green-pasture/
+/nl/product/gefermenteerde-levertraan-en-boterolie-van-green-pasture-188-ml/?attribute_pa_taste=chocolade	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-en-boterolie-van-green-pasture-188-ml/?attribute_pa_taste=kaneel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-en-boterolie-van-green-pasture-188-ml/?attribute_pa_taste=neutraal	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-green-pasture-120-capsules/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	39	39		Doorsturing naar /nl/product/levertraan-capsules-green-pasture/
+/nl/product/gefermenteerde-levertraan-green-pasture-120-capsules/?attribute_pa_taste=neutraal	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-green-pasture-120-capsules/?attribute_pa_taste=sinaasappel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-green-pasture-176-ml-rijk-aan-vitamine-a-d/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	24	24		Doorsturing naar /nl/product/levertraan-olie-green-pasture/
+/nl/product/gefermenteerde-levertraan-green-pasture-176-ml-rijk-aan-vitamine-a-d/?attribute_pa_taste=kaneel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-green-pasture-176-ml-rijk-aan-vitamine-a-d/?attribute_pa_taste=neutraal	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-levertraan-green-pasture-176-ml-rijk-aan-vitamine-a-d/?attribute_pa_taste=sinaasappel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/gefermenteerde-skate-liver-oil-roggen-levertraan-120-capsules/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	25	25		Doorsturing naar /nl/product/skate-liver-oil-capsules-green-pasture/
+/nl/product/georganics-beukenhouten-tandenborstel-medium/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	8	8		Product-JSON-LD ontbreekt
+/nl/product/georganics-beukenhouten-tandenborstel-zacht/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	10	10		Product-JSON-LD ontbreekt
+/nl/product/green-pasture-gefermenteerde-levertraan/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	24	24		Doorsturing naar /nl/product/levertraan-olie-green-pasture/
+/nl/product/guanabana/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	16	16		Product-JSON-LD ontbreekt
+/nl/product/hercampuri-100-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/nl/product/higavils-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		Product-JSON-LD ontbreekt
+/nl/product/holo-silvitis-liquid/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/nl/product/honopure-120-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/houtskool-flosdraad-50-m/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/nl/product/houtskool-flosdraad-50m/	NL	Product	Sitemap	200	2026-12-30	200	Andere doelroute	Geen gevonden	0	5		Doorsturing naar /nl/product/houtskool-flosdraad-50-m/ · Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/nl/product/hydro-balm-59-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	22	22		Product-JSON-LD ontbreekt
+/nl/product/jergon-sacha-100-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	16	16		Product-JSON-LD ontbreekt
+/nl/product/kalawalla/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/nl/product/kattenklauwthee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		Product-JSON-LD ontbreekt
+/nl/product/kwallencollageen-30-caps/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/nl/product/lauricidin-monolaurine	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/lauricidin-monolaurine/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/nl/product/lauricidine-monolaurine/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	14	14		Doorsturing naar /nl/product/lauricidin-monolaurine/
+/nl/product/levertraan-boterolie-capsules-green-pasture	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/levertraan-boterolie-capsules-green-pasture/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	25	25		Product-JSON-LD ontbreekt
+/nl/product/levertraan-boterolie-gel-green-pasture/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	20	20		Product-JSON-LD ontbreekt
+/nl/product/levertraan-boterolie-gel-green-pasture/?attribute_pa_taste=chocolade	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/levertraan-boterolie-gel-green-pasture/?attribute_pa_taste=kaneel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/levertraan-boterolie-gel-green-pasture/?attribute_pa_taste=neutraal	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/levertraan-capsules-green-pasture/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	36	36		Product-JSON-LD ontbreekt
+/nl/product/levertraan-capsules-green-pasture/?attribute_pa_taste=neutraal	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/levertraan-capsules-green-pasture/?attribute_pa_taste=sinaasappel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/levertraan-olie-green-pasture/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	21	21		Product-JSON-LD ontbreekt
+/nl/product/levertraan-olie-green-pasture/?attribute_pa_taste=kaneel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/levertraan-olie-green-pasture/?attribute_pa_taste=neutraal	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/levertraan-olie-green-pasture/?attribute_pa_taste=sinaasappel	NL	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/nl/product/lipiscor-visolie-120-capsules/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	27	27		Doorsturing naar /nl/product/lipiscor-visoliecapsules-120-capsules/
+/nl/product/lipiscor-visoliecapsules-120-capsules	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/lipiscor-visoliecapsules-120-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	24	24		Product-JSON-LD ontbreekt
+/nl/product/maca-capsules-350-mg/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/nl/product/magnesium-20-drinkampullen/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/manayupa-350-mg-100-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	17	17		Product-JSON-LD ontbreekt
+/nl/product/mapurit-100-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		Product-JSON-LD ontbreekt
+/nl/product/marco-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/nl/product/muna-muna-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/muna-wira-thee-extract-50-g/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/mycophyto-180-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/nac-1-000-mg-n-acetylcysteine/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/nl/product/natuurlijk-flosdraad-spearmint-50-m-2/	NL	Product	Sitemap	200	2026-12-30	200	Andere doelroute	Geen gevonden	0	6		Doorsturing naar /nl/product/natuurlijk-flosdraad-spearmint-50-m/ · Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/nl/product/natuurlijk-flosdraad-spearmint-50-m/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/natuurlijke-biologische-remineraliserende-tandpasta-houtskool-120-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/natuurlijke-biologische-remineraliserende-tandpasta-pepermunt-120-ml	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/natuurlijke-biologische-remineraliserende-tandpasta-pepermunt-120-ml-2/	NL	Product	Sitemap	200	2026-12-30	200	Andere doelroute	Geen gevonden	0	4		Doorsturing naar /nl/product/natuurlijke-biologische-remineraliserende-tandpasta-pepermunt-120-ml/ · Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/nl/product/natuurlijke-biologische-remineraliserende-tandpasta-pepermunt-120-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/natuurlijke-biologische-remineraliserende-tandpasta-tea-tree-120-ml-2/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/natuurlijke-biologische-remineraliserende-tandpasta-tea-tree-120-ml/	NL	Product	Sitemap	200	2026-12-30	200	Andere doelroute	Geen gevonden	0	4		Doorsturing naar /nl/product/natuurlijke-biologische-remineraliserende-tandpasta-tea-tree-120-ml-2/ · Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/nl/product/occumax-30-caps-enerex/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	8	8		Product-JSON-LD ontbreekt
+/nl/product/osteo-calmag-calcium-magnesium-mineraalcomplex-capsules	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/osteo-calmag-calcium-magnesium-mineraalcomplex-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/nl/product/osteo-calmag-calsum-magnisium-tab/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	9	9		Doorsturing naar /nl/product/osteo-calmag-calcium-magnesium-mineraalcomplex-capsules/
+/nl/product/pasuchaca-thee-extract-50-g/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/pectaclear-citruspectine-en-alginaat-180-caps/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/nl/product/pectasol-c-capsules-gemodificeerde-citrus-pectine-270-capsules	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/pectasol-c-capsules-gemodificeerde-citrus-pectine-270-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	35	35		Product-JSON-LD ontbreekt
+/nl/product/pectasol-c-gemodificeerde-citrus-pectine-poeder-454-g-pure-kwaliteit	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/pectasol-c-gemodificeerde-citrus-pectine-poeder-454-g-pure-kwaliteit/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	30	30		Product-JSON-LD ontbreekt
+/nl/product/pectasol-c-modified-citrus-pectin-270-capsules/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	38	38		Doorsturing naar /nl/product/pectasol-c-capsules-gemodificeerde-citrus-pectine-270-capsules/
+/nl/product/pectasol-c-modified-citrus-pectin-poeder-econugenics/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	33	33		Doorsturing naar /nl/product/pectasol-c-gemodificeerde-citrus-pectine-poeder-454-g-pure-kwaliteit/
+/nl/product/pleo-chelate-mondspoeling	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/pleo-chelate-mondspoeling-100ml/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	18	18		Doorsturing naar /nl/product/pleo-chelate-mondspoeling/
+/nl/product/pleo-chelate-mondspoeling/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		Product-JSON-LD ontbreekt
+/nl/product/powerbiotic-30-caps/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Deels gevonden	14	18		Doorsturing naar /nl/product/powerbiotic-probioticum-capsules-30/
+/nl/product/powerbiotic-probioticum-capsules-30/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	11	15		Product-JSON-LD ontbreekt
+/nl/product/propolis-creme-75-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/nl/product/prostacaid-120-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/nl/product/ringelblumen-creme-calendula-creme/	NL	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	19	19		Doorsturing naar /nl/product/calendula-creme-calendula-creme/
+/nl/product/roggenlevertraan-120-capsules-green-pasture	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/roggenlevertraan-120-capsules-green-pasture/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	25	25		Doorsturing naar /nl/product/skate-liver-oil-capsules-green-pasture/
+/nl/product/roggenlevertraan-green-pasture/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	25	25		Doorsturing naar /nl/product/skate-liver-oil-green-pasture/
+/nl/product/serrapeptase-180-capsules/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/silicium-druppels-osa-la-vie/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/nl/product/skate-liver-oil-capsules-green-pasture/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	22	22		Product-JSON-LD ontbreekt
+/nl/product/skate-liver-oil-green-pasture/	NL	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	22	22		Product-JSON-LD ontbreekt
+/nl/product/spierbalsem-59-ml/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/nl/product/spirulysat/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/nl/product/sutherlandia-300-mg-60-tabletten/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/tawari-amarillo-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/nl/product/tawari-negro-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/nl/product/teunisbloem-vitamine-e-creme	NL	Productlink	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/nl/product/ubos-thee-extract-50-g/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/vetten-zijn-goed-voor-u-jon-j-kabara-boek/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/nl/product/vitamine-k2-boterolie-capsules-green-pasture-x-factor-120-capsules	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/vitamine-k2-boterolie-capsules-green-pasture-x-factor-120-capsules/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	24	24		Doorsturing naar /nl/product/butter-oil-capsules-green-pasture/
+/nl/product/vitamine-k2-boterolie-green-pasture-x-factor-188-ml	NL	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/nl/product/vitamine-k2-boterolie-green-pasture-x-factor-188-ml/	NL	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	24	24		Doorsturing naar /nl/product/boterolie-green-pasture/
+/nl/product/wira-wira-thee/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/nl/product/yacon-thee-extract-50-g/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/nl/product/zink-biotine-100-caps/	NL	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	20	20		Product-JSON-LD ontbreekt
+/nl/producten/	NL	Overige link	Eerdere crawl	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/nl/profiel-beheren/	NL	Pagina	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/shop/	NL	Overige link	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Geen tekstproef	0	0		Doorsturing naar /nl/producten/
+/nl/shop/page/2/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/producten/?page=2
+/nl/shop/page/3/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/producten/?page=3
+/nl/shop/page/4/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/producten/?page=4
+/nl/shop/page/5/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/producten/?page=5
+/nl/shop/page/6/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/producten/?page=6
+/nl/shop/page/7/	NL	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /nl/producten/?page=7
+/nl/spaarprogramma/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	3	4		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/tagnl/weston-price/	NL	Tag	Sitemap	404	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting
+/nl/track-trace/	NL	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	3	3		Alleen pagina bekeken, werkende dienst niet bewezen
+/nl/voeding-leefstijl-inspiratie/	NL	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	9	9		
+/nl/voeding-leefstijl-inspiratie/2/	NL	Overige link	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	9	9		
+/nl/winkel/	NL	Pagina	Sitemap	200	2026-12-30	200	Andere doelroute	Geen tekstproef	0	0		Doorsturing naar /nl/producten/
+/nl/winkelwagen-delen/	NL	Pagina	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/nl/winkelwagen/	NL	Winkelwagen	Sitemap	200	2026-12-30	200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen
+/nutrition-lifestyle-inspiration/	EN	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	9	9		
+/nutrition-lifestyle-inspiration/2/	EN	Overige link	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Alle fragmenten	9	9		
+/order-confirmed/bedankt-pagina-2/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0	Ja	Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/order-confirmed/bedankt-pagina/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0	Ja	Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/order-confirmed/bedanktpagina-nl/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0	Ja	Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/order-confirmed/dank-je-wel-nederland/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0	Ja	Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/order-confirmed/dank-u-engels/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0	Ja	Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/order-confirmed/finalvit-dank-u-nl/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0	Ja	Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/order-confirmed/finalvit-dank-u/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0	Ja	Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/order-confirmed/thank-you-page/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/partner-support	EN	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/partner-support/	EN	Pagina	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	1	4		
+/partners-specialists/hans-silderhuis-the-founder-of-finalvit/	EN	Artikel	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	6	6		
+/partners-specialists/weston-a-price-and-the-forgotten-secret-of-nutrition/	EN	Artikel	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	22	22		
+/privacy-policy/	EN	Overige link	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/product/achiote-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/product/alkala-n-indicator-strips/	EN	Product	Sitemap	200	2027-01-02	200	Product verwisseld	Geen gevonden	0	13		Doorsturing naar /product/alkala-n-powder-with-zinc/ · Oud product Alkala N Indicator Strips – pH Test Strips → Alkala N Powder with Zinc – BioFrid · Product-JSON-LD ontbreekt · Lage overeenkomst in tekstfragmenten, handmatig vergelijken
+/product/alkala-n-powder-with-zinc/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/product/alkala-s-powder/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		Product-JSON-LD ontbreekt
+/product/arnica-cream-biofrid-cosmetics/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		Product-JSON-LD ontbreekt
+/product/bamboo-silica-180-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/product/beauty-bar-lemon/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	21	21		Product-JSON-LD ontbreekt
+/product/biofrid-nachtkerzenol-100-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/product/breast-defend/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	13	13		Doorsturing naar /product/econugenics-multi-botanical-complex-dim-120-capsules/
+/product/butter-oil-capsules-green-pasture/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	20	20		Product-JSON-LD ontbreekt
+/product/butter-oil-green-pasture/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/product/caihua/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/product/calendula-cream-calendula-cream/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		Product-JSON-LD ontbreekt
+/product/canchalagua-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/product/cats-claw-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		Product-JSON-LD ontbreekt
+/product/chanca-piedra-tea-bags-20-x-1-5-gr/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/product/chanca-piedra-tea-extract-50gr/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/product/charcoal-dental-floss-50m-2	EN	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/product/charcoal-dental-floss-50m-2/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/product/charcoal-dental-floss-50m/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	5	5		Doorsturing naar /product/charcoal-dental-floss-50m-2/
+/product/chuchuhuasa-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/circutol/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/product/cod-liver-oil-butter-oil-capsules-green-pasture/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	25	25		Product-JSON-LD ontbreekt
+/product/cod-liver-oil-butter-oil-gel-green-pasture/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/product/cod-liver-oil-butter-oil-gel-green-pasture/?attribute_pa_taste=chocolate	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/cod-liver-oil-butter-oil-gel-green-pasture/?attribute_pa_taste=cinnamon	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/cod-liver-oil-butter-oil-gel-green-pasture/?attribute_pa_taste=neutral	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/cod-liver-oil-capsules-green-pasture/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	36	36		Product-JSON-LD ontbreekt
+/product/cod-liver-oil-capsules-green-pasture/?attribute_pa_taste=neutral	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/cod-liver-oil-capsules-green-pasture/?attribute_pa_taste=orange	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/cod-liver-oil-green-pasture/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/product/cod-liver-oil-green-pasture/?attribute_pa_taste=cinnamon	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/cod-liver-oil-green-pasture/?attribute_pa_taste=neutral	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/cod-liver-oil-green-pasture/?attribute_pa_taste=orange	EN	Smaaklink	Eerdere crawl	200	2026-12-30	200	Smaak gekozen	Geen tekstproef	0	0		
+/product/coenzyme-q10-200mg/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/product/coenzyme-q10-500mg/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/product/collagen-peptides-454-g-great-lakes-wellness-duo-pack/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	33	33		Product-JSON-LD ontbreekt
+/product/collagen-peptides-454-g-great-lakes-wellness/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	32	32		Product-JSON-LD ontbreekt
+/product/concentrated-butter-oil-vitamin-k2-green-pasture-120caps/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	21	21		Doorsturing naar /product/butter-oil-capsules-green-pasture/
+/product/concentrated-butter-oil-vitamin-k2-green-pasture-188ml/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	20	20		Doorsturing naar /product/butter-oil-green-pasture/
+/product/cuti-cuti-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/eco-metabolic-formula/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	13	13		Product-JSON-LD ontbreekt
+/product/ecodetox/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	30	30		Product-JSON-LD ontbreekt
+/product/ecodigest-digestive-enzymes-capsules-60-capsules-finalvit/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/product/ecodigest/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	19	19		Doorsturing naar /product/ecodigest-digestive-enzymes-capsules-60-capsules-finalvit/
+/product/econugenics-multi-botanical-complex-dim-120-capsules/	EN	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	12	12		Product-JSON-LD ontbreekt
+/product/emu-oil-1000mg-100-capsules/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/emu-oil-lime-soap/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/emu-oil-pure-oil-100-ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/product/emu-oil-soap-boronia/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/essiac-herbal-tea-original-recipe-for-natural-detox/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Deels gevonden	21	22		Doorsturing naar /product/essiac-herbal-tea/
+/product/essiac-herbal-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	20	21		Product-JSON-LD ontbreekt
+/product/fats-are-good-for-you-jon-j-kabara-book/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/product/fermented-cod-liver-oil-and-butter-oil-by-green-pasture-188ml/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	20	20		Doorsturing naar /product/cod-liver-oil-butter-oil-gel-green-pasture/
+/product/fermented-cod-liver-oil-and-butter-oil-green-pasture-120-capsules/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	26	26		Doorsturing naar /product/cod-liver-oil-butter-oil-capsules-green-pasture/
+/product/fermented-cod-liver-oil-green-pasture-120-capsules-cod-liver-oil/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	37	37		Doorsturing naar /product/cod-liver-oil-capsules-green-pasture/
+/product/fermented-cod-liver-oil-green-pasture-176-ml-cod-liver-oil/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	19	19		Doorsturing naar /product/cod-liver-oil-green-pasture/
+/product/fermented-skate-liver-oil-orange-176-ml/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	23	23		Doorsturing naar /product/skate-liver-oil-green-pasture/
+/product/fermented-skate-liver-oil-skate-liver-oil-120-capsules-green-pasture/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	20	20		Doorsturing naar /product/skate-liver-oil-capsules-green-pasture/
+/product/flor-de-arena-350mg-100-capsules/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/georganics-beech-wood-toothbrush-medium/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	8	8		Product-JSON-LD ontbreekt
+/product/georganics-beech-wood-toothbrush-soft/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	10	10		Product-JSON-LD ontbreekt
+/product/guanabana/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		Product-JSON-LD ontbreekt
+/product/hercampuri/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/product/higavils-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	1	1		Product-JSON-LD ontbreekt
+/product/holo-silvitis-liquid/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	9	9		Product-JSON-LD ontbreekt
+/product/honopure/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/product/hydro-balm-59ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/product/jellyfish-collagen-30-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/product/jergon-sacha/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	14	14		Product-JSON-LD ontbreekt
+/product/kalawalla/	EN	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/product/lauricidin-monolaurin/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	12	12		Product-JSON-LD ontbreekt
+/product/legal-but-fatal-book/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/product/lipiscor-fish-oil-120-capsules/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	25	25		Product-JSON-LD ontbreekt
+/product/maca-350-mg-100-capsules/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	9	9		Product-JSON-LD ontbreekt
+/product/magnesium-20-drink-ampoules/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/manayupa-350mg-100-capsules/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		Product-JSON-LD ontbreekt
+/product/mapurit-100-capsules/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	13	13		Product-JSON-LD ontbreekt
+/product/marco-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/product/memoria-with-huperzine-60-caps/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/product/muna-muna-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/muna-wira-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/muscle-balm-59-ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	17	17		Product-JSON-LD ontbreekt
+/product/mycophyto-complex/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/nac-1000-90-tabl/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/product/natural-emu-oil-shampoo-375ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/natural-organic-remineralizing-tandpasta-peppermint-120ml/	EN	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	5	5		Doorsturing naar /nl/product/natuurlijke-biologische-remineraliserende-tandpasta-pepermunt-120-ml/
+/product/natural-organic-remineralizing-tandpasta-tea-tree-120ml/	EN	Productlink	Alleen in inventaris nieuwe winkel			200	Aanvullende route	Alle fragmenten	5	5		Doorsturing naar /nl/product/biologische-oil-pulling-mondspoeling-tea-tree-275-ml/
+/product/natural-organic-remineralizing-toothpaste-charcoal-120ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/natural-organic-remineralizing-toothpaste-peppermint-120ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/natural-organic-remineralizing-toothpaste-tea-tree-120ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/nutrition-and-physical-degeneration-book/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/product/occumax-30-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	8	8		Product-JSON-LD ontbreekt
+/product/organic-coconut-ghee-798-ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	18	18		Product-JSON-LD ontbreekt
+/product/organic-oil-pulling-mouthwash-charcoal-275ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/organic-oil-pulling-mouthwash-peppermint-275-ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/organic-oil-pulling-mouthwash-tea-tree-275ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/organic-virgin-coconut-oil-3-79-l/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	21	21		Product-JSON-LD ontbreekt
+/product/osteo-calmag-180-tabl/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	6	6		Product-JSON-LD ontbreekt
+/product/pasuchaca-tea-50gram/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/pectaclear-180-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	5	5		Product-JSON-LD ontbreekt
+/product/pectasol-c-capsules-modified-citrus-pectin-270-capsules/	EN	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	31	31		Product-JSON-LD ontbreekt
+/product/pectasol-c-modified-citrus-pectin-poeder-econugenics/	EN	Productlink	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/product/pectasol-c-modified-citrus-pectin-powder-454-grams-pure-quality/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	27	27		Product-JSON-LD ontbreekt
+/product/pleo-chelate-mouthwash-100ml/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		Product-JSON-LD ontbreekt
+/product/powerbiotic-30-caps/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Deels gevonden	12	14		Doorsturing naar /product/powerbiotic-probiotic-capsules-30/
+/product/powerbiotic-probiotic-capsules-30/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Deels gevonden	11	13		Product-JSON-LD ontbreekt
+/product/propolis-cream/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	15	15		Product-JSON-LD ontbreekt
+/product/prostacaid-120-cap/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	4	4		Product-JSON-LD ontbreekt
+/product/refresh-teacaps-60-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	11	11		Product-JSON-LD ontbreekt
+/product/satisfaction-for-men-60-caps/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/product/sensational-for-women-60-caps/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		
+/product/serrapeptase-180-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/silica-drops-osa-la-vie/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	27	27		Product-JSON-LD ontbreekt
+/product/silicium-osa-30ml/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	28	28		Doorsturing naar /product/silica-drops-osa-la-vie/
+/product/skate-liver-oil-capsules-green-pasture/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/product/skate-liver-oil-green-pasture/	EN	Product	Sitemap	200	2027-01-02	200	Route aanwezig	Alle fragmenten	22	22		Product-JSON-LD ontbreekt
+/product/spearmint-natural-floss-50m-2	EN	Productlink	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/product/spearmint-natural-floss-50m-2/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/spearmint-natural-floss-50m/	EN	Productlink	Eerdere crawl	200	2026-12-30	200	Andere doelroute	Alle fragmenten	4	4		Doorsturing naar /product/spearmint-natural-floss-50m-2/
+/product/spirulysat/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	2	2		Product-JSON-LD ontbreekt
+/product/supplements-under-the-microscope-book/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/product/sutherlandia-300mg-60-tablets/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/tawari-amarillo-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/product/tawari-negro-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/product/the-incredible-liver-and-gallbladder-purification-book/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	8	8		Product-JSON-LD ontbreekt
+/product/ubos-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/wira-wira-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Geen tekstproef	0	0		Product-JSON-LD ontbreekt
+/product/yacon-tea/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	3	3		Product-JSON-LD ontbreekt
+/product/zinc-biotin-100-caps/	EN	Product	Sitemap	200	2026-12-30	200	Route aanwezig	Alle fragmenten	19	19		Product-JSON-LD ontbreekt
+/rewards-program	EN	Overige link	Eerdere crawl	200	2026-12-30	301	Slash doorgestuurd	Geen tekstproef	0	0		
+/rewards-program/	EN	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Deels gevonden	3	4		Alleen pagina bekeken, werkende dienst niet bewezen
+/rewards-programma/	EN	Overige link	Alleen in inventaris nieuwe winkel			200	Functie testen	Deels gevonden	3	4		Doorsturing naar /rewards-program/ · Alleen pagina bekeken, werkende dienst niet bewezen
+/root-page/	EN	Pagina	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/share-cart/	EN	Pagina	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/shop/	EN	Winkel	Sitemap	200	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		
+/shop/page/2/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /shop/?page=2
+/shop/page/3/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /shop/?page=3
+/shop/page/4/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /shop/?page=4
+/shop/page/5/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /shop/?page=5
+/shop/page/6/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /shop/?page=6
+/shop/page/7/	EN	Paginering	Eerdere crawl	200	2027-01-02	404	Oud paginapad ontbreekt	Geen tekstproef	0	0		Nieuwe URL geeft HTTP 404 · alternatief gecontroleerd /shop/?page=7
+/tag/westonprice/	EN	Tag	Sitemap	410	2027-01-02	200	Route aanwezig	Geen tekstproef	0	0		Bron gaf HTTP 410 in de meting
+/test	EN	Overige link	Eerdere crawl	200	2026-12-30	404	Doel ontbreekt	Geen tekstproef	0	0		Buiten de sitemap, bepaal of deze link moet blijven · Nieuwe URL geeft HTTP 404
+/test/	EN	Overige link	Eerdere crawl	200	2026-12-30	404	Doel ontbreekt	Geen tekstproef	0	0		Buiten de sitemap, bepaal of deze link moet blijven · Nieuwe URL geeft HTTP 404
+/thankyou-2/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/thankyou/	EN	Bevestiging	Sitemap			200	Functie testen	Geen tekstproef	0	0		Alleen pagina bekeken, werkende dienst niet bewezen · Geen broninhoud uit dossier voor deze procespagina
+/track-trace/	EN	Pagina	Sitemap	200	2026-12-30	200	Functie testen	Alle fragmenten	4	4		Alleen pagina bekeken, werkende dienst niet bewezen
+/visolie-capsules	EN	Overige link	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/visolie-levertraan-boterolie-blue-ice-royal-chocolate-cream188	EN	Overige link	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/visolie-levertraan-boterolie-blue-ice-royal-cinnamon-tingle-188-ml	EN	Overige link	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404
+/x-factor-concentrated-butter-oil-unflavored-188ml	EN	Overige link	Eerdere crawl	404	2026-12-30	404	Bron niet beschikbaar	Geen tekstproef	0	0		Bron gaf HTTP 404 in de meting · Geen nieuwe route, bron eerst beoordelen · Nieuwe URL geeft HTTP 404

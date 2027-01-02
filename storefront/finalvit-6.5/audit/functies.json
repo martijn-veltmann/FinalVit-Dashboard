@@ -1,0 +1,702 @@
+[
+  {
+    "groep": "Navigatie",
+    "functie": "Winkel openen",
+    "huidig": "Openbare winkel met Engels op / en Nederlands op /nl/.",
+    "nieuw": "Directe toegang op beide vaste adressen. Beheer en betaalproef blijven apart.",
+    "status": "Werkt",
+    "actie": "Behoud deze scheiding tot de overstap.",
+    "prioriteit": "P0",
+    "bron": "6.3 README en 6.4 etalage.php"
+  },
+  {
+    "groep": "Navigatie",
+    "functie": "Interne links en oude paden",
+    "huidig": "Oude pagina’s, categorieën, checkoutlinks en taalvarianten.",
+    "nieuw": "Alle 427 sitemapadressen openen. Van de oudere links geven 36 pagina’s in productlijsten een 404. Ook /nl/contact/ ontbreekt.",
+    "status": "Deels",
+    "actie": "Controleer de 35 voorgestelde paginadoelen en beslis over de laatste pagina. Herstel de contactlink en test permanente omleidingen.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Navigatie",
+    "functie": "Menu, footer en taalwissel",
+    "huidig": "WPML en navigatie in beide talen.",
+    "nieuw": "Desktop, mobiel en taalwissel getest. Holomed beheert de inhoud.",
+    "status": "Werkt",
+    "actie": "Herhaal bij nieuwe publicaties met externe links en productvarianten.",
+    "prioriteit": "P1",
+    "bron": "6.4 qa/navigation.cjs en layout.js"
+  },
+  {
+    "groep": "Navigatie",
+    "functie": "Zoeken",
+    "huidig": "De huidige winkel heeft een zoekveld.",
+    "nieuw": "Productnamen, artikelnummers en suggesties getest. Volledige dekking van blogs en advies is niet aangetoond.",
+    "status": "Deels",
+    "actie": "Vergelijk veelgebruikte zoekopdrachten, spelfouten, synoniemen en nulresultaten.",
+    "prioriteit": "P1",
+    "bron": "6.4 layout.js en qa/navigation.cjs"
+  },
+  {
+    "groep": "Navigatie",
+    "functie": "Categorieën, merken en sorteren",
+    "huidig": "Overzichten en WooCommerce-sortering.",
+    "nieuw": "Indeling, paginering, sortering en voorraadfilter aanwezig. 149 overzichtsvarianten lokaal getest.",
+    "status": "Werkt",
+    "actie": "Controleer per categorie de volgorde en aantallen bij actuele voorraad.",
+    "prioriteit": "P1",
+    "bron": "6.3 README en 6.4 winkel/shop.js"
+  },
+  {
+    "groep": "Navigatie",
+    "functie": "Favorieten",
+    "huidig": "Opslag bij een bestaand account is niet bevestigd.",
+    "nieuw": "Hartjes en favorieten werken in de browser. Geen aangetoonde synchronisatie met een klantprofiel.",
+    "status": "Deels",
+    "actie": "Bepaal of de lijst na inloggen tussen apparaten moet meeverhuizen.",
+    "prioriteit": "P2",
+    "bron": "6.4 winkel/shop.js en control64.js"
+  },
+  {
+    "groep": "Producten",
+    "functie": "Assortiment en varianten",
+    "huidig": "WooCommerce-artikelen met een WPML-koppeling.",
+    "nieuw": "204 productadressen voor 101 producten met 106 keuzes. Twee adressen voor Alkala N-teststrips tonen poeder met zink.",
+    "status": "Deels",
+    "actie": "Koppel in beide talen de juiste SKU of beëindig de verkoop van dit artikel met een passende melding. Controleer alle varianten, inclusief prijs, afbeelding en voorraad.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Producten",
+    "functie": "Productkeuze en galerij",
+    "huidig": "WooThumbs, afbeeldingen en smaakvarianten.",
+    "nieuw": "Smaakkeuze, galerij, vergroting en overdracht aan de kassa aanwezig.",
+    "status": "Werkt",
+    "actie": "Controleer per smaak het etiket, de gekozen variant en de taalwissel.",
+    "prioriteit": "P1",
+    "bron": "6.4 winkel/shop.js en qa/variants64.cjs"
+  },
+  {
+    "groep": "Producten",
+    "functie": "Drie originele productfoto’s",
+    "huidig": "De juiste bronbestanden voor drie Georganics-producten zijn niet bevestigd.",
+    "nieuw": "Laatste beeldcontrole mist beide beukenhouten borstels en Tea Tree-tandpasta.",
+    "status": "Ontbreekt",
+    "actie": "Vraag de originele beelden op, koppel aan beide talen en controleer de productfeed.",
+    "prioriteit": "P1",
+    "bron": "6.3 README"
+  },
+  {
+    "groep": "Producten",
+    "functie": "Producttekst en etiketten",
+    "huidig": "Broninformatie en daadwerkelijke etiketten zijn niet voor elk product gelijk bevestigd.",
+    "nieuw": "Testinhoud voor twee Enerex-producten. Enerex Sensational Women, Satisfaction en Essiac vragen nog controle.",
+    "status": "Deels",
+    "actie": "Bevestig per product etiket, samenstelling, dosering en indeling vóór verkoop.",
+    "prioriteit": "P0",
+    "bron": "4.8 testverslag en fase53/report53.md"
+  },
+  {
+    "groep": "Producten",
+    "functie": "Prijs en staffelkorting",
+    "huidig": "Bij 14 varianten was de hoogste staffel onduidelijk.",
+    "nieuw": "Proef houdt de laatste geldige korting aan tot 99 stuks. Dit is een voorstel.",
+    "status": "Deels",
+    "actie": "Beslis over deze 14 uitzonderingen. Vergelijk grensbedragen per variant met de verkoopregels.",
+    "prioriteit": "P0",
+    "bron": "4.8 testverslag en 6.4 helpers64.js"
+  },
+  {
+    "groep": "Producten",
+    "functie": "Voorraad, reserveren en vrijgeven",
+    "huidig": "WooCommerce is de bestaande verkoopbron.",
+    "nieuw": "De proef gebruikt beschikbaarheid zonder exact aantal en eigen reserveringen. Geen bewezen centrale voorraadboeking.",
+    "status": "Alleen proef",
+    "actie": "Koppel Holomed aan alle verkoopkanalen. Test dubbele verkoop, annulering en verlopen betalingen.",
+    "prioriteit": "P0",
+    "bron": "6.4 etalage.php, orders.php en 6.0 testverslag"
+  },
+  {
+    "groep": "Producten",
+    "functie": "Duopak en losse eenheid",
+    "huidig": "Een duopak moet uit dezelfde potten worden geleverd als het losse product.",
+    "nieuw": "Een proefmodel voor samengestelde voorraad bestaat. Centrale afboeking per eenheid is niet bewezen.",
+    "status": "Alleen proef",
+    "actie": "Test dat één duopak twee potten reserveert en dat retouren de juiste eenheden teruggeven.",
+    "prioriteit": "P0",
+    "bron": "6.4 winkel/stock.js en roadmap centraal assortiment"
+  },
+  {
+    "groep": "Winkelwagen",
+    "functie": "Toevoegen en aanpassen",
+    "huidig": "FunnelKit-winkelwagen met producten en aantallen.",
+    "nieuw": "Groene plus, zijpaneel, volledige mand, aantal wijzigen, verwijderen en ongedaan maken aanwezig.",
+    "status": "Werkt",
+    "actie": "Herhaal met een uitverkochte smaak, duopak en actuele voorraadsituatie.",
+    "prioriteit": "P0",
+    "bron": "6.4 control64.js en qa/check64.cjs"
+  },
+  {
+    "groep": "Winkelwagen",
+    "functie": "Smaak wisselen en extra artikelen",
+    "huidig": "Varianten in de winkel. De exacte oude aanbevelingsregels zijn niet bevestigd.",
+    "nieuw": "De mand biedt smaakwissel, staffelkeuze en extra artikelen.",
+    "status": "Werkt",
+    "actie": "Vergelijk aanbevelingen en controleer dat een variantwijziging geen korting dubbel toekent.",
+    "prioriteit": "P1",
+    "bron": "6.4 control64.js en summary64.js"
+  },
+  {
+    "groep": "Winkelwagen",
+    "functie": "Winkelwagen delen",
+    "huidig": "Een deelpagina bestaat. Oude deellinks zijn niet op compatibiliteit getest.",
+    "nieuw": "Nieuwe links bevatten alleen producten en aantallen. De proef controleert de beschikbare artikelen bij import.",
+    "status": "Deels",
+    "actie": "Test een bestaande WooCommerce-deellink en een link in een lege browser.",
+    "prioriteit": "P1",
+    "bron": "6.4 winkel/proef.js en check-share64.cjs"
+  },
+  {
+    "groep": "Winkelwagen",
+    "functie": "Kortingscodes",
+    "huidig": "WooCommerce- en partnercodes, productievoorwaarden niet volledig vergeleken.",
+    "nieuw": "De openbare berekening accepteert alleen COUPON60 en FRIEND60.",
+    "status": "Alleen proef",
+    "actie": "Neem actieve codes, geldigheid, uitzonderingen, gebruikslimieten en combinatieregels over.",
+    "prioriteit": "P0",
+    "bron": "6.4 README en korting64.php"
+  },
+  {
+    "groep": "Kassa",
+    "functie": "Bezorg- en factuuradres",
+    "huidig": "WooCommerce verwerkt adresgegevens voor een echte bestelling.",
+    "nieuw": "Bezorgadres, apart factuuradres, bedrijf en opmerkingen beschikbaar. De openbare proef verzendt geen volledig afleveradres.",
+    "status": "Deels",
+    "actie": "Controleer de overdracht van beide adressen aan orders, facturen en labels in de besloten proef.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Kassa",
+    "functie": "Adrescontrole per bezorgland",
+    "huidig": "FunnelKit-optie voor Google-adresaanvulling staat aan. Echte suggesties zijn niet bevestigd.",
+    "nieuw": "Lokale regels voor de vorm van postcodes in 61 landen en gebieden. In Nederland kan de klant straat en plaats laten opzoeken via PDOK. Handmatig invoeren blijft mogelijk.",
+    "status": "Deels",
+    "actie": "Test per land uitzonderingen, tekens, huisnummertoevoegingen, uitval en labels. Onderzoek aanvullende adresdiensten waar nodig.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Kassa",
+    "functie": "Verzendkosten pas na adres",
+    "huidig": "Verzendzones per bestemming en gewicht.",
+    "nieuw": "In de mand staat het subtotaal. Na adresinvoer controleert de server het land en de mand. Wijzigingen maken de prijsopgave ongeldig.",
+    "status": "Werkt",
+    "actie": "Test gewijzigde mand, kortingscode, taalwissel en een traag tariefantwoord opnieuw.",
+    "prioriteit": "P0",
+    "bron": "6.4 control64.js, pay64.js en qa/regression.cjs"
+  },
+  {
+    "groep": "Kassa",
+    "functie": "Af te rekenen bedrag",
+    "huidig": "WooCommerce maakt verkooporders aan.",
+    "nieuw": "De openbare winkel stopt voor betaling. De besloten test verwerkt orders zonder werkelijke levering.",
+    "status": "Alleen proef",
+    "actie": "Laat definitieve prijzen, adres, rechten en voorraad vóór de betaalopdracht op de server bevestigen.",
+    "prioriteit": "P0",
+    "bron": "6.4 README, pay64.js en orders.php"
+  },
+  {
+    "groep": "Kassa",
+    "functie": "Mollie en betaalmethoden",
+    "huidig": "Mollie is de huidige betaalprovider. Actieve methoden per land zijn niet opnieuw vastgesteld.",
+    "nieuw": "De kassa toont voorbeeldmethoden. Besloten Mollie-test en interne betaalproef zijn gescheiden van verkoop.",
+    "status": "Alleen proef",
+    "actie": "Vergelijk per bestemming en valuta de echte betaalmethoden. Test geslaagd, afgewezen, open, verlopen en opnieuw betalen.",
+    "prioriteit": "P0",
+    "bron": "6.4 helpers64.js, view64.js en 4.9 testverslag"
+  },
+  {
+    "groep": "Kassa",
+    "functie": "Betaalbevestiging en ontdubbeling",
+    "huidig": "Werkelijke betaal- en orderstatus in WooCommerce.",
+    "nieuw": "Terugmelding en eenmalige verwerking met Mollie-test zijn eerder aangetoond.",
+    "status": "Alleen proef",
+    "actie": "Toets dubbele en vertraagde meldingen, afwijkende bedragen en afstemming met de provider na een storing.",
+    "prioriteit": "P0",
+    "bron": "4.9 testverslag en 6.4 orders.php"
+  },
+  {
+    "groep": "Kassa",
+    "functie": "Akkoord, voorwaarden en orderknop",
+    "huidig": "De huidige winkel bevat verkoopvoorwaarden en privacyinformatie.",
+    "nieuw": "Geen voltooide echte bestelroute waarmee teksten en vastlegging kunnen worden gecontroleerd.",
+    "status": "Onbewezen",
+    "actie": "Laat beide taalversies, voorwaarden en de definitieve bestelknop beoordelen vóór vrijgave.",
+    "prioriteit": "P0",
+    "bron": "6.4 view64.js en summary64.js"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Alle landen en verzendzones",
+    "huidig": "De eigenaar bevestigt levering in heel Europa en Israël.",
+    "nieuw": "De kassa kent 61 landen en gebieden. Voor 33 is een rekenregel opgenomen, inclusief twee landen zonder ingevuld tarief.",
+    "status": "Deels",
+    "actie": "Leg de gewenste bestemmingen naast WooCommerce en de vervoerderscontracten. Leg per kanaal vast waar daadwerkelijk geleverd wordt.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Verenigd Koninkrijk en Israël",
+    "huidig": "Beide landen horen bij de gevraagde leveringsdekking.",
+    "nieuw": "Britse en Israëlische postcodes worden op vorm gecontroleerd. De publicatie bevat voor beide landen geen tarief of vrijgegeven btw. Alle 106 keuzes blokkeren per land.",
+    "status": "Ontbreekt",
+    "actie": "Bevestig tarieven, belastingen, invoerafhandeling en labels. Test ook zeven cijfers en Hebreeuws voor Israël.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Berekenbare combinaties",
+    "huidig": "Tariefuitkomst per artikel en bestemming nog niet volledig opnieuw vergeleken.",
+    "nieuw": "Van 3.498 combinaties bij één stuk geven 1.976 een bedrag en 1.522 een blokkade. De eerste blokkade betreft 1.167 keer btw, 353 keer gewicht en 2 keer een tariefgrens.",
+    "status": "Deels",
+    "actie": "Vergelijk per artikel en per land met de vervoerder en de bestaande winkel. Herhaal met gemengde mandjes, kortingen en grensbedragen.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Verzendgewichten",
+    "huidig": "11 lege velden, twee onwaarschijnlijke gewichten en één afwijking bij zeep in de broncontrole.",
+    "nieuw": "Bij 14 van de 106 keuzes ontbreekt het verzendgewicht. Bij gewichtstarieven kan de berekening hierdoor stoppen.",
+    "status": "Deels",
+    "actie": "Vraag het verpakte gewicht op of weeg de verkoopeenheid. Controleer duopakken en de grens naar een zwaardere tariefklasse.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Gewichtsschalen en gratis levering",
+    "huidig": "WooCommerce-zones, contractbedragen niet overal bevestigd.",
+    "nieuw": "Proef rekent Nederland vanaf € 60 na korting gratis. Duitsland, Luxemburg en Litouwen vragen controle.",
+    "status": "Deels",
+    "actie": "Controleer 1.999, 2.000 en 2.001 gram, maximale gewichten, korting en gratis grens per land.",
+    "prioriteit": "P0",
+    "bron": "fase53/report53.md en Tarieven-6.0.csv"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Btw per artikel en land",
+    "huidig": "Alle 106 Nederlandse keuzes hadden dezelfde standaardklasse in de broncontrole.",
+    "nieuw": "De rekenproef kent 422 onderbouwde, 1.906 voorlopige en 1.170 open indelingen. Geen fiscale vrijgave.",
+    "status": "Deels",
+    "actie": "Laat alle tarieven, gemengde manden, verzend-btw, uitvoer en landenregels bevestigen.",
+    "prioriteit": "P0",
+    "bron": "fase53/report53.md en 6.4 zones.php"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Vervoerder en verzendlabels",
+    "huidig": "Sendcloud is actief in WooCommerce.",
+    "nieuw": "Geen aangetoonde overdracht van een echte naam, bestelling en bezorgadres aan een vervoerder.",
+    "status": "Ontbreekt",
+    "actie": "Koppel Sendcloud of een gekozen vervoerder. Test labels, annuleren, douane en statusupdates.",
+    "prioriteit": "P0",
+    "bron": "6.4 pay64.js, orders.php en Holomed-roadmap"
+  },
+  {
+    "groep": "Verzending",
+    "functie": "Track & trace",
+    "huidig": "De huidige website verwijst naar een volgportaal.",
+    "nieuw": "De link op de twee volgpagina’s is een uitgeschakelde externe actie. Er is geen gekoppelde zending in Mijn FinalVit.",
+    "status": "Ontbreekt",
+    "actie": "Herstel het portaal en toon de juiste code in e-mail en account, ook bij deelzendingen.",
+    "prioriteit": "P0",
+    "bron": "6.4 winkel/FV.js en winkel/shop.js"
+  },
+  {
+    "groep": "Accounts",
+    "functie": "Herkenning en inloggen",
+    "huidig": "WooCommerce heeft klantaccounts. Automatische herkenning is een nieuwe ontwerpkeuze.",
+    "nieuw": "Na invoer van robin@example.invalid verschijnt automatisch het wachtwoordveld. Het voorbeeldwachtwoord staat vast. De kassa raadpleegt geen klantenbestand.",
+    "status": "Alleen proef",
+    "actie": "Koppel echte accounts met passende beveiliging. Voorkom dat derden achterhalen wie klant is. Geef privégegevens en een saldo pas vrij na authenticatie.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Accounts",
+    "functie": "Registratie en gastbestelling",
+    "huidig": "Het huidige accountscherm biedt registratie.",
+    "nieuw": "Bij sam@example.invalid volgt de vrijwillige accountkeuze pas na de adresgegevens. Als gast kun je tot de betaalstap. De openbare proef verwerkt geen betaling.",
+    "status": "Alleen proef",
+    "actie": "Maak registratie vrijwillig, voorkom dubbele accounts en test volledig bestellen zonder account.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Accounts",
+    "functie": "Wachtwoord vergeten",
+    "huidig": "Herstelroute hoort bij Mijn account.",
+    "nieuw": "De hersteloptie toont alleen uitleg voor het voorbeeldaccount. Er wordt geen e-mail verzonden.",
+    "status": "Alleen proef",
+    "actie": "Test herstelberichten, verval en eenmalig gebruik in beide talen. Beperk herhaalde verzoeken.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Accounts",
+    "functie": "Profiel, adressen en betaalvoorkeuren",
+    "huidig": "WooCommerce-account met klant- en adresgegevens.",
+    "nieuw": "Voorbeeldprofiel en adressen blijven lokaal. De betaalvoorkeur is geen opgeslagen betaalmiddel.",
+    "status": "Alleen proef",
+    "actie": "Migreer klant-ID’s en adressen. Controleer toegang, wijzigingen en hergebruik bij een volgende bestelling.",
+    "prioriteit": "P0",
+    "bron": "6.4 winkel/journey.js"
+  },
+  {
+    "groep": "Accounts",
+    "functie": "Bestelhistorie en migratie",
+    "huidig": "Werkelijke klanten en historische orders in WooCommerce.",
+    "nieuw": "De bestelpagina verwijst naar proeforders. Volledige klant- en orderhistorie is niet gekoppeld.",
+    "status": "Ontbreekt",
+    "actie": "Voer een proefmigratie uit naar Holomed. Stem aantallen, bedragen en eigenaarschap af per klant.",
+    "prioriteit": "P0",
+    "bron": "6.4 README en winkel/journey.js"
+  },
+  {
+    "groep": "Accounts",
+    "functie": "Account zelf verwijderen",
+    "huidig": "Zelfservice is een expliciete wens. De oude werking is niet vastgesteld.",
+    "nieuw": "De voorbeeldregistratie kan in de kassa worden verwijderd. Het winkelmandje blijft staan.",
+    "status": "Alleen proef",
+    "actie": "Bevestig de gebruiker, beëindig sessies en toets wat er met gegevens, orders en saldo moet gebeuren.",
+    "prioriteit": "P1",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Bestellingen",
+    "functie": "Ordernummer en bevestigingspagina",
+    "huidig": "WooCommerce toont herkenbare bestelnummers en orderbevestigingen.",
+    "nieuw": "Korte proefnummers bestaan naast technische ID’s. Oude bevestigingsroutes geven een proefbericht.",
+    "status": "Alleen proef",
+    "actie": "Behoud historische nummers en maak nieuwe nummers uniek in winkel, Holomed, betaling en e-mail.",
+    "prioriteit": "P0",
+    "bron": "6.0 numbers-test.cjs, 6.4 orders.php en winkel/proef.js"
+  },
+  {
+    "groep": "Bestellingen",
+    "functie": "Bestel- en statusmails",
+    "huidig": "Bestaande e-mailafhandeling is onderdeel van de huidige winkel.",
+    "nieuw": "Er is geen bewezen live verzending van order-, betaal-, verzend- en retourmails. De besloten proef ontvangt geen echt mailadres.",
+    "status": "Ontbreekt",
+    "actie": "Koppel transactionele e-mail en test ontvanger, taal, inhoud en ontdubbeling per orderstatus.",
+    "prioriteit": "P0",
+    "bron": "6.4 pay64.js, orders.php en winkel/proef.js"
+  },
+  {
+    "groep": "Bestellingen",
+    "functie": "Facturen en pakbonnen in Holomed",
+    "huidig": "Bestaande factuuropmaak is de referentie.",
+    "nieuw": "Een testbon toont de berekening. Er is geen aangetoonde verwerking van definitieve facturen of pakbonnen voor deze winkel.",
+    "status": "Ontbreekt",
+    "actie": "Bouw printen per bestelling en per batch, inclusief correcties, korte nummers en btw-uitsplitsing.",
+    "prioriteit": "P0",
+    "bron": "6.4 test.js en roadmap Holomed"
+  },
+  {
+    "groep": "Bestellingen",
+    "functie": "Retouren, terugbetaling en voorraad",
+    "huidig": "De huidige winkel verwerkt retouren en kent een retourformulier.",
+    "nieuw": "Het formulier is een simulatie. Een volledige testterugbetaling is eerder gemeten. Deelretouren zijn niet aangetoond.",
+    "status": "Alleen proef",
+    "actie": "Koppel retouraanvraag, label, inspectie, terugbetaling, creditnota, punten, commissie en voorraad.",
+    "prioriteit": "P0",
+    "bron": "6.4 winkel/proef.js, tracking.php en Meetstappen-5.0.csv"
+  },
+  {
+    "groep": "Loyaliteit",
+    "functie": "RewardsWP-punten verdienen",
+    "huidig": "RewardsWP met bestaande klanten en saldo.",
+    "nieuw": "Een testorder kan proefpunten berekenen en terugdraaien. Er is geen definitieve transactie op een klantensaldo.",
+    "status": "Alleen proef",
+    "actie": "Leg opbouw, afronding en retourregels vast. Boek per lid en orderregel maximaal één keer.",
+    "prioriteit": "P0",
+    "bron": "6.4 benefits.php en 6.0 benefits-test.php"
+  },
+  {
+    "groep": "Loyaliteit",
+    "functie": "Punten migreren en verzilveren",
+    "huidig": "Bestaande punten, bonnen en vervaldata moeten behouden blijven.",
+    "nieuw": "Een voorbeeldsaldo verschijnt alleen na aanmelden. Er is geen koppeling aan een echt RewardsWP-saldo. Verzilvering blijft geblokkeerd.",
+    "status": "Ontbreekt",
+    "actie": "Migreer en vergelijk per lid. Reserveer op de server, test twee gelijktijdige kassa’s en geef vrij bij mislukking.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Loyaliteit",
+    "functie": "Vrienden uitnodigen en belonen",
+    "huidig": "RewardsWP kent een verwijsprogramma.",
+    "nieuw": "FRIEND60 test korting en proefbeloning. Er gaat geen echte uitnodiging of persoonlijke bon uit.",
+    "status": "Alleen proef",
+    "actie": "Controleer voorwaarden, eenmalig gebruik, geldigheid en retouren. Activeer pas na vergelijking met het bronsaldo.",
+    "prioriteit": "P1",
+    "bron": "6.4 benefits.php en README"
+  },
+  {
+    "groep": "Partners",
+    "functie": "AffiliateWP-aanmelding en portaal",
+    "huidig": "Het bestaande programma heeft een eigen registratie en partnerlogin.",
+    "nieuw": "Op de Engelse en Nederlandse registratiepagina ontbreekt het oude aanmeldformulier. Het partnerportaal heeft geen werkende klantlogin.",
+    "status": "Ontbreekt",
+    "actie": "Migreer partner-ID’s, rechten en afspraken. Test inschrijving, goedkeuring, wachtwoordherstel en rapportage.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Partners",
+    "functie": "Aankoop aan partner toewijzen",
+    "huidig": "AffiliateWP gebruikt partnerafspraken en kortingscodes.",
+    "nieuw": "Partnerlink, partnercode en afwijkende commissie zijn proefscenario’s. Een echte verwijzing is niet bewezen.",
+    "status": "Alleen proef",
+    "actie": "Behoud bestaande links en codes. Test attributie, verval, toestemming, zelfverwijzing en retouren.",
+    "prioriteit": "P0",
+    "bron": "6.4 pay64.js, benefits.php en 6.0 benefits-test.php"
+  },
+  {
+    "groep": "Partners",
+    "functie": "Commissies en uitbetalen",
+    "huidig": "Openstaande en betaalde posten horen bij het bestaande programma.",
+    "nieuw": "De proef berekent een bedrag en status maar betaalt geen partner uit.",
+    "status": "Ontbreekt",
+    "actie": "Stem open posten af en test uitbetaling, correctie en bescherming tegen dubbele betaling.",
+    "prioriteit": "P0",
+    "bron": "6.4 benefits.php en README"
+  },
+  {
+    "groep": "Service",
+    "functie": "Contactformulier",
+    "huidig": "De contactpagina heeft een formulier en servicekanalen.",
+    "nieuw": "In de test opent een voorbeeldbevestiging. Er wordt geen bericht verzonden.",
+    "status": "Alleen proef",
+    "actie": "Koppel verzending en ontvangst, spambeveiliging, foutmeldingen en antwoord in de juiste taal.",
+    "prioriteit": "P0",
+    "bron": "6.4 winkel/proef.js en winkel/FV.js"
+  },
+  {
+    "groep": "Service",
+    "functie": "WhatsApp, e-mail en klachten",
+    "huidig": "Externe servicekanalen worden op de bestaande site genoemd.",
+    "nieuw": "Inhoud bevat uitgeschakelde externe acties en afgeschermde e-mailteksten. De footer herstelt alleen goedgekeurde doelen.",
+    "status": "Deels",
+    "actie": "Herstel en test per taal bellen, e-mail, chat, WhatsApp en verwijzingen voor klachten.",
+    "prioriteit": "P1",
+    "bron": "6.4 winkel/shop.js, winkel/FV.js en layout.js"
+  },
+  {
+    "groep": "Service",
+    "functie": "Chatondersteuning",
+    "huidig": "Alle 66 lokale bronpagina’s laden Buddiq en bevatten chatvelden. Werkelijke service niet opnieuw getest.",
+    "nieuw": "In het lokale winkelpakket is geen equivalente chatintegratie aangetroffen.",
+    "status": "Onbewezen",
+    "actie": "Beslis of chat nodig blijft. Test bij behoud ook overdracht aan een medewerker en toestemming.",
+    "prioriteit": "P2",
+    "bron": "66 bronpagina’s in vergelijk/bronhtml en winkelpakket 6.4"
+  },
+  {
+    "groep": "Service",
+    "functie": "Nieuwsbrief en e-mailvoorkeuren",
+    "huidig": "De huidige footer bevat een aanmeldformulier. Er zijn routes voor voorkeuren.",
+    "nieuw": "Inschrijving staat uit. Bevestiging en voorkeuren werken alleen als lokaal voorbeeld.",
+    "status": "Alleen proef",
+    "actie": "Koppel de mailinglijst. Test inschrijving, bevestiging, afmelden en bestaande uitschrijvingen in beide talen.",
+    "prioriteit": "P1",
+    "bron": "6.4 layout.js en winkel/proef.js"
+  },
+  {
+    "groep": "Service",
+    "functie": "Automatische opvolging",
+    "huidig": "FunnelKit is actief. Actieve e-mailreeksen en verlaten mandjes zijn niet opnieuw vastgesteld.",
+    "nieuw": "Geen overeenkomstige productiereeks aangetoond.",
+    "status": "Onbewezen",
+    "actie": "Inventariseer actieve automatiseringen en voorkom dubbele verzending tijdens overstap.",
+    "prioriteit": "P1",
+    "bron": "FunnelKit-pluginoverzicht en 6.4 winkel/proef.js"
+  },
+  {
+    "groep": "Beoordelingen",
+    "functie": "WebwinkelKeur-winkelbeoordelingen",
+    "huidig": "Bestaand winkelprofiel van WebwinkelKeur.",
+    "nieuw": "Het leesblok is met de openbare API getest. Bij uitval blijft een profiellink over.",
+    "status": "Werkt",
+    "actie": "Controleer score, schaal en cache nogmaals op beide domeinen vóór omschakeling.",
+    "prioriteit": "P1",
+    "bron": "5.8 testverslag en 6.4 etalage.php"
+  },
+  {
+    "groep": "Beoordelingen",
+    "functie": "Productreviews en smaken",
+    "huidig": "WebwinkelKeur heeft actuele en historische productnummers.",
+    "nieuw": "49 reviews gekoppeld aan 27 keuzes in de laatste test. Twee oude artikelen zijn zonder toewijzing bewaard.",
+    "status": "Deels",
+    "actie": "Herhaal de koppeling met de huidige catalogus. Houd oude reviews bij het juiste oorspronkelijke product.",
+    "prioriteit": "P1",
+    "bron": "6.0 testverslag en Productbeoordelingen-6.0.csv"
+  },
+  {
+    "groep": "Beoordelingen",
+    "functie": "Automatische uitnodigingen",
+    "huidig": "De huidige WebwinkelKeur-inrichting moet zonder overlap blijven werken.",
+    "nieuw": "Handmatige proefmails kwamen in beide talen aan. De automatische verzending uit de nieuwe winkel staat uit.",
+    "status": "Alleen proef",
+    "actie": "Koppel één uitnodiging aan de juiste verzendstatus. Test vertraging, annulering, retour en taal.",
+    "prioriteit": "P1",
+    "bron": "6.0 testverslag en InvitationTrial.php"
+  },
+  {
+    "groep": "Metingen",
+    "functie": "Cookiekeuze en intrekken",
+    "huidig": "De huidige bronpagina’s laden Complianz.",
+    "nieuw": "Proeftoestemming in de besloten omgeving. Geen aangetoonde volledige toestemming voor analyse en marketing bij livegang.",
+    "status": "Alleen proef",
+    "actie": "Controleer per taal weigeren, accepteren en intrekken voor alle externe diensten.",
+    "prioriteit": "P0",
+    "bron": "Bronpagina’s en 6.4 trail.js en pay64.js"
+  },
+  {
+    "groep": "Metingen",
+    "functie": "Stape en GA4 van product tot retour",
+    "huidig": "De eerdere audit onderzocht ontbrekende aankopen. Volledigheid van de huidige meting staat niet vast.",
+    "nieuw": "In 5.0 zijn per taal negen proefgebeurtenissen in GA4 DebugView gezien. De openbare 6.5 doet geen live aankoopmeting.",
+    "status": "Alleen proef",
+    "actie": "Herhaal op de nieuwste versie inclusief taalwissel, weigering, herladen en retour. Vergelijk met orders en reguliere rapportage.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Metingen",
+    "functie": "Google Ads en campagnes",
+    "huidig": "Google Ads en Merchant Center behoren tot het huidige verkoopkanaal.",
+    "nieuw": "Geen recente bewezen productiekoppeling van campagne tot aankoop, inclusief ontdubbeling.",
+    "status": "Onbewezen",
+    "actie": "Test campagneparameters en één conversie per aankoop. Vergelijk bedrag, valuta en retour.",
+    "prioriteit": "P1",
+    "bron": "FINALVIT-TRACKING-AUDIT.md en 6.4 trail.js"
+  },
+  {
+    "groep": "Metingen",
+    "functie": "Productfeeds en Shopping",
+    "huidig": "De broncontrole van 30 december telde 39 artikelen per taal en acht afkeuringen door numerieke beeldverwijzingen.",
+    "nieuw": "Voor de nieuwe winkel is geen volledige actuele overdracht en goedkeuring aangetoond.",
+    "status": "Deels",
+    "actie": "Vergelijk beide feeds op artikel-ID, GTIN, foto-URL, prijs, voorraad en afkeuringen. Behoud de bestaande ID’s.",
+    "prioriteit": "P1",
+    "bron": "FINALVIT-BRONCONTROLE-2026-12-30.md en roadmap"
+  },
+  {
+    "groep": "Vindbaarheid",
+    "functie": "Indexering en sitemaps",
+    "huidig": "De bestaande winkel levert XML-sitemaps.",
+    "nieuw": "Alle 574 lokale startdocumenten gebruiken bewust noindex. Het huidige testpakket bevat geen nieuwe XML-sitemap.",
+    "status": "Deels",
+    "actie": "Houd de proef buiten zoekmachines. Schakel alleen op het definitieve domein om en valideer robots, sitemap en Search Console.",
+    "prioriteit": "P0",
+    "bron": "6.4 web en qa/routes.cjs"
+  },
+  {
+    "groep": "Vindbaarheid",
+    "functie": "Canonical, hreflang en doorverwijzingen",
+    "huidig": "De bestaande winkel gebruikt taalroutes en permanente productadressen.",
+    "nieuw": "Op alle 427 sitemapadressen zijn de taalverwijzingen aanwezig. Zeven bevestigingsroutes vragen aandacht voor de voorkeurs-URL. 36 oudere paginapaden lopen dood.",
+    "status": "Deels",
+    "actie": "Controleer de doelhost, tweerichtingskoppelingen, x-default, statuscodes en verwijderde URL’s per taal.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Vindbaarheid",
+    "functie": "Gestructureerde gegevens en deelbeelden",
+    "huidig": "Bij 204 productadressen bevat de bestaande bron gestructureerde productgegevens.",
+    "nieuw": "De 574 startdocumenten bevatten geen JSON-LD of og:image. Ook na het laden van de pagina’s ontbreekt JSON-LD.",
+    "status": "Ontbreekt",
+    "actie": "Publiceer passende product-, prijs-, voorraad-, organisatie- en kruimelpadgegevens. Controleer sociale voorbeeldafbeeldingen.",
+    "prioriteit": "P0",
+    "bron": "6.5 · vergelijking en controle van de winkel"
+  },
+  {
+    "groep": "Vindbaarheid",
+    "functie": "Inhoud zonder JavaScript",
+    "huidig": "De bron bevat servergeleverde HTML met zichtbare inhoud.",
+    "nieuw": "De winkel start met een minimale pagina en laadt de winkelinhoud via een serververzoek en JavaScript.",
+    "status": "Deels",
+    "actie": "Lever indexeerbare pagina’s met productinformatie en links in de eerste serverreactie. Vergelijk HTML en gerenderde inhoud.",
+    "prioriteit": "P0",
+    "bron": "6.4 web/index.html en boot.js"
+  },
+  {
+    "groep": "Vindbaarheid",
+    "functie": "Laadtijd op mobiel",
+    "huidig": "Traagheid in de huidige winkel is een gemeld knelpunt.",
+    "nieuw": "De startpagina gebruikt FVstyles.js en FV.js, samen 22,87 MB ongecomprimeerd. Dit is geen meting van de overdrachtstijd.",
+    "status": "Onbewezen",
+    "actie": "Splits per paginatype, meet netwerkverkeer en vergelijk laadtijd en bediening bij een lege cache op mobiel.",
+    "prioriteit": "P1",
+    "bron": "6.4 web/index.html en bestandsgroottes in v6-0/winkel"
+  },
+  {
+    "groep": "Beheer",
+    "functie": "CMS voor beide talen",
+    "huidig": "WordPress en Elementor beheren de bestaande content.",
+    "nieuw": "Holomed bevat 232 paginaparen, blokken, tekstbewerking en mediabibliotheek. Concept, publicatie en herstel zijn beproefd.",
+    "status": "Werkt",
+    "actie": "Test een echte redactionele wijziging, rechten, voorvertoning en herstel per taal en kanaal.",
+    "prioriteit": "P1",
+    "bron": "5.5 en 5.6 testverslagen, 6.4 qa/cms.cjs"
+  },
+  {
+    "groep": "Beheer",
+    "functie": "Header, menu en footer",
+    "huidig": "Bestaande site heeft desktop- en mobiele navigatie.",
+    "nieuw": "Gepubliceerde inhoud uit Holomed is in de nieuwe navigatie geïntegreerd. Externe doelen zijn beperkt.",
+    "status": "Werkt",
+    "actie": "Hercontroleer alle dienstenlinks en sociale profielen op mobiel en desktop.",
+    "prioriteit": "P1",
+    "bron": "6.4 layout.js en qa/navigation.cjs"
+  },
+  {
+    "groep": "Beheer",
+    "functie": "Centrale prijs- en voorraadpublicatie",
+    "huidig": "WooCommerce blijft de oorspronkelijke verkoopbron.",
+    "nieuw": "Holomed publiceert testinhoud en tariefinstellingen. Automatische publicatie uit één actuele voorraadbron is niet aangetoond.",
+    "status": "Deels",
+    "actie": "Leg per SKU en verkoopkanaal de ene bron voor prijs, beschikbaarheid, reservering en herpublicatie vast.",
+    "prioriteit": "P0",
+    "bron": "6.0 testverslag, 6.4 storefront.php en etalage.php"
+  },
+  {
+    "groep": "Beheer",
+    "functie": "Verzendbeheer per kanaal",
+    "huidig": "WooCommerce gebruikt verzendzones.",
+    "nieuw": "In de beheerproef kunnen gewichten en tarieven worden gepubliceerd en hersteld voor de testwinkel.",
+    "status": "Deels",
+    "actie": "Verifieer beheerrechten, publicatiegeschiedenis, landuitzonderingen en scheiding van kanalen.",
+    "prioriteit": "P1",
+    "bron": "fase53/report53.md en 6.4 Assortment.php"
+  },
+  {
+    "groep": "Overstap",
+    "functie": "Productieverkeer en herstel",
+    "huidig": "De bestaande winkel moet beschikbaar blijven tot omschakeling.",
+    "nieuw": "Technische herstelpakketten voor proefversies bestaan. Een complete migratie met terugkeer naar de livewinkel is niet aangetoond.",
+    "status": "Onbewezen",
+    "actie": "Oefen eindimport, orderstop, verwerking van open betalingen, DNS, back-up, monitoring en herstel met meetbare acceptatiecriteria.",
+    "prioriteit": "P0",
+    "bron": "6.4 README en roadmap Holomed"
+  }
+]

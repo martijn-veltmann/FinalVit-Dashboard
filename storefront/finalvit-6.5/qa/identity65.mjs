@@ -1,0 +1,27 @@
+import {go} from './sandbox.mjs'
+import assert from 'node:assert/strict'
+async function call(act,sample='robin',demo,code=200,ctx={}){
+ const res=await go('v6-0/account65.php',{act,sample,demo},ctx)
+ assert.equal(res.status,code,act+' '+res.status)
+ return JSON.parse(res.body)
+}
+assert.deepEqual(await call('recognise'),{known:true})
+await call('profile','robin',undefined,403)
+await call('signIn','robin','not-a-demo',403)
+await call('recognise','other',undefined,400)
+await call('recognise','robin',undefined,403,{HTTP_ORIGIN:'https://example.invalid'})
+await call('join','robin','Voorbeeld!',403)
+assert.equal((await call('signIn','robin','Voorbeeld!')).points,1250)
+await call('profile')
+await call('drop','sam',undefined,403)
+await call('leave')
+await call('profile','robin',undefined,403)
+assert.deepEqual(await call('recognise','sam'),{known:false})
+assert.equal((await call('join','sam','Voorbeeld!')).points,100)
+await call('leave','sam')
+assert.equal((await call('recognise','sam')).known,true)
+await call('signIn','sam','Voorbeeld!')
+await call('drop','sam')
+assert.equal((await call('recognise','sam')).known,false)
+await call('signIn','sam','Voorbeeld!',403)
+console.log('PASS 18 sample account checks')
