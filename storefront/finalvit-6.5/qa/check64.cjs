@@ -45,7 +45,7 @@ const name=(private?'private':'guest')+width+(en?'en':'nl')+(process.env.FV_ENGI
   await p.locator('[data-act=print]').first().waitFor({timeout:3200})
   await snap('receipt')
  }else{
-  assert(await l('[data-a=forward]').isDisabled())
+  assert(await l('[data-a=forward]:visible').isEnabled())
   assert(!events.some(e=>e.includes('private ')))
   await a('step',1);await l('[name=ship-country]').selectOption('BE');assert.equal(await p.locator('#fv64 .delivery').count(),0)
   await a('sample');await l('.delivery').waitFor({timeout:3200});await click('#guestOrder65');await a('forward');await l('input[value=bancontact]').waitFor({timeout:1800})

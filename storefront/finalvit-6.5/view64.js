@@ -151,14 +151,14 @@ function addressRecap(done=false){
 function paymentPage(q){
  const options=io.testing?[...(io.mollie?['mollie']:[]),'internal']:methods()
  return `${addressRecap()}${mayJoin65()&&account65.choice==='account'?'<p class="fine">'+t('Je hebt gekozen voor een account. Deze proef slaat geen echte gegevens op.','You chose to create an account. This preview does not store real details.')+'</p>':''}<section class="surface formbox"><h2>${t('Hoe wil je betalen?','How would you like to pay?')}</h2>
- <div class="methods">${options.map(m=>`<label class="method"><input type="radio" name="method" value="${m}" ${s.method===m?'checked':''}><span>${m==='mollie'?t('Mollie-testbetaling','Mollie test payment'):m==='internal'?t('Betaling oefenen','Practise payment'):methodName(m)}</span>${m==='transfer'||io.testing?ic('bank',23):m==='ideal'?`<img class="bank-mark" width="84" height="32" alt="" src="${nlBankBrand.image}">`:m==='card'?'<strong>VISA &nbsp; / &nbsp; Mastercard</strong>':`<strong class="${m}">${methodName(m)}</strong>`}</label>`).join('')}</div>
+ ${preview654()?'<div id="simNotice654" role="status"></div>':''}<div class="methods">${options.map(m=>`<label class="method"><input type="radio" name="method" value="${m}" ${s.method===m?'checked':''}><span>${m==='mollie'?t('Mollie-testbetaling','Mollie test payment'):m==='internal'?t('Betaling oefenen','Practise payment'):methodName(m)}</span>${m==='transfer'||io.testing?ic('bank',23):m==='ideal'?`<img class="bank-mark" width="84" height="32" alt="" src="${nlBankBrand.image}">`:m==='card'?'<strong>VISA &nbsp; / &nbsp; Mastercard</strong>':`<strong class="${m}">${methodName(m)}</strong>`}</label>`).join('')}</div>
  ${io.testing?`<small class="fine">${t('Je betaalt niets en er wordt niets verzonden. De reservering duurt 15 minuten.','No charge or delivery. Items are reserved for 15 minutes.')}</small>
  ${s.method==='internal'||io.analytics?check('consent',s.method==='internal'?t('Meetproef in de testomgeving toestaan, zonder Google Analytics','Allow test analytics without sending data to Google Analytics'):t('Deel winkelstappen tot en met retour, proefnummer, taal, artikelcodes, aantallen en bedragen met Google Analytics (optioneel)','Share shopping steps through refunds, test order number, language, product codes, quantities and amounts with Google Analytics (optional)')):''}`:
- `<p class="fine">${t('Je bekijkt de betaalmogelijkheden. Deze testwinkel accepteert geen betalingen.','These are the payment options for this preview. Payments are disabled.')}</p>`}
+ `<p class="fine">${t('Je kunt de betaling simuleren. Je betaalt niets en er wordt niets verzonden.','You can simulate a payment. Nothing will be charged or shipped.')}</p>`}
  </section>`
 }
 function foot(){
- return `<footer><div class="hills"></div><div class="footarea"><div class="wrap"><div>FinalVit <small>· 6.5.3</small></div><div>${btn('help',t('Hulp bij bestellen','Help with ordering'))}${io.checkout&&io.testing?btn('orders',t('Bestellingen','Orders'))+btn('logout',t('Uitloggen','Sign out')):''}${btn('support',t('Klantenservice','Customer service'))}</div></div></div></footer>`
+ return `<footer><div class="hills"></div><div class="footarea"><div class="wrap"><div>FinalVit <small>· 6.5.4</small></div><div>${btn('help',t('Hulp bij bestellen','Help with ordering'))}${io.checkout&&io.testing?btn('orders',t('Bestellingen','Orders'))+btn('logout',t('Uitloggen','Sign out')):''}${btn('support',t('Klantenservice','Customer service'))}</div></div></div></footer>`
 }
 function paint(){
  if(mini)return
@@ -166,6 +166,10 @@ function paint(){
  const title=[t('Winkelwagen','Your cart'),t('Jouw gegevens','Your details'),t('Betalen','Payment'),s.paid?.refund?t('Retourbevestiging','Refund confirmation'):t('Bevestiging','Confirmation')][page]
  document.documentElement.lang=s.lang
  document.title=title+' · FinalVit'
+ if(page===3&&s.paid&&preview654()){
+  root.innerHTML=head()+confirmation654()+foot()
+  return
+ }
  root.innerHTML=head()+`<main class="wrap">
  <div class="heading"><h1>${title}</h1>${!page&&qty()?'<span>'+plural()+'</span>':''}
  ${page===1||page===2?btn('prev',ic('back',16)+(page===1?t('Winkelwagen','Cart'):t('Gegevens','Details')),'lineLink'):''}</div>

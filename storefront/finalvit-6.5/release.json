@@ -1,12 +1,10 @@
 {
   "old": {
-    "v6-0/winkel/shop.js": "598d616efd3d2d894dcf039e08bec2a58b75731463a84805c13eb542dbffbeb6",
-    "v6-0/layout.css": "74dcc6d1688e61bd8f532671350dcab785f4e9734c9b873083ac34d313afd42e",
-    "v6-0/layout.js": "2f7b4586030d9dee64401aa8bcbb833156d9736f8d0be37bd741cc1b8ab569a9"
-  },
-  "current": {
-    "v6-0/winkel/shop.js": "69db5c9dfbf1c945ec93cd51cc12d33acb5d086a74edf6d1cbbacafff264e25d",
     "v6-0/layout.css": "18e981250549b8092a245389368bbcd658102e114e7c86e3fd2888761c3733a4",
     "v6-0/layout.js": "24a2ace7643c869c76d178b324abce8d4a8366d7457928be7f725c3bf92ac7c6"
+  },
+  "current": {
+    "v6-0/layout.css": "415ba4ebde554b5843f1a66e48ff45a02e879925ea475eec4503e0dc10ef3b7b",
+    "v6-0/layout.js": "f9b1f3dc29597809fb00c5bc543a57d34100360dd329ef313564cfe652c03108"
   }
 }

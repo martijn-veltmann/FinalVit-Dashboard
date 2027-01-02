@@ -57,7 +57,7 @@ const mobile=process.env.FV_ENGINE==='webkit',width=mobile?390:1370
  await field('zip').fill('1011PN');await field('number').fill('1')
  await l('.delivery').waitFor();await ticks(4);assert(await cta.isDisabled())
  assert(!await l('#guestOrder65').isChecked());assert(!await l('#join65').isChecked())
- await click('.guest651');await btn('forward');await l('.methods').waitFor();assert(await cta.isDisabled())
+ await click('.guest651');await btn('forward');await l('.methods').waitFor();assert(await cta.isEnabled())
  assert.deepEqual(failures,[])
  console.log('PASS',width,'prefilled + invoice, corrections, offline, switch, guest, blocked',calls)
  }catch(e){await snap('error');console.error(e.message.slice(0,350),e.stack?.match(/choice651.cjs:\d+/)?.[0],failures.slice(0,3));process.exitCode=1}

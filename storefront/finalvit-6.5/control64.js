@@ -99,6 +99,9 @@ function sample(){
 }
 function act(a,k,el){
  if(inFlight||account65.working)return
+ if(s.paid&&a==='simShop'){io.link('shop');return}
+ if(s.paid&&!['shop','home','help','support','lang','close'].includes(a))return
+ if(['simSuccess','simCancel','simFail'].includes(a)){void result654(a);return}
  if(a?.endsWith('65')){accountAction65(a,el);return}
  if(a==='account'&&s.stage===1&&account65.profile){const details=$('.member65 details');details.open=true;details.scrollIntoView({block:'nearest'});return}
  const miniMode=mode==='mini'?'mini':''
@@ -172,6 +175,7 @@ async function refreshStock(){
 }
 host.addEventListener('click',e=>{
  e.stopPropagation()
+ if(inFlight)return
  if(e.target===modal){
   const r=modal.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()
@@ -226,4 +230,4 @@ host.addEventListener('change',e=>{
  }else if(n.name==='method'){s.method=n.value;s.consent=false;io.analyticsChange(s.method,false);paint()}
 })
 host.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.qty){e.preventDefault();e.target.blur()}})
-modal.addEventListener('cancel',e=>{e.preventDefault();hide()})
+modal.addEventListener('cancel',e=>{e.preventDefault();if(!inFlight)hide()})

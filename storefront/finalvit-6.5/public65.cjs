@@ -53,7 +53,7 @@ const origin='https://new.finalvit.com'
     return {lang:document.documentElement.lang,release:document.querySelector('.fv60-release')?.innerText,bg:s(paper).backgroundColor,ok,details:!ok?all.map(e=>[s(e).borderTopColor,s(e.querySelector('.pc-photo')).borderBottomColor,s(e.querySelector('.pc-action')||e).backgroundColor]):undefined,count:all.length,fit:document.documentElement.scrollWidth<=innerWidth+2}
    },selector)
    console.log(width,url,JSON.stringify(info))
-   assert(info.lang.startsWith(lang)&&info.release.includes('6.5.3')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
+   assert(info.lang.startsWith(lang)&&info.release.includes('6.5.4')&&info.bg==='rgb(248, 247, 241)'&&info.ok&&info.fit&&info.count>0)
    if(url===brand){
     assert.equal(info.count,13)
     await p.locator('.pc-action[data-key="11838"]').first().click()
@@ -76,7 +76,7 @@ const origin='https://new.finalvit.com'
     assert.equal(await main('[data-a=forward]:visible').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(228, 230, 229)')
     await main('.guest651').click()
     assert(await main('[data-a=forward]:visible').isEnabled());await btn('forward');await main('.methods').waitFor()
-    assert(await main('[data-a=forward]:visible').isDisabled())
+    assert(await main('[data-a=forward]:visible').isEnabled())
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))
     await btn('prev');await btn('clear');await main('.delivery').waitFor();await amountIs('.total',8900)
     if(nl&&width===1280){
@@ -87,7 +87,7 @@ const origin='https://new.finalvit.com'
       await main('[data-rate] .problem').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
       if(process.env.FV_PROOF)await p.screenshot({path:process.env.FV_PROOF+'/israel.png'})
     }
-    console.log(lang,width,'OK',code,total,'guest blocked, normal NL quote OK')
+    console.log(lang,width,'OK',code,total,'public simulation enabled, normal NL quote OK')
    }
   }
   assert.deepEqual(f,[])

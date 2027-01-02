@@ -36,7 +36,7 @@ const origin='https://new.finalvit.com'
   const resp=await p.goto(origin+route,{waitUntil:'domcontentloaded'})
   assert.equal(resp.status(),200)
   await p.waitForSelector('#fv62-footer .fv60-release',{state:'attached'})
-  assert((await p.locator('#fv62-footer .fv60-release').first().textContent()).includes('6.5.3'))
+  assert((await p.locator('#fv62-footer .fv60-release').first().textContent()).includes('6.5.4'))
  }
  const shot=async n=>{
   await p.evaluate(()=>document.fonts.ready)

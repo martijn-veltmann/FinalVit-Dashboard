@@ -1,5 +1,5 @@
 'use strict'
-// Public flow. Never submit the payment step.
+// Public demo only. Never submit an order or contact a payment provider.
 const assert=require('node:assert/strict')
 async function payment(p,open,nl,shot=async()=>{}){
  const q=x=>p.locator('#fv64 '+x).first(),btn=a=>q('[data-a='+a+']:visible').click()
@@ -51,15 +51,47 @@ async function payment(p,open,nl,shot=async()=>{}){
  for(const x of ['card','ideal']){
    await q('input[value='+x+']').check()
    assert(await q('input[value='+x+']').isChecked())
-   assert(await q('[data-a=forward]:visible').isDisabled())
+   assert(await q('[data-a=forward]:visible').isEnabled())
    await totals(4500)
  }
  await q('.methods').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
  await shot('wero')
  await q('.breakdown').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
  await shot('total')
- assert(await q('[data-a=forward]:visible').isDisabled())
- console.log('OK',new URL(p.url()).pathname,p.viewportSize().width,amounts.replace(/\n/g,' '),'iDEAL | Wero. Payment disabled.')
+ assert(await q('[data-a=forward]:visible').isEnabled())
+ assert.match(await q('[data-a=forward]:visible').innerText(),/Proefbetaling|Simulate payment/)
+ await btn('forward');await q('dialog[open] [data-a=simSuccess]').waitFor()
+ await fit();await shot('sim')
+ await btn('simCancel')
+ await q('#simNotice654:not(:empty)').waitFor()
+ await totals(4500)
+ await btn('forward');await btn('simFail')
+ await q('#simNotice654.failed').waitFor()
+ await totals(4500);assert(await q('.methods').isVisible())
+ await q('#simNotice654').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
+ await shot('fail')
+ await btn('forward');await btn('simSuccess')
+ await q('#receipt654').waitFor()
+ await totals(4500);await fit()
+ const id=await q('[data-order654]').innerText()
+ assert.match(id,/^T-\d{5}$/)
+ assert(await q('#receipt654').innerText().then(s=>s.includes('COUPON60')&&s.includes('iDEAL | Wero')))
+ assert(!await q('[data-a=forward]').count())
+ await shot('receipt')
+ await q('#receipt654 .total').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
+ await shot('receiptTotal')
+ assert(!await p.evaluate(()=>/sam@example|robin@example|1011\s?PN|Amstel|Amsterdam/i.test(JSON.stringify([location.href,history.state,{...sessionStorage},{...localStorage}]))))
+ const cartState=()=>p.evaluate(()=>[JSON.parse(sessionStorage.getItem('finalvit.preview.v6.0')).cart,sessionStorage.getItem('fv64.offer')])
+ assert.deepEqual(await cartState(),[{},null])
+ await p.reload({waitUntil:'domcontentloaded'});await q('#receipt654').waitFor()
+ assert.equal(await q('[data-order654]').innerText(),id);await totals(4500)
+ await btn('lang')
+ assert.equal(await q('[data-order654]').innerText(),id)
+ assert.equal(new URL(p.url()).hash,nl?'#confirmation':'#bevestiging')
+ await btn('lang');await btn('simShop')
+ await p.locator('#shop-main').waitFor()
+ assert.deepEqual(await cartState(),[{},null])
+ console.log('OK',new URL(p.url()).pathname,p.viewportSize().width,amounts.replace(/\n/g,' '),'iDEAL | Wero. Simulation, cancel, failure, success, reload, language and basket OK.')
 }
 module.exports={payment}
 if(require.main===module)(async()=>{
@@ -68,7 +100,7 @@ if(require.main===module)(async()=>{
  try{
  p.setDefaultTimeout(7500)
  await p.route('**/adres65.php',route=>route.fulfill({json:{rows:[{street:'Amstel',city:'Amsterdam',letter:'',suffix:''}]}}))
- await payment(p,open,nl,async key=>{if(key==='wero')await p.screenshot({path:'local-'+width+'.png'})})
+ await payment(p,open,nl,async key=>{if(['sim','wero','receipt','fail'].includes(key)){await p.waitForTimeout(300);await p.screenshot({path:'local-'+width+key+'.png'})}})
  assert.deepEqual(failures,[])
  }finally{await close()}
  }

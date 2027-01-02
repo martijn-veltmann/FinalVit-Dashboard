@@ -61,6 +61,7 @@ function show(next,k='',keep=false){
  if(!keep&&mode==='browse'&&innerWidth>700)$('#search').focus()
 }
 function hide(){
+ attempt654=null
  mode='';args='';returnTo='';document.body.classList.remove('locked')
  if(modal.open)modal.close()
  modal.innerHTML=''

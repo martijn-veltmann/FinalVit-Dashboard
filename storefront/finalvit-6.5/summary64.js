@@ -1,15 +1,15 @@
 function brand(k){return pick(k).brand?`<span class="over">${esc(pick(k).brand)}</span>`:''}
 function head(){
  let current=s.stage,steps=[t('Winkelwagen','Cart'),t('Gegevens','Details'),t('Betalen','Payment')]
- return `<header><div class="top"><div class="wrap">${btn(current===0?'shop':'prev',ic('back',16)+t(current===1?'Winkelwagen':current===2?'Terug':'Verder winkelen',current===1?'Your cart':current===2?'Back':'Continue shopping'),'link')}
+ return `<header><div class="top"><div class="wrap">${btn(current===0||current===3?'shop':'prev',ic('back',16)+t(current===1?'Winkelwagen':current===2?'Terug':'Verder winkelen',current===1?'Your cart':current===2?'Back':'Continue shopping'),'link')}
  <span class="safe">${ic('shield',16)} ${t('Veilig afrekenen','Secure checkout')}</span>
  <div>${btn('help',t('Klantenservice','Customer service')+ic('down',13),'link')}<i></i>${btn('lang',ic('world',16)+s.lang.toUpperCase()+ic('down',13),'link','',t('Taal wijzigen','Change language'))}</div></div></div>
  <div class="mainbar"><div class="wrap">
  ${btn('home','<img class="logo" src="@@logo" alt="FinalVit">','logoButton','',t('Verder winkelen','Continue shopping'))}
  <nav aria-label="${t('Bestelstappen','Order steps')}">${steps.map((n,i)=>`${i?'<i></i>':''}<button type="button" class="step ${i<=current?'active':''}" ${i<current&&current<3?'data-a="step" data-k="'+i+'"':'disabled'} ${i===current?'aria-current="step"':''}><span>${i<current?ic('check',16):i+1}</span>${n}</button>`).join('')}</nav>
- <div class="tools">${btn('browse',ic('search',21),'tool search64','',t('Product zoeken','Search products'))}${btn('account',ic('person',22)+`<span>${t('Account','Account')}</span>`,'link','',t('Mijn account','My account'))}
+ <div class="tools">${current===3?'':`${btn('browse',ic('search',21),'tool search64','',t('Product zoeken','Search products'))}${btn('account',ic('person',22)+`<span>${t('Account','Account')}</span>`,'link','',t('Mijn account','My account'))}
  ${btn('favorites',ic('heart',22)+(s.fav.length?'<b>'+s.fav.length+'</b>':''),'tool heart','',t('Favorieten','Favourites'))}
- ${btn('mini',ic('bag',23)+'<b>'+(s.paid?0:qty())+'</b>','tool','',t('Winkelwagen openen','Open basket'))}</div>
+ ${btn('mini',ic('bag',23)+'<b>'+(s.paid?0:qty())+'</b>','tool','',t('Winkelwagen openen','Open basket'))}`}</div>
  </div></div></header>`
 }
 const favBtn=k=>btn('fav',ic('heart',19),'tool fav'+(s.fav.includes(parent(k))?' liked':''),k,t('Favoriet','Favourite')+' · '+name(k),'aria-pressed="'+s.fav.includes(parent(k))+'"')
@@ -45,10 +45,10 @@ function savings(q){
  ${btn('points',ic('gift',24)+`<span><b>${t('Spaarpunten','Rewards')}</b><small>${t('Alleen na inloggen','Sign-in required')}</small></span><em>${t('Meer info','Details')}</em>`+ic('next',16),'reward wideAction')}
  </div>`
 }
-function breakdown(q,receipt=false){
+function breakdown(q,receipt=false,count=qty()){
  const charged=q.total!==null
  return `<div class="breakdown">
- ${pair(plural(),cash(q.full))}
+ ${pair(plural(count),cash(q.full))}
  ${q.tier?pair(t('Staffelkorting','Quantity discount'),'− '+cash(q.tier),'saving'):''}
  ${q.discount?pair((s.code==='COUPON60'?t('Partnerkorting','Partner discount'):s.code==='FRIEND60'?t('Vriendenbon','Friend voucher'):t('Kortingscode','Discount code'))+(receipt?'':btn('clear',ic('close',14),'clear','',t('Korting verwijderen','Remove discount'))),'− '+cash(q.discount),'saving'):''}
  ${charged?pair(t('Verzending','Delivery')+' · '+esc(country(s.ship.country)),q.freight===0?t('Gratis','Free'):cash(q.freight)):''}
@@ -56,7 +56,7 @@ function breakdown(q,receipt=false){
  ${charged?`<details class="vat"><summary>${t('Inclusief ','Includes ')+cash(q.vat)+t(' btw',' VAT')} ${ic('down',14)}</summary>${q.taxes.map(x=>pair(t('Btw ','VAT ')+fmt(x.bp/100)+'%',cash(x.tax))).join('')}</details>`:fail?`<div class="error" role="alert">${esc(fail)}</div>`:q.ready&&!q.reason?`<div class="shipping" role="status">${t('Bezorgkosten berekenen…','Calculating delivery…')}</div>`:q.reason?`<div class="error" role="alert">${addressError(q)}</div>`:`<div class="shipping">${ic('truck',21)}<span>${s.stage?t('Vul je bezorgadres in voor de verzendkosten en het totaal.','Enter your delivery address to see shipping and the total.'):t('We berekenen de verzendkosten bij het afrekenen, zodra je adres bekend is.','We calculate shipping at checkout once you enter your address.')}</span></div>`}
  </div>`
 }
-const cta=q=>btn('forward',ic('lock',18)+`<span>${[t('Naar afrekenen','Checkout'),fail?t('Probeer opnieuw','Try again'):t('Naar betalen','Continue to payment'),io.testing?(s.method==='mollie'?t('Naar Mollie','Go to Mollie'):t('Betaling oefenen','Practise payment')):t('Betaal ','Pay ')+cash(q.total||0)][s.stage]}</span>`+ic('arrow',20),'primary','','',q.reason||!qty()||(s.stage===1&&!canAdvance65(q))||(s.stage===2&&(!io.testing||!rated))?'disabled':'')
+const cta=q=>btn('forward',ic('lock',18)+`<span>${[t('Naar afrekenen','Checkout'),fail?t('Probeer opnieuw','Try again'):t('Naar betalen','Continue to payment'),io.testing?(s.method==='mollie'?t('Naar Mollie','Go to Mollie'):t('Betaling oefenen','Practise payment')):t('Proefbetaling','Simulate payment')][s.stage]}</span>`+ic('arrow',20),'primary','','',q.reason||!qty()||(s.stage===1&&!canAdvance65(q))||(s.stage===2&&(io.testing?!rated:!canSimulate(q)))?'disabled':'')
 function sidebar(q){
  const done=false,form=s.stage>0
  return `<aside><section class="surface order">
@@ -66,7 +66,7 @@ function sidebar(q){
  <div data-price>${breakdown(q,done)}</div>
  ${done||s.stage===1?'':`<div class="desktopCTA">${cta(q)}</div>`}
  ${s.stage<2&&!io.testing?`<img class="payments" src="@@pay" alt="${nlBankBrand.name}, Bancontact, Visa, Mastercard, PayPal, Apple Pay, Google Pay">`:''}
- ${s.stage===2?'<small class="secure">'+ic('shield',16)+(io.testing?t('Proefbetaling · je betaalt niets.','Test payment · no charge.'):t('Je kunt hier je totaal controleren. Betalen is nog niet mogelijk.','Check your total here. Payment is not available yet.'))+'</small>':''}
+ ${s.stage===2?'<small class="secure">'+ic('shield',16)+(io.testing?t('Proefbetaling · je betaalt niets.','Test payment · no charge.'):t('Je betaalt niets. Kies straks hoe de betaling verloopt.','No charge. Choose the payment outcome next.'))+'</small>':''}
  </section>
  ${!done?`<div class="earn" data-earn>${earning(q)}</div>`:''}</aside>`
 }

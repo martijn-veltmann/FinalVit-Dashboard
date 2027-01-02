@@ -1,6 +1,17 @@
-# FinalVit 6.5.3 · Afrekenen en vergelijking met de bestaande winkel
+# FinalVit 6.5.4 · Proefbetaling en orderbevestiging
 
-Op 2 januari 2027 op new.finalvit.com geplaatst. [Nederlands](https://new.finalvit.com/nl/afrekenen/?cart=%7B%2211838%22%3A2%7D) · [English](https://new.finalvit.com/checkout/?cart=%7B%2211838%22%3A2%7D). Deze links openen de kassa met twee stuks van een voorbeeldartikel. De bestaande winkel, mijn.finalvit.com, productieaccounts, betalingen en metingen bleven ongemoeid.
+Op 2 januari 2027 op new.finalvit.com geplaatst. [Nederlands](https://new.finalvit.com/nl/afrekenen/?cart=%7B%2211838%22%3A1%7D) · [English](https://new.finalvit.com/checkout/?cart=%7B%2211838%22%3A1%7D). Deze links openen de kassa met één voorbeeldartikel. De bestaande winkel, mijn.finalvit.com, productieaccounts, betalingen en metingen bleven ongemoeid.
+
+## 6.5.4 · Een volledige proefbestelling
+
+1. Open de kassa via een van de links hierboven. Kies ‘Vul voorbeeld in’ en vervolgens ‘Ik bestel als gast’ of ‘Ik wil een account’. Gebruik voor een bestaand voorbeeldaccount Robin zoals hieronder beschreven.
+2. Kies ‘Naar betalen’. Selecteer een betaalmethode. Met ‘Proefbetaling’ opent een venster met het bedrag en de gekozen methode.
+3. Bij een mislukte of geannuleerde proefbetaling blijven de winkelwagen, adresvelden en korting behouden. Probeer opnieuw. ‘Betaling laten slagen’ toont de bevestiging met producten, kosten, btw en het totaal. Het proefnummer begint per tabblad bij T-10001.
+4. De bevestiging blijft na herladen in hetzelfde geschiedenisitem maximaal 24 uur beschikbaar. Wisselen van taal behoudt het bedrag en proefnummer. De browser gebruikt artikelregels en bedragen, land, betaalkeuze, eventuele kortingscode, tijd en nummer voor de weergave. Naam, straat en e-mailadres komen niet in dit bewijs.
+
+De simulatie geldt alleen in de openbare testkassa met een actuele prijsberekening, geldige accountkeuze en toegestane betaalmethode. De controle van een gast wordt waar nodig herhaald. De simulatie maakt geen order, betaling, voorraadmutatie, e-mail, aankoopmeting, puntenboeking of commissie aan. Het resultaat is geen betaalbewijs. De besloten testkoppelingen blijven apart.
+
+Op new.finalvit.com zijn annuleren, mislukken, opnieuw proberen en slagen getest vanaf de homepage in beide talen op desktop en mobiele breedte. Met COUPON60 was de uitkomst € 45,00 inclusief € 3,72 btw. Via de directe links is ook in beide talen met elk van de drie klantkeuzes € 49,45 zonder code gecontroleerd.
 
 ## 6.5.3 · Vanaf de homepage tot het betaaloverzicht
 
@@ -23,7 +34,7 @@ Voor Nederlandse adressen start de aanvulling automatisch. Alleen postcode en hu
 - Bij `robin@example.invalid` verschijnt het vooraf ingevulde voorbeeldwachtwoord. Test aanmelden en afmelden. Een gastbestelling is voor een herkend e-mailadres uitgesloten. Wachtwoord vergeten toont uitleg en verstuurt geen mail.
 - Gebruik ‘Vul voorbeeld in’ voor `sam@example.invalid`. Kies na de adresgegevens voor een account of een gastbestelling. Probeer ook wisselen en een leeg keuzepaar. Een voorbeeldregistratie kan vanuit de kassa worden verwijderd. Alleen Sam en Robin kennen een tijdelijke sessie van maximaal 30 minuten. Bij andere adressen blijft de keuze een lokale weergave, zonder registratie. Aanmelden geeft geen klant- of beheerdersrechten en geen verzilverbaar saldo.
 - De postcodevorm wordt lokaal gecontroleerd in 61 landen en gebieden. In Nederland zoekt de kassa automatisch straat en woonplaats op. De toevoeging wordt lokaal verwerkt. Handmatige correctie blijft beschikbaar. Dit bevestigt geen bezorgbaarheid.
-- De openbare kassa stopt vóór betaling. Bestaande private proefkoppelingen blijven apart. Ga pas over op echte accounts na veilige authenticatie, bescherming tegen het achterhalen van bestaande adressen, saldocontrole en migratietests.
+- De openbare kassa eindigt met een gesimuleerde betaling en een bevestigingspagina. Bestaande private proefkoppelingen blijven apart. Ga pas over op echte accounts na veilige authenticatie, bescherming tegen het achterhalen van bestaande adressen, saldocontrole en migratietests.
 
 ## Onderzoek en prioriteiten voor #70
 
@@ -40,8 +51,8 @@ Voor Nederlandse adressen start de aanvulling automatisch. Alleen postcode en hu
 
 Deze bronmap bevat de wijzigingen ten opzichte van [6.4](../finalvit-6.4/) en de voor de opbouw gebruikte modules. Gebruik een lokale 6.5.1-werkkopie als basis met de oorspronkelijke 6.3.2-bestanden onder FV632. De testinventaris en de vertrouwelijke serverconfiguratie blijven buiten Git. De tests gebruiken dezelfde lokale PHP-WASM- en Playwright-omgeving als 6.4.
 
-1. Bouw in de lokale werkkopie met `FV632=/pad/naar/6.3.2/web/v6-0 node build65.cjs`. De map web/v6-0 bevat ook de twee nieuwe PHP-bestanden. Vergelijk met release.json. Voor 6.5.3 veranderen alleen layout.js, layout.css en winkel/shop.js. Het bestand ideal-wero.svg is de originele lichtvariant en blijft ongewijzigd.
+1. Bouw in de lokale werkkopie met `FV632=/pad/naar/6.3.2/web/v6-0 node build65.cjs`. De map web/v6-0 bevat ook de twee nieuwe PHP-bestanden. Vergelijk met release.json. Voor 6.5.4 veranderen alleen layout.js en layout.css. Het bestand ideal-wero.svg is de originele lichtvariant en blijft ongewijzigd.
 2. Voer lokaal met Node de scripts in qa uit voor check-address65, check-adres65, identity65, offers64, flow65, choice651, required652, check64, extended64 en routes65. De lokale fixtures gebruiken de afzonderlijke testbronnen fase60 en navport60. De kassa, beide klantkeuzes, kortingscodes, postcodes, uitval, schermbreedtes en 574 routes zijn gecontroleerd.
 3. De aparte online controles public65.cjs en online65.cjs gebruiken uitsluitend de proefwinkel met voorbeeldgegevens. Controleer ook de uitvoer voor de openbare adresproef 1011 PN / 1. Deze gaf Amstel in Amsterdam. De accountproef is in beide talen geslaagd.
-4. Start de controles vanaf de homepage met `node qa/home653.cjs` en `node qa/payment653.cjs` in de lokale proef. `node bewijs653.cjs` gebruikt uitsluitend de openbare proefwinkel. Het script staat alleen de benodigde verzoeken toe en bevat geen betaalactie. `FV_PROOF` bepaalt de uitvoermap voor lokaal bewijs en `FV_RECORD=1` neemt de Nederlandse route op. Houd beeldmateriaal en logbestanden buiten GitHub.
-5. Voor herstel de drie 6.5.2-bestanden uit het lokale herstelpakket terugzetten. Vergelijk de oude bestandscontrolesommen. Houd de echte winkel buiten de procedure.
+4. Start de controles vanaf de homepage met `node qa/home653.cjs` en `node qa/payment653.cjs` in de lokale proef. `node bewijs653.cjs` gebruikt uitsluitend de openbare proefwinkel. Het script staat alleen de benodigde verzoeken toe en test de uitkomsten van de lokale simulatie. `node qa/check654.cjs` controleert lokaal ook dubbele klikken en gewijzigde voorwaarden. `node accounts654.cjs` controleert de proefbevestiging voor alle drie de klantroutes op new.finalvit.com. `FV_PROOF` bepaalt de uitvoermap voor lokaal bewijs en `FV_RECORD=1` neemt de Nederlandse route op. Houd beeldmateriaal en logbestanden buiten GitHub.
+5. Voor herstel de twee 6.5.3-bestanden uit het lokale herstelpakket terugzetten. Vergelijk de oude bestandscontrolesommen. Houd de echte winkel buiten de procedure.

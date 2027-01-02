@@ -51,7 +51,7 @@ const origin='https://new.finalvit.com'
  assert.equal(await p.locator('#fv64 input[name=orderMode65]:checked').count(),0)
  await l('.guest651').click();assert(await l('[data-a=forward]:visible').isEnabled());assert(!await l('#demoPass65').isVisible())
  await l('#join65').check();await wait('#demoPass65');assert(!await l('#guestOrder65').isChecked());await btn('forward');await wait('.methods')
- assert(await l('[data-a=forward]:visible').isDisabled())
+ assert(await l('[data-a=forward]:visible').isEnabled())
  await btn('prev');await l('.member65 summary').click();await btn('delete65');await btn('drop65');await l('.member65').waitFor({state:'hidden'})
  await mail('sam');await wait('#address65')
  assert(!errors.length)

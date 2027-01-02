@@ -1,5 +1,13 @@
 # Holomed Intelligent Business Management — leidend ontwikkelplan
 
+## 2 januari 2027 · FinalVit 6.5.4 · proefbetaling en bevestiging
+
+[Implementatie en tests](../storefront/finalvit-6.5/) · [Nederlandse winkel](https://new.finalvit.com/nl/) · [Engelse winkel](https://new.finalvit.com/) · #70
+
+- De openbare proefkassa op new.finalvit.com biedt na het kiezen van een betaalmethode de mogelijkheid om de betaling te laten slagen, te laten mislukken of te annuleren. De beperking uit 6.5.3 is daarmee opgeheven voor de simulatie.
+- In beide talen op desktop en mobiele breedte getest vanaf de homepage tot de bevestiging, inclusief COUPON60, iDEAL | Wero, opnieuw proberen, herladen, taalwissel en verder winkelen met een lege mand. Ook de directe routes voor gast, nieuw en bestaand voorbeeldaccount zijn in beide talen geslaagd.
+- Alleen een proefnummer in de browser. Er ontstaat geen echte order, betaalopdracht, e-mail, voorraadmutatie of aankoopmeting. De integratieproeven met betaalprovider, orderverwerking, voorraad, e-mail, beloningen, partners en metingen blijven afzonderlijke stappen vóór vrijgave.
+
 ## 2 januari 2027 · FinalVit 6.5.3 · openbare controle tot aan betaling
 
 [Implementatie en controles](../storefront/finalvit-6.5/) · [Nederlandse winkel](https://new.finalvit.com/nl/) · [Engelse winkel](https://new.finalvit.com/) · #70

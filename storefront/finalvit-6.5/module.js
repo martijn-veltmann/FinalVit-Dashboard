@@ -1,6 +1,7 @@
 // FinalVit 6.4 shared basket. Identity and payment authority stay outside the view.
 ;(()=>{
 'use strict'
+const initialReceipt654=!location.search&&['#bevestiging','#confirmation'].includes(location.hash)?history.state?.preview654:null
 const source=__CAT__
 const favouriteKey='fv61.favourites',offerKey='fv64.offer',previousKey='fv64.source'
 const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
@@ -108,6 +109,7 @@ function mount(io){
     else if(fail)$('#formError')?.scrollIntoView({block:'center'})
     return
    }
+   if(preview654()){showSimulation654();return}
    if(!io.testing||!rated||s.stage!==2||!active65()||needChoice65())return
    inFlight=true;host.inert=true
    try{
@@ -123,7 +125,7 @@ function mount(io){
    if(!mini&&footer)footer.before(host)
    else document.body.append(host)
    if(!mini)document.body.classList.add('flow64')
-   if(calculate().invalid){s.code='';setCode('')}
+   if(!restore654()&&calculate().invalid){s.code='';setCode('')}
    paint()
  }
  function open(){

@@ -89,7 +89,7 @@ async function run(){
     if(previous?.byPath[name]?.[3]>200&&row.mainSize<20)miss(name,'content now absent');
     if(row.width>2)warnings.push([name,'overflow '+row.width]);
     if(!legacy){
-      if(!row.version?.includes('6.5.3'))miss(name,'footer version '+row.version);
+      if(!row.version?.includes('6.5.4'))miss(name,'footer version '+row.version);
       if(row.debugText.length)miss(name,'version outside footer '+row.debugText.join(' '));
       if(row.stale)miss(name,'inert external footer item');
     }

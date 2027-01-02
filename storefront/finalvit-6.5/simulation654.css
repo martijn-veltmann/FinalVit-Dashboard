@@ -1,0 +1,32 @@
+#fv64 .amount654,#fv64 .alternatives654,#fv64 .coupon654{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#fv64 .sim654 .amount654{background:#edf3e8;border-radius:14px;padding:17px 19px;margin:0 0 16px}
+#fv64 .amount654 span{font-size:14px}
+#fv64 .amount654 strong{display:block;font:400 36px/1.2 var(--serif);letter-spacing:-.04em}
+#fv64 .amount654 .bank-mark{width:98px;padding:6px 9px;background:white;border-radius:8px;max-width:41%}
+#fv64 .sim654 .fine{font-size:14px}
+#fv64 .sim654 .primary{margin:21px 0 8px;justify-content:center}
+#fv64 .sim654 .primary svg{margin:0}
+#fv64 .sim654 .alternatives654{flex-wrap:wrap;gap:0 12px}
+#fv64 .sim654 .lineLink{font-size:14px;min-height:44px}
+#fv64 #simNotice654:not(:empty){background:#f2f5ee;border-radius:10px;padding:14px 16px;font-size:14px;margin:16px 0 0}
+#fv64 #simNotice654.failed:not(:empty){color:#803c20;background:#fff2e8}
+#fv64 #receipt654{max-width:1120px;padding-block:clamp(28px,4vw,60px)}
+#fv64 #receipt654 .layout{grid-template-columns:1.26fr minmax(360px,1fr);gap:clamp(20px,3vw,40px)}
+#fv64 .thanks654{text-align:center;padding:clamp(24px,3vw,44px)}
+#fv64 .seal654{margin:0 auto 20px;width:68px;height:68px;background:#e4efdf;color:#255333;display:grid;place-items:center;border-radius:50%}
+#fv64 .seal654 svg{stroke-width:2}
+#fv64 .thanks654 .over{letter-spacing:.13em;text-transform:uppercase;font-size:12px;color:#466044}
+#fv64 .thanks654 h1{font-size:clamp(35px,3.8vw,54px);line-height:1.05;max-width:450px;margin:14px auto 16px;outline:0}
+#fv64 .thanks654 p{font-size:15px;line-height:1.65;color:#50624b;max-width:410px;margin:0 auto}
+#fv64 .info654{border-block:1px solid var(--rule);margin:26px 0;padding:13px 0}
+#fv64 .info654 .pair{margin:7px 0;font-size:14px;gap:14px;text-align:left}
+#fv64 .info654 .pair span:last-child{text-align:right}
+#fv64 .info654 .pair strong{color:#2c6837;font-weight:510}
+#fv64 .thanks654 .primary{max-width:265px}
+#fv64 #receipt654 .itemname{font-weight:490}
+#fv64 #receipt654 .coupon654{justify-content:flex-start;font-size:14px;margin:16px 0 2px}
+#fv64 #receipt654 aside{position:static}
+@media(min-width:861px){#fv64 #receipt654 .layout{align-items:flex-start}}
+@media(max-width:860px){#fv64 #receipt654 .layout{gap:16px}#fv64 #receipt654 aside{order:initial;width:100%}#fv64 .thanks654{padding:25px 20px}#fv64 #receipt654{padding-block:20px}}
+@media(max-width:480px){#fv64 .seal654{width:53px;height:53px;margin-bottom:12px}#fv64 .seal654 svg{width:29px}#fv64 .thanks654 h1{font-size:34px;margin:10px auto 12px}#fv64 .thanks654 p,#fv64 .sim654 .lineLink{font-size:13px}#fv64 .info654{margin:17px 0;padding-block:7px}#fv64 .info654 .pair{font-size:13px}#fv64 .amount654 strong{font-size:29px}}
+@media(prefers-reduced-motion:no-preference){#fv64 .seal654{animation:fv64show .26s ease-out}#fv64 .seal654 path{stroke-dasharray:30;animation:draw654 .36s ease-out both}@keyframes draw654{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}}
