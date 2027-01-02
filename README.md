@@ -1,5 +1,11 @@
 # Holomed Intelligent Business Management (FinalVit Dashboard)
 
+## 2 januari 2027 · FinalVit 6.3.1
+
+De [Nederlandse](https://new.finalvit.com/nl/merk/green-pasture/) en [Engelse productkaarten](https://new.finalvit.com/brand/green-pasture/) hebben extra contrast en ronde groene plusknoppen. De bestaande productgegevens, beschikbaarheid, smaken en Holomed-blokken blijven leidend. De wijziging is beperkt tot de twee opmaakbestanden van new.finalvit.com. [Broncode, testresultaten en herstelprocedure](storefront/finalvit-6.3.1/) horen bij #70.
+
+Controleer de leesbaarheid ook op het tweede HD-scherm. De ontbrekende Georganics-foto’s uit 6.3 blijven open.
+
 ## 2 januari 2027 · FinalVit 6.3
 
 De [Engelse winkel](https://new.finalvit.com/) en [Nederlandse winkel](https://new.finalvit.com/nl/) openen zonder beheerderslogin. Categorieën, merken en productpagina’s gebruiken de stijl van de homepage. De inhoud wordt gepubliceerd vanuit [Holomed](https://mijn.finalvit.com/?kanalen=websites&website=new.finalvit.com). De publieke kassa rekent de bezorgkosten uit na adresinvoer. Proefbetalingen vereisen een geldige testsessie. De huidige webshop blijft ongewijzigd.
